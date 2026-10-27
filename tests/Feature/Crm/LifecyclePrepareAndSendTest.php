@@ -6,6 +6,7 @@ namespace Tests\Feature\Crm;
 
 use App\Filament\Pages\LifecycleAutomation;
 use App\Jobs\SendCampaignRecipient;
+use App\Listeners\Email\EnforceMailSendingGuards;
 use App\Mail\CampaignMail;
 use App\Models\Campaign;
 use App\Models\CampaignRecipient;
@@ -20,9 +21,11 @@ use App\Services\Email\CampaignHtmlRenderer;
 use App\Services\Email\CampaignSender;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 /**
@@ -158,8 +161,14 @@ class LifecyclePrepareAndSendTest extends TestCase
     /** @test */
     public function recipient_job_retry_does_not_mail_twice(): void
     {
-        Mail::fake();
+        // Реальный array-транспорт: задача шлёт sendNow() и ставит sent_at только
+        // по ответу транспорта — Mail::fake() всегда отвечает null (= «не ушло»).
         config(['features.email_campaigns' => true]);
+        RateLimiter::clear(EnforceMailSendingGuards::THROTTLE_KEY);
+        RateLimiter::clear(SendCampaignRecipient::CAMPAIGN_THROTTLE_KEY);
+        /** @var ArrayTransport $transport */
+        $transport = app('mailer')->getSymfonyTransport();
+        $transport->flush();
         $campaign = Campaign::query()->create([
             'subject' => 'once',
             'body_html' => '<p>hi</p>',
@@ -175,7 +184,7 @@ class LifecyclePrepareAndSendTest extends TestCase
         $job->handle(app(CampaignHtmlRenderer::class));
         $job->handle(app(CampaignHtmlRenderer::class));
 
-        Mail::assertQueued(CampaignMail::class, 1);
+        $this->assertCount(1, $transport->messages());
         $this->assertNotNull($recipient->fresh()->sent_at);
     }
 }
