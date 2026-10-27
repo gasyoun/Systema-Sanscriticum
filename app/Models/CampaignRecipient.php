@@ -24,6 +24,8 @@ class CampaignRecipient extends Model
         'email',
         'pixel_token',
         'sent_at',
+        'failed_at',
+        'failure_reason',
         'opened_at',
         'clicked_at',
         'bounced_at',
@@ -32,6 +34,7 @@ class CampaignRecipient extends Model
 
     protected $casts = [
         'sent_at' => 'datetime',
+        'failed_at' => 'datetime',
         'opened_at' => 'datetime',
         'clicked_at' => 'datetime',
         'bounced_at' => 'datetime',
@@ -59,6 +62,23 @@ class CampaignRecipient extends Model
     public function resendOf(): BelongsTo
     {
         return $this->belongsTo(self::class, 'resend_of_id');
+    }
+
+    /** Ни отправлено, ни окончательно провалено — ещё в очереди. */
+    public function isPending(): bool
+    {
+        return $this->sent_at === null && $this->failed_at === null;
+    }
+
+    /** Окончательный отказ: письмо этому получателю больше не уйдёт. */
+    public function markFailed(string $reason): void
+    {
+        if ($this->isPending()) {
+            $this->updateQuietly([
+                'failed_at' => now(),
+                'failure_reason' => mb_substr($reason, 0, 255),
+            ]);
+        }
     }
 
     /** Idempotent — a second open does not re-stamp. */
