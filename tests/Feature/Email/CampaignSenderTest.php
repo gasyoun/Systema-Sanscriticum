@@ -76,12 +76,14 @@ class CampaignSenderTest extends TestCase
             'user_id' => $opener->id,
             'email' => $opener->email,
             'pixel_token' => 'opened-token',
+            'sent_at' => now(),
             'opened_at' => now(),
         ]);
         $unopenedRecipient = $campaign->recipients()->create([
             'user_id' => $nonOpener->id,
             'email' => $nonOpener->email,
             'pixel_token' => 'unopened-token',
+            'sent_at' => now(),
         ]);
 
         $resendCampaign = app(CampaignSender::class)->resend($campaign);
