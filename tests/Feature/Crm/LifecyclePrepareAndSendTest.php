@@ -7,7 +7,6 @@ namespace Tests\Feature\Crm;
 use App\Filament\Pages\LifecycleAutomation;
 use App\Jobs\SendCampaignRecipient;
 use App\Listeners\Email\EnforceMailSendingGuards;
-use App\Mail\CampaignMail;
 use App\Models\Campaign;
 use App\Models\CampaignRecipient;
 use App\Models\Course;
