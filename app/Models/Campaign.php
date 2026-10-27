@@ -40,6 +40,38 @@ class Campaign extends Model
         return $this->hasMany(CampaignRecipient::class);
     }
 
+    public function deliveredCount(): int
+    {
+        return $this->recipients()->whereNotNull('sent_at')->count();
+    }
+
+    public function failedCount(): int
+    {
+        return $this->recipients()->whereNotNull('failed_at')->count();
+    }
+
+    public function pendingCount(): int
+    {
+        return $this->recipients()->whereNull('sent_at')->whereNull('failed_at')->count();
+    }
+
+    /**
+     * `sending` → `sent`, как только в очереди не осталось ни одного
+     * получателя (каждый либо отправлен, либо окончательно провален).
+     * Идемпотентно: зовётся после каждого письма и после постановки в очередь.
+     */
+    public function markSentIfComplete(): void
+    {
+        if ($this->status !== self::STATUS_SENDING || $this->pendingCount() > 0) {
+            return;
+        }
+
+        $this->update([
+            'status' => self::STATUS_SENT,
+            'sent_at' => $this->recipients()->max('sent_at') ?? now(),
+        ]);
+    }
+
     public function openedCount(): int
     {
         return $this->recipients()->whereNotNull('opened_at')->count();
