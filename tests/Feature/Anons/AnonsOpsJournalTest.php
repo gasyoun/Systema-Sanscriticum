@@ -71,6 +71,33 @@ final class AnonsOpsJournalTest extends TestCase
         $this->assertSame(1, AnonsPlacement::query()->where('link', 'up26-ors-p')->count());
     }
 
+    public function test_journal_add_accepts_the_inst_channel_key(): void
+    {
+        // D20: @institutsanskrita — код inst (sl25-inst-p, series26); до правки команда его не разбирала.
+        config()->set('tracked_links.links', array_merge(config('tracked_links.links'), [
+            'sl25-inst-p' => [
+                'destination' => '/k/sanskritskaia-literatura-2025',
+                'utm' => [
+                    'utm_source' => 'telegram_institutsanskrita',
+                    'utm_medium' => 'owned_channel',
+                    'utm_campaign' => 'sanskritskaia_literatura_recorded',
+                    'utm_content' => 'sl25_p',
+                    'utm_term' => 'literature',
+                ],
+            ],
+        ]));
+
+        $this->artisan('anons:ops', ['op' => 'journal-add', '--link' => 'sl25-inst-p', '--kind' => 'обычное'])
+            ->assertExitCode(0);
+
+        $row = AnonsPlacement::query()->where('link', 'sl25-inst-p')->firstOrFail();
+        $this->assertSame('sl25', $row->campaign);
+        $this->assertSame('p', $row->creative);
+        $this->assertSame('inst', $row->channel);
+        $this->assertSame('обычное', $row->kind);
+        $this->assertSame('telegram_institutsanskrita', $row->utm['utm_source']);
+    }
+
     public function test_journal_add_campaign_bulk_and_story_keys_refused(): void
     {
         $this->artisan('anons:ops', ['op' => 'journal-add', '--campaign' => 'up26'])

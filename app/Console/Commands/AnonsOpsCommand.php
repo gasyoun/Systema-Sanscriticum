@@ -24,8 +24,12 @@ use RuntimeException;
  */
 final class AnonsOpsCommand extends Command
 {
-    /** Фиксированный словарь каналов (anons-attribution-mint / UTM-стандарт). */
-    private const CHANNELS = ['ors', 'mg', 'is', 'it', 'vk', 'samskrte', 'samskrtam'];
+    /**
+     * Фиксированный словарь каналов (anons-attribution-mint / UTM-стандарт).
+     * inst — @institutsanskrita (D20): код есть в config/tracked_links.php с H8469,
+     * здесь его не было, и journal-add отказывал inst-ключам (H8643, раунд 6).
+     */
+    private const CHANNELS = ['ors', 'mg', 'inst', 'is', 'it', 'vk', 'samskrte', 'samskrtam'];
 
     protected $signature = 'anons:ops
         {op : metrics | archive-index | archive-search | history | journal-add | journal-fill | journal-list}
