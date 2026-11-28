@@ -134,6 +134,37 @@ class TrackedLinkCourseCardKeysTest extends TestCase
     }
 
     /** @test */
+    public function series_post_course_card_keys_route_each_channel_to_its_course_card(): void
+    {
+        foreach ([
+            'vas26-inst-p' => ['/k/yoga-vasistha', 'telegram_institutsanskrita', 'owned_channel', 'vasishtha_open_oct_2026', 'vas26_p', 'slow_reading'],
+            'vas26-samskrtam-p' => ['/k/yoga-vasistha', 'samskrtam', 'crosslink', 'vasishtha_open_oct_2026', 'vas26_p', 'slow_reading'],
+            'syn26-inst-p' => ['/k/sintaksis-sanskrita', 'telegram_institutsanskrita', 'owned_channel', 'syntax_open_oct_2026', 'syn26_p', 'advanced'],
+            'syn26-samskrtam-p' => ['/k/sintaksis-sanskrita', 'samskrtam', 'crosslink', 'syntax_open_oct_2026', 'syn26_p', 'advanced'],
+            'san26-ors-p' => ['/k/filosofiia-sankhi', 'telegram_samskrte', 'owned_channel', 'sankhya_kurs_oct_2026', 'san26_p', 'philosophy'],
+            'san26-inst-p' => ['/k/filosofiia-sankhi', 'telegram_institutsanskrita', 'owned_channel', 'sankhya_kurs_oct_2026', 'san26_p', 'philosophy'],
+            'san26-samskrtam-p' => ['/k/filosofiia-sankhi', 'samskrtam', 'crosslink', 'sankhya_kurs_oct_2026', 'san26_p', 'philosophy'],
+            'up26-inst-p' => ['/k/tolkovaniia-upanisad-2-potok-2026', 'telegram_institutsanskrita', 'owned_channel', 'upanishady_webinar_oct_2026', 'u26_p', 'philosophy'],
+            'up26-samskrtam-p' => ['/k/tolkovaniia-upanisad-2-potok-2026', 'samskrtam', 'crosslink', 'upanishady_webinar_oct_2026', 'u26_p', 'philosophy'],
+        ] as $token => [$redirect, $source, $medium, $campaign, $content, $term]) {
+            $this->flushSession();
+            $this->get('/ga/'.$token)->assertRedirect($redirect);
+
+            $this->assertSame([
+                'utm_source' => $source,
+                'utm_medium' => $medium,
+                'utm_campaign' => $campaign,
+                'utm_content' => $content,
+                'utm_term' => $term,
+            ], session(config('tracked_links.session_key')), $token);
+        }
+
+        // Один креатив на курс: остальные держат 404 (см. ksh3-ors-p).
+        $this->get('/ga/vas26-inst-c')->assertNotFound();
+        $this->get('/ga/san26-samskrtam-t')->assertNotFound();
+    }
+
+    /** @test */
     public function ksh3_story_key_routes_to_the_course_card_with_story_attribution(): void
     {
         $this->get('/ga/ksh3-rs-st-v-20261029-01')
