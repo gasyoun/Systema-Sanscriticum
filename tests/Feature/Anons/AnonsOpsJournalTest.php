@@ -96,6 +96,11 @@ final class AnonsOpsJournalTest extends TestCase
         $this->assertSame('inst', $row->channel);
         $this->assertSame('обычное', $row->kind);
         $this->assertSame('telegram_institutsanskrita', $row->utm['utm_source']);
+
+        // Массовая форма (--campaign) раньше обрывалась на первом inst-ключе кампании.
+        $this->artisan('anons:ops', ['op' => 'journal-add', '--campaign' => 'sl25', '--kind' => 'обычное'])
+            ->assertExitCode(0);
+        $this->assertSame(1, AnonsPlacement::query()->where('campaign', 'sl25')->count());
     }
 
     public function test_journal_add_campaign_bulk_and_story_keys_refused(): void
