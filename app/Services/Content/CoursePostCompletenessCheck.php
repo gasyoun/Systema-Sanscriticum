@@ -33,7 +33,9 @@ namespace App\Services\Content;
  *   C6 словарь — «Монье-Уильямс»/«Monier» without an explicit mark is a defect;
  *                Devanagari without a PWG formula is a warning (D18/D19)
  *   C7 якорь   — the post carries the teacher anchor,
- *                samskrte.ru/prepodavately/<slug> (D3/D4)
+ *                samskrte.ru/prepodavately/<slug> (D3/D4) or, where the
+ *                teacher has no samskrte.ru page, his samskrtam.ru page from
+ *                the explicit list in TEACHER_PAGE_RE (D29, 28-11-2026)
  *
  * ONE deliberate difference from the Python file (tightened 27-11-2026): C5
  * no longer accepts a bare «в записи» — it let t.me/samskrtamru/4371 («в
@@ -110,7 +112,13 @@ final class CoursePostCompletenessCheck
 
     private const DEVANAGARI_RE = '/[\x{0900}-\x{097F}]/u';
 
-    private const TEACHER_PAGE_RE = '/samskrte\.ru\/prepodavately\/[A-Za-z0-9_-]+/';
+    /**
+     * Страница преподавателя. D3/D4: samskrte.ru/prepodavately/<slug>.
+     * D29 (28-11-2026, MG): где страницы на samskrte.ru нет, имя ведёт на
+     * страницу преподавателя на samskrtam.ru. Список явный: любая иная
+     * страница того же хоста якорем преподавателя не считается.
+     */
+    private const TEACHER_PAGE_RE = '/samskrte\.ru\/prepodavately\/[A-Za-z0-9_-]+|samskrtam\.ru\/marcis-gasuns\/?(?![A-Za-z0-9_-])/';
 
     private const OMIT_RE = '/\[course-post-omit:\s*([^\]]+)\]/u';
 
@@ -226,8 +234,9 @@ final class CoursePostCompletenessCheck
 
         // C7 якорь
         if (! $skipped('якорь') && preg_match(self::TEACHER_PAGE_RE, $links) !== 1) {
-            $defects[] = 'C7 якорь: имя преподавателя не ведёт на samskrte.ru/prepodavately/<slug> '
-                .'(якорь ставится ссылкой на имя в тексте, D3/D4)';
+            $defects[] = 'C7 якорь: имя преподавателя не ведёт на страницу преподавателя '
+                .'(samskrte.ru/prepodavately/<slug>; для М. Ю. Гасунса — samskrtam.ru/marcis-gasuns/, D29; '
+                .'якорь ставится ссылкой на имя в тексте, D3/D4)';
         }
 
         if ($omitted !== []) {
