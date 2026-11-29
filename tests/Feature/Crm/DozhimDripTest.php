@@ -12,6 +12,7 @@ use App\Models\DealStage;
 use App\Models\DozhimDripLog;
 use App\Models\MessageTemplate;
 use App\Models\User;
+use Database\Seeders\MessageTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -174,5 +175,78 @@ class DozhimDripTest extends TestCase
 
         Mail::assertNothingQueued();
         $this->assertSame(0, DozhimDripLog::query()->count());
+    }
+
+    /**
+     * title заготовки — это тема письма ученику (§2.6 голосового контракта:
+     * «<факт> — {course}»), а не внутренняя подпись стадии. MG 29-11-2026:
+     * «даже у меня волосы встают дыбом от получения таких писем».
+     *
+     * @test
+     */
+    public function seeded_dozhim_titles_are_student_facing_email_subjects(): void
+    {
+        $this->seed(MessageTemplateSeeder::class);
+
+        $titles = MessageTemplate::query()
+            ->where('category', MessageTemplate::CATEGORY_DOZHIM)
+            ->orderBy('dozhim_step')
+            ->pluck('title')
+            ->all();
+
+        $this->assertCount(4, $titles, 'четыре заготовки дожим-дрипа');
+
+        foreach ($titles as $title) {
+            $this->assertDoesNotMatchRegularExpression(
+                '/\bдожим|день\s*\d/iu',
+                $title,
+                "в теме письма остался рабочий термин: {$title}"
+            );
+            $this->assertMatchesRegularExpression('/ — \{course\}$/u', $title, "тема не в форме §2.6: {$title}");
+        }
+    }
+
+    /** @test */
+    public function email_subject_renders_the_course_title_instead_of_the_placeholder(): void
+    {
+        Mail::fake();
+        Queue::fake();
+        config(['features.dozhim_drip' => true, 'dozhim.unpaid_deal_hours' => 24]);
+        $this->seed(MessageTemplateSeeder::class);
+        $deal = $this->seedDealAgedHours(30);
+        $courseTitle = $deal->course->title;
+
+        $this->artisan('dozhim:drip')->assertSuccessful();
+
+        Mail::assertQueued(
+            DebtorReminderMail::class,
+            fn (DebtorReminderMail $mail): bool => $mail->subjectLine === "Напоминание об оплате — {$courseTitle}"
+                && ! str_contains($mail->subjectLine, '{course}')
+        );
+    }
+
+    /** @test */
+    public function day3_subject_does_not_leak_the_internal_stage_name(): void
+    {
+        Mail::fake();
+        Queue::fake();
+        config(['features.dozhim_drip' => true, 'dozhim.unpaid_deal_hours' => 24]);
+        $this->seed(MessageTemplateSeeder::class);
+        $deal = $this->seedDealAgedHours(100);
+        $courseTitle = $deal->course->title;
+
+        // Первый прогон — day0 (линейный порядок), второй — day3.
+        $this->artisan('dozhim:drip')->assertSuccessful();
+        $this->artisan('dozhim:drip')->assertSuccessful();
+
+        Mail::assertQueued(
+            DebtorReminderMail::class,
+            fn (DebtorReminderMail $mail): bool => $mail->subjectLine === "Оплата по частям — {$courseTitle}"
+        );
+
+        Mail::assertNotQueued(
+            DebtorReminderMail::class,
+            fn (DebtorReminderMail $mail): bool => (bool) preg_match('/\bдожим|день\s*\d/iu', $mail->subjectLine)
+        );
     }
 }
