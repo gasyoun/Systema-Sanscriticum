@@ -25,7 +25,14 @@ class MessageTemplateSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach ($this->templates() as $tpl) {
+        // Дожим-дрип живёт отдельным файлом данных: его title — тема письма
+        // ученику, и объяснение этому должно стоять рядом с самими строками.
+        $templates = array_merge(
+            $this->templates(),
+            require database_path('seeders/data/dozhim_message_templates.php'),
+        );
+
+        foreach ($templates as $tpl) {
             MessageTemplate::query()->firstOrCreate(
                 ['title' => $tpl['title']],
                 [
@@ -165,33 +172,8 @@ class MessageTemplateSeeder extends Seeder
                 'body' => "Намасте, {name}!\n\nЗаявку на перевод / смену группы приняли. Напишите, пожалуйста: из какой группы, в какую (или к какому преподавателю / в какой день) и с какой даты удобно. После согласования обновим запись в кабинете.",
                 'category' => MessageTemplate::CATEGORY_SUPPORT,
             ],
-            // Дожим-дрип (H2059, IMPLEMENTATION H-B п.3/5) — 4 заготовки из
-            // таблицы NF-кейса. Три первые несут dozhim_step и участвуют в
-            // авто-дрипе (day0/day3/day7 по порядку); апселл — без шага,
-            // оператор отправляет вручную из библиотеки шаблонов.
-            [
-                'title' => 'Дожим · День 0 — способы оплаты',
-                'body' => "Намасте, {name}!\n\nВидим, что оформление курса «{course}» ещё не завершено оплатой. Если что-то не получилось — доступны разные способы оплаты, включая рассрочку. Продолжить оформление: {pay_link}",
-                'category' => MessageTemplate::CATEGORY_DOZHIM,
-                'dozhim_step' => MessageTemplate::DOZHIM_STEP_DAY0,
-            ],
-            [
-                'title' => 'Дожим · День 3 — рассрочка и куратор',
-                'body' => "Намасте, {name}!\n\nЕсли вопрос в сумме — можно оформить курс «{course}» в рассрочку. А если остались сомнения или вопросы по программе — куратор с радостью ответит лично, просто напишите в этот же чат.\n\nОформить: {pay_link}",
-                'category' => MessageTemplate::CATEGORY_DOZHIM,
-                'dozhim_step' => MessageTemplate::DOZHIM_STEP_DAY3,
-            ],
-            [
-                'title' => 'Дожим · День 7 — обратная связь',
-                'body' => "Намасте, {name}!\n\nЗаметили, что оформление курса «{course}» пока не завершилось оплатой — расскажите, пожалуйста, что смутило или помешало? Это поможет нам сделать курс понятнее, а вам — быстрее принять решение.",
-                'category' => MessageTemplate::CATEGORY_DOZHIM,
-                'dozhim_step' => MessageTemplate::DOZHIM_STEP_DAY7,
-            ],
-            [
-                'title' => 'Дожим · апсейл смежного продукта',
-                'body' => "Намасте, {name}!\n\nПока раздумываете над курсом «{course}» — обратите внимание и на другие наши программы, которые часто берут вместе с ним. Расскажем подробнее, если интересно.\n\nЛичный кабинет: {pay_link}",
-                'category' => MessageTemplate::CATEGORY_DOZHIM,
-            ],
+            // Дожим-дрип (H2059) — см. database/seeders/data/dozhim_message_templates.php:
+            // там же объяснено, почему title этих заготовок — тема письма ученику.
         ]);
     }
 }

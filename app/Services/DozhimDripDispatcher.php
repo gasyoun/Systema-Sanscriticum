@@ -49,7 +49,12 @@ class DozhimDripDispatcher
         }
 
         if ($hasEmail) {
-            Mail::to($user->email)->queue(new DebtorReminderMail($template->title, $rendered, $user->name));
+            // Тема тоже рендерится: title заготовок — это тема письма в форме
+            // «<факт> — {course}» (§2.6 голосового контракта), и без подстановки
+            // ученик увидел бы литеральный «{course}».
+            $subject = trim(MessagePlaceholders::render($template->title, $replacements));
+
+            Mail::to($user->email)->queue(new DebtorReminderMail($subject !== '' ? $subject : $template->title, $rendered, $user->name));
         }
 
         return true;
