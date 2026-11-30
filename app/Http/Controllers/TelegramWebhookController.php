@@ -962,11 +962,11 @@ class TelegramWebhookController extends Controller
             return false;
         }
 
-        $ownerIds = $this->adminChatIds();
-        if ($ownerIds === []) {
+        $ownerId = trim((string) config('services.telegram.owner_telegram_id', ''));
+        if ($ownerId === '') {
             return false;
         }
 
-        return ! in_array((string) $user->telegram_id, $ownerIds, true);
+        return (string) $user->telegram_id !== $ownerId;
     }
 }

@@ -162,6 +162,11 @@ return [
 
         'admin_id' => env('ADMIN_TELEGRAM_ID'),
 
+        // Owner-only тестового режима (features.bot_owner_only): числовой
+        // telegram id владельца, которому одному бот отвечает на время отладки.
+        // Пусто → owner-only ничего не блокирует (fail-open).
+        'owner_telegram_id' => env('BOT_OWNER_TELEGRAM_ID'),
+
         // Оператор дожима (решение MG 24-08-2026): числовой chat_id получателя
         // будничной 10:00 сводки dozhim:notify-operator. Пусто → фолбэк на
         // первого User роли manager с привязанным telegram_id (см.

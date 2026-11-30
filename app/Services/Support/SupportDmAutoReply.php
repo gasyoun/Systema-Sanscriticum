@@ -664,16 +664,12 @@ final class SupportDmAutoReply
             return false;
         }
 
-        $ownerIds = array_values(array_filter(array_map(
-            'trim',
-            explode(',', (string) config('services.telegram.admin_id')),
-        )));
-
-        if ($ownerIds === []) {
+        $ownerId = trim((string) config('services.telegram.owner_telegram_id', ''));
+        if ($ownerId === '') {
             return false;
         }
 
-        return ! in_array((string) $incoming->telegram_chat_id, $ownerIds, true);
+        return (string) $incoming->telegram_chat_id !== $ownerId;
     }
 
     /**
