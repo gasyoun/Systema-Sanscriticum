@@ -7,6 +7,8 @@ on:
     paths:
       - 'scripts/n8n_zoom_intake_guard.mjs'
       - 'scripts/test_n8n_zoom_intake_guard.mjs'
+      - 'scripts/n8n_zoom_recording_queue.mjs'
+      - 'scripts/test_n8n_zoom_recording_queue.mjs'
       - 'scripts/**/zoom-intake*'
       - 'docs/n8n/zoom-intake.*'
       - '.github/workflows/zoom-intake-tests.yml'
@@ -14,6 +16,8 @@ on:
     paths:
       - 'scripts/n8n_zoom_intake_guard.mjs'
       - 'scripts/test_n8n_zoom_intake_guard.mjs'
+      - 'scripts/n8n_zoom_recording_queue.mjs'
+      - 'scripts/test_n8n_zoom_recording_queue.mjs'
       - 'scripts/**/zoom-intake*'
       - 'docs/n8n/zoom-intake.*'
       - '.github/workflows/zoom-intake-tests.yml'
@@ -35,3 +39,6 @@ jobs:
 
       - name: Run guard tests
         run: node --test scripts/test_n8n_zoom_intake_guard.mjs
+
+      - name: Run recording queue tests
+        run: node --test scripts/test_n8n_zoom_recording_queue.mjs

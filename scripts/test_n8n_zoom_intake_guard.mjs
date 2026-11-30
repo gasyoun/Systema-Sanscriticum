@@ -61,11 +61,22 @@ test('n8n zoom intake guard test suite', async (t) => {
     ZOOM_INTAKE_PRIMARY_PATH: '/webhook/primary',
     ZOOM_INTAKE_SECONDARY_PATH: '/webhook/secondary',
     ZOOM_INTAKE_PRIMARY_SECRETS: JSON.stringify([K_PRI_1, K_PRI_2]),
-    ZOOM_INTAKE_SECONDARY_SECRETS: JSON.stringify([K_SEC_1])
+    ZOOM_INTAKE_SECONDARY_SECRETS: JSON.stringify([K_SEC_1]),
+    ZOOM_INTAKE_QUEUE_PATH: '/tmp/test-intake-guard.queue'
   };
 
   const cfg = loadConfig(baseEnv);
   cfg.now = () => NOW;
+  let enqueued = [];
+  let enqueueError = null;
+  cfg.queue = {
+    enqueue: (buf) => {
+      if (enqueueError) throw enqueueError;
+      enqueued.push(buf);
+      return { id: 'test-rec-id-1', state: 'pending' };
+    }
+  };
+
   const guardServer = createIntakeServer(cfg);
   await new Promise(r => guardServer.listen(0, '127.0.0.1', r));
   const guardPort = guardServer.address().port;
@@ -79,17 +90,25 @@ test('n8n zoom intake guard test suite', async (t) => {
 
   const reset = () => {
     mockHits = [];
+    enqueued = [];
+    enqueueError = null;
     mockResponder = (r, s) => { s.writeHead(200); s.end('{"ok":true}'); };
   };
 
-  await t.test('config validation rejects invalid options', () => {
+  await t.test('config validation rejects invalid options and requires queue path', () => {
+    assert.equal(cfg.primaryPath, '/webhook/primary');
     const invalidEnvs = [
       { ...baseEnv, ZOOM_INTAKE_N8N_ORIGIN: 'http://example.com' },
       { ...baseEnv, ZOOM_INTAKE_PRIMARY_PATH: 'not-a-path' },
       { ...baseEnv, ZOOM_INTAKE_SECONDARY_PATH: '/webhook/primary' },
-      { ...baseEnv, ZOOM_INTAKE_PRIMARY_SECRETS: '[]' }
+      { ...baseEnv, ZOOM_INTAKE_PRIMARY_SECRETS: '[]' },
+      { ...baseEnv, ZOOM_INTAKE_QUEUE_PATH: undefined }
     ];
-    for (const env of invalidEnvs) assert.throws(() => loadConfig(env));
+    for (const env of invalidEnvs) {
+      const copy = { ...env };
+      if (copy.ZOOM_INTAKE_QUEUE_PATH === undefined) delete copy.ZOOM_INTAKE_QUEUE_PATH;
+      assert.throws(() => loadConfig(copy));
+    }
   });
 
   await t.test('table-driven rejection cases assert expected status and 0 upstream hits', async () => {
@@ -122,6 +141,7 @@ test('n8n zoom intake guard test suite', async (t) => {
       const res = await req(`${baseUri}${c.path}`, { method: c.method || 'POST', headers, body: c.b });
       assert.equal(res.status, c.want, `failed case: ${c.name}`);
       assert.equal(mockHits.length, 0, `upstream hit during rejection: ${c.name}`);
+      assert.equal(enqueued.length, 0);
     }
   });
 
@@ -136,20 +156,21 @@ test('n8n zoom intake guard test suite', async (t) => {
     });
     assert.equal(res.status, 413);
     assert.equal(mockHits.length, 0);
+    assert.equal(enqueued.length, 0);
   });
 
-  await t.test('valid signed forwarding byte-for-byte and second rotated key accepted', async () => {
+  await t.test('valid signed secondary forwarding byte-for-byte with stripped headers', async () => {
     reset();
     const tsSec = String(Math.floor(NOW / 1000));
     const exactBody = Buffer.from('{\n  "event": "recording.completed", \n "topic": "नमः" \n}');
-    const sigKey2 = hmac(K_PRI_2, tsSec, exactBody);
+    const sigSec = hmac(K_SEC_1, tsSec, exactBody);
 
-    const res = await req(`${baseUri}/webhook/primary`, {
+    const res = await req(`${baseUri}/webhook/secondary`, {
       headers: {
         'content-type': 'application/json',
         'content-length': String(exactBody.length),
         'x-zm-request-timestamp': tsSec,
-        'x-zm-signature': sigKey2,
+        'x-zm-signature': sigSec,
         'authorization': 'Bearer leak-token',
         'cookie': 'session=abc',
         'x-forwarded-for': '8.8.8.8'
@@ -159,13 +180,56 @@ test('n8n zoom intake guard test suite', async (t) => {
     assert.equal(res.status, 200);
     assert.equal(mockHits.length, 1);
     const hit = mockHits[0];
-    assert.equal(hit.url, '/webhook/primary');
+    assert.equal(hit.url, '/webhook/secondary');
     assert.deepEqual(hit.body, exactBody);
     assert.equal(hit.headers['authorization'], undefined);
     assert.equal(hit.headers['cookie'], undefined);
     assert.equal(hit.headers['x-zm-signature'], undefined);
     assert.equal(hit.headers['x-zm-request-timestamp'], undefined);
     assert.equal(hit.headers['x-forwarded-for'], undefined);
+    assert.equal(enqueued.length, 0);
+  });
+
+  await t.test('valid signed primary recording enqueues and responds 204 with 0 upstream hits', async () => {
+    reset();
+    const tsSec = String(Math.floor(NOW / 1000));
+    const exactBody = Buffer.from('{\n  "event": "recording.completed", \n "topic": "नमः" \n}');
+    const sigPri = hmac(K_PRI_2, tsSec, exactBody);
+
+    const res = await req(`${baseUri}/webhook/primary`, {
+      headers: {
+        'content-type': 'application/json',
+        'content-length': String(exactBody.length),
+        'x-zm-request-timestamp': tsSec,
+        'x-zm-signature': sigPri
+      },
+      body: exactBody
+    });
+    assert.equal(res.status, 204);
+    assert.equal(mockHits.length, 0);
+    assert.equal(enqueued.length, 1);
+    assert.deepEqual(enqueued[0], exactBody);
+  });
+
+  await t.test('queue enqueue failure on primary recording responds 500/503 and does not forward', async () => {
+    reset();
+    enqueueError = new Error('queue disk full or locked');
+    const tsSec = String(Math.floor(NOW / 1000));
+    const exactBody = Buffer.from('{"event":"recording.completed"}');
+    const sigPri = hmac(K_PRI_1, tsSec, exactBody);
+
+    const res = await req(`${baseUri}/webhook/primary`, {
+      headers: {
+        'content-type': 'application/json',
+        'content-length': String(exactBody.length),
+        'x-zm-request-timestamp': tsSec,
+        'x-zm-signature': sigPri
+      },
+      body: exactBody
+    });
+    assert.ok(res.status === 500 || res.status === 503);
+    assert.equal(mockHits.length, 0);
+    assert.equal(enqueued.length, 0);
   });
 
   await t.test('Zoom URL validation challenge and unrelated events handling', async () => {
@@ -184,7 +248,7 @@ test('n8n zoom intake guard test suite', async (t) => {
     assert.equal(res.status, 403);
     assert.equal(mockHits.length, 0);
 
-    // signed challenge -> 200 JSON encryptedToken with matched rotation key, no upstream
+    // signed challenge -> 200 JSON encryptedToken with matched rotation key (K_PRI_2), no upstream, no enqueue
     const challengeSig = hmac(K_PRI_2, tsSec, challengeBody);
     res = await req(`${baseUri}/webhook/primary`, {
       headers: {
@@ -201,8 +265,9 @@ test('n8n zoom intake guard test suite', async (t) => {
       encryptedToken: expectedHash
     });
     assert.equal(mockHits.length, 0);
+    assert.equal(enqueued.length, 0);
 
-    // unrelated signed event -> 204, no upstream
+    // unrelated signed event -> 204, no upstream, no enqueue
     const unrelatedBody = Buffer.from(JSON.stringify({ event: 'unrelated.ignored.event' }));
     const unrelatedSig = hmac(K_PRI_1, tsSec, unrelatedBody);
     res = await req(`${baseUri}/webhook/primary`, {
@@ -215,13 +280,14 @@ test('n8n zoom intake guard test suite', async (t) => {
     });
     assert.equal(res.status, 204);
     assert.equal(mockHits.length, 0);
+    assert.equal(enqueued.length, 0);
   });
 
-  await t.test('upstream errors, redirect, timeout, and delayed body handling', async () => {
+  await t.test('upstream errors, redirect, timeout, and delayed body handling on secondary path', async () => {
     const tsSec = String(Math.floor(NOW / 1000));
     cfg.deadlineMs = 500;
     const validBody = Buffer.from('{"event":"recording.completed"}');
-    const validSig = hmac(K_PRI_1, tsSec, validBody);
+    const validSig = hmac(K_SEC_1, tsSec, validBody);
     const validH = {
       'content-length': String(validBody.length),
       'x-zm-request-timestamp': tsSec,
@@ -231,25 +297,25 @@ test('n8n zoom intake guard test suite', async (t) => {
     // upstream 302 -> returns 502 without following
     reset();
     mockResponder = (r, s) => { s.writeHead(302, { location: '/target' }); s.end(); };
-    let res = await req(`${baseUri}/webhook/primary`, { headers: validH, body: validBody });
+    let res = await req(`${baseUri}/webhook/secondary`, { headers: validH, body: validBody });
     assert.equal(res.status, 502);
     assert.equal(mockHits.length, 1);
 
     // upstream 500 / 503 -> 502/503/504 not 200
     reset();
     mockResponder = (r, s) => { s.writeHead(500); s.end('upstream error'); };
-    res = await req(`${baseUri}/webhook/primary`, { headers: validH, body: validBody });
+    res = await req(`${baseUri}/webhook/secondary`, { headers: validH, body: validBody });
     assert.ok([502, 503, 504].includes(res.status));
 
     // stalled upstream bounded -> 504
     reset();
     mockResponder = () => { /* never answer */ };
-    res = await req(`${baseUri}/webhook/primary`, { headers: validH, body: validBody });
+    res = await req(`${baseUri}/webhook/secondary`, { headers: validH, body: validBody });
     assert.equal(res.status, 504);
 
     // delayed request body times out -> 504, no forwarding
     reset();
-    res = await req(`${baseUri}/webhook/primary`, {
+    res = await req(`${baseUri}/webhook/secondary`, {
       headers: validH,
       body: validBody, slowBodyMs: 1000
     });
