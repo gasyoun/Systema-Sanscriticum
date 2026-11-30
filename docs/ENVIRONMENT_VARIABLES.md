@@ -85,7 +85,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `BOT_MULTI_PERSONA` | optional | `false` | config/features.php:1632 |
 | `BOT_OLLAMA_SHADOW` | optional | `false` | config/features.php:245 |
 | `BOT_OWNER_ONLY` | optional | `false` | config/features.php:465 |
-| `BOT_OWNER_TELEGRAM_ID` | required | `—` | config/services.php:168 |
+| `BOT_OWNER_TELEGRAM_ID` | optional | `''` | config/services.php:168 |
 | `BROADCAST_DRIVER` | optional | `'null'` | config/broadcasting.php:18 |
 | `CABINET_EMAIL_VERIFICATION_ENABLED` | feature-flag | `false` | config/features.php:969 |
 | `CABINET_HYBRID` | optional | `false` | config/features.php:1182 |
