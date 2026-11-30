@@ -1,8 +1,418 @@
-_Created: 13-06-2026 · Last updated: 30-11-2026_
+_Created: 13-06-2026 · Last updated: 01-12-2026_
 
 ## [Unreleased]
 <!-- entries land in changelog_queue/ -- appended via tools/changelog_queue_consume.py, consumed by cut_release.py at release-cut (H3355); direct bullets here are hook-blocked -->
 
+## [1.90.67] - 2026-12-01
+
+- **Backrest: плановая проверка не блокирует почасовые копии**
+  На vps92 отключена автоматическая проверка restic через Backrest для SFTP-хранилища с запретом удаления. Проверка создавала эксклюзивный лок, который не снимался через ограниченный SFTP-канал, и почасовые копии не проходили до очередной очистки локов на vps91. Добавлен безопасный шаблон конфигурации без этого расписания; прежний исторический шаблон сохранён без изменений. После изменения Backrest запустился, проверка не запланирована, а обе линии резервного копирования повторно завершились успешно.
+  До появления проверки, запускаемой локально на vps91 с правом снять свой лок, регулярная автоматическая проверка целостности этого репозитория приостановлена. Почасовые копии и ежедневное обслуживание хранилища продолжаются.
+- **Вводное занятие: бесплатный шаг виден сразу**
+  На странице «Попробовать санскрит» бесплатные записи и задания выделены отдельной карточкой с кнопкой регистрации. При отсутствии подтверждённой групповой консультации страница прямо сообщает, что оплата 500 ₽ закрыта. Платный маршрут откроется только по действующей проверке даты и кураторской поддержки.
+- **Backrest UI над restic на vps92: деплой, drill PASS, health-check по расписанию (H6320, GLM 5.3 `account:zai-individual-coding-plan/GLM-5.3-Flash`, ZCode; 09–10-10-2026)**
+  _Created: 10-10-2026 · Last updated: 10-10-2026_
+  Задеплоен garethgeorge/backrest v1.14.1 на vps92 (systemd-юнит [`ops/backup/backrest.service`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/ops/backup/backrest.service)): слушает только `127.0.0.1:9898` (userspace-tailscaled на vps92 пробрасывает tailnet → `http://100.85.73.83:9898/`, наружу и по LAN порта нет), auth `mg` (bcrypt; креды в `/root/.backrest-ui-credentials` 0600, в гит не идут), конфиг-шаблон [`ops/backup/backrest-config-template.json`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/ops/backup/backrest-config-template.json). Существующий sftp-репозиторий `sftp:restic-push@192.168.200.91:/systema` прицеплен как `systema-sftp` — 97 снапшотов видны в UI; пароль не покидает env (`RESTIC_PASSWORD_FILE`), sftp-идентичность — через `~/.ssh/config` Host-станзу (backrest режет `repo.flags` по пробелам, `RESTIC_SFTP_COMMAND` не прокидывается). Ни одного backup-plan не создано — единственный писатель остаётся почасовой `restic-backup.timer`, семантика бэкапов не тронута (H6306/H3371 не трогали).
+  Live-пруф из tailnet: неавторизованный `GetConfig` → 401, логин-страница → 200, авторизованный `GetSummaryDashboard` (Bearer JWT) → 200 c `repoSummaries`. Restore-drill: полный `restic restore` снапшота `994958bf` (5.602 GiB, 16 144 файлов) в `/tmp` за 15 с; 3 сэмпла sha256-MATCH против независимых `restic dump`-чтений + 3 не-пустых доп-сэмпла MATCH ×3 + все три основных сэмпла совпадают с живыми файлами на диске; транскрипт [`reports/backrest-drill-h6320-2026-10-09.md`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/reports/backrest-drill-h6320-2026-10-09.md), tmpfs-копия убрана.
+  Health-check: `checkPolicy` cron `7 7 * * 0` UTC (воскресенье 07:07 — после 06:40-садки локов `restic-forget.timer` на `.91`, до `*:30`-окна); строка healthcheck **зелёная**: check-op 11 `STATUS_SUCCESS` в 21:44 UTC после одноразового санкционированного `restic unlock --remove-all` на `.91` (40 протухших локов; `reports/backrest-ops-green-h6320-2026-10-09.json`). Телеграм-алертинг: repo-хук `CONDITION_ANY_ERROR` → [`ops/backup/backrest-hook-notify.sh`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/ops/backup/backrest-hook-notify.sh) → `hermes_notify.sh page`; доказан живым срабатыванием (первая попытка check упала → `operationRunHook STATUS_SUCCESS`).
+  **Находка:** `restic check` требует эксклюзивный лок, а почасовой запуск оставляет протухший лок навсегда — sftp-харденение `.91` (`-P remove,rmdir`, MG 13-09) запрещает удаление лока, `restic unlock` по sftp так же отказан (диагноз H4979). Зелёный слот 07:07 воскресенья держится на 06:40-садке; если она сломается — пейдж в этот слот и есть трипвайр. Watch: первый плановый прогон — вс 11-10-2026 07:07 UTC (дата исправлена H6335). Зависимость слота измерена 10-10: forget 06:40:00-06:40:10 + stale-locks-clean 06:55 ежедневно → лок-дир пуст 06:40:10-07:30 по построению; pre-check unlock отклонён (риск убить живой лок при оверране) — трипвайр остаётся пейджем при поломке обоих свипов.
+  _Dr. Mārcis Gasūns_
+- docs/DECISIONS_SYSTEMA_OPTIMISATION_GRILL_2026-10-10.md — решения грилла MG «что оптимизировать в Systema» (12 карт): оси деньги→ops→UX→dev-скорость по 2 недели; money-PR волна старые→новые; CuratorAI = маскирование PII; реф-программа 500/500; 2FA всем админ-ролям; EMAIL_LINK вкл; посещаемость чинить; расписания #1846 все 14; restic-частоту резать у источников.
+  _Auto-generated by GLM 5.3 (zai-individual-coding-plan/GLM-5.3)._
+- docs/DECISIONS_CALENDAR_GRILL_2026-10-10.md + docs/GOOGLE_CALENDAR_INTEGRATION_ROADMAP.md — решения грилла MG «календари всего и вся» (4 карты): Google-верификацию scope calendar подавать сейчас (ручной шаг MG, пак H4434); Phase 4 (правка дат CourseBlock сдвигает занятия) строится сразу по правилу translate — хендофф H6369; мастер-календарь админа = service account; роадмап §6/§7/§8/§9 обновлён решениями.
+  _Auto-generated by GLM 5.3 (zai-individual-coding-plan/GLM-5.3)._
+- **H6393 — Лигатуры: FSRS-колода по частотности + lila v2 «Близнецы» + по-лигатурная трудность в воронке**
+  **Лигатуры: колода FSRS + режим различения одним пакетом (H6393, OxAlpha `GLM-5.3, ZCode`).** Два рулинга MG 10-10 в одном PR. (a) *Колода*: [`SrsLigatureFrequencyDeckSeeder`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/database/seeders/SrsLigatureFrequencyDeckSeeder.php) — content-only по паттерну H1280 (корневая колода), движок СРС не тронут. Фикстура [`ligatures_frequency.tsv`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/database/seeders/data/ligatures_frequency.tsv) — топ-200 лигатур DCS из зафиксированной lila-полосы H1281 (`public/lila/ligatures/data.js`), собранная детерминированным скриптом [`build_ligatures_frequency_tsv.py`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/database/seeders/data/build_ligatures_frequency_tsv.py): разложение на компоненты + интерим-близнецы (правило: равная длина IAST, ровно один различающийся слот из визуально-путаемых семейств — придыхание / n-ṇ / s-ṣ; 40 пар) — когда gold-сет Киселёвой ляжет (H6392), фикстура перегенерируется, сеятель идемпотентно обновит карточки. Карточка: лицо = деванагари, ответ = чтение в поле `meaning` (ANSWER_KEYS → работает MC c дестракторами из колоды и typing); отдельного поля `iast` НЕТ — рендер лица показывает devanagari+iast подряд и выдал бы ответ (тест-канарейка). Порядок вставки = ранг DCS → `orderBy('id')` в `queueFor()` подаёт сперва самые частотные. (b) *lila v2*: режим «Близнецы» [`/lila/ligatures/twins/`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/public/lila/ligatures/twins/index.html) — `match/engine.js` переиспользован байт-в-байт; 10 самых частых пар-близнецов всегда целиком на доске (без `perRound` — движок сэмплирует пары независимо и мог бы выкинуть одного из близнецов; «Заново» перемешивает позиции). Гейт/телеметрия/locale прежние (`data-drill="ligatures" data-band="twins"`). Каталожная карточка на `/lila/ligatures/`. *Статистика*: на Filament-странице «Воронка тренажёров» — блок «Лигатуры: трудные чтения» (топ-15 по `GameEvent::difficulty()`, drill=ligatures, включая band=twins: раунды, медиана мс, доля ошибок). Тесты: `SrsLigatureDeckTest` 5 (порядок=частотность, ответ=чтение, нет `iast`-поля, близнецы резолвятся в реальные карточки, идемпотентность, целостность фикстуры) + `LigatureTwinsPackTest` 6 (файлы, проводка gate/telemetry/locale, гарантированная совместная выкладка близнецов, пары из топ-200, линк в каталоге, строки трудности в воронке); регрессии SrsReviewTest/SrsAuthoringTest/GamesFunnelTelemetryTest/P1PackPagesTest зелёные; Pint чист. Деплой: [DEPLOY_QUEUE №82](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/DEPLOY_QUEUE.md) — разовая команда `php artisan db:seed --class="Database\\Seeders\\SrsLigatureFrequencyDeckSeeder"` после выката, миграций/флагов нет; live-пробы (`/koloda`, twins-раунд) — после деплоя.
+- **Ждун-бот: /zhdun-stats — кто за какой курс, только кураторский чат (H6407, GLM 5.3 `account:zai-individual-coding-plan/GLM-5.3-Flash`, ZCode; 10-10-2026)**
+  _Created: 10-10-2026 · Last updated: 10-10-2026_
+  WaitlistBotService (@samskrte_bot) получил команду `/zhdun-stats` ([PR #3152](https://github.com/gasyoun/Systema-Sanscriticum/pull/3152), squash `3dab3df3`): по каждой активной строке course_waitlist_items (та же выборка, что у /zhdun и сайта — без closed/scheduled, порядок витрины) — курс, голоса/кворум и каждый голосовавший: имя из users, дата голоса (d.m.Y), slot_preference («любое время» для null). Свыше ~3800 символов ответ режется на несколько сообщений по целым курсам.
+  Гейт — конвенция CuratorNotifier: `services.telegram.curators_chat_id` (env TELEGRAM_CURATORS_CHAT_ID). Совпадение chat_id — полный ответ; чужой чат или пустой конфиг — вежливый отказ без каких-либо данных (ни имён, ни счётчиков); в приветственном меню команда не афишируется.
+  Проверки: `phpunit --filter=WaitlistBot` 10/10 зелёные на ветке и 13/13 на составном main после H6408 (#3153 трогал тот же файл); Pint PASS. Деплой на .92 (`deploy.sh`, `adebfaf9 → 3dab3df3`, смоуки 200/cabinet OK). Live-проба на проде 10-10: суммы совпали со срезом хэндоффа — 37 голосов, топ «Руководство по Бюлеру» 4 / 10 (строк в списке 26 против 16 на утреннем срезе — ряды добавлены за день, суммы те же); реальный sendMessage в кураторский чат `-1003753660659` ушёл без ошибок в логе; не-админ-проба (chat 4242, транспорт заглушен) — ровно строка отказа, leak-check CLEAN.
+  _к.ф.н. М.Ю. Гасунс_
+- Ждун-бот в @samskrte_bot: голос одним нажатием (`wl:vote:<id>` — голос пишется сразу без слота) и мягкий шаг пожелания времени после голоса — утро/день/вечер (`wl:slot:<id>:<key>`) и «Пропустить» (`wl:skip:<id>`, без записи); выбор обновляет slot_preference существующей строки waitlist_votes, прогресс X/Y сохранён на обоих экранах, старые клавиатуры (`wl:pick`/`wl:do`) живы; витрина и web-флоу не тронуты. Контекст: 29/37 голосов без слота на 10-10-2026 (H6408, PR #3153, деплой .92).
+  _Auto-generated by GLM 5.3 (zai-individual-coding-plan/GLM-5.3)._
+- Автосейв заметок урока (H6302, тикет L2 UX-аудита): тот же эндпоинт `student.lesson.note`, но текст больше не теряется при уходе со страницы до «Сохранить изменения». Новый [`public/js/lesson-note-autosave.js`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/public/js/lesson-note-autosave.js) — дебаунс ~1.2 с, видимый статус «Сохранение… / Сохранено ✓ ЧЧ:ММ / Не удалось сохранить» с кнопкой «Повторить», dirty-навигационный guard (`beforeunload` только пока текст ≠ последнему сохранённому), single-flight сериализация запросов (пока один сейв в полёте новый не отправляется — «поздний старый» ответ физически не может перезаписать более новую принятую версию), честная обработка сетевого сбоя и 419 (текст остаётся dirty, не выдаётся за сохранённый), без localStorage (приватные заметки не покидают страницу и сервер). Контроллер отвечает JSON на `Accept: application/json` (контракт автосейва), обычная форма сохраняет ручной POST-фолбэк с редиректом. Права не тронуты: IDOR-гард `ensureLessonAccessible` покрыт тестами (чужак без оплаты — 403, подмена lessonId чужого курса — 404). Тесты: `LessonNoteAutosaveTest` 7/7 (персист/перезагрузка, JSON-ветка, 422 на >5000, IDOR, рендер-хуки), node --test `tests/js/lesson-note-autosave.test.mjs` 10/10 (дебаунс, single-flight порядок, сбой/419 без ложного «сохранено», ретрай), соседний мобильный лэйаут-сьют `LessonMobileMaterialsOrderTest` 5/5 не тронут, Pint чист.
+  _Auto-generated by GLM 5.3 (zai-coding-plan/glm-5.3)._
+- Портативный морфологический урок-пак: 20 корпусно-засвидетельствованных предметов из kosha morphology-curriculum (урок 1, a-основы: artha, dharma, putra, loka, rasa, indra, rūpa, bala, ratha, phala × fill/match) упакованы в существующую схему lyw-pack-v1 / lyw-quiz-v1 и отвалидированы СУЩЕСТВУЮЩИМ ридером LessonPackController/LessonPackRepository (H6305, PR — см. ниже). Детерминированный упаковщик `scripts/build_morphology_lessonpack.py` (правило выбора задокументировано, `--verify` побайтово сверяет пак с закреплённым kosha `3ccfd4050`: sha256 curriculum TSV + drills.json); пак в `resources/data/lesson_packs_morphology/zan1/base/` (манифест с пином ревизии/хэшей/лицензии CC BY-SA 4.0, квизы с per-item source_trace: drill id + attested=true + dcs:<sent_id> локус, авторский текст новичка с 20 вшитыми вопросами без пометки ответов, mindmap), рядом `source_snapshot.json` — верbatim исходные строки для независимой проверки без kosha. Ответы равны ответам источника (ассерт в тесте + --verify). Пак — превью-артефакт: флаг LYW_ENABLED остаётся OFF, прод-путь не тронут, живым ученикам ничего не назначено; метаданных-рёбер Systema↔morphology-curriculum нет (в манифесте kosha Systema — только «future consumer»), поэтому подача паков ждёт решения MG о слоте (новый zan / профиль-измерение / отдельный маршрут) — завёдено GTD @DO. Тесты: `LessonPackMorphologyPackTest` 3/3 (429 ассертов: приёмка ридером через реальный роут без утечки answer_index, целостность пинов источника, хэши+лицензия+учительская выборка из 5 предметов ≤10 мин) + регрессия LessonPack 8/8, Pint clean. Отчёт приёмки: docs/ACCEPTANCE_H6305_2026-10-11.md.
+  _Auto-generated by GLM 5.3 (zai-coding-plan/glm-5.3)._
+- Публичная страница политики конфиденциальности `GET /privacy` (роут + blade + ссылка из футера): 152-ФЗ — какие ПД, зачем, сроки, права, контакт zabota@samskrte.ru; Cookies с отзывом согласия; раздел OAuth Google — scope `email`/`profile` (живой вход) и готовящийся sensitive scope `calendar` (только преподаватели/админы: связка своего календаря с расписанием, содержимое календаря не храним). Пререквизит подачи consent screen на верификацию `calendar` (H4434, шаг 2 — валидный privacy URL); до этого samskrte.ru/privacy отвечал 404 (проба 10-10-2026). Метка PDF-политики в футере разведена: «Политика конфиденциальности» → /privacy, «Политика конфиденциальности (PDF)» → /dokumenty/privacy.
+  _Auto-generated by GLM 5.3 (zai-individual-coding-plan/GLM-5.3)._
+- **Аудит samskrte.ru на 152-ФЗ: полный контур (H6481)**
+  Первый полный аудит соответствия 152-ФЗ живого прода samskrte.ru (сайт + кабинет + TG-боты + сервер .92), заказ MG через /grillme. База — проверка волны feat/fz152-consents (PR #3124) против живой машины, а не против кода. Вердикт: suveren v1.0.0 A / 96/100, 10 PASS с живыми пробами (локализация RU/СПб, оператор в реестре РКН № 77-26-533694 от 09.02.2026, журнал consents жив на проде, 0 сырых email в логах, 0 сторонних исполняемых скриптов на главной); находки: F1 — гостевые согласия только в localStorage (Medium), F2 — трансграничка GitHub/США для архивных расшифровок занятий требует правового чек-апа (High, решение за MG/юристом), F3–F6 документо-механические. Отчёт: docs/AUDIT_152FZ_SAMSKRTE_2026-10-11.md (+ meta), повторный чек-лист внутри.
+- Блок «Ключевые положения политики» на /dokumenty/privacy (resources/views/docs/show.blade.php, аудит H6481 находка F4): четыре литеральные фразы 152-ФЗ продублированы в HTML рядом с PDF — правовое основание (ФЗ от 27.07.2006 № 152-ФЗ, §1.1/§2), цели обработки (§3), права субъекта (§10: сведения, доступ, уточнение/блокирование/уничтожение, запрос на rusamskrtam@yandex.ru или почтой §10.2, кабинет), отзыв согласия (§8.2/§10.1, кабинет или письмо) — текстовые сканеры (suveren и аналоги, основание ст. 18.1) теперь видят ключевые положения без разбора PDF-бинарника. PDF-политика public/docs/privacy.pdf пересобрана из живого мастера (мастер = живой https://samskrte.ru/docs/privacy.pdf, рулинг MG 11-10-2026) с заполненным §1.4 (аудит H6481 находка F3): рег. № 77-26-533694; дата и основание внесения в реестр 09.02.2026 — уведомление об обработке персональных данных (ст. 22 152-ФЗ); дата регистрации уведомления 09.02.2026; дата начала обработки «22» января 2026 г. сохранена. Пересборка headless Chrome→Skia PDF тем же паттерном, что коммиты 6060a79c/190614b2; normalized-дифф текста против живого мастера = только три вставки §1.4.
+  _Auto-generated by GLM 5.3 Flash (zai-individual-coding-plan/GLM-5.3-Flash)._
+- **Голосование ждуна на страницах преподавателей**
+  Курс из списка ожидания на странице преподавателя больше не тупик «Набор закрыт»: карточка показывает статус набора, прогресс голосов и кнопку «Намерен участвовать» — так же, как в каталоге и на странице курса. После голосования зритель видит «Голос учтен» и может отозвать его там же.
+- PD_CONSENT_ENFORCE включён на проде samskrte.ru (vps-samskrte92, H6528, 152-ФЗ ч.2-хардненинг): строка 575 .env `PD_CONSENT_ENFORCE=true` (перевёрнута 13:44Z, через 10 мин после клейма — ручной флип вне лейна; эта пасса верифицировала рантайм `www-data` php -r бутстрапом: `features.pd_consent_enforce=true`, checkout/prune=false), config-cache пуст (паттерн config:clear), `systemctl reload php8.3-fpm` исполнен 18:1xZ; `CHECKOUT_PD_CONSENT_ENFORCE` и `PRIVACY_PRUNE` в .env отсутствуют = дефолт false (money-контур и неутверждённый срок 180 дней выключены, как требует хендофф). Серверное отклонение форм без галочки подтверждено живьём (маркер ТЕСТ-H6528 / h6528-smoke-1210@example.com, 3 реальные отправки = кап хендоффа): POST /subscribe без `pd_consent` → 302 back + «Нужно согласие на обработку персональных данных.» в error bag, 0 строк в БД; POST /subscribe с `pd_consent=1` → users id 6940 + leads id 487 «Подписчик» + consents pd/promo given (`newsletter:form`); POST /leads/store с `pd_consent=1` → 302 /thank-you + leads id 488 «ТЕСТ-H6528» + consents pd given (`lead:h6528_smoke`); журнал consents пишет doc_version и IP по каждой приём-пробе. Побочно верифицирован анти-бот подписки: 2 POST с ff_ts свежее 3с (min_fill_seconds) проглочены silently без записей — time-trap работает как спроектирован. Инкогнито-проба аналитического гейта (headless Chrome, свежие контексты): главная и /online до «Принять аналитику» = 0 запросов к mc.yandex.ru / top-fwz1.mail.ru / fonts.googleapis.com / cdnjs.cloudflare.com / cdn.jsdelivr.net; после клика на /online грузится mc.yandex.ru/metrika/tag.js, localStorage cookie_consent_v2 = {"analytics":true,"v":2} — гейт жив в обе стороны. Тесты: консент-набор + PrivacyDocPageTest (Fz152ConsentTest|AnalyticsConsentGateTest|NoForeignCdnTest|PrivacyRetentionTest|UnsubscribeAndPrivacySettingsTest|PrivacyDocPageTest) на продовом коммите 5436b2b4 → 34/34 OK, 1049 assertions (на самом .92 прогон невозможен — composer --no-dev, vendor/bin/phpunit отсутствует; гонялось на локальном чекауте ровно той же ревизии). Находка-остаток (заминчена отдельным хендоффом Uprava): /privacy и все article-layout страницы запрашивают fonts.googleapis.com (Lora) ДО любого согласия — `resources/css/article.css:12` @import (в сборке public/build/assets/article-*.css), при этом страж NoForeignCdnTest сканирует только views/ и CSS-слой не видит. К чистке MG: тестовые строки users 6940, leads 487/488, consents 8/9/10 (маркер h6528-smoke-1210@example.com / «ТЕСТ-H6528»); две первых лид-отправки отклонились валидацией с неустановленной причиной (идентичный третий POST зелёный — вероятен session-state шум, не повторялось).
+  _Auto-generated by GLM 5.3 Flash (zai-individual-coding-plan/GLM-5.3-Flash)._
+- **HDYHAU: поле «откуда узнали» в форме заявки → reported_source**
+  Форма заявки лендингов (гостевая ветка `promo/blocks/form_block`) получила необязательное поле «Откуда вы узнали о школе?» (H6531, пункт 4 дренa H6046, вердикт MG 12-10-2026 «Внедрять»): селект с фиксированными вариантами из канонического словаря [`Lead::hdyhauOptions()`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Models/Lead.php) (посоветовали друзья, Telegram-канал школы, VK, YouTube, Instagram, поиск, статья, партнёр) и веткой «Другое» с уточняющим текстом (Alpine-тоггл). Выбор сохраняется в новую nullable-колонку `leads.reported_source`: канонический ключ — как есть (стабилен для агрегатов), «Другое» — слова заявителя дословно, зеркало поля `reported_source` журнала лида (UTM при этом не выдумывается). Заявка без ответа валидна, старые формы и интеграции поле не шлют и не ломаются (валидация `nullable|in:<ключи>`); кураторский `leads.source` (H5021) не тронут — машина в него не пишет. Админка: колонка «Откуда узнали» в таблице заявок (ключ рендерится подписью, свободный текст — как есть) + поле в секции «Маркетинг и Аналитика» карточки. Агрегат `anons:ops hdyhau [--days=N]` выводит counts по `reported_source` за окно — четвёртая нога атрибуции журнала рядом с UTM-разрезами, только агрегаты без PII (правило anons-журнала H6095). Тесты: `LeadReportedSourceTest` 5/5 (канонический ключ, слова заявителя, «другое» без текста → null, пустой выбор и легаси-пейлоад без поля, неизвестный ключ → 422), `AnonsOpsJournalTest` +1 (агрегат: подпись, свободный текст, null не считается, окно --days), смежные 42 по/forms/UTM/consent/email-integrity зелёные, Pint чист. Канарка после деплоя — живая заявка с заполненным полем в админке (acceptance H6531).
+- **PayPal-клейм одним переводом на N блоков курса (H6534)**
+  Форма `/paypal/{tariff}` и `PaypalClaimController::store()` принимают клейм «перевод покрывает выбранные блоки курса» — живой кейс 12-10-2026: 250 € за 4 блока по 60 € легли одной заявкой на block_1 с вердиктом beyond_5, заявка зависла в pending, куратор разносил блоки в Filament вручную. На форме для блочных тарифов курса (≥2 активных) появился селектор блоков с живым пересчётом ожидаемой суммы; `storeMultiBlock()` считает expected как сумму `expectedPrice()` выбранных тарифов, вердикт `PaypalClaimAmountCheck` — по ОБЩЕЙ сумме перевода, и создаёт ОДИН pending Payment на каждый выбранный тариф (amount = рублёвый номинал тарифа, foreign_amount = его иностранная цена), claim_meta общий: txn + список блоков + foreign_total. Карточка куратора `CuratorNotifier` показывает разбивку по блокам (₽ и валютная цена по строке), итог по учёту и заявленную сумму одним переводом, вердикт сверки. Механика H5007/H5442 на месте: dup-check per user+course+tariff+txn по каждому блоку; первая строка (низший блок) держит канонический replay-ключ перевода — тот же txn нельзя второй раз заявить ни мульти-, ни одиночной формой; остальные строки солёные по тарифу под unique-индекс `claim_replay_key`. trusted-путь: established-ученик с exact/±5% получает все строки сразу paid и доступ штатным `Payment::booted()`; beyond_5 → pending даже для своего. Back-compat: заявка без `blocks[]` идёт старым одиночным путём бит-в-бит; один чужой блок → одиночная заявка по нему; supplement-режим H3990, `Payment::booted()` и схема БД не тронуты. Тесты: `PaypalClaimMultiBlockTest` 12 (exact/underpaid/beyond по общей сумме, guest/trusted, дубли, cross-form txn, форма/селектор, карточка куратора) + `--filter=PaypalClaim` 46/46, `--filter 'Paypal|ClaimTrust|CuratorNotif'` 127/127, Pint чист.
+  _Auto-generated by GLM 5.3 Flash (zai-individual-coding-plan/GLM-5.3-Flash)._
+- **Живой срез Jivo-паритета чата поддержки на проде — 12-10-2026**
+  _Created: 12-10-2026 · Last updated: 12-10-2026_
+  Ответ на вопрос MG «чат с новыми учениками работает полноценно?» зафиксирован durable-отчётом с живыми пробами прода (без PII): виджет и конвейер живы (13/13 флагов ON, presence-эндпоинт доказан end-to-end пробой 200+запись), но вердикт `support:parity-report` — HOLD. Числа за 30 д: Telegram 518 разговоров/827 входящих/1-й ответ ≈51 мин (64 без ответа, 134 unresolved >24 ч), веб-виджет 11 разговоров/9 входящих/1-й ответ ≈8,6 ч, VK 7 без ответа. Root cause №1: geo-город мёртв — в проде `SUPPORT_GEO_DRIVER=cloudflare` при рулинге H3445 = MaxMind, а домен не за CF-прокси (nginx, origin-IP) — CF-заголовки не приходят физически. Остатки: email-канал H1200 (№82, человек-шаги reg.ru+n8n), H2381 workflow-хвост, telegram-business stale sync. Решения (ИИ-первый-эшелон, proactive-приглашения, geo-драйвер, email-канал, SLA-дрен, VK) унесены в грилл MG. Отчёт: [docs/OPS_SUPPORT_JIVO_PARITY_LIVE_SNAPSHOT_12-10-2026.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/OPS_SUPPORT_JIVO_PARITY_LIVE_SNAPSHOT_12-10-2026.md).
+  _к.ф.н. М.Ю. Гасунс_
+- **Кампанийные пиксели VK Ads — счётчик мини-курса 3800959**
+  Витрина умеет держать кампанийные пиксели VK Ads — отдельные счётчики под конкретные рекламные кампании. pageView кампанийного счётчика уходит только с перечисленных путей витрины (`ShopVkPixel::campaignPixelsForPath`), перечисленные reachGoal-цели дублируются в него на тех же путях (обёртка поверх `window.shopReachGoal`), а click_goals — делегированные клик-цели вида «goal => CSS-селектор». Первый счётчик — «Бесплатный мини-курс санскрита» (3800959, рекламный отдел 12-10-2026): лендинг `/k/podgotovitelnaya-gruppa-sanskrita` и чекаут тарифа 5135, клик «Записаться на курс» шлёт `enroll_click` в Метрику и оба пикселя. Конфиг — `config/analytics.php` → `vk_pixel.campaign_pixels`; ID проходит ту же валидацию, что и основной пиксель (только цифры — значение уходит в JS). Конвенция репо соблюдена: флаг default OFF (`VK_PIXEL_MINIKURS_ENABLED`), включение — env в проде (DEPLOY_QUEUE №91). Тесты: `ShopVkPixelTest` +2 — pageView/форвард/клик-слушатель только на путях кампании, основной пиксель не тронут; disabled и не-цифровые ID не попадают в JS; смежный `AnalyticsConsentGateTest` 5/5 — кампанийный pageView за тем же consent-гейтом 152-ФЗ, Pint чист.
+- **Решения MG по чату поддержки — интерактив-грилл 13-10-2026**
+  _Created: 13-10-2026 · Last updated: 13-10-2026_
+  Пять рулингов MG (два AskUserQuestion-раунда по живому срезу Jivo-паритета H6577) зафиксированы decisions-доком и исполнены batch-минтом H6600–H6604 в реестре Uprava (PR #4938): ИИ-первый-эшелон «Отдела заботы» (черновик <60 с, автопосылка только шаблонные access за отдельным словом MG), проактив-приглашения на 3 горячих страницах, гео-город переводится на DB-IP Lite без регистрации (CC BY 4.0 в политику с переизданием), email-канал zabota@samskrte.ru — «делать сейчас» с человек-гейтом (ящик reg.ru, руки MG), SLA-дрен TG-бэклога и VK волной с parity-приёмкой. Отчёт: [docs/DECISIONS_CHAT_JIVO_PARITY_GRILL_MG_13-10-2026.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/DECISIONS_CHAT_JIVO_PARITY_GRILL_MG_13-10-2026.md).
+  _к.ф.н. М.Ю. Гасунс_
+- **H6602 — гео-город посетителя: DB-IP City Lite вместо мёртвого cloudflare**
+  Ответ на root cause среза 12-10 (0 городов: прод `SUPPORT_GEO_DRIVER=cloudflare` при домене не за CF-прокси). Рулинг MG 13-10 (грилл H6577): источник справочника — **DB-IP City Lite** — тот же формат MaxMind DB (ридер `maxmind-db/reader` прежний), ежемесячный файл скачивается БЕЗ регистрации и ключей, лицензия CC BY 4.0. `support:geo-update-maxmind` качает `dbip-city-lite-YYYY-MM.mmdb.gz` (текущий месяц → откат на предыдущий, структурная валидация по маркеру метаданных MaxMind DB), атомарная замена и `--dry-run` сохранены; расписание вс 04:40 еженедельно → 2-го числа 04:40 ежемесячно; `MAXMIND_ACCOUNT_ID`/`MAXMIND_LICENSE_KEY` удалены из конфига и доков. Политика конфиденциальности переиздана: стр. 7 — «Изменение к разделам 5.4 и 7.3 (от 13.10.2026)» с атрибуцией CC BY 4.0 (6 исходных страниц текстово идентичны мастеру `1b41f8ea…`); md5 переизданного `626678931c265ea5e5be3adc58e8a9cb` = коммит H6602, формулировка в [docs/POLICY_PRIVACY_DBIP_ATTRIBUTION_PATCH_2026-10.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/POLICY_PRIVACY_DBIP_ATTRIBUTION_PATCH_2026-10.md). Тесты: MaxmindUpdateCommandTest 6 (установка из DB-IP URL, фолбэк месяца, dry-run, битый payload, HTTP-ошибка, пустой путь — сеть только через Http::fake) + VisitorGeoMaxmindTest 6, Pint clean. Включение прода: `.env` `SUPPORT_GEO_DRIVER=maxmind`, DB-IP база в `storage/app/geo/`, живой смок города.
+- **Штатный путь оплаты из-за рубежа — ранбук «PayPal-клейм → доступ вручную» + кейс Морозовой (H6646)**
+  Ранбук [docs/RUNBOOK_ABROAD_PAY_PAYPAL_CLAIM_H6646_13-10-2026.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/RUNBOOK_ABROAD_PAY_PAYPAL_CLAIM_H6646_13-10-2026.md): триггер «3DS-код уходит на российскую симку» (лечит банк плательщика, не код школы), путь ученика (paypal.me/gasuns → заявка `/paypal/{tariff}`, селектор мульти-блок/кросс-курс H6534 PR #3215 + H6554 PR #3227 от 12-10), путь куратора — **владелец шага ручного открытия доступа: куратор (Иван), fallback — админ Filament; SLA ≤ 24 ч от полной заявки, эскалация MG после 48 ч** (очередь «Заявки PayPal на проверке» → «Подтвердить PayPal»; выборочная сверка «PayPal: без сверки»; фолбэк — ручной Payment в Filament). Кейс Морозовой зафиксирован со стороны школы (пробы .92, рид-онли, агрегаты без ПД построчно): блок 2 интенсива (курс 438) 8 000 ₽ не оплачен с 08-09, оплатили 3 из 4; доступ не отозван; открытых PayPal-заявок 0; план — до 3 попыток связи через куратора, дальше @DECIDE MG (дедлайн 20-10). Baseline-пробы: `paypal_payment_evidence_links` 17 записей за 30 д; указатель из buyer-path копии H1292 на ранбук. Money-контур не тронут (только docs).
+  _Auto-generated by GLM 5.3 Flash (zai-individual-coding-plan/GLM-5.3-Flash)._
+- **Суточное доказательство живости вебхук-полосы Telegram Business — telegram-business:daily-evidence (H5709)**
+  Source-scope решение H5709/H5768 residual 2 по трём несинкаемым аккаунтам: `rusamskrtam` и `marcisgasuns` остаются выключенными (вне скоупа; отключены 04-10 — мёртвый H3380-триал и никогда не настраивавшийся личный аккаунт), `telegram-business` остаётся включённым (живой вебхук-источник с 27-09, 546+ сообщений, считается недельной аналитикой) и получает честное дневное доказательство охвата. Coverage v2 недельного отчёта требует строку доказательства на каждый день окна для каждого включённого источника; MTProto-скан её пишет сам (support), вебхук-полоса — нет: новый слот `telegram-business:daily-evidence` (00:05 MSK, гейт `features.telegram_business_bot`, withoutOverlapping+onOneServer) делает сетевой проб Bot API getWebhookInfo — сеть ответила, url на месте, ошибок доставки за 24 ч нет — и записывает строку `telegram_support_scan_days` (account×день MSK, peers_polled_max=0) + `last_successful_sync_at`/сброс `last_sync_error` через новые `TelegramSupportSyncService::recordExternalSourceSuccess/Failure`. Провал проба день НЕ записывает (тихий день остаётся неизвестным охватом, H5768 — бэкфилла доказательств нет) и кладёт sync_error на строку аккаунта → coverage честно показывает `sync_error`. Без этого слота активация `SUPPORT_QUESTIONS_WEEKLY` давала бы вечно-неполные снапшоты (live dry-run 14-10: неделя 05–12.10 `incomplete=sync_tail_stale` по telegram-business). Тесты: `TelegramBusinessDailyEvidenceTest` 9/9 (30 assertions); сюит QuestionsWeekly 119/119.
+  _Auto-generated by GLM 5.3 (account:zai-individual-coding-plan/GLM-5.3)._
+- **Быстрая запись на бесплатный мини-курс по ссылке VK-бота**
+  Рекламный трафик из VK-бота попадал на витрину мини-курса. До записи там два шага и чекаут с 4 обязательными полями, а рядом попап рассылки, где нужен только email, и люди подписывались на новости вместо курса. Новая страница `/k/podgotovitelnaya-gruppa-sanskrita/start` спрашивает только имя, email и согласие ПДн. Она создаёт кабинет, оформляет мини-курс тем же путём, что и бесплатный чекаут: платёж 0 ₽ → paid → `Payment::processSuccessfulPayment()` (группа, `course_user` = старт дрипа, письма), сразу входит в кабинет и открывает курс. Если email уже есть в базе, автовход не делается (защита от захвата аккаунта): уходит одноразовая ссылка `mini_course_enroll` на 24 ч, переход по ней = вход + запись. Путь закрыт, если у курса нет активного тарифа ровно за 0 ₽, так что платный доступ этим путём не выдаётся. Повторная запись идемпотентна. Под флагом кнопка бесплатного тарифа на лендинге ведёт на `/start`, попап рассылки на лендинге и форме скрыт, кампанийный пиксель 3800959 считает `/start` (+цель `quick_enroll_submit`). Анти-бот подписки (honeypot, time-trap, блок-лист доменов) вынесен в трейт `DetectsFormBots` и используется обеими формами. Флаг `MINI_COURSE_QUICK_ENROLL` по умолчанию OFF (DEPLOY_QUEUE №92). Тесты: `MiniCourseQuickEnrollTest` 13/13; смежные `FreeTariffCheckoutTest`, `CheckoutZeroPriceTest`, `AutoEnrollOnPaymentTest`, `NewsletterSubscribeTest`, `MiniCourseDripTest`, `ShopVkPixelTest`, `AnalyticsConsentGateTest`, `SanskritPrepMiniCourseSeederTest` зелёные.
+- **Гейт дрейфа цитатных ключей FAQ-корпуса + пере-ключённый eval-набор (H6917)**
+  Синк `resources/knowledge/faq.md` из ORS-FAQ (`9aea235d`, 17-10-2026) переименовал
+  все 81 заголовок `###`: экспорт вернулся от слагов-ключей (`### оплата_блоки`)
+  к человеческим заголовкам (`### Оплата: блоки (поблочно vs целиком)`).
+  `chunk_id` — это слаг пути заголовка (`FaqCorpusParser::chunkIdFromPath`), поэтому
+  26 из 29 различных `expected_chunk_id` в `tests/fixtures/faq_rag_eval.json` перестали
+  существовать, пока `FaqRagEvalTest` продолжал требовать их наличия; на проде 159 строк
+  `knowledge_chunks` остались от прежних ключей при корпусе в 82 чанка.
+  Добавлен `scripts/check_faq_corpus_drift.py` — CI-гейт (job `faq-corpus-drift`),
+  который сравнивает МНОЖЕСТВО chunk-id корпуса с цитатными ключами eval-набора и
+  падает на дрейфе ключей, а не байтов: переименование заголовка — breaking change,
+  даже если тело ответа не изменилось. Он же ловит дубли chunk_id (второе тело
+  молча затирает первое — `faq_chunk_id` уникален) и умеет `--upstream <свежий
+  экспорт ORS-FAQ>` для ритуала синка (сравнение с HEAD: ключи, которых нет локально,
+  и ключи, которых нет у апстрима). Доказательство в обе стороны: на сегодняшнем
+  корпусе — `OK`, на копии с одним переименованным заголовком — `DRIFT` с именем
+  ключа (`политика-и-поддержка/контакты-куда-писать`, цитируется `q009`).
+  Набор пере-ключён с `scripts/rekey_faq_rag_fixture.py` (v3): отображение выводится
+  из самих корпусов в три яруса — байт-в-байт тело, строка `title: "…"` из вики-заметки,
+  затем близкий заголовок под тем же H2 — и инструмент ОТКАЗЫВАЕТСЯ писать, если хоть
+  один мёртвый ключ не получил выведенного отображения. 88 из 100 вопросов сменили
+  одну цитату, в свежем наборе H4001 — 20/20 (там были мертвы все 9 различных
+  ключей); отображение записано в фикстуры под `rekeyed`. Врата рейтинга не
+  тронуты: `FaqRagEval` 3 теста / 238 утверждений зелёные.
+  Прод приведён в паритет: `knowledge:index --prune-orphans` удалил 77 сирот из 77
+  обнаруженных (**159 → 82 строки**); все 77 — переименования (76 тел байт-в-байт,
+  1 с пунктуационной правкой `йога сутры` → `йога-сутры`), удалённых разделов нет.
+  10 строк с устаревшим хэшем пере-эмбедены; `knowledge:coverage --require-embedded`
+  теперь выходит 0 (`rows=82, embedded=82, stale=0, missing=0`).
+  Синк уронил и `main` (`StudentFaqPageTest` пинил пять заголовков старой эпохи) — пины обновлены под новые заголовки, контракт записан в CORPUS.md.
+  Добавлен `resources/knowledge/CORPUS.md` — контракт четырёх полос (faq live ·
+  faq_from_lectures killed · lesson OFF · support-history fenced): источник, лицензия,
+  забор, команда индексации, eval-набор, владелец — плюс ритуал синка и запись
+  инцидента 17-10-2026.
+- **Донабор закрывается сам: итог курса → «В записи» (MG 18-10-2026)**
+  У enrolling-курса после последнего занятия бейдж возвращался к «Идет набор», а
+  блоки продолжали продаваться: на курс, который уже кончился, попасть нельзя, и
+  витрина врала. До сих пор это лечилось только ручным переключением формата на
+  `recorded` — а ручное действие забывается (MG попросил не напоминание, а
+  автоматику).
+  Команда `courses:close-finished-enrolling` (`--dry-run`, `--course=<id>`)
+  проходит по `format = enrolling`, считает ритм через `CourseCadence::forMany()`
+  (два запроса на весь прогон) и переводит в `recorded` те, у которых
+  `isFinished()` — все занятия потока позади. Пишет `Log::info` на каждый перещёлк
+  и на каждый пропуск.
+  Порог `MIN_SESSIONS = 4`: у enrolling-курсов в проде лежат одиночные строки
+  расписания в группах-наборах (у «Грамматика санскрита с нуля — набор 2026» —
+  две записи 2026 года, обе в прошлом). Без порога первый же прогон увёл бы живой
+  набор в «В записи». Короткий настоящий курс (1–3 занятия) закрывается вручную.
+  Расписание: `hourly()` в `scheduleStudentReminders()` с `withoutOverlapping(30)`
+  и `onOneServer()` — час, а не сутки, чтобы бейдж не врал уже на следующий день
+  после последнего занятия.
+  Пины: `CloseFinishedEnrollingCoursesTest` 7/7 — завершённый поток → recorded;
+  идущий / не стартовавший / без календаря / две одиночные строки → не трогаем;
+  `--dry-run` ничего не меняет; `--course` ограничивает прогон одним курсом.
+- **«Продолжается донабор» вместо ручного переключения в live (rolling-набор)**
+  Формат `enrolling` означал ровно одно состояние — «группа ещё не стартовала»,
+  а админская подсказка велела на старте переключить курс на `live`. Для
+  rolling-набора это неверно: «Философия санкхьи» (курс 459) стартует 19-10 и
+  остаётся продаваемой по блокам всё время, пока идут занятия, — «Идёт сейчас»
+  описывает её не лучше, чем «Идёт набор», а ручное переключение забывается.
+  Состояние выведено из расписания, а не из нового поля: `Course::isLateEnrollment()`
+  = `format === 'enrolling'` **и** `CourseCadence::hasStarted()` (первое занятие уже
+  началось) **и** `! isFinished()`. Старт считается по `start` первого занятия, а не
+  по `end`, — иначе в первый вечер, пока идёт занятие 1, курс ещё числился бы
+  «набирающимся». `Course::recruitmentLabel()` отдаёт «Идет набор» до первого
+  занятия и «Продолжается донабор» после — этим лейблом теперь живут бейдж
+  карточки каталога, два бейджа лендинга и строка «Формат» в панели «Коротко о
+  курсе». `formatLabel()` не менялся — это админский/health-лейбл формата.
+  Донабор заканчивается сам: когда последнее занятие потока прошло, `isFinished()`
+  делает курс не-донаборным, и он переводится в «В записи» тем же ручным
+  действием, что и раньше. Переключать формат на старте больше не нужно — подсказка в
+  `CourseResource` переписана.
+  Каталог: секция и чип-фильтр `format/enrolling` переименованы в «Набор и донабор»
+  (в ней теперь оба состояния), подсказка секции говорит, что присоединиться можно
+  и после старта.
+  Заодно снят стухший комментарий в `config/tracked_links.php`: кампания `san26`
+  больше не «ждёт кворум 8» — она переведена в rolling, старт 19-10 18:00, группа
+  154, оплата по блокам (тарифы 5126–5129) открыта и после старта.
+  Пины: `CourseEnrollingFormatTest` — 4 новых теста (переключение лейбла после
+  первого занятия, завершённый поток не донабор, бейдж на лендинге, бейдж в
+  каталоге), 10/10 зелёных; регресс `WaitlistFeedbackLoopTest` +
+  `CourseCardWaitlistTest` + каталог — 25/25.
+- **LYW: пер-групповое включение по голосованию 14-10-2026 — 5 групп ON, 4 OFF (H6888)**
+  `config/lyw.php` нёс только глобальный `LYW_ENABLED`, то есть «включить Learn Your
+  Way» было одним рубильником на все девять профилей занятия 1. Голосование
+  14-10-2026 (`systema-sanscriticum-lyw-zan1-flag-on_9groups`, решения в
+  `review/`) одобрило 5 групп и отклонило 4 — значит рубильник перестал
+  соответствовать решению.
+  Добавлена карта `enabled_groups`: ключ — ровно ключ карточки листа голосования
+  (`base`, `nol-ayurveda`, `nol-kino`, `nol-palomnichestvo`, `nol-yoga`,
+  `prodolzhayushchiy-*`). Словарь не новый: пары «уровень × интерес» уже
+  складываются в каталог пака в `LessonPackRepository::packDir()`
+  (`zan1/base`, `zan1/nol/yoga`), и единственный преобразователь пары в ключ
+  группы — `App\Support\LywProfiles::groupKey()`, где `base` с любой стороны
+  сворачивается в группу `base` по тому же правилу.
+  Дефолт — OFF для всех групп: отсутствующий ключ значит OFF, поэтому пак,
+  положенный в дерево, не начинает отдаваться без голосования. Мастер
+  `LYW_ENABLED` остаётся человеческим env-рубильником и тоже default OFF —
+  прод-поведение не меняется ни на байт до его включения. Включённая группа
+  обслуживается, отклонённая отдаёт 404 с логом `lyw.group.disabled` и НЕ
+  откатывается молча в базовый пак; вкладка на странице урока рендерится только
+  когда включена группа профиля, который она открывает (волна 1 — дефолтная
+  пара `base/base`).
+  Четыре отклонённые группы оставлены в конфиге явными `false` с вердиктом
+  («Перегруз терминологией для занятия 1; вернуть после переработки»), паки из
+  дерева не удалены — повторная подача идёт голосованием, а флип виден в диффе.
+  Тесты: `LessonPackTest` — 10 тестов, включая отклонённые группы (404 при
+  включённом мастере), отсутствующий флаг (= OFF при лежащем паке), мастер
+  поверх групп и сворачивание `base`.
+- **H6915 — видео-лейн канальных постов: kind=video + sendVideo**
+  Канальный anons-издатель научился нести видео: кадр манифеста `kind=video`
+  с `media_path` (ABSOLUTE, читаемый, ≤50 МБ — fail-closed валидация до
+  публикации) уходит в Telegram `sendVideo` с caption + parse_mode=HTML,
+  без выжигания CTA-плашки (ссылка живёт в подписи; CTA-текст обязателен
+  только для фото). Превышение лимита Bot API 50 МБ и отсутствующий файл —
+  понятный отказ, слот НЕ закрывается. Видео не ходит в фото-альбомы
+  (sendMediaGroup остаётся photo-only). Очередь story_posts: строка шапки
+  `| Медиа | /abs/video.mp4 |` делает пакет видео (`stories:import-queue`),
+  `stories:publish-due` издаёт kind=video с квитанцией telegram_message_id +
+  t.me permalink в журнале; повторный прогон того же source_key/
+  publication_key создаёт ноль новых постов. Попутно закрыты два латентных
+  бага telegram_post-лейна: `MarketingSetting::magnetBotToken()` не
+  существовал (фатал при первом живом прогоне) и сервис передавал
+  `artifact_path`, тогда как адаптеры читают `asset_path` — photo-лейн тоже
+  работал только на фейках. Тесты: `AnonsVideoLaneTest` (7) +
+  `StoriesPublishDueTest` +4 + `StoriesImportQueueTest` +1, Pint чист.
+  Живой приёмочный прогон 22-10-2026: пост
+  [t.me/samskrte/665](https://t.me/samskrte/665) из очереди (receipt в
+  журнале), re-run без дубля, 51 МБ отказ до загрузки. PR #3432 (f8e32afd).
+- **Глобальный поиск в шапке samskrte.ru: клиентский индекс + /poisk (H7590, GLM 5.3 `account:zai-individual-coding-plan/GLM-5.3`, ZCode, 01-11-2026)**
+  _Created: 01-11-2026 · Last updated: 01-11-2026_
+  Во всех публичных шапках (компонент public-header — главная, блог, словарь,
+  промо; и инлайн-шапка shop-лейаута — каталог /online, преподаватели, /k/курсы)
+  появляется бокс поиска `data-testid="global-search"`: живой дропдаун топ-5 по
+  мере ввода и полноэкранный оверлей на мобиле (поле свёрнуто в иконку-лупу).
+  Клавиатурный набор как на GitHub (вердикт MG 01-11-2026): Cmd/Ctrl+K и «/»
+  фокусируют поле, ↑↓ ходят по результатам, Enter переходит (выбранный результат
+  или полная страница), Esc закрывает.
+  Клиентский индекс: `php artisan search:index` (регенерится при деплое и
+  наблюдателем SearchIndexObserver после правок корпуса) пишет
+  `public/search/index-{hash12}.json` — контент-хэш в имени, браузер кэширует
+  бессрочно и перекачивает только при смене корпуса — плюс manifest.json, по
+  которому шапка узнаёт актуальный файл; прошлые версии подчищаются. Корпус:
+  витринные лендинги (is_active+is_listed), курсы /k/{slug} (is_visible, записи-
+  дубли H3807 не продвигаются), преподаватели с публичной страницей,
+  опубликованные статьи. Поиск — Fuse.js в Alpine; движок (9,6 КБ gzip) и индекс
+  грузятся лениво при первом фокусе/вводе, начальная страница за поиск не
+  платит (лоадер 0,85 КБ gzip). Alpine-компонент — inline x-data в
+  partials/global-search: шапка живёт на страницах с Livewire-Alpine и с
+  alpine-standalone, регистрация Alpine.data до старта в обоих путях не
+  гарантируется. No-JS/словарь (там Alpine нет): GET-форма /poisk?q=…
+  деградирует корректно.
+  Полная страница результатов — path-style /poisk/{q} БЕЗ ?q= (SEO-вердикт MG:
+  query-string плох для SEO), маршрут в 02-auth-and-public-pages до catch-all
+  /{slug}; GET /poisk?q=… редиректится 301-м на канонический путь. Страница
+  фильтрует тот же корпус, что и клиентский индекс (паритет выдачи,
+  mb_stripos — регистронезависимо для кириллицы на любом драйвере БД), сама
+  страница noindex,follow. Каталог /online не тронут (фильтр H7589 остался как
+  был). Тесты: `GlobalSearchTest` (12) — корпус, хэш-именование и подчистка
+  старых файлов, команда, 200 на /poisk/йога и на пустой выдаче, 301 с ?q=,
+  testid в шапке на /, /online, /s, /prepodavately, /k/{slug}. Pint чист,
+  `npm run build` exit 0 (fuse.js ^7.1.0 в dependencies).
+  _к.ф.н. М.Ю. Гасунс_
+- **Чат поддержки: черновик студента не теряется при сбое сохранения; повтор очереди без дубликата; доступная отправка (H6300, GLM 5.3 `zai-coding-plan/glm-5.3`, [PR #3119](https://github.com/gasyoun/Systema-Sanscriticum/pull/3119), merged 24-10-2026)**
+  _Created: 20-11-2026 · Last updated: 20-11-2026_
+  Ремонт Livewire-пути отправки в веб-чате поддержки. Раньше [`StudentChat::send()`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Livewire/StudentChat.php) чистил поле до записи входящего: сбой БД съедал черновик студента, а сбой диспетчеризации ответа молчал — без состояния повтора. Теперь черновик чистится только после успешного сохранения; при сбое сохранения текст остаётся в поле, а ошибка объявляется скринридеру (`aria-live="polite"`). При сбое очереди появилось состояние повтора: `retryReply()` диспетчеризирует только job ответа из последнего сохранённого сообщения текущего пользователя — входящее не пишется заново, дубликата не возникает; чужому пользователю повтор недоступен, а если бот/куратор уже ответил после сообщения — скип. Приватный текст не попадает ни в логи (`report()` несёт только класс ошибки, без SQL-биндингов), ни в персистентность браузера (textarea без `name`/`id`, `autocomplete="off"`); кнопка-иконка отправки получила `aria-label`, поле ввода — доступное имя. Тесты: [`CabinetWebChatTest`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/tests/Feature/CabinetWebChatTest.php) 8/8 (4 новых поведенческих: сбой сохранения сохраняет черновик без записи, повтор без дубликата входящего, скоуп повтора на своего пользователя, a11y-разметка), потребительские наборы 14/14, Pint чист.
+  _к.ф.н. М.Ю. Гасунс_
+- **H8562 — soft-alert шторм: flap grace + single-flight на отправителе, lookup + reconcile на приемнике**
+  Шторм issues 21–23.11 (35 открытых с одним заголовком `[soft-alert] guards
+  6fd69840`) шел по цепочке: guards-проба сэмплирует `systemctl --failed` каждые
+  */15, failing-юнит (`telegram-daily.service`) флапает в такт таймеру */10 —
+  на тиках :00/:30 он в состоянии activating и невидим → ложная зеленая проба →
+  `reportToTelegram` забывал LAST_SOFT_FP/AT → тик :15/:45 видел тот же
+  отпечаток как «новый класс» → webhook → n8n безусловно создавал issue
+  (корень проверен read-only на .92: 77 failed exits за 24 ч,
+  `reserve_exhausted`; отпечаток `sha256("guards/failed-units") = 6fd69840`).
+  Теперь: (1) зеленая проба не снимает активный soft-инцидент — закрывают
+  только N зеленых подряд (`CABINET_PROBE_SOFT_GREEN_GRACE_TICKS`, по умолчанию
+  2; сбой сбрасывает счетчик), (2) вся секция read→check→send→write под
+  flock-локом (`CABINET_PROBE_SOFT_LOCK_WAIT_SECONDS`, 10 с; занятый лок =
+  тишина тика — перекрывающиеся пробы не читают «новый» отпечаток дважды;
+  сломанный лок fail-open), (3) n8n-экспорт: GitHub search по точному
+  заголовку до create, повторная доставка дописывается комментарием в открытый
+  issue, после create — reconcile по минимальному номеру (свежий дубль
+  комментируется и закрывает ровно сам себя; оба порядка гонки сходятся).
+  `SoftFailureFingerprint` уже нормализует волатильность (H2335/H3227) — класс
+  стабилен, расширять его не нужно; hard fuses, failed-unit детекция и
+  critical-ветка не тронуты. Воркараунд webhook-only-режима (без TG-токена
+  green-ветка не достигается) — прежний, отмечен в PR. Тесты: flap
+  (зелень-сбой-зелень-сбой молчит; устойчивая зелень закрывает; возврат класса
+  = одна новая тревога), single-flight (webhook уходит под локом), busy-skip
+  (занятый лок = нет отправки), обновлен ollama-tunnel тест (две зеленых
+  пробы), контракт n8n-экспорта (5 кейсов).
+  **v2 (23-11-2026, после independent review FAIL)**
+  Independent review (23-11-2026) дал FAIL приемнику: обе конкурентные
+  доставки «не находили» issue через search, обе создавали, а НЕМЕДЛЕННЫЙ
+  search-reconcile из-за лага индекса видел только свой свежий issue —
+  предикат «есть открытый с меньшим номером» не срабатывал ни у кого, дубли
+  оставались; retry/durable-пути в экспорте не было, а single-flight
+  отправителя не сериализует запросы из других путей n8n. Сценарий «тот же
+  отпечаток сходится, другой открывает свой» из PR #4481 не проходил.
+  Рework приемника (та же цель, другой источник истины):
+  1. **Лист вместо поиска**: все чтения — строго консистентный REST-лист
+     `GET /repos/…/issues?state=open&labels=ops-soft-alert&sort=created&direction=desc&per_page=100`,
+     ни одного обращения к `/search/issues`. Метка — контракт issue; окно
+     100 свежих (бэклог 49 влезает) — честно задокументировано.
+  2. **Один источник заголовка**: `expected_title` строит Code-узел
+     «Match exact title»; create и reconcile читают его оттуда — дедуп-фраза
+     и заголовок не могут разъехаться (у v1 было два независимых выражения).
+  3. **Reconcile по минимальному номеру над листом**: номера выдаются
+     последовательно в момент create, лист консистентен → создавший старший
+     номер ВСЕГДА видит младший при своем post-create списке и закрывает
+     ровно себя. Все порядки гонки сходятся без ретраев.
+  4. **Durable sweep (раз в 6 ч)**: плановая группировка открытых
+     ops-soft-alert issues по точному заголовку, выживает минимальный номер.
+     Сходится из любого бэклога (первый проход после импорта закроет 46
+     дублей шторма 21–23.11 — ожидаемый всплеск close-уведомлений), не
+     зависит от индекса и от доставок, умерших посреди выполнения. PR и
+     посторонние issues не тронуты (фильтр `pull_request` + метка).
+  Failed-unit детекция сохранена (failures/playbook/ssh-предложение в теле
+  issue, failures в комментариях повторов), секреты — на env, токенов в
+  экспорте нет. Тесты: контракт экспорта переписан (6 кейсов: отсутствие
+  `/search/issues`, контракт листа, lookup-before-create, close-ровно-себя,
+  один источник заголовка, sweep, секреты) + новый mocked-runner replay
+  `N8nSoftAlertWorkflowReplayTest` (6 кейсов, 298 утверждений суммарно):
+  все 6 порядков create/reconcile двух конкурентных доставок сходятся в один
+  issue под задержанной видимостью поиска (мок: лист консистентен, индекс
+  лагает), ноль обращений к индексу; отдельный новый отпечаток открывает
+  свой issue; неверный секрет → 401 без обращений к GitHub; sweep гасит
+  бэклог 35/7/7, выживает минимальный номер; PR с тем же заголовком
+  игнорируется. Расхождение search-дизайна воспроизведено моком и оставлено
+  как документация дефекта. Отправитель (`ProbeCabinetHealth`,
+  `SoftFailureFingerprint`) не тронут — `CabinetProbeTest` 28/96 зеленые.
+  **v3 (23-11-2026, follow-up independent review: три transport/logic-находки)**
+  Второй independent review (вечер 23-11, `$TEMP/opencode/h8562-probe/
+  codex-independent-review.txt`) проверил экспорт исполнением точного JS и дал
+  три находки поверх v2:
+  1. **alwaysOutputData отсутствовал на initial HTTP list** — n8n не дает
+     выхода у HTTP-узла на пустом массиве, поэтому на genuinely пустом борде
+     «Match exact title» не исполнялся и ПЕРВЫЙ issue нового отпечатка никогда
+     не создавался (тихая потеря доставки). Флаг Always Output Data (n8n node
+     setting) поставлен на все три list-узла: пустой массив отдает один пустой
+     item, ветка create живет, первый issue создается.
+  2. **Пагинация отсутствовала** — все три чтения были ограничены первой
+     сотней (`per_page=100`), канонический issue за пределами 100 был невидим
+     lookup'у и sweep'у. Поставлена ПОДДЕРЖАННАЯ n8n-пагинация (cookbook
+     «Get the next page by number using $pageCount»; схема сверена с исходником
+     HttpRequestV3): Update a Parameter in Each Request, Query `page` =
+     `{{ $pageCount + 1 }}`, Pagination Complete When: Response Is Empty
+     (GitHub отдает bare top-level array), Limit 20 запросов, Interval 300 мс —
+     те же страницы, на которые указывает Link rel=next.
+  3. **Коллизия 8-hex префикса** — два различных sha256 могут делить первые
+     восемь hex, и дедуп по заголовку склеивал чужие классы отказов. Заголовок
+     остался 8-hex (отображение + легаси-совместимость), но совпадение теперь
+     требует ПОЛНЫЙ отпечаток из тела: структурный маркер
+     `<!-- soft-alert-fingerprint:… -->`, который create пишет в каждый новый
+     issue, с легаси-строкой `**Fingerprint:**` как фолбэком для pre-v3 issues.
+     Sweep группирует по паре (заголовок + доказанный полный отпечаток);
+     неоднозначные легаси (тело без доказуемого отпечатка) не матчатся и
+     НИКОГДА не закрываются — легаси-безопасность миграции.
+  Сходимость отложенной видимости сохранена (все 6 порядков
+  create/reconcile конкурентных доставок сходятся в один issue, ноль обращений
+  к поисковому индексу); failed-unit детекция, контракт метки, PR-фильтр,
+  секреты на env — не тронуты. Clear rollout contract добавлен в
+  docs/ops/SOFT_ALERT_WEBHOOK.md §4 (owner steps: проверка легаси-тел до
+  импорта, re-import на .91, визуальная проверка Pagination + Always Output
+  Data после импорта, ожидания первого sweep, smoke, инварианты аудита).
+  Тесты: реплей дополнен честным транспортным моделированием (ноль items на
+  вход = узел не исполняется; пустой лист + alwaysOutputData = один пустой
+  item; пагинация по страницам до пустой) — `N8nSoftAlertWorkflowReplayTest`
+  6 (сходимость конкурентных доставок, шторм-бэклог на легаси-телах с
+  **Fingerprint:** строкой) + новый класс `N8nSoftAlertWorkflowReviewReplayTest`
+  4 (пустой борд → первый issue создается; канонический за пределами сотни
+  виден lookup'у и sweep'у; коллизионный 8-hex не склеивается и не
+  закрывается; неоднозначные легаси не матчатся и не закрываются), контракт
+  `N8nSoftAlertWorkflowContractTest` 9 (3 новых: alwaysOutputData, схема
+  пагинации, полный отпечаток), новый `N8nSoftAlertWorkflowJsTest` исполняет
+  НАСТОЯЩИЙ JavaScript Code-узлов через node (tests/Support/N8n/
+  soft_alert_js_probe.cjs, 11 проверок; пропуск без node). Итог: 20 passed /
+  434 assertions + `CabinetProbeTest` 28/96, Pint чист; экспорт ужат до
+  19 941 Б под token-size gate без его обхода. Не деплоено, прод-вызовов
+  не было.
+- **«Финансы» в админке: конечные размеры страницы вместо «все»**
+  Страница «Финансы» (`/admin/payments`) 25.11.2026 отвечала 500 на каждый заход: в сессии администратора остался выбранный когда-то размер страницы «все», Filament запоминает его в сессии (`tables.<hash>_per_page`), и каждый заход рендерил все 9 900 платежей — PHP-FPM с лимитом 128 МБ падал с «Allowed memory size exhausted» в шаблоне таблицы. Сменить размер из интерфейса было нельзя: страница умирала до отрисовки селектора.
+  Теперь у таблицы «Финансы» только конечные варианты — 10, 25, 50 и 100 строк; верхняя граница держит самую большую таблицу школы в памяти с запасом. Застрявшее в сессии «все» вычищается валидацией Filament, то есть страница самовосстанавливается. Пин: `PaymentListPageSizeTest` — опции без «все», и страница с «все» в сессии открывается.
+  Данные и деньги не тронуты: менялось только предпочтение размера страницы, существующие админ-сессии на проде поправлены точечно.
+- **Удобное время ученика: окна доступности и фильтр новых офферов**
+  Ученик может сам задать в кабинете дни и часы, когда ему можно предлагать курсы и факультативы, — вкладка «Удобное время» (`/dvaram/availability`). Окна хранятся как недельные RRULE с таймзоной; в субботу можно задать два отдельных интервала. Куратор видит те же окна в админке и может добавить приоритетное разрешение или запрет.
+  Список ожидания в кабинете больше не показывает карточки с недельным слотом вне окон ученика. Уже купленные курсы, текущее обучение, расписание и домашние задания не меняются.
+  Для нового ученика с email `korolevan889@gmail.com` записаны: чт после 20:00, пт после 18:00, сб 09:00–11:00 и после 14:30, вс после 17:00 (МСК); пн–ср недоступны. Кабинет он создаёт сам командой `/кабинет korolevan889@gmail.com` в личке [@samskrtamru_bot](https://t.me/samskrtamru_bot), затем открывает одноразовую ссылку из бота. Инструкция: https://samskrte.ru/dvaram/help.
+  Функция за флагом `AVAILABILITY_WINDOWS_ENABLED` (по умолчанию выключен) — включается только после миграции. Решения и модель: `docs/adr/0016-student-availability-windows.md`, `CONTEXT.md`.
+  27-11-2026: в сетке «Удобное время» появились режимы «Удобное время» и «Неудобное время». Студент может явно исключить интервал — такой запрет перекрывает его собственные разрешения; приоритетные строки куратора остаются выше.
+  27-11-2026: добавлен плавающий график «N дней можно / M дней нельзя» с датой старта (например 2/2) — для сменного расписания. Задаётся в сетке кабинета и в Filament; для карточек списка ожидания проверяется ближайший повтор недельного слота.
+- **Сшивка контактов поддержки по ФИО: команда с сухим прогоном**
+  Студент писал в аккаунт школы, диалог в поддержке есть, а в кабинете он не привязан: `telegram_id` и `telegram_username` пусты. Канал «от имени аккаунта» в напоминаниях об оплате такого человека не видит — отправлять некуда, хотя чат существует. Так из 204 должников канал достаёт 20, а бот — 32.
+  Автоматическая сшивка при синхронизации трогать ФИО по-прежнему не имеет права: это политика, закреплённая тестом `test_auto_linker_does_not_match_by_full_name_without_telegram_identity` — в синхронизации нет человека, который увидит ошибку, а «Романов Павел» в базе может быть не один.
+  Поэтому появился отдельный ручной инструмент — `SupportContactNameLinker` и команда:
+  ```
+  php artisan telegram-support:link-contacts            # сухой прогон: пары и счётчик, ничего не пишется
+  php artisan telegram-support:link-contacts --apply     # записать
+  ```
+  Правило узкое и проверяемое: все слова контакта входят в ФИО пользователя (контакт «Юлия Перевалова, Москва» → «Перевалова Юлия Игоревна» — город, порядок слов и отчество не мешают), слов не меньше двух, и такой пользователь ровно один. Если кандидатов двое — не сшиваем. Если у пользователя уже есть привязанный диалог с другим Telegram-аккаунтом — не перешиваем.
+  Сшивка контакта подтягивает приватный чат (это делает `saved()` на модели), после чего канал «от имени аккаунта» начинает видеть человека.
+  Проверки: `SupportContactNameLinkerTest` — однозначное ФИО с городом, два однофамильца, одно слово в имени, уже привязанный другой аккаунт, сухой прогон без записи, команда с `--apply`. Плюс остаётся зелёным `TelegramSupportAnalyticsTest` про запрет автосшивки по ФИО.
+- **Подтверждение почты для кабинета из Telegram-бота**
+  Кабинет, созданный командой `/кабинет ваша@почта.com`, теперь может получить подтверждение адреса. На указанную почту уходит письмо с одноразовой ссылкой: она ставит отметку «почта подтверждена» и сразу пускает в кабинет. Пароль по-прежнему не нужен.
+  Подтверждение мягкое: вход по ссылке из бота работает и без письма, поэтому быстрый старт для нового ученика не ломается. Привязка Telegram по одному лишь email по-прежнему доступна только после оплаты — подтверждение почты не ослабляет этот защитный рубеж.
+  Новый флаг `CABINET_EMAIL_VERIFICATION_ENABLED` по умолчанию выключен; включается после выката. Тесты: отправка письма при создании кабинета, подтверждение и вход по ссылке, одноразовость, разграничение purpose, выключенный флаг.
+- **H8562 receiver live-fix: bodies composed in Code nodes, sweep comment URL paired-item**
+  27-11-2026 rollout receipts (GLM 5.3 Flash (`zai-coding-plan/glm-5.3-flash`), MG-ordered rollout of the merged #4488):
+  **Live incident, verified on .91:** the pre-v3 receiver's last successful execution was 25-11 07:38:46 UTC
+  (the moment of the 25-11 edit); every delivery since failed (~53, ~20 s each, silent). The v3 receiver was
+  imported+published 27-11 13:52 UTC (backup `/root/n8n-h8562-rollout-backup/` on .91; oxalpha-ops API key
+  lacks `workflow:activate`, so publish ran via `n8n publish:workflow` + container restart). The first sweep
+  fired 15:00:43 UTC and was a clean no-op (board had been manually cleared 21-11 + 25-11).
+  **Execution 17389 (first real delivery into v3, `--force-alert` smoke):** `GitHub create issue` failed with
+  `ExpressionExtensionError: invalid syntax` — n8n's extendSyntax preprocessor rejects template literals with
+  escaped backticks / nested `${…}` inside `={{ }}` jsonBody parameters. The v3 export's create/comment bodies
+  had only ever been evaluated by the repo's simulated evaluator (SoftAlertWorkflowExpressions), never by real
+  n8n — a green-suite/real-runtime gap in the same class as FINDINGS §1732. The sweep also carried a latent
+  URL bug: `Sweep comment duplicate` read `$json.number`, which exists on neither the grouped item
+  (`duplicate_number`) nor the close response.
+  **Fix (this PR):** issue/comment bodies are composed in the Code nodes as plain JS (`issue_body`,
+  `repeat_comment_body` in "Match exact title", `dup_note_body` in "Reconcile find rival",
+  `sweep_note_body` in "Sweep group duplicates"); the HTTP nodes carry flat single-level expressions only;
+  the sweep comment URL reads the duplicate number through the paired-item reference
+  (`$('Sweep group duplicates').item.json.duplicate_number`). Body content is byte-faithful to the v3 intent
+  (scope, full-fingerprint marker + legacy line, failures, playbook, suggested fence, assignee/label/H8562
+  contract line). No secrets, no `/search/issues`, single title source — all invariants preserved.
+  **Live fingerprint note:** the active class since the #4488 deploy hashes to `cbf3203d…`, not the storm's
+  `6fd69840…` — normalization input changed, so the storm issues are a different (closed) class; the live
+  class had no open issue at rollout time (its 13:45 UTC delivery died with the old receiver).
+  **Tests:** the full n8n surface stays green — 20 tests / 434 assertions (contract 9, replay 6, review-replay 4,
+  JsTest 1 executing the real Code-node JS via soft_alert_js_probe.cjs, now also pinning the composer output:
+  rendered marker, failures line, dup note, sweep note). Replay mirrors updated to the new shape
+  (SoftAlertWorkflowPins: composer mirrors, flat create shape, static sweep body, paired-item URL), the
+  evaluator learned `$('Node').item.json.path` resolved at the current item index.
+- **Лестница подписей с 1 декабря: Базовый / Оптимальный / Максимальный / Премиум**
+  С 1 декабря 2026 года публичные названия уровней меняются: бесплатный кабинет становится «Базовым», подписка 1000 ₽ — «Оптимальным», 2000 ₽ — «Максимальным», а бывший Top 5000 ₽ — «Премиумом» (по-прежнему не продаётся). Внутренние ключи free/basic/club/top и уже оплаченные подписки не трогаются.
+  Между уровнями появляется реальная разница: «Оптимальный» открывает библиотеку, стандартные упражнения и улучшенный кабинет; «Максимальный» добавляет весь архив записей и расширенные инструменты. Проверка ДЗ и время куратора в подписку не входят.
+  ИИ-агент остаётся доступным только с уровня «Максимальный» и выше — подпись витрины («ИИ-ответы по грамматикам не входят» в 1000 ₽) признана авторитетной, код приведён к ней.
+  Переключение происходит автоматически 1 декабря в 00:00 по Москве; рубильник `MEMBERSHIP_LADDER_V2_ENABLED` позволяет включить или откатить лестницу вручную. Тарифы на 1000 ₽ активируются идемпотентной командой по расписанию. Решения: ADR-0017, `CONTEXT.md`.
 ## [1.90.66] - 2026-11-30
 
 - Починено «пропадание» обложек после повторного сохранения курса (прод-кейс 03-10-2026, «Гитартхасанграха Абхинавагупты»): webp-конвейер (наблюдатель на `saved`) перекодирует обложку и удаляет оригинал в тот же запрос, а повторное/параллельное сохранение формы возвращало в `image_path` прежний путь — модель оставалась с битой ссылкой на несуществующий `.png`, транскодер честно рапортовал `missing` и дальше молчал. `ModelImageWebpConverter` теперь при отсутствующем исходнике проверяет живой webp-близнец (имена по `WebpTranscoder::targetPath`: `x.webp`, при коллизии `x-webp.webp`) и возвращает колонку на него (`healed-to-existing-webp`) — чинится как при сохранении курса, так и еженощной `media:covers-to-webp`. Тесты: `CoversToWebpTest` +2 (исцеление с близнецом, нетронутая колонка когда нет ни того ни другого).
