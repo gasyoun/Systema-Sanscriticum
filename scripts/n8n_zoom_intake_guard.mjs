@@ -14,7 +14,6 @@ const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const DEFAULT_DEADLINE_MS = 2400;
 const MAX_SKEW_SECONDS = 300;
 const UTF8_DEC = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-const UPSTREAM_AGENT = new http.Agent({ keepAlive: false });
 
 const isPath = (p) => typeof p === 'string' && p.length >= 1 && p.length <= 96 && /^\/webhook\/[a-z0-9-]+(?![\s\S])/.test(p);
 const isDec = (s, min, max) => /^\d+(?![\s\S])/.test(s) && Number(s) >= min && Number(s) <= max && String(Number(s)) === s;
@@ -50,10 +49,12 @@ export function loadConfig(env = process.env) {
   const portStr = env.ZOOM_INTAKE_PORT;
   if (portStr !== undefined && portStr !== '' && !isDec(portStr, 1, 65535)) throw new Error();
 
-  const queuePath = env.ZOOM_INTAKE_QUEUE_PATH;
-  if (!queuePath || typeof queuePath !== 'string' || !path.isAbsolute(queuePath)) {
+  const rawQueuePath = env.ZOOM_INTAKE_QUEUE_PATH;
+  if (!rawQueuePath || typeof rawQueuePath !== 'string' || !path.isAbsolute(rawQueuePath)) {
     throw new Error();
   }
+  const queuePath = path.resolve(rawQueuePath);
+  const secondaryQueuePath = `${queuePath}.secondary`;
 
   return {
     host,
@@ -63,7 +64,10 @@ export function loadConfig(env = process.env) {
     now: Date.now,
     deadlineMs: DEFAULT_DEADLINE_MS,
     queuePath,
+    secondaryQueuePath,
     primaryPath: pPath,
+    secondaryPath: sPath,
+    queues: new Map(),
   };
 }
 
@@ -80,8 +84,6 @@ export function createIntakeServer(config) {
     maxHeaderSize: 16 * 1024,
   }, (req, res) => {
     let done = false;
-    let upReq = null;
-    const ac = new AbortController();
 
     const end = (status, body = '', headers = {}) => {
       if (done) return;
@@ -95,14 +97,12 @@ export function createIntakeServer(config) {
     const timer = setTimeout(() => {
       req.pause();
       end(504, 'Gateway Timeout', { Connection: 'close' });
-      ac.abort();
     }, config.deadlineMs ?? DEFAULT_DEADLINE_MS);
 
     res.on('finish', () => clearTimeout(timer));
     res.on('close', () => {
       clearTimeout(timer);
-      if (!ac.signal.aborted) ac.abort();
-      if (upReq && !upReq.destroyed) upReq.destroy();
+      done = true;
     });
 
     const secrets = config.routes.get(req.url);
@@ -155,7 +155,7 @@ export function createIntakeServer(config) {
     req.on('error', () => { if (!done) end(400, 'Bad Request'); });
 
     req.on('end', () => {
-      if (done || ac.signal.aborted) return;
+      if (done) return;
       if (Math.abs(Math.floor(getNow() / 1000) - tsInt) > MAX_SKEW_SECONDS) return end(403, 'Forbidden');
 
       const raw = Buffer.concat(chunks);
@@ -191,54 +191,28 @@ export function createIntakeServer(config) {
       }
 
       if (json.event === 'recording.completed') {
-        if (req.url === config.primaryPath) {
-          if (!config.queue) {
-            return end(503, 'Service Unavailable');
-          }
-          try {
-            config.queue.enqueue(raw);
-            return end(204);
-          } catch (err) {
-            if (err instanceof RecordingQueueError) {
-              if (err.code === 'BAD_RECORDING') {
-                return end(400, 'Bad Request');
-              }
-              if (err.code === 'CONFLICT') {
-                return end(409, 'Conflict');
-              }
-              if (err.code === 'FULL') {
-                return end(503, 'Service Unavailable');
-              }
-            }
-            process.stderr.write('[intake-guard error] Queue storage error\n');
-            return end(503, 'Service Unavailable');
-          }
+        const targetQueue = config.queues?.get(req.url);
+        if (!targetQueue) {
+          return end(503, 'Service Unavailable');
         }
-
-        upReq = http.request(new URL(req.url, config.upstreamOrigin), {
-          method: 'POST',
-          agent: UPSTREAM_AGENT,
-          signal: ac.signal,
-          headers: { 'Content-Type': 'application/json', 'Content-Length': raw.length },
-        }, (upRes) => {
-          const sc = upRes.statusCode || 502;
-          upRes.resume();
-          upRes.on('error', () => {});
-          if (sc === 200 || sc === 204) return end(sc);
-          return end(sc >= 500 && sc < 600 ? 503 : 502, sc >= 500 && sc < 600 ? 'Service Unavailable' : 'Bad Gateway');
-        });
-
-        upReq.on('error', (err) => {
-          if (ac.signal.aborted) return end(504, 'Gateway Timeout');
-          const code = err?.code;
-          return end(
-            code === 'ECONNREFUSED' || code === 'ECONNRESET' ? 503 : 502,
-            code === 'ECONNREFUSED' || code === 'ECONNRESET' ? 'Service Unavailable' : 'Bad Gateway'
-          );
-        });
-
-        upReq.end(raw);
-        return;
+        try {
+          targetQueue.enqueue(raw);
+          return end(204);
+        } catch (err) {
+          if (err instanceof RecordingQueueError) {
+            if (err.code === 'BAD_RECORDING') {
+              return end(400, 'Bad Request');
+            }
+            if (err.code === 'CONFLICT') {
+              return end(409, 'Conflict');
+            }
+            if (err.code === 'FULL') {
+              return end(503, 'Service Unavailable');
+            }
+          }
+          process.stderr.write('[intake-guard error] Queue storage error\n');
+          return end(503, 'Service Unavailable');
+        }
       }
 
       return end(204);
@@ -246,16 +220,19 @@ export function createIntakeServer(config) {
   });
 }
 
-function resolveQueuePath(env = process.env) {
+function resolveQueuePath(env = process.env, route = 'primary') {
   const p = env.ZOOM_INTAKE_QUEUE_PATH;
   if (!p || typeof p !== 'string' || !path.isAbsolute(p)) {
     throw new Error('ZOOM_INTAKE_QUEUE_PATH must be an absolute path');
   }
-  return p;
+  const canonicalPath = path.resolve(p);
+  if (route === 'primary') return canonicalPath;
+  if (route === 'secondary') return `${canonicalPath}.secondary`;
+  throw new Error('Invalid route selection');
 }
 
-function withQueue(fn) {
-  const qPath = resolveQueuePath(process.env);
+function withQueue(fn, route = 'primary') {
+  const qPath = resolveQueuePath(process.env, route);
   process.umask(0o077);
   const queue = openRecordingQueue(qPath);
   try {
@@ -293,16 +270,39 @@ function openReplayBoundedSync(filePath, maxBytes = MAX_BODY_BYTES) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const args = process.argv.slice(2);
+  let args = process.argv.slice(2);
+  let selectedRoute = 'primary';
+
+  if (args[0] === '--route') {
+    if (args.length < 2) {
+      process.stderr.write('[intake-guard error] Malformed --route option\n');
+      process.exit(1);
+    }
+    const rVal = args[1];
+    if (rVal !== 'primary' && rVal !== 'secondary') {
+      process.stderr.write('[intake-guard error] Unknown route: must be primary or secondary\n');
+      process.exit(1);
+    }
+    selectedRoute = rVal;
+    args = args.slice(2);
+    if (args.length === 0) {
+      process.stderr.write('[intake-guard error] Route option provided without a subcommand\n');
+      process.exit(1);
+    }
+  } else if (typeof args[0] === 'string' && args[0].startsWith('--route')) {
+    process.stderr.write('[intake-guard error] Malformed --route option\n');
+    process.exit(1);
+  }
+
   const mode = args[0];
 
   if (mode === 'queue-status') {
     if (args.length !== 1) {
-      process.stderr.write('[intake-guard error] Usage: queue-status\n');
+      process.stderr.write('[intake-guard error] Usage: [--route primary|secondary] queue-status\n');
       process.exit(1);
     }
     try {
-      const rows = withQueue((q) => q.list());
+      const rows = withQueue((q) => q.list(), selectedRoute);
       process.stdout.write(JSON.stringify(rows) + '\n');
     } catch {
       process.stderr.write('[intake-guard error] Queue status error\n');
@@ -312,11 +312,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     const id = args[1];
     const outcome = args[2];
     if (args.length !== 3 || !/^[0-9a-f]{64}$/.test(id || '') || (outcome !== 'handed_off' && outcome !== 'not_started')) {
-      process.stderr.write('[intake-guard error] Usage: resolve <64-char-hex-id> handed_off|not_started\n');
+      process.stderr.write('[intake-guard error] Usage: [--route primary|secondary] resolve <64-char-hex-id> handed_off|not_started\n');
       process.exit(1);
     }
     try {
-      const ok = withQueue((q) => q.resolve(id, outcome));
+      const ok = withQueue((q) => q.resolve(id, outcome), selectedRoute);
       if (!ok) {
         process.stderr.write('[intake-guard error] Resolution failed\n');
         process.exit(1);
@@ -328,12 +328,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   } else if (mode === 'replay') {
     const targetFile = args[1];
     if (args.length !== 2 || !targetFile) {
-      process.stderr.write('[intake-guard error] Usage: replay <file>\n');
+      process.stderr.write('[intake-guard error] Usage: [--route primary|secondary] replay <file>\n');
       process.exit(1);
     }
     try {
       const raw = openReplayBoundedSync(targetFile);
-      const item = withQueue((q) => q.enqueue(raw));
+      const item = withQueue((q) => q.enqueue(raw), selectedRoute);
       process.stdout.write(JSON.stringify({ id: item.id, state: item.state }) + '\n');
     } catch (err) {
       if (err instanceof RecordingQueueError) {
@@ -344,17 +344,34 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       process.exit(1);
     }
   } else if (mode !== undefined) {
-    process.stderr.write('[intake-guard error] Unknown command. Usage: queue-status | resolve <id> <outcome> | replay <file>\n');
+    process.stderr.write('[intake-guard error] Unknown command. Usage: [--route primary|secondary] queue-status | resolve <id> <outcome> | replay <file>\n');
     process.exit(1);
   } else {
     try {
       const config = loadConfig(process.env);
       process.umask(0o077);
-      const queue = openRecordingQueue(config.queuePath);
-      config.queue = queue;
+
+      let primaryQueue = null;
+      let secondaryQueue = null;
+
+      try {
+        primaryQueue = openRecordingQueue(config.queuePath);
+        secondaryQueue = openRecordingQueue(config.secondaryQueuePath);
+      } catch (err) {
+        if (primaryQueue) {
+          try { primaryQueue.close(); } catch {}
+        }
+        throw err;
+      }
+
+      config.queues = new Map([
+        [config.primaryPath, primaryQueue],
+        [config.secondaryPath, secondaryQueue],
+      ]);
 
       const server = createIntakeServer(config);
-      let worker = null;
+      let primaryWorker = null;
+      let secondaryWorker = null;
       let shuttingDown = false;
       let shutdownPromise = null;
 
@@ -370,8 +387,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
               resolve();
             });
           });
-          await Promise.all([serverClose, worker?.stop()]);
-          queue.close();
+          await Promise.all([
+            serverClose,
+            primaryWorker?.stop(),
+            secondaryWorker?.stop(),
+          ]);
+          try { primaryQueue.close(); } catch {}
+          try { secondaryQueue.close(); } catch {}
         })();
 
         return shutdownPromise;
@@ -391,16 +413,28 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       server.on('error', () => {
         process.stderr.write('[intake-guard error] Server error\n');
         if (!shuttingDown) {
-          try { queue.close(); } catch {}
+          try { primaryQueue.close(); } catch {}
+          try { secondaryQueue.close(); } catch {}
           process.exit(1);
         }
       });
 
       server.listen(config.port, config.host, () => {
-        if (!worker) {
-          worker = startRecordingWorker(queue, {
+        if (!primaryWorker) {
+          primaryWorker = startRecordingWorker(primaryQueue, {
             upstreamOrigin: config.upstreamOrigin,
             primaryPath: config.primaryPath,
+            dispatchTimeoutMs: 20000,
+            pollMs: 250,
+            onError: () => {
+              process.stderr.write('[intake-guard error] Worker dispatch error\n');
+            },
+          });
+        }
+        if (!secondaryWorker) {
+          secondaryWorker = startRecordingWorker(secondaryQueue, {
+            upstreamOrigin: config.upstreamOrigin,
+            primaryPath: config.secondaryPath,
             dispatchTimeoutMs: 20000,
             pollMs: 250,
             onError: () => {
