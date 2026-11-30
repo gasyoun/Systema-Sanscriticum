@@ -112,7 +112,7 @@ final class LessonQaService
         $maxQuotes = max(1, (int) config('knowledge.lesson.max_quotes', 3));
         $quoteChars = max(80, (int) config('knowledge.lesson.quote_chars', 280));
 
-        $lines = [trim($answer), '', '<b>Где это в записи</b>'];
+        $lines = [trim($answer), '', '<b>По записи занятия</b>'];
         $shown = 0;
         foreach ($hits as $hit) {
             if ($shown >= $maxQuotes) {
