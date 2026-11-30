@@ -278,6 +278,13 @@ final class SupportDmAutoReply
 
         $mayReachStudent = $ageDecision === 'fresh';
 
+        // 0YW: owner-only тестовый режим — пока features.bot_owner_only ВКЛ,
+        // автоответы лички только владельцу (ADMIN_TELEGRAM_ID); остальные идут
+        // в подсказку куратору без автоответа (поведение hint_only).
+        if ($mayReachStudent && $this->ownerOnlyBlocks($incoming)) {
+            $mayReachStudent = false;
+        }
+
         $category = $this->suggester->categorize($text);
         $user = $linkedUserId ? User::query()->find($linkedUserId) : null;
 
@@ -643,6 +650,30 @@ final class SupportDmAutoReply
         $account = TelegramSupportAccount::query()->find($incoming->telegram_support_account_id);
 
         return $account !== null && (bool) $account->auto_reply_enabled;
+    }
+
+    /**
+     * Owner-only тестовый режим (features.bot_owner_only): автоответы лички
+     * разрешены только владельцу (ADMIN_TELEGRAM_ID). В private-чате
+     * telegram_chat_id = telegram user id собеседника. Владелец не задан —
+     * не блокируем (fail-open, нельзя запереть всех без ключа).
+     */
+    private function ownerOnlyBlocks(TelegramSupportMessage $incoming): bool
+    {
+        if (! (bool) config('features.bot_owner_only', false)) {
+            return false;
+        }
+
+        $ownerIds = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) config('services.telegram.admin_id')),
+        )));
+
+        if ($ownerIds === []) {
+            return false;
+        }
+
+        return ! in_array((string) $incoming->telegram_chat_id, $ownerIds, true);
     }
 
     /**
