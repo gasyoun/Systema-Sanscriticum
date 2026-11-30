@@ -456,6 +456,15 @@ return [
     'bot_faq_live_f' => (bool) env('BOT_FAQ_LIVE_F', false),
 
     /*
+     | Тестовый режим «бот только для владельца»: пока ВКЛ, ИИ-ответы кабинетного
+     | бота (@samskrtamru_bot, lesson-QA и ИИ-куратор) получают только админы из
+     | ADMIN_TELEGRAM_ID; остальным — заглушка с «позови куратора». Детерминированный
+     | self-service (help/streams/attendance) и триггер «позови куратора» остаются всем.
+     | OFF по умолчанию. Откат: false + config:cache.
+     */
+    'bot_owner_only' => (bool) env('BOT_OWNER_ONLY', false),
+
+    /*
      | H3765 A3 (рулинг R9 плана PLAN_SYSTEMA_TELEGRAM_RAG_SUPPORT_2026H2):
      | ТЕНЕВОЙ режим расширенного автоответа. Пока флаг ВКЛ, на каждой
      | подсказке куратору, которую бот МОГ БЫ отправить студенту сам

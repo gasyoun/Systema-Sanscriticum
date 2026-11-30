@@ -444,6 +444,25 @@ class TelegramWebhookController extends Controller
             }
         }
 
+        // 3.5. ТЕСТОВЫЙ РЕЖИМ «БОТ ТОЛЬКО ДЛЯ ВЛАДЕЛЬЦА» (features.bot_owner_only).
+        // Пока ВКЛ — ИИ-ответы (lesson-QA ниже и ИИ-куратор) только админам из
+        // ADMIN_TELEGRAM_ID; остальным заглушка. Триггер «позови куратора» выше
+        // уже отработал и доходит до человека; self-service (1.x) детерминирован
+        // и модель не зовёт, его не трогаем.
+        if ($this->aiOwnerOnlyBlocked($user)) {
+            $stub = '⏳ Бот временно на настройке и отвечает не всем. Напишите «позови куратора» — ответит человек.';
+            ChatMessage::create([
+                'user_id' => $user->id,
+                'role' => 'bot',
+                'text' => $stub,
+                'is_read' => true,
+                'source' => 'telegram_bot',
+            ]);
+            $this->sendMessage($chatId, $stub);
+
+            return;
+        }
+
         // 4. ВОПРОС ПО РАСШИФРОВКЕ СВОЕГО ЗАНЯТИЯ (Этап 4, флаг lesson_qa).
         // Стоит ПОСЛЕ режима человека и слов-триггеров: «позови куратора»
         // обязано выигрывать у любой автоматики. Ничего не нашлось или совпало
@@ -930,5 +949,24 @@ class TelegramWebhookController extends Controller
             'trim',
             explode(',', (string) config('services.telegram.admin_id')),
         )));
+    }
+
+    /**
+     * Тестовый режим «бот только для владельца» (features.bot_owner_only):
+     * ИИ-ответы кабинетного бота получают только админы из ADMIN_TELEGRAM_ID.
+     * Владелец не задан — не блокируем (нельзя запереть всех без ключа).
+     */
+    private function aiOwnerOnlyBlocked(\App\Models\User $user): bool
+    {
+        if (! (bool) config('features.bot_owner_only', false)) {
+            return false;
+        }
+
+        $ownerIds = $this->adminChatIds();
+        if ($ownerIds === []) {
+            return false;
+        }
+
+        return ! in_array((string) $user->telegram_id, $ownerIds, true);
     }
 }
