@@ -93,7 +93,7 @@ class CuratorAi
      */
     public function localReply(User $user, string $incomingText): ?string
     {
-        return $this->localChatWithUsage($this->messagesFor($user, $incomingText))['content'];
+        return $this->localChatWithUsage($this->messagesFor($user, $incomingText), null, 0.3, false)['content'];
     }
 
     /**
@@ -181,6 +181,9 @@ class CuratorAi
                     'messages' => $messages,
                     'temperature' => $temperature,
                     'max_tokens' => $maxTokens,
+                    // Держим модель в VRAM между запросами: «холодный» ответ на 32b
+                    // платит ~35 c загрузкой 20 ГБ на RTX 3090. -1 = не выгружать.
+                    'keep_alive' => '-1',
                     // qwen3 без рассуждений: ответ за 1–3 с вместо 30 (Ollama ≥ 0.9).
                     ...($think ? [] : ['reasoning_effort' => 'none']),
                 ]);

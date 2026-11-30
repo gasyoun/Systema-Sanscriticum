@@ -132,7 +132,8 @@ class SupportDmLlmReplyComposer
     private function formulate(array $messages): array
     {
         if ((bool) config('features.support_dm_llm_drafts_local', false)) {
-            return $this->ai->localChatWithUsage($messages);
+            // qwen3 без reasoning-блока: ответ за секунды, не ~30 c (как у кабинетного бота).
+            return $this->ai->localChatWithUsage($messages, null, 0.3, false);
         }
 
         return $this->ai->chatWithUsage($messages);
