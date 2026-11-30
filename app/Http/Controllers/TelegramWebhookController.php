@@ -956,7 +956,7 @@ class TelegramWebhookController extends Controller
      * ИИ-ответы кабинетного бота получают только админы из ADMIN_TELEGRAM_ID.
      * Владелец не задан — не блокируем (нельзя запереть всех без ключа).
      */
-    private function aiOwnerOnlyBlocked(\App\Models\User $user): bool
+    private function aiOwnerOnlyBlocked(User $user): bool
     {
         if (! (bool) config('features.bot_owner_only', false)) {
             return false;
