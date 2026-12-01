@@ -8,4 +8,6 @@
 
 **npm.** `cross-spawn 7.0.6` попал в критичный адвизор GHSA-ghv9-86vm-4v8m, и шаг `npm audit --omit=dev` (blocking) в `Frontend build` валил требуемую проверку. `npm audit fix --package-lock-only` поднимает его до `7.1.2` внутри существующего диапазона `^7.0.1`: один пакет, четыре строки лока, `found 0 vulnerabilities`.
 
+Тот же `cross-spawn` и `glob 14.0.3 → 14.0.7` — в `mobile/package-lock.json` (проверка `Mobile npm security audit`, не требуемая, но красная на каждом PR): два пакета, `found 0 vulnerabilities`.
+
 Тесты: полный сют на PHP 8.3.33 — 8535 тестов, 1 падение `DeployGuardsApplyTest` (macOS-bash 3.2 не знает `declare -A`; на ubuntu-CI тот же тест проходит — в прогоне PR он зелёный); целевой фильтр по затронутым классам — 138 passed.
