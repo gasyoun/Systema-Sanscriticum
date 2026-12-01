@@ -106,4 +106,40 @@ LOG);
 
         $this->assertNull($this->resticRow(new ShellSystemInspector));
     }
+
+    /**
+     * 01-12-2026: нога переехала с SFTP на Google Drive, журнал перестал
+     * содержать `sftp=OK`. Прежний жёсткий маркер не находил ни одной строки,
+     * и guard девять суток заявлял «нет живого off-site» при исправной
+     * доставке. Тест пинует РЕАЛЬНЫЙ формат прода, а не только старый.
+     */
+    public function test_the_current_gdrive_run_complete_counts_as_a_live_offsite_leg(): void
+    {
+        $inspector = $this->withLog(<<<'LOG'
+2026-12-01T03:37:57Z lane=samudra dest=gdrive backup=OK
+2026-12-01T03:38:01Z lane=systema dest=gdrive size_sanity=OK
+2026-12-01T03:38:06Z lane=s3 dest=s3 status=SKIP reason=no-/root/.restic-s3.env
+2026-12-01T03:38:06Z run_complete overall_rc=0 systema=OK samudra=OK s3=SKIP
+LOG);
+
+        $row = $this->resticRow($inspector);
+
+        $this->assertNotNull($row, 'прогон с systema=OK и живой ногой gdrive обязан считаться доставкой');
+        $this->assertTrue($row['reachable']);
+        $this->assertSame(strtotime('2026-12-01T03:38:06Z'), $row['newestAt']);
+    }
+
+    /**
+     * Обратная сторона: лейн не доехал — доставки нет, даже если остальные OK.
+     * Именно так выглядит упавший restic systema-лейна: снапшот папки не лёг,
+     * а s3 при этом штатно SKIP.
+     */
+    public function test_a_failed_lane_is_not_a_live_offsite_leg(): void
+    {
+        $inspector = $this->withLog(<<<'LOG'
+2026-12-01T03:38:06Z run_complete overall_rc=1 systema=FAIL samudra=OK s3=SKIP
+LOG);
+
+        $this->assertNull($this->resticRow($inspector));
+    }
 }
