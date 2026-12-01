@@ -9,7 +9,6 @@ use App\Models\ClubMembership;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Tariff;
-use App\Models\User;
 use App\Services\Membership\ClubMembershipService;
 use App\Services\Membership\LadderV2;
 use Illuminate\Contracts\View\View;
@@ -36,24 +35,22 @@ final class MembershipController extends Controller
     public function __construct(private readonly ClubMembershipService $service) {}
 
     /**
-     * Лендинг подписки на личный кабинет — ПРЕВЬЮ ДЛЯ СУПЕР-АДМИНА.
+     * Публичный лендинг подписки на личный кабинет (ADR-0018).
      *
-     * Голосовой запуск MG 23-11-2026: контракт страницы — месячная лестница
-     * кабинета (Свободный / Базовый / Клуб / Top «позже») с ИИ-функциями в
-     * тарифах; публичный запуск — после 1 января 2027 (цены факультативов
-     * с января могут пересматриваться). До отдельного флипа страницу видит
-     * только супер-админ, остальные получают 404 — как и до редизайна,
-     * когда снятый с продажи Базовый ронял гейт H2645 для всех.
+     * Контракт страницы — месячная лестница кабинета (Базовый / Оптимальный /
+     * Максимальный / Премиум «позже») с ИИ-функциями в тарифах. С 01-12-2026
+     * страница публична: гейт isSuperAdmin снят, потому что лестница включилась
+     * по дате и без витрины пейволл резал бы людей, которым негде заплатить.
+     * Единственный гейт — features.club_membership (404 до включения контура).
      *
      * Правило цен H2645 сохранено: число на карточке — это строка БД
      * (месячный тариф курса `club`); fallback на membership.tiers.*.monthly_price
-     * допустим только когда строки нет вовсе (превью не должно 404-ить).
+     * допустим только когда строки нет вовсе (страница не должна 404-ить).
      * Чекаут-ссылка — только у активного тарифа; Top сознательно без ссылки:
      * он не продаётся до отдельного go/no-go (config/features.php).
      */
     public function landing(Request $request): View
     {
-        abort_unless($request->user() instanceof User && $request->user()->isSuperAdmin(), 404);
         abort_unless((bool) config('features.club_membership'), 404);
 
         $course = Course::query()

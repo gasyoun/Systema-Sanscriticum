@@ -425,9 +425,16 @@ class ShopController extends Controller
             $funnel->emitCoursePageView(Auth::user(), (int) $course->id, $request);
         }
 
+        // ADR-0018 п.4: у курса-членства тарифы — товар витрины /klub, а не
+        // «варианты участия». Иначе после активации basic страница курса стала бы
+        // вторым входом в ту же лестницу с другой копией и старыми титулами.
+        $isMembershipCourse = $course->slug === (string) config('membership.club.course_slug', 'club');
+
         $course->load([
-            'tariffs' => function ($query) {
-                $query->where('is_active', true)->orderBy('price', 'asc');
+            'tariffs' => function ($query) use ($isMembershipCourse) {
+                $query->where('is_active', true)
+                    ->when($isMembershipCourse, fn ($q) => $q->whereNull('membership_tier'))
+                    ->orderBy('price', 'asc');
             },
             'tariffs.block',
             'blocks',

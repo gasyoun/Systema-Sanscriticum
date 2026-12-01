@@ -9,14 +9,14 @@ use App\Models\User;
 use App\Support\Roles;
 
 /**
- * Лендинг подписки на личный кабинет (голосовой запуск MG 23-11-2026).
+ * Публичная витрина подписки на личный кабинет (ADR-0018).
  *
- * Контракт: страница — ПРЕВЬЮ ДЛЯ СУПЕР-АДМИНА до публичного запуска
- * после 1 января 2027. Продаёт месячную лестницу Свободный/Базовый/Клуб/Top
- * с ИИ-функциями (ответы на основе оцифрованных грамматик школы).
- * Цены — из строк БД с fallback на config; чекаут — только у активных
- * тарифов; годовая линейка («в записи», клубные 3/12 мес) с витрины снята,
- * и её цифр на странице нет вовсе.
+ * Контракт: с 01-12-2026 страница открыта всем, единственный гейт —
+ * features.club_membership. Продаёт месячную лестницу Базовый / Оптимальный /
+ * Максимальный / Премиум с ИИ-функциями (ответы на основе оцифрованных
+ * грамматик школы). Цены — из строк БД с fallback на config; чекаут — только у
+ * активных тарифов; годовая линейка («в записи», клубные 3/12 мес) с витрины
+ * снята, и её цифр на странице нет вовсе.
  */
 final class ClubLandingPageTest extends MembershipTestCase
 {
@@ -25,17 +25,19 @@ final class ClubLandingPageTest extends MembershipTestCase
         return User::factory()->create(['role' => Roles::SUPER_ADMIN]);
     }
 
-    public function test_only_super_admin_sees_the_preview(): void
+    public function test_klub_is_public_after_launch(): void
     {
         $this->clubTariff(1);
 
-        $this->get('/klub')->assertNotFound();
+        // ADR-0018 п.3: с 01-12-2026 витрина открыта всем — иначе пейволл
+        // режет людей, которым негде заплатить.
+        $this->get('/klub')->assertOk();
 
         $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]))
-            ->get('/klub')->assertNotFound();
+            ->get('/klub')->assertOk();
 
         $this->actingAs(User::factory()->create())
-            ->get('/klub')->assertNotFound();
+            ->get('/klub')->assertOk();
 
         $this->actingAs($this->superAdmin())
             ->get('/klub')->assertOk();

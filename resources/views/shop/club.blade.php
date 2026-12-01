@@ -1,13 +1,13 @@
 {{--
-    Лендинг подписки на личный кабинет — ПРЕВЬЮ ДЛЯ СУПЕР-АДМИНА.
+    Публичный лендинг подписки на личный кабинет (ADR-0018).
 
     Источник контракта — голосовой запуск MG 23-11-2026: помимо разовых
     курсов кабинет должен приносить ежемесячный доход, поэтому страница
-    продаёт МЕСЯЧНУЮ лестницу Свободный / Базовый / Клуб / Top с ИИ-функциями
-    в тарифах. Публичный запуск — после 1 января 2027 (цены факультативов с
-    января могут пересматриваться, до этого значения не фиксируем публично).
-    Гейт доступа — MembershipController::landing (isSuperAdmin, иначе 404);
-    копи согласуется с голосовым MG, а не со старой лестницей H2645.
+    продаёт МЕСЯЧНУЮ лестницу Базовый / Оптимальный / Максимальный / Премиум
+    с ИИ-функциями в тарифах. С 01-12-2026 страница публична; единственный
+    гейт — MembershipController::landing (features.club_membership, иначе 404).
+    Подписи уровней приходят из $labels (LadderV2), а не из разметки: при
+    включённой лестнице ни одно имя не должно остаться захардкоженным.
 
     Правила, которые пережили редизайн:
     1. Цены — из строк БД (месячные тарифы курса `club`); fallback на
@@ -41,7 +41,7 @@
     <meta property="og:image" content="{{ asset('images/og-membership-basic.webp') }}?v=h3650">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Базовый — улучшенный кабинет без архива видео">
+    <meta property="og:image:alt" content="{{ $ladderV2 ? $labels['basic'] : 'Базовый' }} — улучшенный кабинет без архива видео">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="{{ asset('images/og-membership-club.webp') }}?v=h3650">
 @endpush
@@ -245,10 +245,10 @@
                     <thead>
                         <tr class="border-b border-[#1F2636]">
                             <th class="text-left py-3 pr-4 text-[11px] font-black uppercase tracking-widest text-slate-500"><span class="sr-only">Возможность</span></th>
-                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">Свободный</th>
-                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">Базовый</th>
-                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-[#38BDF8]">Клуб</th>
-                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">Top</th>
+                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">{{ $ladderV2 ? $labels['free'] : 'Свободный' }}</th>
+                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">{{ $ladderV2 ? $labels['basic'] : 'Базовый' }}</th>
+                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-[#38BDF8]">{{ $ladderV2 ? $labels['club'] : 'Клуб' }}</th>
+                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">{{ $ladderV2 ? $labels['top'] : 'Top' }}</th>
                         </tr>
                     </thead>
                     <tbody class="text-slate-300">

@@ -417,6 +417,7 @@
         {{-- Основная рабочая область --}}
         <main class="sa-main flex-1 overflow-y-auto overflow-x-hidden bg-[#F4F1EA] p-4 sm:p-8 relative custom-scrollbar">
             <div class="max-w-7xl mx-auto">
+                @include('student.partials.membership-ladder-banner')
                 @yield('content')
             </div>
         </main>
