@@ -17,13 +17,20 @@ use Illuminate\Support\Facades\Log;
  * H4253: ДАТИРОВАННАЯ отмена — «Отмена 23.09 и 30.10» — от преподавателя
  * (только своей группы) или staff (любой группы чата).
  *
- * Semantics (ruling MG 06-09): датированная отмена УБИРАЕТ занятие БЕЗ
- * сдвига цепочки (мягкое удаление строки) — календарь остаётся на месте.
- * Без dating reply «Отмена занятия» (H4199) продолжает работать по-старому:
- * каскад +7 дней. Даты — DD.MM[.YYYY] через запятую/«и»/пробел.
+ * Semantics (ruling MG 01-12-2026, отменяет правило 06-09 «даты убирают без
+ * сдвига»): датированная отмена СДВИГАЕТ цепочку, как reply-команда
+ * «Отмена занятия»: занятие и все последующие той же группы уезжают на +7 дней
+ * за КАЖДУЮ названную дату (ScheduleMover::cancelAndShiftWeek с числом недель).
+ * Причина — платный поток не должен молча укорачиваться, когда группа просто
+ * пропускает неделю; «серия короче» — это отдельный сценарий «стоп» (H8526).
  *
- * Повторная команда гасится клеймом TelegramSendGuard на сутки; все отказы
- * (нет маппинга чата, чужая группа, прошедшая дата) — только в лог.
+ * Убрать дату БЕЗ сдвига — отдельный глагол: «Снять 08.09» (либо явное
+ * «Отмена 08.09 без сдвига»). Тогда строка мягко удаляется, календарь стоит на
+ * месте, поток становится короче.
+ *
+ * Даты — DD.MM[.YYYY] через запятую/«и»/пробел. Повторная команда гасится
+ * клеймом TelegramSendGuard на сутки; все отказы (нет маппинга чата, чужая
+ * группа, прошедшая дата) — только в лог.
  *
  * MG 08-09: подтверждение несёт причину (названную после «—»/«:» либо
  * авто: отпуск преподавателя / каникулы группы), следующее занятие с
@@ -32,14 +39,20 @@ use Illuminate\Support\Facades\Log;
 final class DateAwareCancelService
 {
     /**
-     * Текст должен начинаться с «отмена»/«отменяю» и НЕсти хотя бы одну дату.
-     * Разделитель перед датами разрешён: «Отмена: 08.09» = «Отмена 08.09».
+     * Текст должен начинаться с глагола «отмена»/«отменяю»/«снять» и НЕсти
+     * хотя бы одну дату. Разделитель перед датами разрешён:
+     * «Отмена: 08.09» = «Отмена 08.09».
      */
-    private const LEAD_PATTERN = '/^отмен(?:а|яю|я)\s*[:—–]?\s*(.+)$/u';
+    private const LEAD_PATTERN = '/^(?<verb>отмен(?:а|яю|я)|снять|снимаю|снимите)\s*[:—–]?\s*(?<tail>.+)$/u';
 
     private const DATE_PATTERN = '/(\d{1,2})[.\/](\d{1,2})(?:[.\/](\d{2,4}))?/u';
 
     private const CLAIM_TTL_SECONDS = 86400;
+
+    /** Явные маркеры режима — приоритетнее глагола. */
+    private const REMOVE_MARKER = 'без сдвига';
+
+    private const SHIFT_MARKERS = ['со сдвигом', 'сдвигом'];
 
     /**
      * Распознаёт ли этот текст датированную команду (без проверки прав/чата) —
@@ -54,9 +67,11 @@ final class DateAwareCancelService
             return false;
         }
 
+        [, $tail] = self::resolveMode((string) $lead['verb'], (string) $lead['tail']);
+
         $ignored = null;
 
-        return self::parseDates(self::stripReason($lead[1], $ignored)) !== [];
+        return self::parseDates(self::stripReason($tail, $ignored)) !== [];
     }
 
     public function handle(array $message): void
@@ -73,8 +88,10 @@ final class DateAwareCancelService
             return;
         }
 
+        [$shift, $tail] = self::resolveMode((string) $lead['verb'], (string) $lead['tail']);
+
         $statedReason = null;
-        $dates = self::parseDates(self::stripReason($lead[1], $statedReason));
+        $dates = self::parseDates(self::stripReason($tail, $statedReason));
         if ($dates === []) {
             return;
         }
@@ -120,7 +137,8 @@ final class DateAwareCancelService
             return;
         }
 
-        $cancelled = [];
+        $mover = app(ScheduleMover::class);
+        $resolved = [];
         $missing = [];
         $reason = $statedReason;
 
@@ -150,38 +168,101 @@ final class DateAwareCancelService
             // Причина — ровно одна главная: названная, иначе авто с первой
             // отменяемой строки (отпуск преподавателя / каникулы группы).
             $reason ??= CancelReasonResolver::resolve($schedule);
+            $resolved[] = $schedule;
+        }
 
-            app(ScheduleMover::class)->cancelSingle($schedule);
-            $cancelled[] = $date->format('d.m.Y');
+        $done = [];
+        $weeks = 0;
+
+        if ($shift && $resolved !== []) {
+            // Один каскад на N недель: N дат = N пропущенных недель. Поштучный
+            // сдвиг отменил бы не те занятия (вторая дата указала бы на строку,
+            // которую уже увёз первый сдвиг).
+            usort($resolved, fn (Schedule $a, Schedule $b): int => $a->start <=> $b->start);
+            $weeks = count($resolved);
+
+            foreach ($resolved as $row) {
+                $done[] = $row->start->format('d.m.Y');
+            }
+
+            $mover->cancelAndShiftWeek($resolved[0], $weeks);
+        } else {
+            foreach ($resolved as $row) {
+                $mover->cancelSingle($row);
+                $done[] = $row->start->format('d.m.Y');
+            }
         }
 
         Log::info('DateAwareCancel: done', [
             'chat_id' => $chatId,
             'group_id' => $group->id,
-            'cancelled' => $cancelled,
+            'mode' => $shift ? 'shift' : 'remove',
+            'weeks' => $weeks,
+            'cancelled' => $done,
             'missing' => $missing,
             'role' => $actor['role'],
         ]);
 
-        if ($cancelled === [] && $missing === []) {
+        if ($done === [] && $missing === []) {
             return;
         }
 
         // MG 08-09: подтверждение озвучивает следующее занятие («N-е из M»),
         // последнее занятие потока и причину. Ничего не отменено — только отказ.
-        $next = $cancelled !== [] ? LessonSeriesInfo::nextRowAfter((int) $group->id, now()) : null;
-        $seriesEnded = $cancelled !== [] && $next === null;
+        $next = $done !== [] ? LessonSeriesInfo::nextRowAfter((int) $group->id, now()) : null;
+        $seriesEnded = $done !== [] && $next === null;
 
-        SendZapisiBotMessageJob::dispatch($chatId, CancelNoticeRenderer::buildDated(
-            $cancelled,
-            $missing,
-            $next?->start,
-            $next !== null ? LessonSeriesInfo::number($next->title) : null,
-            LessonSeriesInfo::totalForGroup((int) $group->id),
-            LessonSeriesInfo::lastRowForGroup((int) $group->id)?->start,
-            $reason,
-            $seriesEnded,
-        ));
+        $notice = $shift && $done !== []
+            ? CancelNoticeRenderer::buildDatedShifted(
+                $done,
+                $missing,
+                max(1, $weeks),
+                $next?->start,
+                $next !== null ? LessonSeriesInfo::number($next->title) : null,
+                LessonSeriesInfo::totalForGroup((int) $group->id),
+                LessonSeriesInfo::lastRowForGroup((int) $group->id)?->start,
+                $reason,
+                $seriesEnded,
+            )
+            : CancelNoticeRenderer::buildDated(
+                $done,
+                $missing,
+                $next?->start,
+                $next !== null ? LessonSeriesInfo::number($next->title) : null,
+                LessonSeriesInfo::totalForGroup((int) $group->id),
+                LessonSeriesInfo::lastRowForGroup((int) $group->id)?->start,
+                $reason,
+                $seriesEnded,
+            );
+
+        SendZapisiBotMessageJob::dispatch($chatId, $notice);
+    }
+
+    /**
+     * Режим команды: «снять…» — убрать без сдвига; «отмена…» — сдвиг.
+     * Явный маркер в тексте приоритетнее глагола: «Отмена 08.09 без сдвига»,
+     * «Снять 08.09 со сдвигом». Маркеры вырезаются из хвоста, чтобы не попасть
+     * в причину при разборе «—».
+     *
+     * @return array{0: bool, 1: string} [сдвигать?, хвост без маркеров]
+     */
+    private static function resolveMode(string $verb, string $tail): array
+    {
+        $shift = ! in_array($verb, ['снять', 'снимаю', 'снимите'], true);
+
+        if (str_contains($tail, self::REMOVE_MARKER)) {
+            $shift = false;
+        } elseif (array_filter(self::SHIFT_MARKERS, fn (string $marker): bool => str_contains($tail, $marker)) !== []) {
+            $shift = true;
+        }
+
+        $clean = trim((string) preg_replace('/\s+/u', ' ', str_replace(
+            [self::REMOVE_MARKER, ...self::SHIFT_MARKERS],
+            ' ',
+            $tail,
+        )));
+
+        return [$shift, $clean];
     }
 
     /**
