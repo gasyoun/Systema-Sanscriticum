@@ -62,6 +62,26 @@ class ServerGuardsAuditorTest extends TestCase
     }
 
     /**
+     * Аудитор с ЖИВЫМ conf, но с датой истечения waiver в будущем.
+     *
+     * Два теста ниже проверяют МЕХАНИКУ waiver (понижение критичной находки до
+     * info и просьбу «убери мёртвый waiver»), а не календарь. Раньше они брали
+     * дату из `scripts/server_guards.conf`, поэтому продление waiver
+     * 01-11-2026 «до 2026-11-30» уронило их ровно 01-12-2026 — fail-closed
+     * сработал как задумано, но красным стал не тот тест. Само истечение
+     * покрыто `test_an_expired_waiver_stops_working_silently_and_loudly`.
+     */
+    private function futureWaiverAuditor(FakeSystemInspector $sys): ServerGuardsAuditor
+    {
+        $spec = GuardSpec::fromString(
+            (string) file_get_contents(base_path('scripts/server_guards.conf'))
+            ."\nGUARD_WAIVERS_EXPIRES=\"2099-12-31\"\n"
+        );
+
+        return new ServerGuardsAuditor($spec, $sys, $this->templateRoot);
+    }
+
+    /**
      * @param  list<GuardFinding>  $findings
      */
     private function lines(array $findings): string
@@ -775,11 +795,11 @@ class ServerGuardsAuditorTest extends TestCase
         $sys->files['/proc/mounts'] =
             "tmpfs /tmp tmpfs rw,nosuid,nodev,nr_inodes=1048576,uid=100000,gid=100000,inode64 0 0\n";
 
-        $findings = $this->auditor($sys)->audit();
+        $findings = $this->futureWaiverAuditor($sys)->audit();
 
         $lines = $this->lines($findings);
         $this->assertStringContainsString('[info] tmpfs-cap:', $lines);
-        $this->assertStringContainsString(' [waiver до '.$this->spec->get('GUARD_WAIVERS_EXPIRES').']', $lines);
+        $this->assertStringContainsString(' [waiver до 2099-12-31]', $lines);
         $this->assertFalse(ServerGuardsAuditor::hasBlocking($findings));
     }
 
@@ -824,7 +844,7 @@ class ServerGuardsAuditorTest extends TestCase
     {
         // Здоровый хост + активный waiver в conf: конфиг обязан сам сказать,
         // что стал мёртвым текстом, — info, не тревога.
-        $findings = $this->auditor($this->healthy())->audit();
+        $findings = $this->futureWaiverAuditor($this->healthy())->audit();
 
         $this->assertStringContainsString(
             '[info] waiver: waiver не понадобился: tmpfs-cap',
