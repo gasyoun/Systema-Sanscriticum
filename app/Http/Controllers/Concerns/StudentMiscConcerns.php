@@ -39,8 +39,10 @@ trait StudentMiscConcerns
     public function skillDrills()
     {
         // С 01-12 стандартные упражнения — часть «Оптимального».
-        if (app(LadderV2::class)->active()) {
-            abort_unless(app(ClubEntitlement::class)->allows(auth()->user(), 'standard_exercises'), 403);
+        // Вместо 403 — страница апгрейда (ADR-0018 п.7).
+        if (app(LadderV2::class)->active()
+            && ! app(ClubEntitlement::class)->allows(auth()->user(), 'standard_exercises')) {
+            return redirect()->route('membership.upgrade', ['from' => 'exercises']);
         }
 
         $drills = [

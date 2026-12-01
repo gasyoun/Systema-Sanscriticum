@@ -62,6 +62,14 @@ _Avoid_: tier key
 **capability gate**:
 The check that makes a membership label meaningful by enforcing a capability (library, standard exercises, recordings) against the active tier. Copy alone is not a gate.
 
+**money surface**:
+Any surface where a user can be charged: the monthly membership ladder, the archive subscriptions (Standard/Professional), one-off course checkout, book-club delivery. «Платные тарифы» in planning talk means all of them, never the ladder alone.
+_Avoid_: paid tariff, paid plan (a tariff is a price row of a course, not a tier)
+
+**owned shelf**:
+The part of the library holding recordings of courses the user already paid for. It survives any membership gate: a capability gate may close club and archive shelves, never this one.
+_Avoid_: purchased library, archive shelf
+
 **book club**:
 A one-off payment for shipping physical books already bought in the planeta.ru campaign (storefront name «Книжный клуб»); covers shipment only — no course access, no membership.
 _Avoid_: club (the subscription club), product sale
@@ -75,6 +83,6 @@ _Avoid_: book price, carrier cost
 A row of the planeta.ru campaign export linking a backer to the books they bought; the key for matching a delivery payment to the books to send.
 _Avoid_: shop order, payment
 
-_Created: 09-11-2026 · Last updated: 27-11-2026_
+_Created: 09-11-2026 · Last updated: 01-12-2026_
 
 _Dr. Mārcis Gasūns_

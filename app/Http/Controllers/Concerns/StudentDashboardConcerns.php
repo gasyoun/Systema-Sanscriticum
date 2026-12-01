@@ -187,8 +187,10 @@ trait StudentDashboardConcerns
 
         $user = auth()->user();
         // С 01-12 библиотека — часть «Оптимального»; до даты поведение прежнее.
-        if (app(LadderV2::class)->active()) {
-            abort_unless(app(ClubEntitlement::class)->allows($user, 'library'), 403);
+        // Вместо 403 — страница апгрейда (ADR-0018 п.7): в день запуска голый
+        // запрет читается как поломка, а не как тариф.
+        if (app(LadderV2::class)->active() && ! app(ClubEntitlement::class)->allows($user, 'library')) {
+            return redirect()->route('membership.upgrade', ['from' => 'library']);
         }
         $recovery = app(RecoveryStateResolver::class)->resolve($user);
         $catalog = app(RecordingsCatalog::class)->forUser($user);

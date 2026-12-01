@@ -8,7 +8,9 @@ use App\Enums\MembershipTier;
 use App\Models\ClubMembership;
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Models\Payment;
 use App\Models\User;
+use App\Support\Roles;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Schema;
 
@@ -126,6 +128,24 @@ final class ClubEntitlement
 
     public function allows(?User $user, string $capability): bool
     {
+        // ADR-0018 п.6: персонал не режется capability-гейтом. Иначе manager
+        // теряет /library и /skill-drills в своём же кабинете, а cabinet:probe
+        // логинится именно менеджером и начинает шуметь в Telegram. Записи
+        // исключены намеренно: 'recordings' — право на СОДЕРЖИМОЕ клуба, а не
+        // инструмент персонала, и обход там открыл бы уроки клубной полки.
+        if ($user instanceof User
+            && $capability !== 'recordings'
+            && in_array($user->role, Roles::staff(), true)) {
+            return true;
+        }
+
+        // ADR-0018 п.5: полка owned переживает гейт библиотеки. Записи купленных
+        // курсов — оплаченный товар, а не клубная привилегия; 403 на них в первый
+        // день запуска был бы отъёмом купленного.
+        if ($capability === 'library' && $user instanceof User && $this->ownsRecordings($user)) {
+            return true;
+        }
+
         // С 01-12 basic-возможности (библиотека, упражнения, улучшенный кабинет)
         // включаются новой лестницей, даже если старый флаг advanced выключен.
         $ladderOn = app(LadderV2::class)->active();
@@ -141,6 +161,28 @@ final class ClubEntitlement
         return $minimum instanceof MembershipTier
             && $active instanceof MembershipTier
             && $active->allows($minimum);
+    }
+
+    /**
+     * Есть ли у человека купленный курс с живым доступом (группа + оплата).
+     * Предикат тот же, что у полки owned в RecordingsCatalog: группа членства
+     * плюс платёж в PAID_STATUSES, не условный.
+     */
+    private function ownsRecordings(User $user): bool
+    {
+        if (! $user->groups()->exists()) {
+            return false;
+        }
+
+        $groupIds = $user->groups()->pluck('groups.id');
+
+        return Payment::query()
+            ->where('user_id', $user->id)
+            ->whereIn('status', Payment::PAID_STATUSES)
+            ->where('is_conditional', false)
+            ->whereNotNull('course_id')
+            ->whereHas('course.groups', fn ($q) => $q->whereIn('groups.id', $groupIds))
+            ->exists();
     }
 
     /**

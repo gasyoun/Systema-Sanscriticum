@@ -41,6 +41,18 @@ final class Roles
     }
 
     /**
+     * Персонал: роли, которые работают в админке и не являются учениками.
+     * Преподаватель сюда не входит — у него своя поверхность и своя политика
+     * (RoleGate::seesTeacherSurfaces).
+     *
+     * @return array<string>
+     */
+    public static function staff(): array
+    {
+        return [self::SUPER_ADMIN, self::ADMIN, self::MANAGER, self::ACCOUNTANT];
+    }
+
+    /**
      * H6352-r5 (рулинг 7 грилла 10-10): персоналские роли, которым обязателен
      * второй фактор. Преподаватель не входит: денежных и пользовательских
      * экранов у него нет, а доступ в панель уже сужен canAccessPanel.
@@ -49,6 +61,6 @@ final class Roles
      */
     public static function twoFactorRequired(): array
     {
-        return [self::SUPER_ADMIN, self::ADMIN, self::MANAGER, self::ACCOUNTANT];
+        return self::staff();
     }
 }

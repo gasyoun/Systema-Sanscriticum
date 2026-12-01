@@ -20,8 +20,9 @@ use Tests\TestCase;
  * `MEMBERSHIP_LADDER_V2_ENABLED=false`): её тесты писались под контракт «до
  * лестницы», и включение по дате 01-12-2026 уронило девять чужих тестов в день
  * старта. Здесь — единственное место, где проверяется ВКЛЮЧЁННАЯ лестница на
- * живом маршруте: без членства библиотека закрыта, с активным членством —
- * открыта, а при выключенной лестнице прежнее поведение сохраняется.
+ * живом маршруте: без членства библиотека уводит на страницу апгрейда
+ * (ADR-0018 п.7), с активным членством — открыта, а при выключенной лестнице
+ * прежнее поведение сохраняется.
  */
 class MembershipLadderLibraryGateTest extends TestCase
 {
@@ -63,16 +64,18 @@ class MembershipLadderLibraryGateTest extends TestCase
         ]);
     }
 
-    public function test_library_is_forbidden_without_membership_when_the_ladder_is_on(): void
+    public function test_library_redirects_to_upgrade_without_membership_when_the_ladder_is_on(): void
     {
         $this->enableHybrid();
         $this->activateLadder();
 
+        // Группа без оплаты — это не «купленные записи»: полка owned требует
+        // платёж в PAID_STATUSES (ADR-0018 п.5), поэтому здесь именно апгрейд.
         $user = $this->studentWithRecordingCourse();
 
         $this->actingAs($user)
             ->get(route('student.library'))
-            ->assertForbidden();
+            ->assertRedirect(route('membership.upgrade', ['from' => 'library']));
     }
 
     public function test_library_stays_open_for_an_active_member_when_the_ladder_is_on(): void
