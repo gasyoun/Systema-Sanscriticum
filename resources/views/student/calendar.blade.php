@@ -92,6 +92,11 @@
                             $isLive = $event->isLive();
                             $start  = \Carbon\Carbon::parse($event->start);
                             $end    = $event->end ? \Carbon\Carbon::parse($event->end) : $start->copy()->addHours(\App\Models\Schedule::DEFAULT_DURATION_HOURS);
+                            // Гостевое место (01-12-2026): занятие чужого курса, куда
+                            // студент занял место. Такие карточки живут только в
+                            // кабинете — напоминаний гостям не отправляем.
+                            /** @var \App\Models\ScheduleAccessGrant|null $guestGrant */
+                            $guestGrant = $guestSeats[$event->id] ?? null;
                         @endphp
 
                         {{-- Карточка --}}
@@ -135,6 +140,14 @@
                                 @endif
                             </div>
 
+                            {{-- Бейдж гостевого места (чужой курс) --}}
+                            @if($guestGrant)
+                                <div class="self-start inline-flex items-center gap-1.5 mb-2 px-2 py-1 bg-violet-50 text-violet-600 text-[10px] font-extrabold uppercase tracking-widest rounded border border-violet-100">
+                                    <i class="fas fa-door-open"></i>
+                                    Гостевое место
+                                </div>
+                            @endif
+
                             {{-- Название --}}
                             <h3 class="text-base md:text-lg font-bold text-[#101010] group-hover:text-brand transition-colors leading-tight mb-2 line-clamp-2">
                                 {{ $event->title ?? ($event->course->title ?? 'Событие') }}
@@ -170,8 +183,25 @@
                                     </a>
                                 @endif
 
-                                {{-- H2317: предупредить куратора заранее --}}
-                                @if(!empty($attendanceNoticesEnabled))
+                                {{-- Гостевое место: отменить своё (право вернётся) --}}
+                                @if($guestGrant && $guestGrant->isSelfService())
+                                    <form method="POST" action="{{ route('student.guest-seat.destroy', $event) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit"
+                                                class="w-full px-4 py-2.5 bg-white border border-violet-200 text-violet-700 hover:bg-violet-50 text-sm font-bold rounded-xl transition-all">
+                                            Освободить место
+                                        </button>
+                                    </form>
+                                @elseif($guestGrant)
+                                    <p class="text-[11px] text-gray-400 text-center">
+                                        Место выдал куратор — отмена через него.
+                                    </p>
+                                @endif
+
+                                {{-- H2317: предупредить куратора заранее (гостю не предлагаем:
+                                     он не в группе занятия, куратору это не адресовано) --}}
+                                @if(!empty($attendanceNoticesEnabled) && !$guestGrant)
                                     @php
                                         /** @var \App\Models\ScheduleAttendanceNotice|null $myNotice */
                                         $myNotice = $myNotices[$event->id] ?? null;

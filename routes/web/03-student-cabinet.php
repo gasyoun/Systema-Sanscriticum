@@ -25,6 +25,7 @@ use App\Http\Controllers\ReadingPackController;
 use App\Http\Controllers\Rq4StudyController;
 use App\Http\Controllers\SrsController;
 use App\Http\Controllers\Student\AccessSelfServiceController;
+use App\Http\Controllers\Student\GuestSeatController;
 use App\Http\Controllers\Student\HindiDictionaryDrillsController;
 use App\Http\Controllers\Student\HindiMySrsDeckController;
 use App\Http\Controllers\Student\HindiProgrammePlaylistController;
@@ -68,6 +69,18 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
     Route::delete('/calendar/{schedule}/notice', [AttendanceNoticeController::class, 'destroy'])
         ->whereNumber('schedule')
         ->name('student.calendar.notice.destroy');
+
+    // Гостевые места на живые занятия чужих курсов (01-12-2026): «одно
+    // бесплатное занятие на курс». Контроллер 404, пока
+    // features.cross_course_guest_seats OFF. Троттлинг — от перебора занятий.
+    Route::post('/guest-seats/{schedule}', [GuestSeatController::class, 'store'])
+        ->whereNumber('schedule')
+        ->middleware('throttle:6,1')
+        ->name('student.guest-seat.store');
+    Route::delete('/guest-seats/{schedule}', [GuestSeatController::class, 'destroy'])
+        ->whereNumber('schedule')
+        ->middleware('throttle:6,1')
+        ->name('student.guest-seat.destroy');
     Route::get('/dvaram', [StudentController::class, 'dashboard'])->name('student.dashboard');
 
     Route::get('/dvaram/proverka', [CabinetMasteryController::class, 'show'])

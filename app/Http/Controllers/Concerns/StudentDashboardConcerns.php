@@ -13,8 +13,10 @@ use App\Models\Payment;
 use App\Models\PranaPerk;
 use App\Models\PranaRedemption;
 use App\Models\Schedule;
+use App\Models\ScheduleAccessGrant;
 use App\Models\SubscriberMagnet;
 use App\Models\WaitlistVote;
+use App\Services\Access\GuestSeatEligibility;
 use App\Services\AccessDiagnosticsService;
 use App\Services\Activity\CabinetTelemetry;
 use App\Services\Activity\FunnelTelemetry;
@@ -67,6 +69,11 @@ trait StudentDashboardConcerns
             'debtPayOptions' => $debtPayOptions] = $this->loadDashboardDebtsData($user, $courses);
 
         $trialLessons = $this->loadDashboardTrialLessons($user, $courses);
+
+        // Гостевые места (01-12-2026): «одно бесплатное занятие на чужой курс».
+        // При выключенном флаге отдаём пустой каталог — партиал не рисуется.
+        ['guestSeatCatalogue' => $guestSeatCatalogue, 'guestSeatsEnabled' => $guestSeatsEnabled]
+            = $this->loadDashboardGuestSeats($user, $courses);
 
         ['onboarding' => $onboarding, 'homeworkAlerts' => $homeworkAlerts]
             = $this->loadDashboardOnboardingAndHomeworkAlerts($user);
@@ -121,6 +128,8 @@ trait StudentDashboardConcerns
             'paidUntilByCourseId',
             'debtPayOptions',
             'trialLessons',
+            'guestSeatCatalogue',
+            'guestSeatsEnabled',
             'onboarding',
             'homeworkAlerts',
             'subscriberMagnets',
@@ -937,5 +946,95 @@ trait StudentDashboardConcerns
             ->get()
             ->filter(fn (LessonAccessGrant $g) => $g->lesson && $g->course)
             ->values();
+    }
+
+    /**
+     * Каталог гостевых мест: «Бесплатное знакомство» — курсы, куда можно один раз
+     * прийти на живое занятие (флаг courses.guest_visit_enabled).
+     *
+     * Одна карточка на курс: ближайшее доступное занятие. Курс пропадает из
+     * каталога, когда право на него израсходовано (или место уже занято), когда
+     * на занятии не осталось гостевых мест, и когда студент и так учится на этом
+     * курсе. Уже занятые места живут в календаре, а не здесь.
+     *
+     * @return array{guestSeatCatalogue: Collection<int, array{course: Course, schedule: Schedule, seats_left: int|null}>, guestSeatsEnabled: bool}
+     */
+    private function loadDashboardGuestSeats($user, $courses): array
+    {
+        if (! config('features.cross_course_guest_seats', false)) {
+            return ['guestSeatCatalogue' => collect(), 'guestSeatsEnabled' => false];
+        }
+
+        // Блок — только для тех, кто уже покупал курсы (бесплатные не в счёт).
+        // Не покупавшим не показываем даже пустую витрину и не тратим запросы.
+        if (! app(GuestSeatEligibility::class)->canSelfBook($user)) {
+            return ['guestSeatCatalogue' => collect(), 'guestSeatsEnabled' => false];
+        }
+
+        $groupIds = $user->groups->pluck('id')->all();
+        $courseIds = $courses->pluck('id')->all();
+        $horizon = now()->addDays((int) config('cross_course_access.catalogue_horizon_days', 21));
+        $capacity = (int) config('cross_course_access.max_guests_per_session', 0);
+        $limit = (int) config('cross_course_access.per_course_limit', 1);
+
+        $schedules = Schedule::query()
+            ->with(['course:id,slug,title,image_path', 'group:id,title'])
+            ->whereHas('course', function ($q) {
+                $q->where('guest_visit_enabled', true)->where('is_active', true);
+            })
+            ->whereNotIn('course_id', $courseIds)
+            ->where(function ($query) {
+                // Только то, что ещё не закончилось и не слишком далеко.
+                $query->where('end', '>=', now())
+                    ->orWhere(function ($q) {
+                        $q->whereNull('end')
+                            ->where('start', '>=', now()->subHours(Schedule::DEFAULT_DURATION_HOURS));
+                    });
+            })
+            ->where('start', '<=', $horizon)
+            ->withCount(['accessGrants as active_guests' => fn ($q) => $q->active()])
+            ->orderBy('start')
+            ->limit(120)
+            ->get();
+
+        // Свои занятия (и общие без группы) в каталог не попадают: туда и так можно.
+        $schedules = $schedules->reject(function (Schedule $schedule) use ($groupIds) {
+            return $schedule->group_id === null || in_array($schedule->group_id, $groupIds, true);
+        });
+
+        $catalogue = collect();
+
+        foreach ($schedules as $schedule) {
+            $course = $schedule->course;
+            if (! $course instanceof Course) {
+                continue;
+            }
+
+            if ($catalogue->has($course->id)) {
+                continue;
+            }
+
+            if ($limit > 0 && ScheduleAccessGrant::selfServiceUsedForCourse($user, $course) >= $limit) {
+                continue;
+            }
+
+            $taken = (int) ($schedule->active_guests ?? 0);
+            if ($capacity > 0 && $taken >= $capacity) {
+                continue;
+            }
+
+            $catalogue->put($course->id, [
+                'course' => $course,
+                'schedule' => $schedule,
+                'seats_left' => $capacity > 0 ? max(0, $capacity - $taken) : null,
+            ]);
+        }
+
+        return [
+            'guestSeatCatalogue' => $catalogue
+                ->take((int) config('cross_course_access.catalogue_limit', 12))
+                ->values(),
+            'guestSeatsEnabled' => true,
+        ];
     }
 }
