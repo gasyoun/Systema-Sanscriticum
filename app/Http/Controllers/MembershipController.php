@@ -65,13 +65,15 @@ final class MembershipController extends Controller
 
         $basicTariff = $monthlyTariff(MembershipTier::Basic);
         $clubTariff = $monthlyTariff(MembershipTier::Club);
+        $topTariff = $monthlyTariff(MembershipTier::Top);
 
         return view('shop.club', [
             'basicTariff' => $basicTariff,
             'clubTariff' => $clubTariff,
+            'topTariff' => $topTariff,
             'basicPrice' => $basicTariff?->price ?? MembershipTier::Basic->monthlyPrice(),
             'clubPrice' => $clubTariff?->price ?? MembershipTier::Club->monthlyPrice(),
-            'topPrice' => MembershipTier::Top->monthlyPrice(),
+            'topPrice' => $topTariff?->price ?? MembershipTier::Top->monthlyPrice(),
             'ladderV2' => app(LadderV2::class)->active(),
             'labels' => collect(MembershipTier::cases())->mapWithKeys(
                 fn (MembershipTier $tier) => [$tier->value => app(LadderV2::class)->labelFor($tier)]
