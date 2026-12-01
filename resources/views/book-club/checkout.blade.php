@@ -135,7 +135,7 @@
             </div>
 
             <div class="field">
-                <label for="address_line">Адрес (улица, дом, квартира) *</label>
+                <label for="address_line">Адрес (ПВЗ Ozon / Яндекс или улица, дом, квартира) *</label>
                 <input type="text" id="address_line" name="address_line" required value="{{ old('address_line') }}">
             </div>
 
@@ -146,10 +146,10 @@
             </div>
 
             <div class="field">
-                <label for="planeta_order_number">Номер заказа planeta *</label>
-                <input type="text" id="planeta_order_number" name="planeta_order_number" required
+                <label for="planeta_order_number">Номер заказа planeta (если есть)</label>
+                <input type="text" id="planeta_order_number" name="planeta_order_number"
                        placeholder="например, 20241121-4433387" value="{{ old('planeta_order_number') }}">
-                <div class="hint">Указан в письме о поддержке кампании.</div>
+                <div class="hint">Указан в письме о поддержке кампании (необязательно).</div>
             </div>
 
             <div class="abroad-extra" id="abroad-extra">
