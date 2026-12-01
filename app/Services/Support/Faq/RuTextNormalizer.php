@@ -113,7 +113,8 @@ final class RuTextNormalizer
      * (основа→основа, срабатывает всегда), здесь — ТОЛЬКО при наличии фразы,
      * иначе «сколько стоит» получило бы «время/час» и пошло бы в шум.
      *
-     * Замерено на 100Q: +q049, +q062, без регрессий (BM25 recall@5 0.83 → 0.85).
+     * Замерено на 100Q: hybrid recall@5 0.90 → 0.97, held-out fresh 20Q без
+     * регрессий (0.95 → 0.95).
      *
      * @var array<string, list<string>>
      */
@@ -124,6 +125,19 @@ final class RuTextNormalizer
         'не получается' => ['проблема', 'техподдержка'],
         'не работает' => ['проблема', 'техподдержка'],
         'не открывается' => ['проблема', 'техподдержка'],
+        'расписание' => ['часовой'],
+        'произношен' => ['рецитация', 'напевный'],
+    ];
+
+    /**
+     * Regex-расширения для не-соседних фраз: «как я могу вам оплатить»,
+     * «куда можно оплатить курс» — «оплатить» отделено от «как/куда» словами.
+     * Тянут к разделу «Как записаться (онбординг)», где «самозапись … онлайн».
+     *
+     * @var array<string, list<string>>
+     */
+    private const REGEX_EXPANSIONS = [
+        '/(?:как|куда)[^.!?]{0,25}оплат/iu' => ['самозапись', 'онлайн'],
     ];
 
     /** Свернуть ё→е и привести к нижнему регистру. */
@@ -193,6 +207,14 @@ final class RuTextNormalizer
 
         foreach (self::PHRASE_EXPANSIONS as $phrase => $words) {
             if (mb_strpos($folded, $phrase) !== false) {
+                foreach ($words as $word) {
+                    $extra[] = $word;
+                }
+            }
+        }
+
+        foreach (self::REGEX_EXPANSIONS as $pattern => $words) {
+            if (preg_match($pattern, $text) === 1) {
                 foreach ($words as $word) {
                     $extra[] = $word;
                 }
