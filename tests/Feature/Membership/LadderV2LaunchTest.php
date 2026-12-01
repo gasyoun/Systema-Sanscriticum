@@ -30,6 +30,11 @@ final class LadderV2LaunchTest extends MembershipTestCase
         $this->get(route('membership.landing'))
             ->assertOk()
             ->assertSee('Оптимальный')
+            ->assertSee('Всё из тарифа «Оптимальный»')
+            ->assertSee('Всё из тарифа «Максимальный»')
+            ->assertDontSee('Превью для супер-админа')
+            ->assertDontSee('Всё из «Базового»')
+            ->assertDontSee('Всё из «Клуба»')
             ->assertDontSee('Свободный');
     }
 

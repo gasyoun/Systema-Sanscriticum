@@ -54,14 +54,6 @@
 
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
 
-        {{-- ═══════════ Превью-плашка ═══════════ --}}
-        <div class="flex justify-center mb-12">
-            <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-400/40 bg-amber-400/10 text-amber-300 text-xs font-bold uppercase tracking-widest">
-                <i class="fas fa-eye"></i>
-                Превью для супер-админа · публичный запуск — после 1 января 2027
-            </span>
-        </div>
-
         {{-- ═══════════ Заголовок ═══════════ --}}
         <div class="text-center mb-16">
             <span class="block text-[#38BDF8] text-xs font-bold uppercase tracking-[0.18em] mb-4">Членство школы</span>
@@ -180,7 +172,7 @@
                 <ul class="space-y-2.5 mb-7">
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
-                        <span>Всё из «Базового»</span>
+                        <span>Всё из тарифа «{{ $ladderV2 ? $labels['basic'] : 'Базовый' }}»</span>
                     </li>
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
@@ -218,7 +210,7 @@
                 <ul class="space-y-2.5 mb-7">
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
-                        <span>Всё из «Клуба»</span>
+                        <span>Всё из тарифа «{{ $ladderV2 ? $labels['club'] : 'Клуб' }}»</span>
                     </li>
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-video text-[#38BDF8] mt-1"></i>
