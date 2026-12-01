@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Schedule;
 use App\Models\ScheduleJoinClick;
 use App\Models\User;
+use App\Services\Access\ScheduleGate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -73,23 +74,16 @@ class JoinClassController extends Controller
     }
 
     /**
-     * Может ли пользователь подключиться к занятию. Зеркалит гейт календаря
-     * кабинета (StudentController::calendar): занятие без группы видно всем, иначе
-     * только участникам группы. Сотрудники (не студенты) — всегда.
+     * Может ли пользователь подключиться к занятию.
+     *
+     * Сама цепочка оснований живёт в App\Services\Access\ScheduleGate — там же,
+     * где её спрашивает самозапись гостевого места, чтобы «могу занять место» и
+     * «могу войти» не разъезжались. Основания: сотрудник; занятие без группы;
+     * участник группы занятия; активное гостевое место (ScheduleAccessGrant).
      */
     private function canAccess(User $user, Schedule $schedule): bool
     {
-        // Сотрудники (не студенты) — всегда: у студентов роль пустая, у персонала —
-        // одна из Roles::* (админ/преподаватель/менеджер/бухгалтер).
-        if ($user->isAdminLike() || $user->isTeacher() || $user->isManager() || $user->isAccountant()) {
-            return true;
-        }
-
-        if (blank($schedule->group_id)) {
-            return true;
-        }
-
-        return $user->groups()->whereKey($schedule->group_id)->exists();
+        return app(ScheduleGate::class)->canJoin($user, $schedule);
     }
 
     private function redirectToClass(Schedule $schedule): RedirectResponse

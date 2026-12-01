@@ -994,6 +994,12 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         return $this->hasMany(CourseAccessWindow::class)->orderByDesc('created_at');
     }
 
+    /** Гостевые места на живые занятия чужих курсов (01-12-2026), свежие сверху. */
+    public function scheduleAccessGrants(): HasMany
+    {
+        return $this->hasMany(ScheduleAccessGrant::class)->orderByDesc('granted_at');
+    }
+
     /**
      * Все сессии пользователя.
      */

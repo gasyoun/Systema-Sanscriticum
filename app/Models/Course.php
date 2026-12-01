@@ -47,6 +47,10 @@ class Course extends Model
         'zoom_meeting_id',
         'is_visible',
         'is_active',
+        // Гостевые места (01-12-2026): курс открыт для разового бесплатного
+        // посещения живого занятия студентом с другого курса. Флаг виден в
+        // админке; кабинет показывает такие курсы в блоке «Бесплатное знакомство».
+        'guest_visit_enabled',
         // Курс/поток завершён, записи опубликованы. Включает «режим записей» на
         // лендинге (см. sellsRecordings()). Аддитивно, по умолчанию false.
         'is_completed',
@@ -307,6 +311,7 @@ class Course extends Model
         'is_visible' => 'boolean',
         'is_elective' => 'boolean',
         'is_active' => 'boolean',
+        'guest_visit_enabled' => 'boolean',
         'is_completed' => 'boolean',
         'never_repeat' => 'boolean',
         // H5066: порог заявок на возобновление (int, nullable).
