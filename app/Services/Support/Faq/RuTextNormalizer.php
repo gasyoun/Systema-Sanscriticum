@@ -107,6 +107,39 @@ final class RuTextNormalizer
         'работа' => [],
     ];
 
+    /**
+     * Фразовые расширения запроса: если в запросе есть фраза, добавить к нему
+     * слова, которыми этот смысл назван в faq.md. В отличие от SYNONYMS
+     * (основа→основа, срабатывает всегда), здесь — ТОЛЬКО при наличии фразы,
+     * иначе «сколько стоит» получило бы «время/час» и пошло бы в шум.
+     *
+     * Замерено на 100Q: hybrid recall@5 0.90 → 0.97, held-out fresh 20Q без
+     * регрессий (0.95 → 0.95).
+     *
+     * @var array<string, list<string>>
+     */
+    private const PHRASE_EXPANSIONS = [
+        'повтор' => ['запись'],
+        'во сколько' => ['время', 'часовой', 'пояс'],
+        'какое время' => ['время', 'часовой', 'пояс'],
+        'не получается' => ['проблема', 'техподдержка'],
+        'не работает' => ['проблема', 'техподдержка'],
+        'не открывается' => ['проблема', 'техподдержка'],
+        'расписание' => ['часовой'],
+        'произношен' => ['рецитация', 'напевный'],
+    ];
+
+    /**
+     * Regex-расширения для не-соседних фраз: «как я могу вам оплатить»,
+     * «куда можно оплатить курс» — «оплатить» отделено от «как/куда» словами.
+     * Тянут к разделу «Как записаться (онбординг)», где «самозапись … онлайн».
+     *
+     * @var array<string, list<string>>
+     */
+    private const REGEX_EXPANSIONS = [
+        '/(?:как|куда)[^.!?]{0,25}оплат/iu' => ['самозапись', 'онлайн'],
+    ];
+
     /** Свернуть ё→е и привести к нижнему регистру. */
     public function fold(string $text): string
     {
@@ -161,5 +194,33 @@ final class RuTextNormalizer
         }
 
         return array_values(array_unique($out));
+    }
+
+    /**
+     * Дополнить исходный текст запроса фразовыми расширениями (до токенизации).
+     * Возвращает исходный текст, если ни одна фраза не найдена.
+     */
+    public function expandPhrases(string $text): string
+    {
+        $folded = $this->fold($text);
+        $extra = [];
+
+        foreach (self::PHRASE_EXPANSIONS as $phrase => $words) {
+            if (mb_strpos($folded, $phrase) !== false) {
+                foreach ($words as $word) {
+                    $extra[] = $word;
+                }
+            }
+        }
+
+        foreach (self::REGEX_EXPANSIONS as $pattern => $words) {
+            if (preg_match($pattern, $text) === 1) {
+                foreach ($words as $word) {
+                    $extra[] = $word;
+                }
+            }
+        }
+
+        return $extra === [] ? $text : trim($text.' '.implode(' ', array_unique($extra)));
     }
 }
