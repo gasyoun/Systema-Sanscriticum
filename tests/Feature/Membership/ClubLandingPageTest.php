@@ -106,13 +106,13 @@ final class ClubLandingPageTest extends MembershipTestCase
             ->assertSee('любым');
     }
 
-    public function test_preview_banner_names_launch_window(): void
+    public function test_preview_banner_is_removed_on_public_landing(): void
     {
         $this->clubTariff(1);
 
-        $this->actingAs($this->superAdmin())->get('/klub')->assertOk()
-            ->assertSee('Превью для супер-админа')
-            ->assertSee('1 января 2027');
+        $this->get('/klub')->assertOk()
+            ->assertDontSee('Превью для супер-админа')
+            ->assertDontSee('1 января 2027');
     }
 
     public function test_payment_reminders_separate_free_from_basic(): void
