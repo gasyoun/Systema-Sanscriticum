@@ -70,6 +70,8 @@ return [
         'recordings' => 'club',
         'personalised_exercises' => 'club',
         'maximum_tooling' => 'club',
+        'grammar_concordance' => 'club',
+        'metodichki' => 'club',
         'private_archives' => 'top',
         'additive_samudra' => 'top',
         // H4832: преподавательский глоссарий — агрегат живой преподавательской
