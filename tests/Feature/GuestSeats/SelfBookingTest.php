@@ -6,6 +6,7 @@ namespace Tests\Feature\GuestSeats;
 
 use App\Models\Course;
 use App\Models\Group;
+use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\ScheduleAccessGrant;
 use App\Models\User;
@@ -42,6 +43,16 @@ class SelfBookingTest extends TestCase
         $this->session = $this->makeSession($this->guestCourse, $this->guestGroup);
 
         $this->student = User::factory()->create();
+
+        // Блок доступен только покупавшим курсы: без этой строки самозапись
+        // отсекается на входе (см. PaidStudentOnlyTest).
+        Payment::create([
+            'user_id' => $this->student->id,
+            'course_id' => Course::factory()->create()->id,
+            'amount' => 4800,
+            'tariff' => 'block_1',
+            'status' => 'paid',
+        ]);
     }
 
     private function makeSession(Course $course, Group $group, int $daysAhead = 1): Schedule

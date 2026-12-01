@@ -15,6 +15,8 @@ use Illuminate\Validation\ValidationException;
  * Самозапись студента на гостевое место («одно бесплатное занятие на курс»).
  *
  * Правила:
+ *  - студент уже покупал курсы школы (см. GuestSeatEligibility) — иначе блок
+ *    ему не показывается и прямой POST отклоняется;
  *  - курс должен быть открыт для гостей (`courses.guest_visit_enabled`) и активен;
  *  - занятие ещё не закончилось;
  *  - студент НЕ учится на этом курсе и не может попасть на занятие и так
@@ -29,7 +31,10 @@ use Illuminate\Validation\ValidationException;
  */
 final class GuestSeatBooker
 {
-    public function __construct(private readonly ScheduleGate $gate) {}
+    public function __construct(
+        private readonly ScheduleGate $gate,
+        private readonly GuestSeatEligibility $eligibility,
+    ) {}
 
     public function book(User $user, Schedule $schedule): ScheduleAccessGrant
     {
@@ -112,6 +117,14 @@ final class GuestSeatBooker
      */
     private function assertBookable(User $user, Schedule $schedule): void
     {
+        // Блок «Бесплатное знакомство» — привилегия покупавших курсы: прямой
+        // POST мимо витрины не должен открывать место тому, кто ещё не платил.
+        if (! $this->eligibility->canSelfBook($user)) {
+            throw ValidationException::withMessages([
+                'guest_seat' => 'Гостевые места доступны студентам, которые уже покупали курсы школы.',
+            ]);
+        }
+
         $course = $schedule->course;
 
         if (! $course instanceof Course) {

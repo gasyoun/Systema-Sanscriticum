@@ -16,6 +16,7 @@ use App\Models\Schedule;
 use App\Models\ScheduleAccessGrant;
 use App\Models\SubscriberMagnet;
 use App\Models\WaitlistVote;
+use App\Services\Access\GuestSeatEligibility;
 use App\Services\AccessDiagnosticsService;
 use App\Services\Activity\CabinetTelemetry;
 use App\Services\Activity\FunnelTelemetry;
@@ -961,6 +962,12 @@ trait StudentDashboardConcerns
     private function loadDashboardGuestSeats($user, $courses): array
     {
         if (! config('features.cross_course_guest_seats', false)) {
+            return ['guestSeatCatalogue' => collect(), 'guestSeatsEnabled' => false];
+        }
+
+        // Блок — только для тех, кто уже покупал курсы (бесплатные не в счёт).
+        // Не покупавшим не показываем даже пустую витрину и не тратим запросы.
+        if (! app(GuestSeatEligibility::class)->canSelfBook($user)) {
             return ['guestSeatCatalogue' => collect(), 'guestSeatsEnabled' => false];
         }
 

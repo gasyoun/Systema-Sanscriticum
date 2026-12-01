@@ -221,6 +221,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `CROSS_COURSE_GUEST_SEATS` | optional | `false` | config/features.php:2383 |
 | `CROSS_COURSE_MAX_GUESTS` | optional | `5` | config/cross_course_access.php:25 |
 | `CROSS_COURSE_PER_COURSE_LIMIT` | optional | `1` | config/cross_course_access.php:21 |
+| `CROSS_COURSE_REQUIRE_PURCHASE` | optional | `true` | config/cross_course_access.php:37 |
 | `CSRF_MISMATCH_DIGEST_THRESHOLD` | optional | `20` | config/csrf.php:30 |
 | `CSRF_MISMATCH_DIGEST_WINDOW_DAYS` | optional | `1` | config/csrf.php:25 |
 | `CSRF_MISMATCH_LOG_RETENTION_DAYS` | optional | `30` | config/logging.php:146 |

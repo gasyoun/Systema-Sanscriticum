@@ -6,6 +6,7 @@ namespace Tests\Feature\GuestSeats;
 
 use App\Models\Course;
 use App\Models\Group;
+use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\ScheduleAccessGrant;
 use App\Models\User;
@@ -60,6 +61,15 @@ class CabinetGuestSeatsTest extends TestCase
 
         $this->student = User::factory()->create();
         $this->ownGroup->users()->attach($this->student->id);
+
+        // Студент — покупатель (блок гостевых мест только для таких).
+        Payment::create([
+            'user_id' => $this->student->id,
+            'course_id' => $this->ownCourse->id,
+            'amount' => 4800,
+            'tariff' => 'block_1',
+            'status' => 'paid',
+        ]);
     }
 
     private function bookSeat(): ScheduleAccessGrant
