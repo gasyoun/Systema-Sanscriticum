@@ -107,6 +107,25 @@ final class RuTextNormalizer
         'работа' => [],
     ];
 
+    /**
+     * Фразовые расширения запроса: если в запросе есть фраза, добавить к нему
+     * слова, которыми этот смысл назван в faq.md. В отличие от SYNONYMS
+     * (основа→основа, срабатывает всегда), здесь — ТОЛЬКО при наличии фразы,
+     * иначе «сколько стоит» получило бы «время/час» и пошло бы в шум.
+     *
+     * Замерено на 100Q: +q049, +q062, без регрессий (BM25 recall@5 0.83 → 0.85).
+     *
+     * @var array<string, list<string>>
+     */
+    private const PHRASE_EXPANSIONS = [
+        'повтор' => ['запись'],
+        'во сколько' => ['время', 'часовой', 'пояс'],
+        'какое время' => ['время', 'часовой', 'пояс'],
+        'не получается' => ['проблема', 'техподдержка'],
+        'не работает' => ['проблема', 'техподдержка'],
+        'не открывается' => ['проблема', 'техподдержка'],
+    ];
+
     /** Свернуть ё→е и привести к нижнему регистру. */
     public function fold(string $text): string
     {
@@ -161,5 +180,25 @@ final class RuTextNormalizer
         }
 
         return array_values(array_unique($out));
+    }
+
+    /**
+     * Дополнить исходный текст запроса фразовыми расширениями (до токенизации).
+     * Возвращает исходный текст, если ни одна фраза не найдена.
+     */
+    public function expandPhrases(string $text): string
+    {
+        $folded = $this->fold($text);
+        $extra = [];
+
+        foreach (self::PHRASE_EXPANSIONS as $phrase => $words) {
+            if (mb_strpos($folded, $phrase) !== false) {
+                foreach ($words as $word) {
+                    $extra[] = $word;
+                }
+            }
+        }
+
+        return $extra === [] ? $text : trim($text.' '.implode(' ', array_unique($extra)));
     }
 }
