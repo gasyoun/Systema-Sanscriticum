@@ -216,6 +216,11 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `CRM_SALES_FORECAST` | optional | `false` | config/features.php:131 |
 | `CRM_TRIAL_BOOKING` | optional | `false` | config/features.php:1244 |
 | `CRM_TRIAL_WIDGET_PUBLIC` | optional | `false` | config/features.php:1251 |
+| `CROSS_COURSE_CATALOGUE_DAYS` | optional | `21` | config/cross_course_access.php:28 |
+| `CROSS_COURSE_CATALOGUE_LIMIT` | optional | `12` | config/cross_course_access.php:31 |
+| `CROSS_COURSE_GUEST_SEATS` | optional | `false` | config/features.php:2383 |
+| `CROSS_COURSE_MAX_GUESTS` | optional | `5` | config/cross_course_access.php:25 |
+| `CROSS_COURSE_PER_COURSE_LIMIT` | optional | `1` | config/cross_course_access.php:21 |
 | `CSRF_MISMATCH_DIGEST_THRESHOLD` | optional | `20` | config/csrf.php:30 |
 | `CSRF_MISMATCH_DIGEST_WINDOW_DAYS` | optional | `1` | config/csrf.php:25 |
 | `CSRF_MISMATCH_LOG_RETENTION_DAYS` | optional | `30` | config/logging.php:146 |

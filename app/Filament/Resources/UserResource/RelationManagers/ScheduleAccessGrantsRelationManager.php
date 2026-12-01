@@ -35,7 +35,7 @@ class ScheduleAccessGrantsRelationManager extends RelationManager
 
     protected static ?string $title = 'Гостевые места на занятия';
 
-    protected static ?string $icon = 'heroicon-o-door-open';
+    protected static ?string $icon = 'heroicon-o-ticket';
 
     public function table(Table $table): Table
     {
@@ -103,7 +103,7 @@ class ScheduleAccessGrantsRelationManager extends RelationManager
             ->headerActions([
                 Tables\Actions\Action::make('grant_seat')
                     ->label('Выдать гостевое место')
-                    ->icon('heroicon-o-door-open')
+                    ->icon('heroicon-o-ticket')
                     ->color('info')
                     ->modalHeading('Гостевое место на живое занятие')
                     ->modalDescription('Откроет студенту вход в трансляцию одного занятия чужого курса. '
