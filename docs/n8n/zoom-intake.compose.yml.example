@@ -1,0 +1,47 @@
+services:
+  caddy:
+    environment:
+      ZOOM_INTAKE_PRIMARY_PATH: ${ZOOM_INTAKE_PRIMARY_PATH:?err}
+      ZOOM_INTAKE_SECONDARY_PATH: ${ZOOM_INTAKE_SECONDARY_PATH:?err}
+
+  zoom-intake:
+    image: ${ZOOM_INTAKE_IMAGE:?err}
+    command: ["node", "/opt/zoom-intake/guard.mjs"]
+    user: "1000:1000"
+    restart: always
+    read_only: true
+    stop_grace_period: 25s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 128M
+    pids_limit: 50
+    environment:
+      ZOOM_INTAKE_BIND: "0.0.0.0"
+      ZOOM_INTAKE_PORT: "8787"
+      ZOOM_INTAKE_N8N_ORIGIN: "http://n8n:5678"
+      ZOOM_INTAKE_PRIMARY_PATH: ${ZOOM_INTAKE_PRIMARY_PATH:?err}
+      ZOOM_INTAKE_SECONDARY_PATH: ${ZOOM_INTAKE_SECONDARY_PATH:?err}
+      ZOOM_INTAKE_QUEUE_PATH: "/var/lib/zoom-intake/queue.sqlite"
+    env_file:
+      - /opt/n8n/zoom-intake.secrets.env
+    volumes:
+      - type: bind
+        source: ${ZOOM_INTAKE_GUARD_PATH:?err}
+        target: /opt/zoom-intake/guard.mjs
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ZOOM_INTAKE_QUEUE_MODULE_PATH:?err}
+        target: /opt/zoom-intake/n8n_zoom_recording_queue.mjs
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ZOOM_INTAKE_QUEUE_DIR:?err}
+        target: /var/lib/zoom-intake
+        read_only: false
+        bind:
+          create_host_path: false

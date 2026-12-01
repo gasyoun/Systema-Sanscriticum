@@ -1,0 +1,6 @@
+# Import this fragment as the first handlers inside each public site's route { ... }
+# block serving these routes, strictly before any generic n8n proxy.
+@zoom_signed_intake {
+	path {$ZOOM_INTAKE_PRIMARY_PATH}* {$ZOOM_INTAKE_SECONDARY_PATH}*
+}
+reverse_proxy @zoom_signed_intake {$ZOOM_INTAKE_RELAY:zoom-intake:8787}

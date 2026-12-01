@@ -1,0 +1,44 @@
+name: Zoom Intake Tests
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/n8n_zoom_intake_guard.mjs'
+      - 'scripts/test_n8n_zoom_intake_guard.mjs'
+      - 'scripts/n8n_zoom_recording_queue.mjs'
+      - 'scripts/test_n8n_zoom_recording_queue.mjs'
+      - 'scripts/**/zoom-intake*'
+      - 'docs/n8n/zoom-intake.*'
+      - '.github/workflows/zoom-intake-tests.yml'
+  pull_request:
+    paths:
+      - 'scripts/n8n_zoom_intake_guard.mjs'
+      - 'scripts/test_n8n_zoom_intake_guard.mjs'
+      - 'scripts/n8n_zoom_recording_queue.mjs'
+      - 'scripts/test_n8n_zoom_recording_queue.mjs'
+      - 'scripts/**/zoom-intake*'
+      - 'docs/n8n/zoom-intake.*'
+      - '.github/workflows/zoom-intake-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Node 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+
+      - name: Run guard tests
+        run: node --test scripts/test_n8n_zoom_intake_guard.mjs
+
+      - name: Run recording queue tests
+        run: node --test scripts/test_n8n_zoom_recording_queue.mjs
