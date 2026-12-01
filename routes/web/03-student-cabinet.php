@@ -281,12 +281,17 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
         ->where('id', '.+')
         ->name('student.visualdcs.progress');
 
-    Route::get('/dvaram/samudra', \App\Http\Controllers\SamudraController::class)
+    Route::match(['GET', 'POST', 'HEAD'], '/dvaram/samudra/{path?}', \App\Http\Controllers\SamudraController::class)
+        ->where('path', '.*')
         ->name('student.samudra');
     Route::get('/dvaram/concordance', \App\Http\Controllers\GrammarConcordanceController::class)
         ->name('student.concordance');
-    Route::get('/dvaram/metodichki', \App\Http\Controllers\MetodichkaController::class)
+    Route::get('/dvaram/metodichki', [\App\Http\Controllers\MetodichkaController::class, 'index'])
         ->name('student.metodichki');
+    Route::get('/dvaram/metodichki/{slug}', [\App\Http\Controllers\MetodichkaController::class, 'show'])
+        ->name('student.metodichki.show');
+    Route::get('/dvaram/kosha', \App\Http\Controllers\KoshaDictionaryController::class)
+        ->name('student.kosha');
 
     // H987 — RQ4 user study (on-ramp-first vs Талмуд-first). За фича-флагом
     // features.rq4_study, ВЫКЛ по умолчанию (404 пока не включен).

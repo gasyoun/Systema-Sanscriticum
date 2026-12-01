@@ -820,4 +820,12 @@ return [
         'channel' => env('PASSWORD_AUDIT_LOG_CHANNEL', 'stack'),
     ],
 
+    // H8761 — reverse-proxy upstream для «Пахтания океана» (SamudraManthanam/web)
+    // под гейтом ClubEntitlement::allows($user, 'additive_samudra') (Top).
+    'samudra' => [
+        'url' => env('SAMUDRA_INTERNAL_URL', 'http://127.0.0.1:8000'),
+        'proxy_secret' => env('SAMUDRA_PROXY_SECRET', ''),
+        'timeout' => (int) env('SAMUDRA_PROXY_TIMEOUT', 15),
+    ],
+
 ];
