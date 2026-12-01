@@ -50,6 +50,18 @@
         <!-- Outbound payment-TLS probe: tests must never hit the real acquiring API
              (each test enables it explicitly with Http::fake). -->
         <env name="CABINET_PROBE_CHECK_PAYMENT_TLS" value="false"/>
+        <!-- Лестница подписей включается ДАТОЙ (01-12-2026, рулинг 27-11-2026):
+             в день старта гейт библиотеки начал отдавать 403 студенту без
+             членства и уронил девять тестов, которые писались под контракт «до
+             лестницы» (Hybrid* shelves/telemetry, SkillDrills, CabinetProbe
+             healthy-проба student.library, HybridShellTelemetry). Сют пинует
+             старт далеко в будущем — это его контракт «до лестницы»;
+             включённую лестницу покрывает MembershipLadderLibraryGateTest,
+             который флипает override сам. Pin именно ДАТОЙ, не
+             MEMBERSHIP_LADDER_V2_ENABLED: phpunit отдаёт "false" пустой
+             строкой, а LadderV2 пустую строку справедливо читает как
+             «переопределения нет» и снова включает лестницу по календарю. -->
+        <env name="MEMBERSHIP_LADDER_V2_DATE" value="2099-01-01"/>
         <!-- Soft-alert webhook → n8n → GitHub issue (H2148). Http::fake со списком
              паттернов пропускает несовпавший URL в сеть, поэтому реальный
              SOFT_ALERT_WEBHOOK_URL из локального .env превращал фикстуры
