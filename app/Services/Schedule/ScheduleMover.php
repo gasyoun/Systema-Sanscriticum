@@ -70,10 +70,17 @@ final class ScheduleMover
      * Отмена занятия: this + subsequent той же группы получают +7 дней.
      * Слот исходной даты освобождается. ID строк сохраняются.
      *
+     * $weeks > 1 — каскад на несколько недель сразу: датированная команда
+     * «Отмена 07.12 и 14.12» отменяет N дат одной операцией, и цепочка должна
+     * уехать ровно на N недель (иначе вторая дата сдвинула бы уже сдвинутую
+     * строку и отменила не то занятие).
+     *
      * @return int число сдвинутых записей
      */
-    public function cancelAndShiftWeek(Schedule $schedule): int
+    public function cancelAndShiftWeek(Schedule $schedule, int $weeks = 1): int
     {
+        $weeks = max(1, $weeks);
+
         if ($schedule->group_id === null) {
             throw new InvalidArgumentException(
                 'Отмена с каскадом доступна только для занятий с привязанной группой.'
@@ -84,11 +91,11 @@ final class ScheduleMover
             throw new InvalidArgumentException('У занятия не задана дата начала.');
         }
 
-        return (int) DB::transaction(function () use ($schedule): int {
+        return (int) DB::transaction(function () use ($schedule, $weeks): int {
             $chain = $this->chainQuery($schedule)->lockForUpdate()->get();
 
             // Пред-существующая коллизия внутри цепочки (две живые строки в одном
-            // слоте) сдвигается +7 как есть и воспроизводится каждую неделю дальше.
+            // слоте) сдвигается как есть и воспроизводится каждую неделю дальше.
             // Отказываем громко — данные должен чинить человек, не каскад.
             $clashes = $chain
                 ->groupBy(fn (Schedule $row): string => $row->start?->format('Y-m-d H:i') ?? '')
@@ -96,13 +103,14 @@ final class ScheduleMover
 
             if ($clashes->isNotEmpty()) {
                 throw new InvalidArgumentException(sprintf(
-                    'В цепочке уже есть два занятия в одном слоте (%s) — сдвиг на неделю размножит коллизию. Разрешите дубль (удалите или перенесите одну строку) и повторите отмену.',
+                    'В цепочке уже есть два занятия в одном слоте (%s) — сдвиг на %d нед. размножит коллизию. Разрешите дубль (удалите или перенесите одну строку) и повторите отмену.',
                     $clashes->keys()->implode('; '),
+                    $weeks,
                 ));
             }
 
             foreach ($chain as $row) {
-                $this->shiftRowByWeek($row);
+                $this->shiftRowByWeeks($row, $weeks);
             }
 
             return $chain->count();
@@ -156,11 +164,11 @@ final class ScheduleMover
             ->orderBy('start');
     }
 
-    private function shiftRowByWeek(Schedule $row): void
+    private function shiftRowByWeeks(Schedule $row, int $weeks): void
     {
         $oldStart = $row->start?->copy();
-        $newStart = $row->start?->copy()->addWeek();
-        $newEnd = $row->end?->copy()->addWeek();
+        $newStart = $row->start?->copy()->addWeeks($weeks);
+        $newEnd = $row->end?->copy()->addWeeks($weeks);
 
         if ($newStart === null) {
             return;

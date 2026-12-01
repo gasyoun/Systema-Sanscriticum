@@ -132,11 +132,14 @@ class AnnounceCancelTest extends TestCase
         Redis::shouldReceive('set')->andReturn(true);
         $group = $this->seedTeacherWorld();
         $lesson = $this->scheduleAt($this->nextThursday()->setTime(20, 0), 'Занятие А', $group->id);
+        $expected = $lesson->start->copy()->addWeek();
 
         $this->process($this->message('Отмена '.$lesson->start->format('d.m')));
 
         Http::assertNothingSent();
-        $this->assertTrue($lesson->fresh()->trashed());
+        // MG 01-12-2026: датированная отмена сдвигает цепочку, а не удаляет строку.
+        $this->assertFalse($lesson->fresh()->trashed());
+        $this->assertSame($expected->toDateTimeString(), $lesson->fresh()->start->toDateTimeString());
     }
 
     public function test_flag_off_is_silent(): void
