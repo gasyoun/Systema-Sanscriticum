@@ -12,6 +12,7 @@ use App\Models\Teacher;
 use App\Models\User;
 use App\Services\Schedule\FullSchedulePost;
 use App\Support\TelegramSendGuard;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -34,6 +35,9 @@ final class ScheduleConfirmService
     public const CALLBACK_CONFIRM = 'schc:confirm:';
 
     public const CALLBACK_EDIT = 'schc:edit:';
+
+    /** Кнопка выбора группы в пикере («правка расписания» при нескольких группах). */
+    public const CALLBACK_PICK = 'schd:';
 
     private const EDIT_HINT =
         "Как изменить расписание — можно прямо здесь, в личке:\n"
@@ -92,6 +96,51 @@ final class ScheduleConfirmService
         }
 
         return null;
+    }
+
+    /**
+     * Пилот-группы, которые ведёт преподаватель (для выбора в личке).
+     *
+     * @return Collection<int, Group>
+     */
+    public function pilotGroupsForTeacher(?Teacher $teacher): Collection
+    {
+        if ($teacher === null) {
+            return collect();
+        }
+
+        return Group::ledBy($teacher->id)
+            ->get()
+            ->filter(fn (Group $group): bool => self::pilotGroup($group))
+            ->values();
+    }
+
+    /**
+     * Кнопки выбора группы в личке, когда у преподавателя несколько пилот-групп.
+     *
+     * @param  Collection<int, Group>  $groups
+     */
+    public function sendGroupPicker(string $chatId, Collection $groups): void
+    {
+        $keyboard = $groups
+            ->map(fn (Group $group): array => [['text' => $group->name, 'callback_data' => self::CALLBACK_PICK.$group->id]])
+            ->all();
+
+        $this->sendDraftMessage($chatId, 'Какой группе править расписание?', $keyboard, force: true);
+    }
+
+    /**
+     * Выбор группы из пикера: шлём черновик выбранной группы.
+     *
+     * @param  array{user: User, role: string, teacher: ?Teacher}  $actor
+     */
+    public function pick(Group $group, array $actor): bool
+    {
+        if (! self::mayManage($group, $actor)) {
+            return false;
+        }
+
+        return $this->draft($group, force: true);
     }
 
     /**
