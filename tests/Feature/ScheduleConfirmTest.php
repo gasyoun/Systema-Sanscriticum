@@ -11,6 +11,7 @@ use App\Models\Schedule;
 use App\Models\ScheduleConfirmation;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\Telegram\DateAwareCancelService;
 use App\Services\Telegram\ScheduleConfirmCallbackService;
 use App\Services\Telegram\ScheduleConfirmService;
 use App\Services\Telegram\ScheduleDraftCommandService;
@@ -226,6 +227,46 @@ class ScheduleConfirmTest extends TestCase
 
         $this->assertSame(0, ScheduleConfirmation::query()->count());
         Http::assertNothingSent();
+        Queue::assertNothingPushed();
+    }
+
+    /** MG 02-12-2026: команда отмены в ЛИЧКЕ с ботом резолвится по черновику и сдвигает цепочку. */
+    public function test_dm_cancel_command_resolves_group_via_draft_and_shifts(): void
+    {
+        Redis::shouldReceive('set')->twice()->andReturn(true, true);
+        [, , $group] = $this->seedWorld();
+        $this->enablePilot($group);
+        app(ScheduleConfirmService::class)->draft($group); // draft_chat_id = TEACHER_TG
+
+        $first = Schedule::query()->where('group_id', $group->id)->orderBy('start')->first();
+        $expected = $first->start->copy()->addWeek();
+
+        app(DateAwareCancelService::class)->handle([
+            'chat' => ['id' => (string) self::TEACHER_TG, 'type' => 'private'],
+            'from' => ['id' => self::TEACHER_TG],
+            'message_id' => 88,
+            'text' => 'Отмена '.$first->start->format('d.m'),
+        ]);
+
+        $this->assertSame($expected->toDateTimeString(), $first->fresh()->start->toDateTimeString());
+        Queue::assertPushed(SendZapisiBotMessageJob::class, fn (SendZapisiBotMessageJob $job): bool => str_contains($job->text, 'Цепочка сдвинута'));
+    }
+
+    /** Команда «правка расписания» в личке шлёт черновик и не дублирует анонсом в чат группы. */
+    public function test_dm_draft_command_sends_draft_without_group_ack(): void
+    {
+        Redis::shouldReceive('set')->once()->andReturn(true);
+        [, , $group] = $this->seedWorld();
+        $this->enablePilot($group);
+
+        app(ScheduleDraftCommandService::class)->handle([
+            'chat' => ['id' => (string) self::TEACHER_TG, 'type' => 'private'],
+            'from' => ['id' => self::TEACHER_TG],
+            'message_id' => 89,
+            'text' => 'правка расписания',
+        ]);
+
+        $this->assertSame(1, ScheduleConfirmation::query()->where('status', ScheduleConfirmation::STATUS_DRAFT)->count());
         Queue::assertNothingPushed();
     }
 }
