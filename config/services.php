@@ -482,6 +482,15 @@ return [
             'intval',
             explode(',', (string) env('TELEGRAM_ZAPISI_ANNOUNCE_RESCHEDULE_GROUP_IDS', '')),
         ))),
+        // Подтверждение расписания преподавателем (пилот, MG 01-12-2026): до
+        // подтверждения пост расписания уходит в личку преподавателя, а не в
+        // группу. Оба гейта fail-closed: флаг OFF и пустой список групп —
+        // полная инертность (пост идёт в группу по-старому).
+        'schedule_confirm_enabled' => (bool) env('TELEGRAM_ZAPISI_SCHEDULE_CONFIRM_ENABLED', false),
+        'schedule_confirm_group_ids' => array_values(array_filter(array_map(
+            'intval',
+            explode(',', (string) env('TELEGRAM_ZAPISI_SCHEDULE_CONFIRM_GROUP_IDS', '')),
+        ))),
         // H8527: студент не молчит — canned-подсказка на reply-вопрос к посту
         // бота + стопочка предложений. Default TRUE по рулингу MG 21-11
         // («молчание бота в учебном чате НЕ допускается никогда»); OFF —
