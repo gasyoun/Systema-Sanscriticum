@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Services\Telegram;
 
 use App\Jobs\SendZapisiBotMessageJob;
-use App\Models\Group;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Текстовая команда в чате группы: «правка расписания» / «изменить расписание».
+ * Текстовая команда «правка расписания» / «изменить расписание».
  *
- * Преподаватель просит прислать расписание в личку на корректировку (например,
- * после того как уже подтвердил, но нужно снова править). Бот шлёт черновик в
- * DM преподавателя (ScheduleConfirmService::draft с force=true) и отвечает в
- * группе, куда ушёл черновик. Студенты и незнакомцы — беззвучно.
+ * Работает и в чате группы, и в личке с ботом: преподаватель просит прислать
+ * расписание на корректировку (например, после подтверждения нужно править
+ * снова). Бот шлёт черновик в личку преподавателя (ScheduleConfirmService::draft
+ * с force=true); в чате группы отвечает, куда ушёл черновик, в личке черновик
+ * сам и есть ответ. Студенты и незнакомцы — беззвучно.
  */
 final class ScheduleDraftCommandService
 {
@@ -39,25 +39,28 @@ final class ScheduleDraftCommandService
             return;
         }
 
-        $group = Group::query()->where('telegram_chat_id', (string) $chatId)->first();
-        if ($group === null || ! ScheduleConfirmService::pilotGroup($group)) {
+        $actor = app(TelegramCommandAcl::class)->resolve((int) $fromId);
+        if ($actor === null) {
             return;
         }
 
-        $actor = app(TelegramCommandAcl::class)->resolve((int) $fromId);
-        if ($actor === null || ! ScheduleConfirmService::mayManage($group, $actor)) {
+        $group = app(TelegramGroupResolver::class)->resolve($message, $actor);
+        if ($group === null || ! ScheduleConfirmService::pilotGroup($group) || ! ScheduleConfirmService::mayManage($group, $actor)) {
             return;
         }
 
         $service = app(ScheduleConfirmService::class);
         $sent = $service->draft($group, force: true);
 
-        SendZapisiBotMessageJob::dispatch(
-            (string) $chatId,
-            $sent
-                ? 'Отправил расписание в личку — подтвердите или отредактируйте.'
-                : 'Расписание уже в личке; если оно не открылось — нажмите /start у бота.',
-        );
+        // В личке черновик сам и есть ответ; в чате группы — подтверждение ухода.
+        if (str_starts_with((string) $chatId, '-')) {
+            SendZapisiBotMessageJob::dispatch(
+                (string) $chatId,
+                $sent
+                    ? 'Отправил расписание в личку — подтвердите или отредактируйте.'
+                    : 'Расписание уже в личке; если оно не открылось — нажмите /start у бота.',
+            );
+        }
 
         Log::info('ScheduleDraftCommand: draft requested', [
             'group_id' => $group->id,
