@@ -44,9 +44,11 @@ final class CancelUsageHint
             return;
         }
 
-        // Текст совпал с командой И это reply — сервисы сами его исполнят.
+        // Текст совпал с командой — сервис сам его исполнит, подсказка не нужна.
+        // Датированная отмена («Отмена 08.09») reply не требует; reply-команда
+        // «Отмена занятия» без reply не исполняется — там подсказку оставляем.
         $hasReply = is_numeric($message['reply_to_message']['message_id'] ?? null);
-        if ($hasReply && (CancelClassCommandService::matches($message) || DateAwareCancelService::matches($message))) {
+        if ((CancelClassCommandService::matches($message) && $hasReply) || DateAwareCancelService::matches($message)) {
             return;
         }
 

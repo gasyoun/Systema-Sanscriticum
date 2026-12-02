@@ -168,7 +168,14 @@ final class ScheduleConfirmService
             'confirmed_at' => now(),
         ]);
 
-        $this->editLatestDraft($group, '✅ Расписание подтверждено ('.now()->format('d.m.Y').'). Опубликовано в группе.');
+        // Сообщение с расписанием не трогаем (MG 02-12-2026): гаснет только
+        // клавиатура, сам текст остаётся в личке — «подтверждено» уходит отдельно.
+        $this->clearLatestDraftKeyboard($group);
+
+        $dm = $this->teacherDmChatId($group);
+        if ($dm !== null) {
+            $this->sendDraftMessage($dm, '✅ Расписание подтверждено ('.now()->format('d.m.Y').'). Опубликовано в группе.', []);
+        }
 
         $groupChat = (string) ($group->telegram_chat_id ?? '');
         if ($groupChat !== '' && $html !== null) {
@@ -201,7 +208,9 @@ final class ScheduleConfirmService
             'declined_at' => now(),
         ]);
 
-        $this->editLatestDraft($group, '— правите расписание.');
+        // Сообщение с расписанием остаётся в личке — снимаем только клавиатуру,
+        // чтобы «Подтверждаю» не жало по уже правимой версии (MG 02-12-2026).
+        $this->clearLatestDraftKeyboard($group);
 
         $dm = $this->teacherDmChatId($group);
         if ($dm !== null) {
@@ -235,7 +244,8 @@ final class ScheduleConfirmService
         ]];
     }
 
-    private function editLatestDraft(Group $group, string $text): void
+    /** Снять инлайн-клавиатуру с последнего черновика, текст сообщения не трогая. */
+    private function clearLatestDraftKeyboard(Group $group): void
     {
         $latest = ScheduleConfirmation::query()
             ->where('group_id', $group->id)
@@ -248,7 +258,7 @@ final class ScheduleConfirmService
             return;
         }
 
-        $this->editMessage((string) $latest->draft_chat_id, (int) $latest->draft_message_id, $text);
+        $this->clearKeyboard((string) $latest->draft_chat_id, (int) $latest->draft_message_id);
     }
 
     /** @param  list<list<array{text: string, callback_data: string}>>  $keyboard */
@@ -300,7 +310,8 @@ final class ScheduleConfirmService
         return is_numeric($messageId) ? (int) $messageId : null;
     }
 
-    private function editMessage(string $chatId, int $messageId, string $text): void
+    /** Снять инлайн-клавиатуру, не меняя текст сообщения (editMessageReplyMarkup). */
+    private function clearKeyboard(string $chatId, int $messageId): void
     {
         $token = $this->botToken();
         if ($token === '') {
@@ -308,13 +319,13 @@ final class ScheduleConfirmService
         }
 
         try {
-            Http::connectTimeout(5)->timeout(15)->post("https://api.telegram.org/bot{$token}/editMessageText", [
+            Http::connectTimeout(5)->timeout(15)->post("https://api.telegram.org/bot{$token}/editMessageReplyMarkup", [
                 'chat_id' => $chatId,
                 'message_id' => $messageId,
-                'text' => $text,
+                'reply_markup' => json_encode(['inline_keyboard' => []], JSON_UNESCAPED_UNICODE),
             ]);
         } catch (\Throwable $exception) {
-            Log::warning('ScheduleConfirm: Telegram editMessageText error', [
+            Log::warning('ScheduleConfirm: Telegram editMessageReplyMarkup error', [
                 'chat_id' => $chatId,
                 'message_id' => $messageId,
                 'error' => $exception->getMessage(),

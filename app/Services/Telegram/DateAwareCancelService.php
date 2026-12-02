@@ -236,6 +236,12 @@ final class DateAwareCancelService
             );
 
         SendZapisiBotMessageJob::dispatch($chatId, $notice);
+
+        // Пилот подтверждения расписания: после правки сразу шлём обновлённый
+        // черновик на подтверждение, не дожидаясь суточного свипа.
+        if ($done !== [] && ScheduleConfirmService::pilotGroup($group)) {
+            app(ScheduleConfirmService::class)->draft($group, force: true);
+        }
     }
 
     /**

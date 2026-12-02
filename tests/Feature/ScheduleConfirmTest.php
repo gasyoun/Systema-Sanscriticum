@@ -155,7 +155,7 @@ class ScheduleConfirmTest extends TestCase
 
     public function test_confirm_posts_to_group_and_records(): void
     {
-        Redis::shouldReceive('set')->once()->andReturn(true);
+        Redis::shouldReceive('set')->twice()->andReturn(true, true);
         [, , $group, $user] = $this->seedWorld();
         $this->enablePilot($group);
         $service = app(ScheduleConfirmService::class);
@@ -185,15 +185,21 @@ class ScheduleConfirmTest extends TestCase
         $declined = ScheduleConfirmation::query()->where('status', ScheduleConfirmation::STATUS_DECLINED)->sole();
         $this->assertNotNull($declined->declined_at);
 
+        // Расписание в личке остаётся: гасим только клавиатуру, текст не правим.
         Http::assertSent(function ($request): bool {
-            return str_contains($request->url(), '/editMessageText')
-                || (str_contains($request->url(), '/sendMessage') && str_contains((string) $request['text'], 'Как изменить расписание'));
+            return str_contains($request->url(), '/editMessageReplyMarkup');
+        });
+        Http::assertNotSent(function ($request): bool {
+            return str_contains($request->url(), '/editMessageText');
+        });
+        Http::assertSent(function ($request): bool {
+            return str_contains($request->url(), '/sendMessage') && str_contains((string) $request['text'], 'Как изменить расписание');
         });
     }
 
     public function test_callback_confirm_routes_to_service(): void
     {
-        Redis::shouldReceive('set')->once()->andReturn(true);
+        Redis::shouldReceive('set')->twice()->andReturn(true, true);
         [, , $group, $user] = $this->seedWorld();
         $this->enablePilot($group);
         app(ScheduleConfirmService::class)->draft($group);
@@ -282,5 +288,29 @@ class ScheduleConfirmTest extends TestCase
 
         $this->assertSame(1, ScheduleConfirmation::query()->where('status', ScheduleConfirmation::STATUS_DRAFT)->count());
         Queue::assertNothingPushed();
+    }
+
+    /** MG 02-12-2026: после правки сразу приходит обновлённый черновик на подтверждение. */
+    public function test_correction_sends_updated_draft_for_confirmation(): void
+    {
+        Redis::shouldReceive('set')->twice()->andReturn(true, true);
+        [, , $group] = $this->seedWorld();
+        $this->enablePilot($group);
+        app(ScheduleConfirmService::class)->draft($group);
+
+        $first = Schedule::query()->where('group_id', $group->id)->orderBy('start')->first();
+
+        app(DateAwareCancelService::class)->handle([
+            'chat' => ['id' => (string) self::TEACHER_TG, 'type' => 'private'],
+            'from' => ['id' => self::TEACHER_TG],
+            'message_id' => 90,
+            'text' => 'Отмена '.$first->start->format('d.m'),
+        ]);
+
+        // Первый черновик + обновлённый после сдвига (force=true, без дедупа).
+        $this->assertSame(2, ScheduleConfirmation::query()
+            ->where('group_id', $group->id)
+            ->where('status', ScheduleConfirmation::STATUS_DRAFT)
+            ->count());
     }
 }
