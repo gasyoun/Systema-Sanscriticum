@@ -105,9 +105,9 @@ final class DateAwareCancelService
             return;
         }
 
-        $group = Group::query()->where('telegram_chat_id', $chatId)->first();
+        $group = app(TelegramGroupResolver::class)->resolve($message, $actor);
         if ($group === null) {
-            Log::info('DateAwareCancel: chat is not mapped to a group, ignored', ['chat_id' => $chatId]);
+            Log::info('DateAwareCancel: no target group resolved, ignored', ['chat_id' => $chatId]);
 
             return;
         }
@@ -236,6 +236,12 @@ final class DateAwareCancelService
             );
 
         SendZapisiBotMessageJob::dispatch($chatId, $notice);
+
+        // Пилот подтверждения расписания: после правки сразу шлём обновлённый
+        // черновик на подтверждение, не дожидаясь суточного свипа.
+        if ($done !== [] && ScheduleConfirmService::pilotGroup($group)) {
+            app(ScheduleConfirmService::class)->draft($group, force: true);
+        }
     }
 
     /**
