@@ -105,6 +105,37 @@ else
     echo "$(ts) lane=size-sanity dest=sftp status=SKIP reason=no-${SANITY_SCRIPT}" >>"$LOG"
 fi
 
+# H8771: stale / missing restic evidence operator hints — point to timer & journal
+# Check latest snapshot age per tag; alert if older than guard threshold
+RESTIC_CLI_OPTS_SNAP="$SFTP_OPTS"
+for TAG in systema samudra; do
+    LATEST=$(RESTIC_CLI_OPTS="$RESTIC_CLI_OPTS_SNAP" restic --repo "$RESTIC_REPOSITORY" \
+        --password-file "$RESTIC_PASSWORD_FILE" snapshots --tag "$TAG" --json 2>/dev/null \
+        | jq -r '.[0].time // empty')
+    if [ -n "$LATEST" ]; then
+        SNAP_AGE_SECONDS=$(( $(date -u +%s) - $(date -u -d "$LATEST" +%s) ))
+        SNAP_AGE_HOURS=$(( SNAP_AGE_SECONDS / 3600 ))
+        # Guard threshold: 24h for daily timer, 48h hard max (retained from H3178/H6352)
+        if [ "$SNAP_AGE_HOURS" -ge 24 ]; then
+            echo "$(ts) lane=${TAG} dest=sftp restic_evidence=STALE age=${SNAP_AGE_HOURS}h" >>"$LOG"
+            if [ -x "$ALERT_SCRIPT" ]; then
+                "$ALERT_SCRIPT" WARN "restic_evidence:stale:${TAG}" \
+                    "[RUN FAIL] restic snapshot for tag ${TAG} is ${SNAP_AGE_HOURS}h old — expected within 24h per daily timer" \
+                    "$(tail -n 8 "$LOG" 2>/dev/null | cut -c1-400)"
+            fi
+        else
+            echo "$(ts) lane=${TAG} dest=sftp restic_evidence=FRESH age=${SNAP_AGE_HOURS}h" >>"$LOG"
+        fi
+    else
+        echo "$(ts) lane=${TAG} dest=sftp restic_evidence=MISSING no-snapshots" >>"$LOG"
+        if [ -x "$ALERT_SCRIPT" ]; then
+            "$ALERT_SCRIPT" ERROR "restic_evidence:missing:${TAG}" \
+                "[RUN FAIL] no restic snapshots found for tag ${TAG} — evidence missing" \
+                "$(tail -n 8 "$LOG" 2>/dev/null | cut -c1-400)"
+        fi
+    fi
+done
+
 # SFTP aggregate for the run summary (fast local copy must never wait on S3 — H3175 push order rule)
 if [ "$systema_status" = OK ] && [ "$samudra_status" = OK ]; then
     sftp_agg=OK
