@@ -176,7 +176,15 @@
                     </li>
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
-                        <span>Оцифрованные грамматики школы</span>
+                        <span>Коша-словарь (5 000 частых лемм × 12 словарей CDSL)</span>
+                    </li>
+                    <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
+                        <i class="fas fa-check text-emerald-400 mt-1"></i>
+                        <span>Конкорданс грамматик (48 уроков Бюлера × Уитни × Зализняк × Кочергина) и тренажёры VisualDCS</span>
+                    </li>
+                    <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
+                        <i class="fas fa-check text-emerald-400 mt-1"></i>
+                        <span>Методички к учебникам Бюлера, Кочергиной и Апте</span>
                     </li>
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-wand-magic-sparkles text-[#38BDF8] mt-1"></i>
@@ -197,20 +205,26 @@
                 </div>
             </div>
 
-            {{-- Top — сознательно не продаётся --}}
-            <div class="bg-[#101521] border border-dashed border-[#1F2636] rounded-2xl p-7 flex flex-col relative opacity-80">
-                <span class="absolute right-5 top-5 bg-amber-400/10 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase tracking-widest rounded-full px-3 py-1">Позже</span>
+            {{-- Top --}}
+            <div class="bg-[#101521] border {{ ($topEnabled ?? false) ? 'border-amber-400/50' : 'border-dashed border-[#1F2636] opacity-80' }} rounded-2xl p-7 flex flex-col relative">
+                @if(! ($topEnabled ?? false))
+                    <span class="absolute right-5 top-5 bg-amber-400/10 border border-amber-400/40 text-amber-300 text-[10px] font-black uppercase tracking-widest rounded-full px-3 py-1">Позже</span>
+                @endif
                 <p class="text-[11px] font-black uppercase tracking-widest text-[#38BDF8] mb-2">Top</p>
                 <h2 class="text-xl font-extrabold text-white mb-1">{{ $ladderV2 ? $labels['top'] : 'Максимальный' }}</h2>
                 <div class="flex items-baseline gap-1.5 mb-1">
                     <span class="text-3xl font-extrabold text-white tabular-nums">{{ number_format((float) $topPrice, 0, '.', ' ') }}</span>
                     <span class="text-slate-400 font-bold text-sm">₽/мес</span>
                 </div>
-                <p class="text-sm text-slate-500 mb-5">Вне зависимости от пройденных курсов.</p>
+                <p class="text-sm text-slate-500 mb-5">Для работы с корпусом и первоисточниками.</p>
                 <ul class="space-y-2.5 mb-7">
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
                         <span>Всё из тарифа «{{ $ladderV2 ? $labels['club'] : 'Клуб' }}»</span>
+                    </li>
+                    <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
+                        <i class="fas fa-magnifying-glass text-[#38BDF8] mt-1"></i>
+                        <span><strong>«Пахтание океана»</strong> — веб-поиск по корпусу санскритских текстов</span>
                     </li>
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-video text-[#38BDF8] mt-1"></i>
@@ -218,9 +232,16 @@
                     </li>
                 </ul>
                 <div class="mt-auto">
-                    <span class="flex items-center justify-center w-full px-4 py-3 bg-[#0D1119] border border-[#1F2636] text-slate-500 text-sm font-bold rounded-xl">
-                        Сознательно не продаётся
-                    </span>
+                    @if(($topEnabled ?? false) && $topTariff && $topTariff->is_active)
+                        <a href="{{ route('checkout.show', $topTariff) }}"
+                           class="flex items-center justify-center w-full px-4 py-3 bg-amber-400 hover:bg-amber-300 text-[#0B0E17] text-sm font-bold rounded-xl transition-all">
+                            Оплатить месяц
+                        </a>
+                    @else
+                        <span class="flex items-center justify-center w-full px-4 py-3 bg-[#0D1119] border border-[#1F2636] text-slate-500 text-sm font-bold rounded-xl">
+                            Появится к запуску
+                        </span>
+                    @endif
                 </div>
             </div>
         </div>
@@ -293,6 +314,20 @@
                             <td class="text-center py-3 px-2 text-slate-600">—</td>
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                         </tr>
+                        <tr class="border-b border-white/5">
+                            <td class="py-3 pr-4">Коша-словарь, Конкорданс грамматик, VisualDCS и методички</td>
+                            <td class="text-center py-3 px-2"><i class="fas fa-xmark text-rose-400/60"></i></td>
+                            <td class="text-center py-3 px-2"><i class="fas fa-xmark text-rose-400/60"></i></td>
+                            <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
+                            <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
+                        </tr>
+                        <tr class="border-b border-white/5">
+                            <td class="py-3 pr-4">«Пахтание океана» — поиск по корпусу текстов</td>
+                            <td class="text-center py-3 px-2 text-slate-600">—</td>
+                            <td class="text-center py-3 px-2 text-slate-600">—</td>
+                            <td class="text-center py-3 px-2 text-slate-600">—</td>
+                            <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
+                        </tr>
                         <tr>
                             <td class="py-3 pr-4">Проверка домашних заданий</td>
                             <td class="text-center py-3 px-2 text-slate-600">—</td>
@@ -302,6 +337,44 @@
                         </tr>
                     </tbody>
                 </table>
+            </div>
+        </div>
+
+        {{-- ═══════════ Подробно о каждом направлении ═══════════ --}}
+        <div class="mb-16 max-w-4xl mx-auto">
+            <h2 class="text-3xl font-extrabold text-white text-center mb-3">Подробно о каждом направлении</h2>
+            <p class="text-slate-400 text-center max-w-2xl mx-auto mb-10 text-sm">
+                Что именно вы получаете в тарифе за {{ number_format((float) $clubPrice, 0, '.', ' ') }} ₽ и зачем нужен тариф за {{ number_format((float) $topPrice, 0, '.', ' ') }} ₽.
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-[#101521] border border-[#1F2636] rounded-2xl p-6">
+                    <p class="text-[11px] font-black uppercase tracking-widest text-[#38BDF8] mb-2">Клуб и Top</p>
+                    <h3 class="text-lg font-bold text-white mb-2">Коша-словарь</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Частотный указатель по корпусу DCS (5 000 самых употребительных лемм из 66 355 индексированных). Для каждого слова видны частота в текстах и сверка сразу по 12 словарям CDSL (MW, PWG, PWK, AP, GRA, SKD и др.) с поиском по IAST и SLP1.
+                    </p>
+                </div>
+                <div class="bg-[#101521] border border-[#1F2636] rounded-2xl p-6">
+                    <p class="text-[11px] font-black uppercase tracking-widest text-[#38BDF8] mb-2">Клуб и Top</p>
+                    <h3 class="text-lg font-bold text-white mb-2">Конкорданс грамматик и VisualDCS</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Поурочный указатель по 48 урокам Бюлера, сопоставленный с «Учебником санскрита» Кочергиной, очерком Зализняка (1978), грамматикой Уитни и «Фразами» Кнауэра — с разбором исключений. Плюс полный доступ к тренажёрам VisualDCS (глагол, имя, пассаж).
+                    </p>
+                </div>
+                <div class="bg-[#101521] border border-[#1F2636] rounded-2xl p-6">
+                    <p class="text-[11px] font-black uppercase tracking-widest text-[#38BDF8] mb-2">Клуб и Top</p>
+                    <h3 class="text-lg font-bold text-white mb-2">Методички к учебникам</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        15 методических пособий и комментариев к учебникам Г. Бюлера (1923), В. А. Кочергиной (1998) и синтаксису В. С. Апте (1885): разбор спорных правил, корпусные уточнения, отсылки и упражнения прямо в кабинете.
+                    </p>
+                </div>
+                <div class="bg-[#101521] border border-amber-400/40 rounded-2xl p-6">
+                    <p class="text-[11px] font-black uppercase tracking-widest text-amber-300 mb-2">Только Top ({{ number_format((float) $topPrice, 0, '.', ' ') }} ₽/мес)</p>
+                    <h3 class="text-lg font-bold text-white mb-2">«Пахтание океана»</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">
+                        Веб-версия полнотекстового поиска по корпусу санскритских текстов: быстрая выдача параллельных мест, контекстов и редких форм для переводчиков, преподавателей и исследователей.
+                    </p>
+                </div>
             </div>
         </div>
 

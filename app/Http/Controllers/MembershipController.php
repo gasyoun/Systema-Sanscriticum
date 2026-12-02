@@ -74,6 +74,7 @@ final class MembershipController extends Controller
             'basicPrice' => $basicTariff?->price ?? MembershipTier::Basic->monthlyPrice(),
             'clubPrice' => $clubTariff?->price ?? MembershipTier::Club->monthlyPrice(),
             'topPrice' => $topTariff?->price ?? MembershipTier::Top->monthlyPrice(),
+            'topEnabled' => (bool) config('features.membership_top', false),
             'ladderV2' => app(LadderV2::class)->active(),
             'labels' => collect(MembershipTier::cases())->mapWithKeys(
                 fn (MembershipTier $tier) => [$tier->value => app(LadderV2::class)->labelFor($tier)]
