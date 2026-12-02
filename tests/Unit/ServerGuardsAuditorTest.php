@@ -942,7 +942,7 @@ class ServerGuardsAuditorTest extends TestCase
         $this->assertFalse(ServerGuardsAuditor::hasBlocking($findings), 'best-effort линия не имеет права блокировать probe');
         $this->assertStringContainsString('[info] backup-fresh: новейший архив на off-site (best-effort) диске yandex_disk', $lines);
         $this->assertStringContainsString('ОБРЕЗОК оборвавшейся загрузки', $lines);
-        $this->assertStringNotContainsString('нет ни одного живого off-site назначения', $lines);
+        $this->assertStringNotContainsString('свежая off-site копия не подтверждена', $lines, 'restic свеж — агрегатное сообщение не звучит');
     }
 
     /**
@@ -972,6 +972,11 @@ class ServerGuardsAuditorTest extends TestCase
      * журнал без успешного run_complete. Отдельная находка не заводится (она
      * меняла бы блокировку при живом альтернативном off-site), поэтому
      * actionability дописывается к агрегатному critical-сообщению.
+     *
+     * Review follow-up H8771: при пропавшем журнале restic агрегатное
+     * сообщение говорит «свежая off-site копия не подтверждена» и НЕ заявляет
+     * ни «единственной копии», ни «нет ни одного живого off-site назначения» —
+     * неподтверждённая свежесть ≠ доказанное отсутствие снапшота.
      */
     public function test_missing_restic_evidence_is_actionable_and_not_claimed_as_no_snapshot(): void
     {
@@ -988,9 +993,9 @@ class ServerGuardsAuditorTest extends TestCase
 
         $this->assertTrue(ServerGuardsAuditor::hasBlocking($findings));
         $this->assertStringContainsString(
-            '[critical] backup-fresh: нет ни одного живого off-site назначения — единственная копия делит судьбу с контейнером, который защищает',
+            '[critical] backup-fresh: свежая off-site копия не подтверждена — локальная копия делит судьбу с контейнером, который защищает',
             $lines,
-            'прежний префикс агрегатного сообщения сохранён',
+            'агрегатное сообщение говорит о неподтверждённой свежести, а не об «единственной копии»',
         );
         $this->assertStringContainsString('от restic (restic_sftp) нет доказательства доставки', $lines);
         $this->assertStringContainsString('systemctl status restic-backup.timer', $lines);
@@ -999,6 +1004,8 @@ class ServerGuardsAuditorTest extends TestCase
         $this->assertStringContainsString('Отсутствие доказательств не означает, что снапшота нет', $lines);
         $this->assertStringNotContainsString('недостижим', $lines);
         $this->assertStringNotContainsString('restic_sftp объявлен off-site', $lines, 'отдельной restic-находки больше нет');
+        $this->assertStringNotContainsString('единственная копия', $lines, 'старое утверждение «единственная копия» снято: неподтверждённая свежесть ≠ доказанное отсутствие копии');
+        $this->assertStringNotContainsString('нет ни одного живого off-site назначения', $lines, 'старая формулировка агрегатного сообщения при пропавшем журнале restic снята');
     }
 
     /**
@@ -1027,7 +1034,7 @@ class ServerGuardsAuditorTest extends TestCase
 
         $this->assertFalse(ServerGuardsAuditor::hasBlocking($findings), 'живой альтернативный off-site закрывает вопрос');
         $this->assertStringNotContainsString('restic_sftp', $lines);
-        $this->assertStringNotContainsString('нет ни одного живого off-site назначения', $lines);
+        $this->assertStringNotContainsString('свежая off-site копия не подтверждена', $lines, 'живой альтернативный off-site подавляет и новое агрегатное сообщение');
     }
 
     /**
@@ -1071,9 +1078,10 @@ class ServerGuardsAuditorTest extends TestCase
 
     /**
      * H6905, главный ассерт: пока рестик везёт дамп БД на другой хост, старая
-     * (best-effort) линия не имеет права объявлять «нет ни одного живого
-     * off-site назначения» — именно этот ложный critical 12 суток подряд
-     * висел на проде, хотя живая off-site копия была.
+     * (best-effort) линия не имеет права объявлять агрегатное critical
+     * (сейчас «свежая off-site копия не подтверждена», ранее — «нет ни одного
+     * живого off-site назначения»): тот ложный critical 12 суток подряд висел
+     * на проде, хотя живая off-site копия была.
      */
     public function test_a_live_restic_sftp_leg_clears_the_no_offsite_finding_while_yandex_is_stale(): void
     {
@@ -1090,7 +1098,7 @@ class ServerGuardsAuditorTest extends TestCase
         $findings = $this->auditor($sys)->audit();
         $lines = $this->lines($findings);
 
-        $this->assertStringNotContainsString('нет ни одного живого off-site назначения', $lines);
+        $this->assertStringNotContainsString('свежая off-site копия не подтверждена', $lines, 'живой restic закрывает вопрос — агрегатное сообщение не звучит');
         $this->assertStringContainsString('[info] backup-fresh: новейший архив на off-site (best-effort) диске yandex_disk старше', $lines);
         $this->assertFalse(ServerGuardsAuditor::hasBlocking($findings));
     }
@@ -1113,7 +1121,7 @@ class ServerGuardsAuditorTest extends TestCase
         $lines = $this->lines($findings);
 
         $this->assertTrue(ServerGuardsAuditor::hasBlocking($findings));
-        $this->assertStringContainsString('нет ни одного живого off-site назначения', $lines);
+        $this->assertStringContainsString('свежая off-site копия не подтверждена', $lines);
     }
 
     /**
@@ -1134,7 +1142,7 @@ class ServerGuardsAuditorTest extends TestCase
         $lines = $this->lines($findings);
 
         $this->assertTrue(ServerGuardsAuditor::hasBlocking($findings));
-        $this->assertStringContainsString('[critical] backup-fresh: нет ни одного живого off-site назначения', $lines);
+        $this->assertStringContainsString('[critical] backup-fresh: свежая off-site копия не подтверждена', $lines);
     }
 
     public function test_backup_destinations_that_cannot_be_read_are_not_a_finding(): void

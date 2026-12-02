@@ -27,14 +27,17 @@ _Устаревшие утверждения в теле ниже помечен
 
 ## Слой 1 — restic (primary estate: код + .env + nginx + db-dump + storage)
 
-- hourly: `restic-backup.timer` → wrapper `/usr/local/sbin/systema-restic-run.sh`; lanes `systema` + `samudra` → SFTP-репозиторий `restic-push@192.168.200.91:/systema`; лог `/var/log/restic-backup.log`.
+- hourly: `restic-backup.timer` → wrapper `/usr/local/sbin/systema-restic-run.sh`; лейны `systema` + `samudra` → репозиторий `rclone:gdrive:Backups/restic-estate` (Google Drive); лог `/var/log/restic-backup.log`. **SFTP-транспорт снят 22-11-2026 06:49Z ([#4625](https://github.com/gasyoun/Systema-Sanscriticum/issues/4625)): до этого нога шла на `restic-push@192.168.200.91:/systema` — тот старый адрес больше НЕ рабочий репозиторий, руками туда не ходить.**
+- Метка guard-назначения `restic_sftp` ([ShellSystemInspector::RESTIC_OFFSITE_DISK](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Support/ServerGuards/ShellSystemInspector.php)) — исторический ключ guard, сохранённый для совместимости; `sftp` в имени — наследие прежней SFTP-ноги и НЕ индикатор транспорта. С 22-11-2026 это restic-нога в gdrive, а её живость аудитор берёт по ЛЕЙНАМ из журнала (`server_guards.restic_offsite_lanes`), где по умолчанию требуется только `systema=OK`, — не по транспорту в строке.
 - **Пароль/репо задаются В wrapper** (строки 5–6, `export RESTIC_PASSWORD_FILE` / `RESTIC_REPOSITORY`). В `/etc/default/*` и `/etc/restic.env` их НЕТ — это и есть «RESTIC_PASSWORD_FILE дрейф» аудита 05-10: ручные `restic snapshots` вне wrapper-контекста падают. Для ручных операций — переносить его `export`-строки в своё окружение.
 - Надзиратель: `/home/hermes/bin/backup_verify.sh` (daily 03:07 UTC, report-only; свежесть ≤ 26 ч; пропущенный бэкап = P1 page). Утренний вердикт — `/home/hermes/brief/backup_latest.md`.
 
 ```bash
 # ежедневный чек (рид-онли, .92):
 tail -4 /var/log/restic-backup.log
-# 09-10-2026: run_complete overall_rc=0 systema=OK samudra=OK sftp=OK s3=SKIP
+# до 22-11-2026 (история пробы 09-10): run_complete overall_rc=0 systema=OK samudra=OK sftp=OK s3=SKIP
+# сейчас (транспорт rclone→gdrive, issue — в первом пункте): run_complete overall_rc=0 systema=OK samudra=OK s3=SKIP
+# — guard по умолчанию требует ТОЛЬКО systema=OK (samudra=OK показан, но обязателен лишь если лейн сконфигурирован); s3=SKIP — «опциональная S3-нога не заведена», это НЕ evidence доставленной копии.
 cat /home/hermes/brief/backup_latest.md
 
 # если backup-fresh говорит о restic (stale / нет успешного run_complete):
@@ -76,7 +79,7 @@ journalctl -u systema-yandex-resume --since '-26 hours' --no-pager | tail -5
 
 | Слой | PASS | FAIL → эскалация |
 |---|---|---|
-| restic | `run_complete … systema=OK samudra=OK`, возраст ≤ 26 ч | P1 page от верификатора; смотреть sftp-leg в логе |
+| restic | `run_complete … systema=OK samudra=OK`, возраст ≤ 26 ч | P1 page от верификатора; проверить таймер, журнал сервиса и журнал restic (см. Слой 1) |
 | spatie | newest ≤ 216 ч, оба диска reachable | unhealthy-storage → юнит на чистку/лимит; докатка молчит > 26 ч → журнал resume-сервиса |
 | drill | money-parity + `GET /` 200 + teardown | расхождение денег = немедленно MG |
 
