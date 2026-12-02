@@ -128,7 +128,7 @@ final class ScheduleConfirmService
             return false;
         }
 
-        $messageId = $this->sendDraftMessage($dm, $this->draftText($html), $this->draftKeyboard($group->id));
+        $messageId = $this->sendDraftMessage($dm, $this->draftText($html), $this->draftKeyboard($group->id), force: $force);
         if ($messageId === null) {
             return false;
         }
@@ -252,9 +252,11 @@ final class ScheduleConfirmService
     }
 
     /** @param  list<list<array{text: string, callback_data: string}>>  $keyboard */
-    private function sendDraftMessage(string $chatId, string $text, array $keyboard): ?int
+    private function sendDraftMessage(string $chatId, string $text, array $keyboard, bool $force = false): ?int
     {
-        if (! TelegramSendGuard::claim($chatId, $text)) {
+        // force (явная команда «правка расписания») шлёт всегда: дедуп по тексту
+        // защищает свип от повторов, а не блокирует явный запрос преподавателя.
+        if (! $force && ! TelegramSendGuard::claim($chatId, $text)) {
             return null;
         }
 
@@ -281,7 +283,9 @@ final class ScheduleConfirmService
         }
 
         if (! $response->successful() || ! ($response->json('ok') ?? false)) {
-            TelegramSendGuard::release($chatId, $text);
+            if (! $force) {
+                TelegramSendGuard::release($chatId, $text);
+            }
             Log::warning('ScheduleConfirm: Telegram sendMessage error', [
                 'chat_id' => $chatId,
                 'status' => $response->status(),
