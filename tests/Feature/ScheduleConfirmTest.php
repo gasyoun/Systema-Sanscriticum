@@ -139,6 +139,20 @@ class ScheduleConfirmTest extends TestCase
         $this->assertSame(1, ScheduleConfirmation::query()->count());
     }
 
+    /** Явная команда «правка расписания» (force=true) шлёт черновик даже при неизменном тексте. */
+    public function test_force_draft_always_resends(): void
+    {
+        Redis::shouldReceive('set')->once()->andReturn(true);
+        [, , $group] = $this->seedWorld();
+        $this->enablePilot($group);
+        $service = app(ScheduleConfirmService::class);
+
+        $this->assertTrue($service->draft($group));
+        $this->assertTrue($service->draft($group, force: true));
+
+        $this->assertSame(2, ScheduleConfirmation::query()->where('status', ScheduleConfirmation::STATUS_DRAFT)->count());
+    }
+
     public function test_confirm_posts_to_group_and_records(): void
     {
         Redis::shouldReceive('set')->once()->andReturn(true);
@@ -197,7 +211,7 @@ class ScheduleConfirmTest extends TestCase
 
     public function test_text_command_sends_draft_and_acks(): void
     {
-        Redis::shouldReceive('set')->once()->andReturn(true);
+        Redis::shouldReceive('set')->never();
         [, , $group] = $this->seedWorld();
         $this->enablePilot($group);
 
@@ -255,7 +269,7 @@ class ScheduleConfirmTest extends TestCase
     /** Команда «правка расписания» в личке шлёт черновик и не дублирует анонсом в чат группы. */
     public function test_dm_draft_command_sends_draft_without_group_ack(): void
     {
-        Redis::shouldReceive('set')->once()->andReturn(true);
+        Redis::shouldReceive('set')->never();
         [, , $group] = $this->seedWorld();
         $this->enablePilot($group);
 
