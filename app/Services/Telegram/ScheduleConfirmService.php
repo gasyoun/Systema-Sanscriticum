@@ -174,7 +174,7 @@ final class ScheduleConfirmService
 
         $dm = $this->teacherDmChatId($group);
         if ($dm !== null) {
-            $this->sendDraftMessage($dm, '✅ Расписание подтверждено ('.now()->format('d.m.Y').'). Опубликовано в группе.', []);
+            $this->sendDraftMessage($dm, '✅ Расписание подтверждено ('.now()->format('d.m.Y').'). Опубликовано в группе.', [], force: true);
         }
 
         $groupChat = (string) ($group->telegram_chat_id ?? '');
@@ -214,7 +214,7 @@ final class ScheduleConfirmService
 
         $dm = $this->teacherDmChatId($group);
         if ($dm !== null) {
-            $this->sendDraftMessage($dm, self::EDIT_HINT, []);
+            $this->sendDraftMessage($dm, self::EDIT_HINT, [], force: true);
         }
 
         Log::info('ScheduleConfirm: declined', ['group_id' => $group->id, 'hash' => $hash]);

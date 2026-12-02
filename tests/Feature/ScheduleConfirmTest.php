@@ -155,7 +155,7 @@ class ScheduleConfirmTest extends TestCase
 
     public function test_confirm_posts_to_group_and_records(): void
     {
-        Redis::shouldReceive('set')->twice()->andReturn(true, true);
+        Redis::shouldReceive('set')->once()->andReturn(true);
         [, , $group, $user] = $this->seedWorld();
         $this->enablePilot($group);
         $service = app(ScheduleConfirmService::class);
@@ -174,7 +174,7 @@ class ScheduleConfirmTest extends TestCase
 
     public function test_decline_records_and_sends_hint(): void
     {
-        Redis::shouldReceive('set')->twice()->andReturn(true, true);
+        Redis::shouldReceive('set')->once()->andReturn(true);
         [, , $group, $user] = $this->seedWorld();
         $this->enablePilot($group);
         $service = app(ScheduleConfirmService::class);
@@ -199,7 +199,7 @@ class ScheduleConfirmTest extends TestCase
 
     public function test_callback_confirm_routes_to_service(): void
     {
-        Redis::shouldReceive('set')->twice()->andReturn(true, true);
+        Redis::shouldReceive('set')->once()->andReturn(true);
         [, , $group, $user] = $this->seedWorld();
         $this->enablePilot($group);
         app(ScheduleConfirmService::class)->draft($group);
