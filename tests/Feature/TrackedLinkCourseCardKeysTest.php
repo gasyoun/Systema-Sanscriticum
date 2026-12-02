@@ -178,4 +178,41 @@ class TrackedLinkCourseCardKeysTest extends TestCase
             'utm_term' => 'overview',
         ], session(config('tracked_links.session_key')));
     }
+
+    /** @test */
+    public function klub26_membership_keys_route_each_owned_channel_to_login_checkout_and_klub(): void
+    {
+        $channels = [
+            'ors' => ['telegram_samskrte', 'owned_channel'],
+            'mg' => ['telegram_marcisgasuns', 'owned_channel'],
+            'samskrtam' => ['samskrtam', 'crosslink'],
+            'inst' => ['telegram_institutsanskrita', 'owned_channel'],
+        ];
+
+        $destinations = [
+            'free' => '/login',
+            'club' => '/checkout/5038',
+            'top' => '/klub',
+            'p' => '/klub',
+        ];
+
+        foreach ($channels as $channel => [$source, $medium]) {
+            foreach ($destinations as $creative => $redirect) {
+                $token = "klub26-{$channel}-{$creative}";
+                $this->flushSession();
+                $this->get('/ga/'.$token)->assertRedirect($redirect);
+
+                $this->assertSame([
+                    'utm_source' => $source,
+                    'utm_medium' => $medium,
+                    'utm_campaign' => 'membership_dec_2026',
+                    'utm_content' => "klub26_{$creative}",
+                    'utm_term' => 'membership',
+                ], session(config('tracked_links.session_key')), $token);
+            }
+        }
+
+        $this->get('/ga/klub26-ors-z')->assertNotFound();
+        $this->get('/ga/klub26-vk-free')->assertNotFound();
+    }
 }

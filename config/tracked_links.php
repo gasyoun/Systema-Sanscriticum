@@ -48,6 +48,7 @@ require __DIR__.'/../resources/tracked_links/ling_stories.php';
 require __DIR__.'/../resources/tracked_links/rl.php';
 require __DIR__.'/../resources/tracked_links/sl25.php';
 require __DIR__.'/../resources/tracked_links/series26.php';
+require __DIR__.'/../resources/tracked_links/klub26.php';
 
 return [
     'session_key' => 'tracked_link_attribution',
