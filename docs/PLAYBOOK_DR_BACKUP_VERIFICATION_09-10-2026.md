@@ -1,6 +1,6 @@
 # PLAYBOOK — регулярные DR-учения и бэкап-верификация (restic + spatie)
 
-_Created: 09-10-2026 · Last updated: 27-11-2026_
+_Created: 09-10-2026 · Last updated: 02-12-2026_
 
 **Аудитория:** ops/агенты. **Когда:** плановая проверка «бэкап восстанавливается» (ежедневный чек + ежемесячный cold-drill). Это НЕ аварийный переезд — переезд = [ops/migrate/RUNBOOK.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/ops/migrate/RUNBOOK.md) (kit debian13, прецедент Aeza 23-08: голый бокс → прод за вечер).
 **Источники:** [RESTORE_DRILL_COLD_2026-08-24](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/RESTORE_DRILL_COLD_2026-08-24.md) (прецедент drill H3390 PASS), ops/backup/, аудит прод-стойкости 05-10, живые пробы .92 09-10-2026. **Сверка 17-11-2026 (H8085):** датированные ноябрьские доказательства — [BACKUPS.md](https://github.com/gasyoun/Uprava/blob/main/BACKUPS.md) (строки 1 и 3: read-only проба 09-11, presence-only) и [DEPENDENCY_MATRIX.md](https://github.com/gasyoun/Uprava/blob/main/DEPENDENCY_MATRIX.md) (строка 3), [PREMORTEM_H7058_OFFSITE_2026-11-09](https://github.com/gasyoun/Uprava/blob/main/docs/PREMORTEM_H7058_OFFSITE_2026-11-09.md); остаток S3/restore — H7058 (GTD `Y8H` удалён регеном 17-11); процедура сверки — [Uprava STANDING_POLICY_DOC_ARCHIVE_FRESHNESS_2026](https://github.com/gasyoun/Uprava/blob/main/docs/STANDING_POLICY_DOC_ARCHIVE_FRESHNESS_2026.md).
@@ -36,6 +36,11 @@ _Устаревшие утверждения в теле ниже помечен
 tail -4 /var/log/restic-backup.log
 # 09-10-2026: run_complete overall_rc=0 systema=OK samudra=OK sftp=OK s3=SKIP
 cat /home/hermes/brief/backup_latest.md
+
+# если backup-fresh говорит о restic (stale / нет успешного run_complete):
+# сначала таймер и журнал юнита, а не backup:run — restic ходит своим таймером.
+systemctl status restic-backup.timer
+journalctl -u restic-backup.service --since '-26 hours' --no-pager | tail -20
 ```
 
 **Стоящие раны (проба 09-10):** lane `s3=SKIP` — `/root/.restic-s3.env` ABSENT (второй оффсайт не заведён) **[UNVERIFIED RESIDUAL — 27-11-2026 не изменилось; владелец H7058, human-gated; см. §Сверка]**; `restic-forget.timer` loaded, но **disabled** — retention-чистка репозитория не ходит, репо растёт **[SUPERSEDED 09-11-2026 — retention переехала на `.91`, там таймер active и тикает; на `.92` disabled by design, не включать; см. §Сверка]**.

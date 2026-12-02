@@ -902,6 +902,7 @@ class ServerGuardsAuditorTest extends TestCase
         ];
         $lines = $this->lines($this->auditor($sys)->audit());
         $this->assertStringContainsString('[warning] backup-fresh: новейший архив на локальный диске local старше', $lines);
+        $this->assertStringContainsString('storage/logs на провал backup:run', $lines, 'для spatie-дисков подсказка прежняя');
 
         $sys = $this->healthy();
         $sys->backupDestinations = [
@@ -909,7 +910,11 @@ class ServerGuardsAuditorTest extends TestCase
             ['disk' => 'restic_sftp', 'reachable' => true, 'newestAt' => $old, 'newestBytes' => null],
         ];
         $lines = $this->lines($this->auditor($sys)->audit());
-        $this->assertStringContainsString('[critical] backup-fresh: новейший архив на off-site диске restic_sftp старше', $lines);
+        $this->assertStringContainsString('[critical] backup-fresh: нет свежего доказательства доставки restic на off-site (restic_sftp)', $lines);
+        $this->assertStringContainsString('systemctl status restic-backup.timer', $lines);
+        $this->assertStringContainsString('journalctl -u restic-backup.service', $lines);
+        $this->assertStringContainsString('/var/log/restic-backup.log', $lines);
+        $this->assertStringNotContainsString('backup:run', $lines, 'restic не ходит через backup:run');
     }
 
     /**
@@ -940,7 +945,12 @@ class ServerGuardsAuditorTest extends TestCase
         $this->assertStringNotContainsString('нет ни одного живого off-site назначения', $lines);
     }
 
-    public function test_an_unreachable_offsite_destination_is_critical(): void
+    /**
+     * H8771: restic-строка с reachable=false означает, что не прочитан ЕГО
+     * журнал, а не что репозиторий недостижим. Формулировка обязана звать к
+     * таймеру и journalctl и не утверждать больше, чем доказано.
+     */
+    public function test_an_unreadable_restic_journal_is_critical_and_actionable(): void
     {
         $sys = $this->healthy();
         $sys->backupDestinations = [
@@ -948,10 +958,115 @@ class ServerGuardsAuditorTest extends TestCase
             ['disk' => 'restic_sftp', 'reachable' => false, 'newestAt' => null, 'newestBytes' => null],
         ];
 
+        $lines = $this->lines($this->auditor($sys)->audit());
+
+        $this->assertStringContainsString('[critical] backup-fresh: журнал restic (restic_sftp) не прочитан', $lines);
+        $this->assertStringContainsString('systemctl status restic-backup.timer', $lines);
+        $this->assertStringContainsString('journalctl -u restic-backup.service', $lines);
+        $this->assertStringNotContainsString('недостижим', $lines, 'непрочитанный журнал не доказывает недостижимость репозитория');
+    }
+
+    /**
+     * H8771: назначение restic_sftp объявлено обязательным off-site, но строки
+     * назначения нет вовсе — ровно так выглядит отсутствующий журнал или
+     * журнал без успешного run_complete. Отдельная находка не заводится (она
+     * меняла бы блокировку при живом альтернативном off-site), поэтому
+     * actionability дописывается к агрегатному critical-сообщению.
+     */
+    public function test_missing_restic_evidence_is_actionable_and_not_claimed_as_no_snapshot(): void
+    {
+        config(['server_guards.restic_backup_log' => '/srv/restic/restic-backup.log']);
+
+        $sys = $this->healthy();
+        $sys->backupDestinations = [
+            ['disk' => 'local', 'reachable' => true, 'newestAt' => time(), 'newestBytes' => 1425272697],
+            ['disk' => 'yandex_disk', 'reachable' => true, 'newestAt' => time(), 'newestBytes' => 1425272697],
+        ];
+
+        $findings = $this->auditor($sys)->audit();
+        $lines = $this->lines($findings);
+
+        $this->assertTrue(ServerGuardsAuditor::hasBlocking($findings));
         $this->assertStringContainsString(
-            '[critical] backup-fresh: off-site диск restic_sftp недостижим',
-            $this->lines($this->auditor($sys)->audit()),
+            '[critical] backup-fresh: нет ни одного живого off-site назначения — единственная копия делит судьбу с контейнером, который защищает',
+            $lines,
+            'прежний префикс агрегатного сообщения сохранён',
         );
+        $this->assertStringContainsString('от restic (restic_sftp) нет доказательства доставки', $lines);
+        $this->assertStringContainsString('systemctl status restic-backup.timer', $lines);
+        $this->assertStringContainsString('journalctl -u restic-backup.service', $lines);
+        $this->assertStringContainsString('/srv/restic/restic-backup.log', $lines, 'подсказка называет настроенный журнал');
+        $this->assertStringContainsString('Отсутствие доказательств не означает, что снапшота нет', $lines);
+        $this->assertStringNotContainsString('недостижим', $lines);
+        $this->assertStringNotContainsString('restic_sftp объявлен off-site', $lines, 'отдельной restic-находки больше нет');
+    }
+
+    /**
+     * H8771: restic объявлен обязательным off-site, но строки нет, а живой
+     * альтернативный off-site есть. Агрегатное сообщение не звучит, и отдельной
+     * restic-находки быть не должно — иначе здоровый альтернативный канал
+     * внезапно начинал бы блокировать probe.
+     */
+    public function test_missing_restic_does_not_add_a_new_blocking_finding_when_another_offsite_is_healthy(): void
+    {
+        $spec = GuardSpec::fromString(
+            (string) file_get_contents(base_path('scripts/server_guards.conf'))
+            ."\nBACKUP_OFFSITE_DISKS=\"restic_sftp,alternate_offsite\"\n"
+        );
+
+        $sys = $this->healthy();
+        $plausible = ((int) $spec->get('BACKUP_MIN_ARCHIVE_MB') + 1) * 1024 ** 2;
+        $sys->backupDestinations = [
+            ['disk' => 'local', 'reachable' => true, 'newestAt' => time(), 'newestBytes' => $plausible],
+            ['disk' => 'yandex_disk', 'reachable' => true, 'newestAt' => time(), 'newestBytes' => $plausible],
+            ['disk' => 'alternate_offsite', 'reachable' => true, 'newestAt' => time(), 'newestBytes' => $plausible],
+        ];
+
+        $findings = (new ServerGuardsAuditor($spec, $sys, $this->templateRoot))->audit();
+        $lines = $this->lines($findings);
+
+        $this->assertFalse(ServerGuardsAuditor::hasBlocking($findings), 'живой альтернативный off-site закрывает вопрос');
+        $this->assertStringNotContainsString('restic_sftp', $lines);
+        $this->assertStringNotContainsString('нет ни одного живого off-site назначения', $lines);
+    }
+
+    /**
+     * H8771: явная restic-строка без newestAt — в журнале нет успешного
+     * run_complete. Не «нет архива»: это другой носитель и другая проверка.
+     */
+    public function test_an_explicit_restic_row_without_success_points_to_the_timer_and_journal(): void
+    {
+        $sys = $this->healthy();
+        $sys->backupDestinations = [
+            ['disk' => 'local', 'reachable' => true, 'newestAt' => time(), 'newestBytes' => 1425272697],
+            ['disk' => 'restic_sftp', 'reachable' => true, 'newestAt' => null, 'newestBytes' => null],
+        ];
+
+        $lines = $this->lines($this->auditor($sys)->audit());
+
+        $this->assertStringContainsString('[critical] backup-fresh: в журнале restic нет успешного run_complete', $lines);
+        $this->assertStringContainsString('systemctl status restic-backup.timer', $lines);
+        $this->assertStringContainsString('journalctl -u restic-backup.service', $lines);
+        $this->assertStringNotContainsString('нет ни одного архива', $lines);
+        $this->assertStringNotContainsString('backup:run', $lines);
+    }
+
+    /**
+     * Обратная сторона H8771: generic-назначение сохраняет прежнюю фразу и
+     * подсказку backup:run — restic-ветка не должна протекать в другие диски.
+     */
+    public function test_a_generic_unreachable_destination_keeps_its_own_message(): void
+    {
+        $sys = $this->healthy();
+        $sys->backupDestinations = [
+            ['disk' => 'local', 'reachable' => false, 'newestAt' => null, 'newestBytes' => null],
+            ['disk' => 'restic_sftp', 'reachable' => true, 'newestAt' => time(), 'newestBytes' => null],
+        ];
+
+        $lines = $this->lines($this->auditor($sys)->audit());
+
+        $this->assertStringContainsString('[warning] backup-fresh: локальный диск local недостижим — бэкап туда не доедет', $lines);
+        $this->assertStringNotContainsString('journalctl', $lines);
     }
 
     /**
