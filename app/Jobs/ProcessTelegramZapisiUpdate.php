@@ -16,6 +16,8 @@ use App\Services\Telegram\CancelClassCommandService;
 use App\Services\Telegram\CancelUsageHint;
 use App\Services\Telegram\ChatJoinRequestApprover;
 use App\Services\Telegram\DateAwareCancelService;
+use App\Services\Telegram\ScheduleConfirmCallbackService;
+use App\Services\Telegram\ScheduleDraftCommandService;
 use App\Services\Telegram\StopGroupCallbackService;
 use App\Services\Telegram\StopGroupIntentService;
 use App\Services\Telegram\StudentQuestionAckService;
@@ -144,6 +146,11 @@ class ProcessTelegramZapisiUpdate implements ShouldQueue
                 return;
             }
 
+            // Подтверждение расписания преподавателем — schc:confirm:/schc:edit:.
+            if (app(ScheduleConfirmCallbackService::class)->handle($this->update['callback_query'])) {
+                return;
+            }
+
             $homeworkTag->handleCallback($this->update['callback_query']);
 
             return;
@@ -201,6 +208,14 @@ class ProcessTelegramZapisiUpdate implements ShouldQueue
             app(VacationCommandService::class)->handle($message);
         } catch (Throwable $e) {
             Log::warning('VacationCommand: handler failed', ['error' => $e->getMessage()]);
+        }
+
+        // Подтверждение расписания: «правка расписания» / «изменить расписание»
+        // от преподавателя группы — черновик уходит ему в личку (пилот).
+        try {
+            app(ScheduleDraftCommandService::class)->handle($message);
+        } catch (Throwable $e) {
+            Log::warning('ScheduleDraftCommand: handler failed', ['error' => $e->getMessage()]);
         }
 
         // H8526: «мёртвая группа» — точные фразы останова («стоп», «серия

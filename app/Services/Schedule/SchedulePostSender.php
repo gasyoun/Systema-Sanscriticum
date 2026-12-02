@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\SchedulePost;
+use App\Services\Telegram\ScheduleConfirmService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
@@ -54,6 +55,22 @@ final class SchedulePostSender
             if ($last !== null && $last->text_hash === $hash) {
                 return null;
             }
+        }
+
+        // Пилот подтверждения расписания (MG 01-12-2026): до подтверждения
+        // преподавателем пост идёт ему в личку, а не в общий чат группы.
+        $confirm = app(ScheduleConfirmService::class);
+        if ($confirm->pilotGroup($group)) {
+            $sent = $confirm->draft($group);
+
+            if ($sent) {
+                SchedulePost::query()->updateOrCreate(
+                    ['group_id' => $group->id],
+                    ['text_hash' => $hash, 'sent_at' => now()],
+                );
+            }
+
+            return $sent ? $html : null;
         }
 
         // H4846: чат обучения группы — зона @zapisi_ORSbot (им шлют напоминания,
