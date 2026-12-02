@@ -78,8 +78,13 @@ class SearchIndexBuilder
         }
 
         $items = $this->build();
+
+        // generated_at намеренно НЕ входит в хэшируемые байты индекса: иначе
+        // каждый запуск даёт новый хэш/имя файла при неизменном контенте и
+        // ломает вечное кэширование на клиенте. Время генерации — только в
+        // манифесте, который и так перезаписывается при каждом write().
         $json = json_encode(
-            ['v' => 1, 'generated_at' => Date::now()->toIso8601String(), 'count' => count($items), 'items' => $items],
+            ['v' => 1, 'count' => count($items), 'items' => $items],
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
         );
 
