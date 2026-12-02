@@ -313,4 +313,53 @@ class ScheduleConfirmTest extends TestCase
             ->where('status', ScheduleConfirmation::STATUS_DRAFT)
             ->count());
     }
+
+    /** MG 02-12-2026: несколько пилот-групп → «правка расписания» в личке даёт выбор кнопками. */
+    public function test_dm_draft_command_with_multiple_groups_shows_picker(): void
+    {
+        Redis::shouldReceive('set')->never();
+        [$teacher, $course, $group, $user] = $this->seedWorld();
+        $group2 = Group::create(['name' => 'Поток 2', 'telegram_chat_id' => '-100556']);
+        $course->groups()->attach($group2->id);
+        $this->lesson($group2->id, now()->addDays(7), 'Занятие 2 (#1, 07.12.26)');
+
+        config()->set('services.telegram_zapisi.schedule_confirm_enabled', true);
+        config()->set('services.telegram_zapisi.schedule_confirm_group_ids', [$group->id, $group2->id]);
+
+        app(ScheduleDraftCommandService::class)->handle([
+            'chat' => ['id' => (string) self::TEACHER_TG, 'type' => 'private'],
+            'from' => ['id' => self::TEACHER_TG],
+            'message_id' => 91,
+            'text' => 'правка расписания',
+        ]);
+
+        // Пикер, а не черновик.
+        $this->assertSame(0, ScheduleConfirmation::query()->count());
+        Http::assertSent(function ($request) use ($group, $group2): bool {
+            return str_contains($request->url(), '/sendMessage')
+                && str_contains((string) $request['reply_markup'], 'schd:'.$group->id)
+                && str_contains((string) $request['reply_markup'], 'schd:'.$group2->id);
+        });
+    }
+
+    /** Тап по кнопке группы в пикере шлёт черновик этой группы. */
+    public function test_pick_callback_sends_draft(): void
+    {
+        Redis::shouldReceive('set')->never();
+        [, , $group] = $this->seedWorld();
+        $this->enablePilot($group);
+
+        app(ScheduleConfirmCallbackService::class)->handle([
+            'id' => 'cbq-2',
+            'from' => ['id' => self::TEACHER_TG],
+            'data' => ScheduleConfirmService::CALLBACK_PICK.$group->id,
+            'message' => ['chat' => ['id' => self::TEACHER_TG], 'message_id' => 11],
+        ]);
+
+        $this->assertSame(1, ScheduleConfirmation::query()->where('status', ScheduleConfirmation::STATUS_DRAFT)->count());
+        Http::assertSent(function ($request): bool {
+            return str_contains($request->url(), '/editMessageText')
+                && str_contains((string) $request['text'], 'отправлен ниже');
+        });
+    }
 }

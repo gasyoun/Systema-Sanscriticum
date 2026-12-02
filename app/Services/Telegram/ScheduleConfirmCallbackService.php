@@ -10,9 +10,10 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Кнопки черновика расписания (ScheduleConfirmService):
+ * Кнопки подтверждения расписания (ScheduleConfirmService):
  *   schc:confirm:<groupId> — подтвердить и опубликовать в группу;
- *   schc:edit:<groupId>    — править (шпаргалка команд в личку).
+ *   schc:edit:<groupId>    — править (шпаргалка команд в личку);
+ *   schd:<groupId>         — выбор группы в пикере (черновик этой группы).
  *
  * Тап валиден только для преподавателя группы либо staff (H4253-правило);
  * чужой тап — видимая всплывшка и ничего не меняет.
@@ -24,7 +25,8 @@ final class ScheduleConfirmCallbackService
         $data = (string) ($callback['data'] ?? '');
         $isConfirm = str_starts_with($data, ScheduleConfirmService::CALLBACK_CONFIRM);
         $isEdit = str_starts_with($data, ScheduleConfirmService::CALLBACK_EDIT);
-        if (! $isConfirm && ! $isEdit) {
+        $isPick = str_starts_with($data, ScheduleConfirmService::CALLBACK_PICK);
+        if (! $isConfirm && ! $isEdit && ! $isPick) {
             return false;
         }
 
@@ -39,9 +41,10 @@ final class ScheduleConfirmCallbackService
             return true;
         }
 
-        $groupId = (int) substr($data, $isConfirm
-            ? strlen(ScheduleConfirmService::CALLBACK_CONFIRM)
-            : strlen(ScheduleConfirmService::CALLBACK_EDIT));
+        $prefix = $isConfirm
+            ? ScheduleConfirmService::CALLBACK_CONFIRM
+            : ($isEdit ? ScheduleConfirmService::CALLBACK_EDIT : ScheduleConfirmService::CALLBACK_PICK);
+        $groupId = (int) substr($data, strlen($prefix));
 
         $group = Group::query()->find($groupId);
         if ($group === null) {
@@ -62,12 +65,44 @@ final class ScheduleConfirmCallbackService
         if ($isConfirm) {
             $service->confirm($group, $actor);
             $this->answer($callbackId, 'Подтверждено');
-        } else {
+        } elseif ($isEdit) {
             $service->decline($group, $actor);
             $this->answer($callbackId, 'Ок, правите');
+        } else {
+            $service->pick($group, $actor);
+            $this->editMessage((string) $chatId, (int) $messageId, 'Черновик группы «'.$group->name.'» отправлен ниже.');
+            $this->answer($callbackId, 'Выбрана: '.$group->name);
         }
 
         return true;
+    }
+
+    private function editMessage(string $chatId, int $messageId, string $text): void
+    {
+        $token = $this->botToken();
+        if ($token === '') {
+            return;
+        }
+
+        try {
+            Http::connectTimeout(5)->timeout(15)->post("https://api.telegram.org/bot{$token}/editMessageText", [
+                'chat_id' => $chatId,
+                'message_id' => $messageId,
+                'text' => $text,
+            ]);
+        } catch (\Throwable $exception) {
+            Log::warning('ScheduleConfirmCallback: editMessageText failed', ['error' => $exception->getMessage()]);
+        }
+    }
+
+    private function botToken(): string
+    {
+        $zapisi = (string) (MarketingSetting::cached()?->zapisi_bot_token ?? '');
+        if ($zapisi !== '') {
+            return $zapisi;
+        }
+
+        return (string) (config('services.telegram.student_bot_token') ?: config('services.telegram.bot_token') ?: '');
     }
 
     private function answer(string $callbackId, ?string $text = null): void
@@ -76,10 +111,7 @@ final class ScheduleConfirmCallbackService
             return;
         }
 
-        $token = (string) (MarketingSetting::cached()?->zapisi_bot_token ?? '');
-        if ($token === '') {
-            $token = (string) (config('services.telegram.student_bot_token') ?: config('services.telegram.bot_token') ?: '');
-        }
+        $token = $this->botToken();
         if ($token === '') {
             return;
         }
