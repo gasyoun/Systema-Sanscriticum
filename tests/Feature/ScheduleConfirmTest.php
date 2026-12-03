@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Jobs\NotifyScheduleConfirmDraft;
 use App\Jobs\SendZapisiBotMessageJob;
 use App\Models\Course;
 use App\Models\Group;
@@ -290,7 +291,7 @@ class ScheduleConfirmTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    /** MG 02-12-2026: после правки сразу приходит обновлённый черновик на подтверждение. */
+    /** MG 02-12-2026: после правки (Telegram-командой) уходит джоб обновлённого черновика. */
     public function test_correction_sends_updated_draft_for_confirmation(): void
     {
         Redis::shouldReceive('set')->twice()->andReturn(true, true);
@@ -307,11 +308,36 @@ class ScheduleConfirmTest extends TestCase
             'text' => 'Отмена '.$first->start->format('d.m'),
         ]);
 
-        // Первый черновик + обновлённый после сдвига (force=true, без дедупа).
-        $this->assertSame(2, ScheduleConfirmation::query()
-            ->where('group_id', $group->id)
-            ->where('status', ScheduleConfirmation::STATUS_DRAFT)
-            ->count());
+        // Сдвиг каскадом шёл через saveQuietly → обсервер не видит, джоб шлёт mover.
+        Queue::assertPushed(NotifyScheduleConfirmDraft::class, fn (NotifyScheduleConfirmDraft $job): bool => $job->groupId === $group->id);
+    }
+
+    /** MG 02-12-2026: правка расписания из админки (save) уходит в джоб черновика. */
+    public function test_schedule_observer_dispatches_draft_on_content_edit(): void
+    {
+        Redis::shouldReceive('set')->never();
+        [, , $group] = $this->seedWorld();
+        $this->enablePilot($group);
+
+        $row = Schedule::query()->where('group_id', $group->id)->first();
+        $row->title = 'Изменённый тайтл занятия';
+        $row->save();
+
+        Queue::assertPushed(NotifyScheduleConfirmDraft::class, fn (NotifyScheduleConfirmDraft $job): bool => $job->groupId === $group->id);
+    }
+
+    /** MG 02-12-2026: служебные метки (reminded_at и т.п.) не дёргают черновик. */
+    public function test_schedule_observer_ignores_metadata_updates(): void
+    {
+        Redis::shouldReceive('set')->never();
+        [, , $group] = $this->seedWorld();
+        $this->enablePilot($group);
+
+        $row = Schedule::query()->where('group_id', $group->id)->first();
+        $row->zapisi_reminded_at = now();
+        $row->save();
+
+        Queue::assertNotPushed(NotifyScheduleConfirmDraft::class);
     }
 
     /** MG 02-12-2026: несколько пилот-групп → «правка расписания» в личке даёт выбор кнопками. */

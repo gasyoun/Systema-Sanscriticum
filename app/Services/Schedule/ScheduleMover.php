@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Schedule;
 
+use App\Jobs\NotifyScheduleConfirmDraft;
 use App\Models\Schedule;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -91,7 +92,7 @@ final class ScheduleMover
             throw new InvalidArgumentException('У занятия не задана дата начала.');
         }
 
-        return (int) DB::transaction(function () use ($schedule, $weeks): int {
+        $shifted = (int) DB::transaction(function () use ($schedule, $weeks): int {
             $chain = $this->chainQuery($schedule)->lockForUpdate()->get();
 
             // Пред-существующая коллизия внутри цепочки (две живые строки в одном
@@ -115,6 +116,16 @@ final class ScheduleMover
 
             return $chain->count();
         });
+
+        // Каскад идёт через saveQuietly (обсервер не срабатывает) — уведомляем
+        // о черновике явно. Дешёвый гейт по флагу, сам джоб ещё раз фильтрует
+        // allowlist и дедуплицируется по группе.
+        if ($shifted > 0 && $schedule->group_id !== null
+            && config('services.telegram_zapisi.schedule_confirm_enabled', false)) {
+            NotifyScheduleConfirmDraft::dispatch($schedule->group_id);
+        }
+
+        return $shifted;
     }
 
     /**
