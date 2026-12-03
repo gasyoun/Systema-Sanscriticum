@@ -2,7 +2,10 @@
 
 namespace App\Observers;
 
+use App\Jobs\NotifyScheduleConfirmDraft;
+use App\Models\Group;
 use App\Models\Schedule;
+use App\Services\Telegram\ScheduleConfirmService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -14,6 +17,7 @@ class ScheduleObserver
     public function created(Schedule $schedule): void
     {
         $this->sendToN8n('create', $schedule);
+        $this->notifyConfirmDraft($schedule);
     }
 
     /**
@@ -22,6 +26,12 @@ class ScheduleObserver
     public function updated(Schedule $schedule): void
     {
         $this->sendToN8n('update', $schedule);
+
+        // Черновик на подтверждение — только когда изменилось СОДЕРЖАНИЕ
+        // расписания, а не служебные метки (reminded_at, zoom-синки и т.п.).
+        if ($schedule->wasChanged(['group_id', 'start', 'end', 'title', 'description', 'is_overview'])) {
+            $this->notifyConfirmDraft($schedule);
+        }
     }
 
     /**
@@ -30,6 +40,32 @@ class ScheduleObserver
     public function deleted(Schedule $schedule): void
     {
         $this->sendToN8n('delete', $schedule);
+        $this->notifyConfirmDraft($schedule);
+    }
+
+    /** Мягкое восстановление строки тоже меняет пост расписания. */
+    public function restored(Schedule $schedule): void
+    {
+        $this->notifyConfirmDraft($schedule);
+    }
+
+    /**
+     * После изменения расписания любой дорожкой (админка/консоль/генератор)
+     * преподаватель пилот-группы должен получить обновлённый черновик на
+     * подтверждение. Дедуп по группе — в самом джобе (ShouldBeUnique).
+     */
+    private function notifyConfirmDraft(Schedule $schedule): void
+    {
+        if ($schedule->group_id === null) {
+            return;
+        }
+
+        $group = $schedule->group ?? Group::find($schedule->group_id);
+        if ($group === null || ! ScheduleConfirmService::pilotGroup($group)) {
+            return;
+        }
+
+        NotifyScheduleConfirmDraft::dispatch($schedule->group_id);
     }
 
     /**
