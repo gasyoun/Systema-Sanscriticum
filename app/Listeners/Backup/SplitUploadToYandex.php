@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\FileAttributes;
 use RuntimeException;
 use Spatie\Backup\BackupDestination\BackupDestination;
 use Spatie\Backup\Events\BackupWasSuccessful;
@@ -64,6 +65,12 @@ use Throwable;
  * обрыва (иначе группа считается мусором и доживает до retention-чистки,
  * как и прежде). Свежесть off-site при этом меряется только ПОЛНЫМИ
  * группами — см. ShellSystemInspector и SplitGroupMath.
+ *
+ * Листинг off-site — ОДИН shallow-запрос ($driver->listContents($dir, false)):
+ * он же отдаёт размеры уже лежащих частей, поэтому сверка раскладки не
+ * спрашивает size() на каждую часть (PROPFIND на WebDAV дорог и лагает —
+ * H3371/H3802). Отдельный size() остаётся только там, где размер в листинге
+ * отсутствует или непригоден (0/null).
  *
  * Ретеншн: группы старше keep_parts_days удаляются целиком (spatie cleanup
  * off-site диск не обслуживает — его нет в destination.disks). Под групповую
@@ -508,11 +515,25 @@ class SplitUploadToYandex
             return;
         }
 
+        // Один shallow-листинг вместо files(): он отдаёт и имена, и размеры,
+        // а размер каждой уже лежащей части отдельным size() — это N
+        // PROPFIND'ов на группу, которые на WebDAV дороги и лагают (H3371).
+        /** @var array<string, int|null> $listed */
+        $listed = [];
+
         try {
-            $basenames = array_map(
-                fn (string $file): string => basename($file),
-                $target->files($dir),
-            );
+            foreach ($target->getDriver()->listContents($dir, false) as $item) {
+                if (! $item instanceof FileAttributes) {
+                    continue;
+                }
+
+                $filename = basename($item->path());
+                if ($filename === '') {
+                    continue;
+                }
+
+                $listed[$filename] = $item->fileSize();
+            }
         } catch (Throwable $e) {
             Log::warning('split-upload: листинг off-site не удался, докатка отложена', [
                 'exception' => $e->getMessage(),
@@ -521,7 +542,11 @@ class SplitUploadToYandex
             return;
         }
 
-        foreach (SplitGroupMath::parseGroups($basenames) as $stem => $group) {
+        // files() отдавала пути отсортированными (sortByPath) — разбор групп
+        // обязан идти в том же порядке, что и прежде.
+        ksort($listed, SORT_STRING);
+
+        foreach (SplitGroupMath::parseGroups(array_keys($listed)) as $stem => $group) {
             if ($stem === $currentStem || SplitGroupMath::isComplete($group)) {
                 continue;
             }
@@ -547,10 +572,23 @@ class SplitUploadToYandex
 
             // Уже лежащие куски обязаны совпасть с раскладкой байт-в-байт по
             // размеру: иначе это мусор от другой конфигурации, не докатываем.
+            // Размер берётся из того же листинга; отдельный size() — только
+            // когда метаданных в нём нет или они непригодны (null/0).
             $consistent = true;
             foreach (array_keys($group['indices']) as $index) {
                 $placed = $plan[$index - 1] ?? null;
-                if ($placed === null || (int) $target->size($placed['path']) !== $placed['length']) {
+                if ($placed === null) {
+                    $consistent = false;
+
+                    break;
+                }
+
+                $remoteSize = $listed[basename($placed['path'])] ?? null;
+                if (! is_int($remoteSize) || $remoteSize < 1) {
+                    $remoteSize = (int) $target->size($placed['path']);
+                }
+
+                if ($remoteSize !== $placed['length']) {
                     $consistent = false;
 
                     break;
@@ -610,9 +648,10 @@ class SplitUploadToYandex
             }
 
             // Бюджет кончился на этой группе — следующая тем более не
-            // поместится, а один только её осмотр стоит сетевых PROPFIND'ов
-            // (size() на каждую лежащую часть) уже за пределами бюджета.
-            // Выходим; остаток осмотрит следующий прогон.
+            // поместится: листинг прогона уже сделан, но на каждую её часть
+            // придутся PUT'ы, а без пригодного размера в листинге — ещё и
+            // отдельные size(), и всё это уже за пределами бюджета. Выходим;
+            // остаток осмотрит следующий прогон.
             if ($this->resumeBudgetExhausted) {
                 break;
             }
