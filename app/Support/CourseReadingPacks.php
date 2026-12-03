@@ -43,7 +43,15 @@ final class CourseReadingPacks
     private const FEED_DIR = 'data/nala_subhashita';
 
     /**
-     * pack slug -> [filename in FEED_DIR, adapter or null when already reading_pack_v1].
+     * H8792 — the Nala XII.4–7 pilot pack is NOT part of kosha's H2165 freeze:
+     * it is authored from the confirmed lesson-86 handout and keeps its own
+     * directory so the sha256-pinned freeze stays byte-identical.
+     */
+    private const PILOT_DIR = 'data/nala_course';
+
+    /**
+     * pack slug -> [path relative to resource_path(), adapter or null when already
+     * reading_pack_v1].
      *
      * Never resolve a slug from the URL into a path directly: only packs named
      * here are readable, so a traversal attempt is a 404 and not a file read.
@@ -54,10 +62,11 @@ final class CourseReadingPacks
      * @var array<string,array{0:string,1:?class-string}>
      */
     private const FEEDS = [
-        'nala-1' => ['nala-1.json', null],
-        'nala-2' => ['nala-2.json', null],
-        'nala-3' => ['nala-3.json', null],
-        'subhashita-beginner' => ['subhashita_beginner_pack.json', SubhashitaReadingPackAdapter::class],
+        'nala-1' => [self::FEED_DIR.'/nala-1.json', null],
+        'nala-2' => [self::FEED_DIR.'/nala-2.json', null],
+        'nala-3' => [self::FEED_DIR.'/nala-3.json', null],
+        'subhashita-beginner' => [self::FEED_DIR.'/subhashita_beginner_pack.json', SubhashitaReadingPackAdapter::class],
+        'nala-12-4-7' => [self::PILOT_DIR.'/nala-12-4-7.json', null],
     ];
 
     /**
@@ -105,8 +114,8 @@ final class CourseReadingPacks
             throw new RuntimeException("Unknown course reading pack [{$slug}]");
         }
 
-        [$filename, $adapter] = self::FEEDS[$slug];
-        $path = resource_path(self::FEED_DIR.'/'.$filename);
+        [$relativePath, $adapter] = self::FEEDS[$slug];
+        $path = resource_path($relativePath);
 
         if (! is_file($path)) {
             throw new RuntimeException("Feed not found at {$path}");

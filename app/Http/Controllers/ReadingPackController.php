@@ -6,11 +6,9 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityEvent;
 use App\Services\Activity\ActivityTracker;
+use App\Services\Reading\ReadingWordCollector;
 use App\Services\StartChteniyaProgress;
-use App\Support\CourseCohortEntitlement;
-use App\Support\CourseReadingPacks;
 use App\Support\StartChteniyaCohort;
-use App\Support\StartChteniyaSrsDeck;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -166,72 +164,6 @@ class ReadingPackController extends Controller
     }
 
     /**
-     * H2168 — the reading list of ONE cohort COURSE (Nalopākhyāna, Subhāṣita, ...).
-     *
-     * Gated by CourseCohortEntitlement, which is false unless that course's own
-     * `cohort_courses.<slug>.enabled` switch is on AND the user has a real
-     * non-deposit/non-trial paid payment for THAT course — so a Nala student 404s on
-     * the Subhāṣita reader and vice versa. An unknown or pack-less course slug 404s
-     * too, before any file is touched.
-     */
-    public function courseIndex(Request $request, string $course): View
-    {
-        $this->authorizeCourseReader($request, $course);
-
-        $slugs = CourseReadingPacks::packSlugs($course);
-        abort_if($slugs === [], 404);
-
-        $packs = [];
-        foreach ($slugs as $position => $slug) {
-            $pack = CourseReadingPacks::read($slug);
-            // Narrative position, 1-based — the durable half of the sequential
-            // decision (see CourseReadingPacks' docblock). Not a lock.
-            $pack['position'] = $position + 1;
-            $packs[] = $pack;
-        }
-
-        return view('student.reading-course-index', [
-            'course' => $course,
-            'courseTitle' => CourseReadingPacks::courseTitle($course),
-            'packs' => $packs,
-        ]);
-    }
-
-    /** H2168 — one pack of one course. Render-only: no srsAdd, no lookup telemetry. */
-    public function coursePack(Request $request, string $course, string $slug): View
-    {
-        $this->authorizeCourseReader($request, $course);
-
-        // Never resolve an arbitrary slug from the URL into a path: only packs THIS
-        // course offers are readable, so both traversal and cross-course reads 404.
-        abort_unless(CourseReadingPacks::offers($course, $slug), 404);
-
-        return view('student.reading-course-pack', [
-            'course' => $course,
-            'courseTitle' => CourseReadingPacks::courseTitle($course),
-            'pack' => CourseReadingPacks::read($slug),
-            // H965's advisory difficulty score and its "graded reading" list are a
-            // PUBLIC-DEMO feature and stay there: the list is kosha's cross-corpus
-            // ranking, and its own caption ("only the text above is wired up") is
-            // simply false on a course page that offers three. The partial guards
-            // both blocks, so a course page is a pure reader.
-            'difficulty' => null,
-            'rankedPacks' => [],
-        ]);
-    }
-
-    /**
-     * H2168 — the course path's single gate, deliberately NOT stacked on
-     * features.kosha_reader: each course carries its own deploy switch inside
-     * config/cohort_courses.php, checked by hasEntitlement(). Fails closed for a
-     * guest, an unknown slug, a disabled course and a non-payer alike.
-     */
-    private function authorizeCourseReader(Request $request, string $course): void
-    {
-        abort_unless(CourseCohortEntitlement::hasEntitlement($request->user(), $course), 404);
-    }
-
-    /**
      * H2107 — fire-and-forget: a student opened a token's disclosure panel.
      *
      * Same security property as addToSrs(): the client sends only POSITIONS, the
@@ -288,42 +220,20 @@ class ReadingPackController extends Controller
             'token' => ['required', 'integer', 'min:0'],
         ]);
 
-        $pack = $this->readPack($slug);
-        $sentence = $pack['sentences'][$validated['sentence']] ?? null;
-        abort_if($sentence === null, 404);
-        $token = $sentence['tokens'][$validated['token']] ?? null;
-        abort_if($token === null, 404);
+        $result = app(ReadingWordCollector::class)->collect(
+            user: $request->user(),
+            course: null,
+            pack: $this->readPack($slug),
+            sentenceIndex: (int) $validated['sentence'],
+            tokenIndex: (int) $validated['token'],
+            scheduleRecall: false,
+        );
 
-        $lemma = trim((string) ($token['lemma'] ?? ''));
-        if ($lemma === '') {
-            return back()->with('reading_srs_status', 'no_lemma')
-                ->with('reading_srs_word', (string) ($token['form'] ?? ''));
-        }
+        abort_if($result['status'] === 'not_found', 404);
 
-        $glossRu = $token['gloss_ru']['surface'] ?? ($token['gloss_ru']['lemma'] ?? '');
-
-        $fields = [
-            'pack' => (string) ($pack['slug'] ?? $slug),
-            // slp1 is the LEMMA in SLP1 in this feed (siddhi -> sidDi), which is what the
-            // H2106 TSV's lemma_slp1 column holds — so both writers key on the same value.
-            'lemma_slp1' => trim((string) ($token['slp1'] ?? '')) ?: $lemma,
-            'surface' => (string) ($token['form'] ?? ''),
-            'gloss_ru' => (string) $glossRu,
-            'gloss_en' => (string) ($token['gloss'] ?? ''),
-            'locus' => (string) ($sentence['n'] ?? ''),
-        ];
-
-        $deck = StartChteniyaSrsDeck::deckFor($request->user());
-
-        if (isset(StartChteniyaSrsDeck::existingKeys($deck)[StartChteniyaSrsDeck::cardKey($fields)])) {
-            return back()->with('reading_srs_status', 'duplicate')
-                ->with('reading_srs_word', $lemma);
-        }
-
-        StartChteniyaSrsDeck::createCard($deck, $fields);
-
-        return back()->with('reading_srs_status', 'added')
-            ->with('reading_srs_word', $lemma);
+        return back()
+            ->with('reading_srs_status', $result['status'])
+            ->with('reading_srs_word', $result['word']);
     }
 
     /**

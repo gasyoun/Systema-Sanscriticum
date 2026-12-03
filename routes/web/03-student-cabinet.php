@@ -7,6 +7,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CabinetMasteryController;
 use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\CallbackRequestController;
+use App\Http\Controllers\CourseReadingPackController;
 use App\Http\Controllers\CourseStageQuizController;
 use App\Http\Controllers\DebtPaymentController;
 use App\Http\Controllers\DevanagariBoardController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\PranaShopController;
 use App\Http\Controllers\PranaTransferController;
 use App\Http\Controllers\PrivacySettingsController;
 use App\Http\Controllers\ReadingPackController;
+use App\Http\Controllers\RecallPilotController;
 use App\Http\Controllers\Rq4StudyController;
 use App\Http\Controllers\SrsController;
 use App\Http\Controllers\Student\AccessSelfServiceController;
@@ -194,12 +196,41 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
     // own `cohort_courses.<slug>.enabled` switch (default OFF) plus a real paid
     // payment for THAT course, so it is prod-inert until ops enables it and a
     // payment on one course never opens the other's reader.
-    Route::get('/dvaram/reading/kurs/{course}', [ReadingPackController::class, 'courseIndex'])
+    Route::get('/dvaram/reading/kurs/{course}', [CourseReadingPackController::class, 'courseIndex'])
         ->name('student.reading.course.index')
         ->where('course', '[a-z0-9_\-]+');
 
-    Route::get('/dvaram/reading/kurs/{course}/{slug}', [ReadingPackController::class, 'coursePack'])
+    // H8792 — one-week recall pilot on a cohort course. Registered BEFORE the
+    // {slug} wildcard below so «recall» is never read as a pack slug, same
+    // static-segment-first discipline as /dvaram/reading/kurs itself. Each
+    // action re-checks the pilot switch + entitlement/teacher gate per request.
+    Route::get('/dvaram/reading/kurs/{course}/recall', [RecallPilotController::class, 'index'])
+        ->name('student.recall.index')
+        ->where('course', '[a-z0-9_\-]+');
+
+    Route::get('/dvaram/reading/kurs/{course}/recall/review', [RecallPilotController::class, 'review'])
+        ->name('student.recall.review')
+        ->where('course', '[a-z0-9_\-]+');
+
+    Route::post('/dvaram/reading/kurs/{course}/recall/{prompt}', [RecallPilotController::class, 'submit'])
+        ->name('student.recall.submit')
+        ->where('course', '[a-z0-9_\-]+')
+        ->whereNumber('prompt');
+
+    Route::post('/dvaram/reading/kurs/{course}/recall/{prompt}/score', [RecallPilotController::class, 'score'])
+        ->name('student.recall.score')
+        ->where('course', '[a-z0-9_\-]+')
+        ->whereNumber('prompt');
+
+    Route::get('/dvaram/reading/kurs/{course}/{slug}', [CourseReadingPackController::class, 'coursePack'])
         ->name('student.reading.course.pack')
+        ->where('course', '[a-z0-9_\-]+')
+        ->where('slug', '[a-z0-9\-]+');
+
+    // H8792 — «в колоду» on the pilot course, which also schedules the one-week
+    // recall prompt. Positions only; card + prompt are built server-side.
+    Route::post('/dvaram/reading/kurs/{course}/{slug}/srs', [CourseReadingPackController::class, 'addCourseToSrs'])
+        ->name('student.reading.course.srs.add')
         ->where('course', '[a-z0-9_\-]+')
         ->where('slug', '[a-z0-9\-]+');
 

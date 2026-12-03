@@ -120,6 +120,14 @@ class ActivityEvent extends Model
     /** H2107 — a student opened a token's disclosure panel in a «Старт чтения» reading pack. */
     public const TYPE_READING_TOKEN_LOOKUP = 'reading.token.lookup';
 
+    /**
+     * H8792 — an entitled learner OPENED a reading pack that runs the one-week
+     * recall pilot. The reader's own lookup telemetry only exists on the old
+     * «Старт чтения» path; the baseline report needs a reader denominator on the
+     * course path too, and "read the passage" is the page open, not a word tap.
+     */
+    public const TYPE_RECALL_READER = 'recall.reader';
+
     /** H2482 — VisualDCS native trainer progress (projection is external_learning_progress). */
     public const VISUALDCS_PROGRESS_STARTED = 'visualdcs.progress.started';
 

@@ -1,0 +1,575 @@
+{
+  "slug": "nala-12-4-7",
+  "title": "Nala XII.4–7 — деревья, горы, пещеры",
+  "ref": "Nala, 12, 4–7 (нумерация издания Монье-Вильямса)",
+  "text_name": "Сказание о Нале",
+  "source": "Лист к занятию № 86 курса Гасунса «Сказание о Нале», подтверждён 03-12-2026",
+  "built": "2026-12-03",
+  "provenance": {
+    "handout": "Documents/Наль — глава 12, шлоки 4–7.md",
+    "course_update": "Documents/Systema student learning baseline pilot 2026-12-03.md",
+    "devanagari": "сверено со сканом Wellcome b3009480x, с. 60 (изображение 80)",
+    "mbh_3_50_correspondence": "not established",
+    "note": "Пакет собран под пилот H8792 из подтверждённого листа занятия. Это НЕ kosha-фриз и НЕ пакет «Махабхарата 3.50»: соответствие между ними не установлено, поэтому пакет живёт отдельным курсом и отдельным файлом. Разбор слов — авторский, по материалу листа."
+  },
+  "stats": {
+    "sentences": 4,
+    "tokens": 51,
+    "linked_tokens": 51,
+    "link_rate_pct": 100.0,
+    "tier_counts": {
+      "authored": 51
+    }
+  },
+  "gloss_langs": [
+    "ru"
+  ],
+  "sentences": [
+    {
+      "n": "4",
+      "sub": "1",
+      "locus": "Nala, XII.4",
+      "text": "jambvāmralodhrakhadirasālavetrasamākulaṃ / padmakāmalakaplakṣakadambodumbarāvṛtaṃ",
+      "deva": "जम्ब्वाम्रलोध्रखदिरसालवेत्रसमाकुलं । पद्मकामलकप्लक्षकदम्बोदुम्बरावृतं ॥४॥",
+      "tokens": [
+        {
+          "form": "jambu",
+          "lemma": "jambu",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "rose-apple tree (Eugenia jambolana)",
+          "slp1": "jambu",
+          "tier": "authored",
+          "gloss_ru": {"surface": "джамбу", "lemma": "джамбу — розово-яблонное дерево"}
+        },
+        {
+          "form": "āmra",
+          "lemma": "āmra",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "mango tree",
+          "slp1": "Amra",
+          "tier": "authored",
+          "gloss_ru": {"surface": "манго", "lemma": "манго — дерево манго"}
+        },
+        {
+          "form": "lodhra",
+          "lemma": "lodhra",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "lodhra tree (Symplocos racemosa)",
+          "slp1": "loDra",
+          "tier": "authored",
+          "gloss_ru": {"surface": "лодхра", "lemma": "лодхра — симпилокос"}
+        },
+        {
+          "form": "khadira",
+          "lemma": "khadira",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "khadira tree (Acacia catechu)",
+          "slp1": "Kadira",
+          "tier": "authored",
+          "gloss_ru": {"surface": "кхадира", "lemma": "кхадира — акация катеху"}
+        },
+        {
+          "form": "sāla",
+          "lemma": "sāla",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "śāla tree (Shorea robusta)",
+          "slp1": "sAla",
+          "tier": "authored",
+          "gloss_ru": {"surface": "сал", "lemma": "саловое дерево"}
+        },
+        {
+          "form": "vetra",
+          "lemma": "vetra",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "vetra reed, rotang",
+          "slp1": "vetra",
+          "tier": "authored",
+          "gloss_ru": {"surface": "ротанг", "lemma": "ротанг, тростник"}
+        },
+        {
+          "form": "samākulam",
+          "lemma": "samākula",
+          "upos": "ADJ",
+          "morph": "Acc Sing Neut",
+          "gloss": "full of, densely filled with",
+          "slp1": "samAkula",
+          "tier": "authored",
+          "gloss_ru": {"surface": "полный, густо поросший", "lemma": "полный, густо поросший"}
+        },
+        {
+          "form": "padmaka",
+          "lemma": "padmaka",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "padmaka tree (Prunus cerasoides)",
+          "slp1": "padmaka",
+          "tier": "authored",
+          "gloss_ru": {"surface": "падмака", "lemma": "падмака — вид сливы"}
+        },
+        {
+          "form": "āmalaka",
+          "lemma": "āmalaka",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "āmalaka, emblic myrobalan",
+          "slp1": "Amalaka",
+          "tier": "authored",
+          "gloss_ru": {"surface": "амалака", "lemma": "амалака — миробалан"}
+        },
+        {
+          "form": "plakṣa",
+          "lemma": "plakṣa",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "plakṣa fig tree",
+          "slp1": "plakza",
+          "tier": "authored",
+          "gloss_ru": {"surface": "плакша", "lemma": "плакша — фикус"}
+        },
+        {
+          "form": "kadamba",
+          "lemma": "kadamba",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "kadamba tree (Nauclea cadamba)",
+          "slp1": "kadamba",
+          "tier": "authored",
+          "gloss_ru": {"surface": "кадамба", "lemma": "кадамба"}
+        },
+        {
+          "form": "udumbara",
+          "lemma": "udumbara",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "udumbara fig tree",
+          "slp1": "udumbara",
+          "tier": "authored",
+          "gloss_ru": {"surface": "удумбара", "lemma": "удумбара — фикус"}
+        },
+        {
+          "form": "āvṛtam",
+          "lemma": "āvṛta",
+          "upos": "ADJ",
+          "morph": "Acc Sing Neut",
+          "gloss": "covered, overspread",
+          "slp1": "Avfta",
+          "tier": "authored",
+          "gloss_ru": {"surface": "покрытый", "lemma": "покрытый, увитый"}
+        }
+      ]
+    },
+    {
+      "n": "5",
+      "sub": "1",
+      "locus": "Nala, XII.5",
+      "text": "badarībilvasañchannaṃ nyagrodhaiś ca samākulaṃ / priyālatālakharjūraharītakavibhītakaiḥ",
+      "deva": "बदरीबिल्वसञ्छन्नं न्यग्रोधैश्च समाकुलं । प्रियालतालखर्जूरहरीतकविभीतकैः ॥५॥",
+      "tokens": [
+        {
+          "form": "badarī",
+          "lemma": "badarī",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "jujube tree (Ziziphus jujuba)",
+          "slp1": "badarI",
+          "tier": "authored",
+          "gloss_ru": {"surface": "бадари", "lemma": "бадари — ююба"}
+        },
+        {
+          "form": "bilva",
+          "lemma": "bilva",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "bilva, bael tree (Aegle marmelos)",
+          "slp1": "bilva",
+          "tier": "authored",
+          "gloss_ru": {"surface": "бильва", "lemma": "бильва — баиль"}
+        },
+        {
+          "form": "sañchannam",
+          "lemma": "sañchanna",
+          "upos": "ADJ",
+          "morph": "Acc Sing Neut",
+          "gloss": "covered, overgrown",
+          "slp1": "saYCanna",
+          "tier": "authored",
+          "gloss_ru": {"surface": "покрытый, заросший", "lemma": "покрытый, заросший"}
+        },
+        {
+          "form": "nyagrodhaiḥ",
+          "lemma": "nyagrodha",
+          "upos": "NOUN",
+          "morph": "Instr Plur Masc",
+          "gloss": "banyan tree (Ficus benghalensis)",
+          "slp1": "nyagroDa",
+          "tier": "authored",
+          "gloss_ru": {"surface": "баньянами", "lemma": "баньян"}
+        },
+        {
+          "form": "ca",
+          "lemma": "ca",
+          "upos": "CCONJ",
+          "morph": "indeclinable",
+          "gloss": "and",
+          "slp1": "ca",
+          "tier": "authored",
+          "gloss_ru": {"surface": "и", "lemma": "и"}
+        },
+        {
+          "form": "samākulam",
+          "lemma": "samākula",
+          "upos": "ADJ",
+          "morph": "Acc Sing Neut",
+          "gloss": "full of, densely filled with",
+          "slp1": "samAkula",
+          "tier": "authored",
+          "gloss_ru": {"surface": "полный, изобилующий", "lemma": "полный, изобилующий"}
+        },
+        {
+          "form": "priyāla",
+          "lemma": "priyāla",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "priyāla tree (Buchanania latifolia)",
+          "slp1": "priyAla",
+          "tier": "authored",
+          "gloss_ru": {"surface": "прияла", "lemma": "прияла"}
+        },
+        {
+          "form": "tāla",
+          "lemma": "tāla",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "palmyra, fan palm",
+          "slp1": "tAla",
+          "tier": "authored",
+          "gloss_ru": {"surface": "веерная пальма", "lemma": "веерная пальма"}
+        },
+        {
+          "form": "kharjūra",
+          "lemma": "kharjūra",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "date palm",
+          "slp1": "KarjUra",
+          "tier": "authored",
+          "gloss_ru": {"surface": "финиковая пальма", "lemma": "финиковая пальма"}
+        },
+        {
+          "form": "harītakaiḥ",
+          "lemma": "harītaka",
+          "upos": "NOUN",
+          "morph": "Instr Plur Masc",
+          "gloss": "harītaka (Terminalia chebula)",
+          "slp1": "harItaka",
+          "tier": "authored",
+          "gloss_ru": {"surface": "харитакой", "lemma": "харитака"}
+        },
+        {
+          "form": "vibhītakaiḥ",
+          "lemma": "vibhītaka",
+          "upos": "NOUN",
+          "morph": "Instr Plur Masc",
+          "gloss": "vibhītaka (Terminalia belerica)",
+          "slp1": "viBItaka",
+          "tier": "authored",
+          "gloss_ru": {"surface": "вибхитакой", "lemma": "вибхитака"}
+        }
+      ]
+    },
+    {
+      "n": "6",
+      "sub": "1",
+      "locus": "Nala, XII.6",
+      "text": "nānādhātuśatair naddhān vividhān api cācalān / nikuñjān parisaṅghuṣṭān darīś cādbhutadarśanāḥ",
+      "deva": "नानाधातुशतैर्नद्धान् विविधान् अपि चाचलान् । निकुञ्जान् परिसङ्घुष्टान् दरीश्चाद्भुतदर्शनाः ॥६॥",
+      "tokens": [
+        {
+          "form": "nānādhātu",
+          "lemma": "nānādhātu",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "various minerals, ores",
+          "slp1": "nAnADAtu",
+          "tier": "authored",
+          "gloss_ru": {"surface": "разные минералы, руды", "lemma": "разные минералы, руды"}
+        },
+        {
+          "form": "śataiḥ",
+          "lemma": "śata",
+          "upos": "NOUN",
+          "morph": "Instr Plur Neut",
+          "gloss": "by hundreds",
+          "slp1": "Sata",
+          "tier": "authored",
+          "gloss_ru": {"surface": "сотнями", "lemma": "сотня"}
+        },
+        {
+          "form": "naddhān",
+          "lemma": "naddha",
+          "upos": "ADJ",
+          "morph": "Acc Plur Masc",
+          "gloss": "bound, girded",
+          "slp1": "nadDa",
+          "tier": "authored",
+          "gloss_ru": {"surface": "опоясанные", "lemma": "опоясанный"}
+        },
+        {
+          "form": "vividhān",
+          "lemma": "vividha",
+          "upos": "ADJ",
+          "morph": "Acc Plur Masc",
+          "gloss": "various, manifold",
+          "slp1": "viviDa",
+          "tier": "authored",
+          "gloss_ru": {"surface": "разные", "lemma": "разный"}
+        },
+        {
+          "form": "api",
+          "lemma": "api",
+          "upos": "PART",
+          "morph": "indeclinable",
+          "gloss": "also, even",
+          "slp1": "api",
+          "tier": "authored",
+          "gloss_ru": {"surface": "и, даже", "lemma": "и, даже"}
+        },
+        {
+          "form": "ca",
+          "lemma": "ca",
+          "upos": "CCONJ",
+          "morph": "indeclinable",
+          "gloss": "and",
+          "slp1": "ca",
+          "tier": "authored",
+          "gloss_ru": {"surface": "и", "lemma": "и"}
+        },
+        {
+          "form": "acalān",
+          "lemma": "acala",
+          "upos": "NOUN",
+          "morph": "Acc Plur Masc",
+          "gloss": "mountains (lit. immovable)",
+          "slp1": "acala",
+          "tier": "authored",
+          "gloss_ru": {"surface": "горы", "lemma": "гора"}
+        },
+        {
+          "form": "nikuñjān",
+          "lemma": "nikuñja",
+          "upos": "NOUN",
+          "morph": "Acc Plur Masc",
+          "gloss": "groves, thickets",
+          "slp1": "nikuYja",
+          "tier": "authored",
+          "gloss_ru": {"surface": "чащи", "lemma": "чаща, заросль"}
+        },
+        {
+          "form": "parisaṅghuṣṭān",
+          "lemma": "parisaṅghuṣṭa",
+          "upos": "ADJ",
+          "morph": "Acc Plur Masc",
+          "gloss": "resounding, echoed from all sides",
+          "slp1": "parisaNGuzwa",
+          "tier": "authored",
+          "gloss_ru": {"surface": "оглашаемые", "lemma": "оглашаемый"}
+        },
+        {
+          "form": "darīḥ",
+          "lemma": "darī",
+          "upos": "NOUN",
+          "morph": "Acc Plur Fem",
+          "gloss": "caves, clefts",
+          "slp1": "darI",
+          "tier": "authored",
+          "gloss_ru": {"surface": "пещеры", "lemma": "пещера"}
+        },
+        {
+          "form": "ca",
+          "lemma": "ca",
+          "upos": "CCONJ",
+          "morph": "indeclinable",
+          "gloss": "and",
+          "slp1": "ca",
+          "tier": "authored",
+          "gloss_ru": {"surface": "и", "lemma": "и"}
+        },
+        {
+          "form": "adbhutadarśanāḥ",
+          "lemma": "adbhutadarśana",
+          "upos": "ADJ",
+          "morph": "Acc Plur Fem",
+          "gloss": "wonderful to look at",
+          "slp1": "adButadarSana",
+          "tier": "authored",
+          "gloss_ru": {"surface": "удивительные на вид", "lemma": "удивительный на вид"}
+        }
+      ]
+    },
+    {
+      "n": "7",
+      "sub": "1",
+      "locus": "Nala, XII.7",
+      "text": "nadīḥ sarāṃsi vāpīś ca vividhāṃś ca mṛgadvijān / sā bahūn bhīmarūpāṃś ca piśācoragarākṣasān",
+      "deva": "नदीः सरांसि वापीश्च विविधांश्च मृगद्विजान् । सा बहून् भीमरूपांश्च पिशाचोरगराक्षसान् ॥७॥",
+      "tokens": [
+        {
+          "form": "nadīḥ",
+          "lemma": "nadī",
+          "upos": "NOUN",
+          "morph": "Acc Plur Fem",
+          "gloss": "rivers",
+          "slp1": "nadI",
+          "tier": "authored",
+          "gloss_ru": {"surface": "реки", "lemma": "река"}
+        },
+        {
+          "form": "sarāṃsi",
+          "lemma": "saras",
+          "upos": "NOUN",
+          "morph": "Acc Plur Neut",
+          "gloss": "lakes, pools",
+          "slp1": "saras",
+          "tier": "authored",
+          "gloss_ru": {"surface": "озёра", "lemma": "озеро"}
+        },
+        {
+          "form": "vāpīḥ",
+          "lemma": "vāpī",
+          "upos": "NOUN",
+          "morph": "Acc Plur Fem",
+          "gloss": "ponds, pools",
+          "slp1": "vApI",
+          "tier": "authored",
+          "gloss_ru": {"surface": "водоёмы, пруды", "lemma": "водоём, пруд"}
+        },
+        {
+          "form": "ca",
+          "lemma": "ca",
+          "upos": "CCONJ",
+          "morph": "indeclinable",
+          "gloss": "and",
+          "slp1": "ca",
+          "tier": "authored",
+          "gloss_ru": {"surface": "и", "lemma": "и"}
+        },
+        {
+          "form": "vividhān",
+          "lemma": "vividha",
+          "upos": "ADJ",
+          "morph": "Acc Plur Masc",
+          "gloss": "various, manifold",
+          "slp1": "viviDa",
+          "tier": "authored",
+          "gloss_ru": {"surface": "всяких, разных", "lemma": "разный"}
+        },
+        {
+          "form": "ca",
+          "lemma": "ca",
+          "upos": "CCONJ",
+          "morph": "indeclinable",
+          "gloss": "and",
+          "slp1": "ca",
+          "tier": "authored",
+          "gloss_ru": {"surface": "и", "lemma": "и"}
+        },
+        {
+          "form": "mṛga",
+          "lemma": "mṛga",
+          "upos": "NOUN",
+          "morph": "stem (compound member)",
+          "gloss": "wild animal, deer",
+          "slp1": "mfga",
+          "tier": "authored",
+          "gloss_ru": {"surface": "звери", "lemma": "зверь"}
+        },
+        {
+          "form": "dvijān",
+          "lemma": "dvija",
+          "upos": "NOUN",
+          "morph": "Acc Plur Masc",
+          "gloss": "birds (lit. twice-born)",
+          "slp1": "dvija",
+          "tier": "authored",
+          "gloss_ru": {"surface": "птицы", "lemma": "птица; дваждырождённый"}
+        },
+        {
+          "form": "sā",
+          "lemma": "tad",
+          "upos": "PRON",
+          "morph": "Nom Sing Fem",
+          "gloss": "she",
+          "slp1": "tad",
+          "tier": "authored",
+          "gloss_ru": {"surface": "она", "lemma": "она"}
+        },
+        {
+          "form": "bahūn",
+          "lemma": "bahu",
+          "upos": "ADJ",
+          "morph": "Acc Plur Masc",
+          "gloss": "many",
+          "slp1": "bahu",
+          "tier": "authored",
+          "gloss_ru": {"surface": "многих", "lemma": "многий"}
+        },
+        {
+          "form": "bhīmarūpān",
+          "lemma": "bhīmarūpa",
+          "upos": "ADJ",
+          "morph": "Acc Plur Masc",
+          "gloss": "frightful in appearance",
+          "slp1": "BImarUpa",
+          "tier": "authored",
+          "gloss_ru": {"surface": "страшные с виду", "lemma": "страшный с виду"}
+        },
+        {
+          "form": "ca",
+          "lemma": "ca",
+          "upos": "CCONJ",
+          "morph": "indeclinable",
+          "gloss": "and",
+          "slp1": "ca",
+          "tier": "authored",
+          "gloss_ru": {"surface": "и", "lemma": "и"}
+        },
+        {
+          "form": "piśācān",
+          "lemma": "piśāca",
+          "upos": "NOUN",
+          "morph": "Acc Plur Masc",
+          "gloss": "piśācas, flesh-eating demons",
+          "slp1": "piSAca",
+          "tier": "authored",
+          "gloss_ru": {"surface": "пишачи", "lemma": "пишача"}
+        },
+        {
+          "form": "uragān",
+          "lemma": "uraga",
+          "upos": "NOUN",
+          "morph": "Acc Plur Masc",
+          "gloss": "serpents (lit. breast-going)",
+          "slp1": "uraga",
+          "tier": "authored",
+          "gloss_ru": {"surface": "змеи", "lemma": "змея"}
+        },
+        {
+          "form": "rākṣasān",
+          "lemma": "rākṣasa",
+          "upos": "NOUN",
+          "morph": "Acc Plur Masc",
+          "gloss": "rākṣasas, demons",
+          "slp1": "rAkzasa",
+          "tier": "authored",
+          "gloss_ru": {"surface": "ракшасы", "lemma": "ракшас"}
+        }
+      ]
+    }
+  ]
+}
