@@ -180,7 +180,7 @@ class TrackedLinkCourseCardKeysTest extends TestCase
     }
 
     /** @test */
-    public function kula26_membership_keys_route_each_owned_channel_to_login_checkout_and_klub(): void
+    public function kula_membership_keys_route_each_owned_channel_to_login_checkout_and_klub(): void
     {
         $channels = [
             'ors' => ['telegram_samskrte', 'owned_channel'],
@@ -198,7 +198,7 @@ class TrackedLinkCourseCardKeysTest extends TestCase
 
         foreach ($channels as $channel => [$source, $medium]) {
             foreach ($destinations as $creative => $redirect) {
-                $token = "kula26-{$channel}-{$creative}";
+                $token = "kula-{$channel}-{$creative}";
                 $this->flushSession();
                 $this->get('/ga/'.$token)->assertRedirect($redirect);
 
@@ -206,13 +206,13 @@ class TrackedLinkCourseCardKeysTest extends TestCase
                     'utm_source' => $source,
                     'utm_medium' => $medium,
                     'utm_campaign' => 'membership_dec_2026',
-                    'utm_content' => "kula26_{$creative}",
+                    'utm_content' => "kula_{$creative}",
                     'utm_term' => 'membership',
                 ], session(config('tracked_links.session_key')), $token);
             }
         }
 
-        $this->get('/ga/kula26-ors-5')->assertNotFound();
-        $this->get('/ga/kula26-vk-1')->assertNotFound();
+        $this->get('/ga/kula-ors-5')->assertNotFound();
+        $this->get('/ga/kula-vk-1')->assertNotFound();
     }
 }
