@@ -108,6 +108,11 @@ class RecallPilotReportTest extends TestCase
         $this->assertSame(4, $report['prompts']);
         $this->assertSame(2, $report['answered']);
         $this->assertSame(2, $report['scored']);
+
+        $this->assertSame(
+            ['readers' => 4, 'savers' => 3, 'due_learners' => 2, 'returners' => 1],
+            $report['counts'],
+        );
     }
 
     /** @test */

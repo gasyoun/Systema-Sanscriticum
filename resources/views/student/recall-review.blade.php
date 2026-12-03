@@ -52,8 +52,12 @@
             </table>
         </div>
         <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-400">
+            <div>читали отрывок <b class="text-gray-200">{{ $report['counts']['readers'] }}</b></div>
+            <div>сохранили слово <b class="text-gray-200">{{ $report['counts']['savers'] }}</b></div>
+            <div>были должны проверку <b class="text-gray-200">{{ $report['counts']['due_learners'] }}</b></div>
+            <div>вернулись <b class="text-gray-200">{{ $report['counts']['returners'] }}</b></div>
             <div>промптов <b class="text-gray-200">{{ $report['prompts'] }}</b></div>
-            <div>ответов <b class="text-gray-200">{{ $report['answered'] }}</b></div>
+            <div>первых ответов <b class="text-gray-200">{{ $report['answered'] }}</b></div>
             <div>оценено <b class="text-gray-200">{{ $report['scored'] }}</b></div>
             <div>без ответа к сроку <b class="text-gray-200">{{ $report['unanswered'] }}</b></div>
         </div>
