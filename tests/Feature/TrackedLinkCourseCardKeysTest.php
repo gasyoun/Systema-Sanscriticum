@@ -192,6 +192,8 @@ class TrackedLinkCourseCardKeysTest extends TestCase
         $destinations = [
             '1' => '/login',
             '2' => '/checkout/5038',
+            '2q' => '/checkout/5039',
+            '2y' => '/checkout/5040',
             '3' => '/klub',
             '4' => '/klub',
         ];

@@ -119,14 +119,41 @@
             </div>
 
             {{-- Базовый --}}
-            <div class="bg-[#101521] border border-[#1F2636] rounded-2xl p-7 flex flex-col">
+            @php
+                $basicOptions = collect($basicTariffs ?? [])->map(fn ($t) => [
+                    'months' => (int) $t->membership_months,
+                    'label' => match ((int) $t->membership_months) { 3 => '3 мес (−5%)', 12 => '12 мес (−15%)', default => '1 мес' },
+                    'price' => number_format((float) $t->price, 0, '.', ' '),
+                    'suffix' => match ((int) $t->membership_months) { 3 => '₽/квартал', 12 => '₽/год', default => '₽/мес' },
+                    'cta' => match ((int) $t->membership_months) { 3 => 'Оплатить квартал', 12 => 'Оплатить год', default => 'Оплатить месяц' },
+                    'url' => route('checkout.show', $t),
+                ])->values();
+            @endphp
+            <div class="bg-[#101521] border border-[#1F2636] rounded-2xl p-7 flex flex-col"
+                 @if($basicOptions->count() > 1) x-data="{ term: 0, options: {{ Js::from($basicOptions) }} }" @endif>
                 <p class="text-[11px] font-black uppercase tracking-widest text-[#38BDF8] mb-2">Basic</p>
                 <h2 class="text-xl font-extrabold text-white mb-1">{{ $ladderV2 ? $labels['basic'] : 'Базовый' }}</h2>
                 <div class="flex items-baseline gap-1.5 mb-1">
-                    <span class="text-3xl font-extrabold text-white tabular-nums">{{ number_format((float) $basicPrice, 0, '.', ' ') }}</span>
-                    <span class="text-slate-400 font-bold text-sm">₽/мес</span>
+                    @if($basicOptions->count() > 1)
+                        <span class="text-3xl font-extrabold text-white tabular-nums" x-text="options[term].price">{{ number_format((float) $basicPrice, 0, '.', ' ') }}</span>
+                        <span class="text-slate-400 font-bold text-sm" x-text="options[term].suffix">₽/мес</span>
+                    @else
+                        <span class="text-3xl font-extrabold text-white tabular-nums">{{ number_format((float) $basicPrice, 0, '.', ' ') }}</span>
+                        <span class="text-slate-400 font-bold text-sm">₽/мес</span>
+                    @endif
                 </div>
-                <p class="text-sm text-slate-500 mb-5">Кабинет под контролем.</p>
+                <p class="text-sm text-slate-500 mb-4">Кабинет под контролем.</p>
+                @if($basicOptions->count() > 1)
+                    <div class="flex flex-wrap gap-1.5 mb-5">
+                        <template x-for="(opt, idx) in options" :key="opt.months">
+                            <button type="button"
+                                    @click="term = idx"
+                                    :class="term === idx ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-[#38BDF8]' : 'bg-[#141A28] border-[#1F2636] text-slate-400 hover:text-white'"
+                                    class="px-2.5 py-1 rounded-lg border text-xs font-bold transition-colors"
+                                    x-text="opt.label"></button>
+                        </template>
+                    </div>
+                @endif
                 <ul class="space-y-2.5 mb-7">
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
@@ -146,7 +173,14 @@
                     </li>
                 </ul>
                 <div class="mt-auto">
-                    @if($basicTariff && $basicTariff->is_active)
+                    @if($basicOptions->count() > 1)
+                        <a :href="options[term].url"
+                           href="{{ $basicTariff ? route('checkout.show', $basicTariff) : ($basicOptions->first()['url'] ?? '#') }}"
+                           class="flex items-center justify-center w-full px-4 py-3 bg-[#141A28] border border-[#1F2636] hover:border-[#38BDF8]/60 text-white text-sm font-bold rounded-xl transition-all"
+                           x-text="options[term].cta">
+                            Оплатить месяц
+                        </a>
+                    @elseif($basicTariff && $basicTariff->is_active)
                         <a href="{{ route('checkout.show', $basicTariff) }}"
                            class="flex items-center justify-center w-full px-4 py-3 bg-[#141A28] border border-[#1F2636] hover:border-[#38BDF8]/60 text-white text-sm font-bold rounded-xl transition-all">
                             Оплатить месяц
@@ -160,15 +194,42 @@
             </div>
 
             {{-- Клуб — продвинутый доступ --}}
-            <div class="bg-[#101521] border border-[#38BDF8]/50 rounded-2xl p-7 flex flex-col relative shadow-[0_0_40px_rgba(56,189,248,0.08)]">
+            @php
+                $clubOptions = collect($clubTariffs ?? [])->map(fn ($t) => [
+                    'months' => (int) $t->membership_months,
+                    'label' => match ((int) $t->membership_months) { 3 => '3 мес (−5%)', 12 => '12 мес (−15%)', default => '1 мес' },
+                    'price' => number_format((float) $t->price, 0, '.', ' '),
+                    'suffix' => match ((int) $t->membership_months) { 3 => '₽/квартал', 12 => '₽/год', default => '₽/мес' },
+                    'cta' => match ((int) $t->membership_months) { 3 => 'Оплатить квартал', 12 => 'Оплатить год', default => 'Оплатить месяц' },
+                    'url' => route('checkout.show', $t),
+                ])->values();
+            @endphp
+            <div class="bg-[#101521] border border-[#38BDF8]/50 rounded-2xl p-7 flex flex-col relative shadow-[0_0_40px_rgba(56,189,248,0.08)]"
+                 @if($clubOptions->count() > 1) x-data="{ term: 0, options: {{ Js::from($clubOptions) }} }" @endif>
                 <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#38BDF8] text-[#06283C] text-[10px] font-black uppercase tracking-widest rounded-full px-3 py-1 whitespace-nowrap">Продвинутый доступ</span>
                 <p class="text-[11px] font-black uppercase tracking-widest text-[#38BDF8] mb-2 mt-1">Club</p>
                 <h2 class="text-xl font-extrabold text-white mb-1">{{ $ladderV2 ? $labels['club'] : 'Клуб' }}</h2>
                 <div class="flex items-baseline gap-1.5 mb-1">
-                    <span class="text-3xl font-extrabold text-white tabular-nums">{{ number_format((float) $clubPrice, 0, '.', ' ') }}</span>
-                    <span class="text-slate-400 font-bold text-sm">₽/мес</span>
+                    @if($clubOptions->count() > 1)
+                        <span class="text-3xl font-extrabold text-white tabular-nums" x-text="options[term].price">{{ number_format((float) $clubPrice, 0, '.', ' ') }}</span>
+                        <span class="text-slate-400 font-bold text-sm" x-text="options[term].suffix">₽/мес</span>
+                    @else
+                        <span class="text-3xl font-extrabold text-white tabular-nums">{{ number_format((float) $clubPrice, 0, '.', ' ') }}</span>
+                        <span class="text-slate-400 font-bold text-sm">₽/мес</span>
+                    @endif
                 </div>
-                <p class="text-sm text-slate-500 mb-5">Для тех, кто учится всерьёз.</p>
+                <p class="text-sm text-slate-500 mb-4">Для тех, кто учится всерьёз.</p>
+                @if($clubOptions->count() > 1)
+                    <div class="flex flex-wrap gap-1.5 mb-5">
+                        <template x-for="(opt, idx) in options" :key="opt.months">
+                            <button type="button"
+                                    @click="term = idx"
+                                    :class="term === idx ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-[#38BDF8]' : 'bg-[#141A28] border-[#1F2636] text-slate-400 hover:text-white'"
+                                    class="px-2.5 py-1 rounded-lg border text-xs font-bold transition-colors"
+                                    x-text="opt.label"></button>
+                        </template>
+                    </div>
+                @endif
                 <ul class="space-y-2.5 mb-7">
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
@@ -184,7 +245,14 @@
                     </li>
                 </ul>
                 <div class="mt-auto">
-                    @if($clubTariff && $clubTariff->is_active)
+                    @if($clubOptions->count() > 1)
+                        <a :href="options[term].url"
+                           href="{{ $clubTariff ? route('checkout.show', $clubTariff) : ($clubOptions->first()['url'] ?? '#') }}"
+                           class="flex items-center justify-center w-full px-4 py-3 bg-brand hover:bg-brand/90 text-white text-sm font-bold rounded-xl transition-all"
+                           x-text="options[term].cta">
+                            Оплатить месяц
+                        </a>
+                    @elseif($clubTariff && $clubTariff->is_active)
                         <a href="{{ route('checkout.show', $clubTariff) }}"
                            class="flex items-center justify-center w-full px-4 py-3 bg-brand hover:bg-brand/90 text-white text-sm font-bold rounded-xl transition-all">
                             Оплатить месяц
@@ -332,11 +400,10 @@
             </div>
 
             <div class="bg-[#101521] border border-[#1F2636] rounded-2xl p-6">
-                <p class="text-white font-bold mb-2">Годовая линейка снята с витрины</p>
+                <p class="text-white font-bold mb-2">Скидки за квартал и год</p>
                 <p class="text-slate-400 text-sm leading-relaxed">
-                    Годовые тарифы подписки «в записи» и клубные квартал/год с витрины
-                    убраны до отдельного решения. Если вы уже оплатили один из них —
-                    он работает до конца оплаченного срока, ничего делать не нужно.
+                    При оплате за 3 месяца действует скидка 5%, при оплате за 12 месяцев — 15%.
+                    Переключить срок можно прямо в карточке тарифа выше.
                 </p>
             </div>
         </div>
