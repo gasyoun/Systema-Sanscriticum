@@ -155,6 +155,13 @@ class NalaRecallPilotJourneyTest extends TestCase
         $this->assertSame('здесь: дерево лодхра', $prompt->first_answer);
         $this->assertSame('2026-12-10 09:00:00', $prompt->first_answered_at->toDateTimeString());
 
+        // The answered prompt leaves the «due» list; the form is gone, the answer stays.
+        $this->actingAs($learner)->get('/dvaram/reading/kurs/nala-reading/recall')
+            ->assertOk()
+            ->assertSee('Сейчас проверок нет')
+            ->assertSee('ждёт проверки')
+            ->assertDontSee('Отправить первый ответ');
+
         // …and a retry reads it back instead of overwriting it.
         $this->actingAs($learner)
             ->post("/dvaram/reading/kurs/nala-reading/recall/{$prompt->id}", [

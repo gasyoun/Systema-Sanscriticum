@@ -98,7 +98,7 @@ final class RecallPilot
     }
 
     /**
-     * Prompts answerable RIGHT NOW, oldest save first.
+     * Prompts answerable RIGHT NOW and not yet answered, oldest save first.
      *
      * @return Collection<int,RecallPrompt>
      */
@@ -107,6 +107,7 @@ final class RecallPilot
         return RecallPrompt::query()
             ->where('user_id', $user->id)
             ->where('course', $course)
+            ->whereNull('first_answered_at')
             ->due($now)
             ->orderBy('due_at')
             ->orderBy('id')
