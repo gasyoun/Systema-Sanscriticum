@@ -1126,7 +1126,9 @@ final class ServerGuardsAuditor
         // заводим: она меняла бы блокировку, когда живой альтернативный off-site
         // есть (или off-site вообще не обязателен). Вместо этого дописываем
         // actionability к агрегатному сообщению ниже — там, где оно и так
-        // звучит, — сохраняя его прежний префикс.
+        // звучит. Само сообщение говорит о НЕПОДТВЕРЖДЁННОЙ копии (свежесть не
+        // доказана), а не о «единственной копии»: затухший restic или
+        // непрочитанный журнал не доказывают, что снапшота нет.
         $resticRequiredOffsite = in_array($resticDisk, $offsite, true)
             && ! in_array($resticDisk, $bestEffort, true);
         $resticOmitted = $resticRequiredOffsite && ! $sawRestic;
@@ -1134,7 +1136,7 @@ final class ServerGuardsAuditor
         if ($requireOffsite && $liveOffsite === 0) {
             $findings[] = GuardFinding::critical(
                 'backup-fresh',
-                'нет ни одного живого off-site назначения — единственная копия делит судьбу с контейнером, который защищает'
+                'свежая off-site копия не подтверждена — локальная копия делит судьбу с контейнером, который защищает'
                 .($resticOmitted
                     ? ": от restic ({$resticDisk}) нет доказательства доставки — проверить: {$this->resticEvidenceHint()}. "
                         .'Отсутствие доказательств не означает, что снапшота нет'
