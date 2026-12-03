@@ -127,17 +127,18 @@ final class ClubLandingPageTest extends MembershipTestCase
 
     public function test_archive_line_is_parked_without_prices(): void
     {
-        // Годовые тарифы сняты с витрины: ни карточек, ни цифр в копи.
+        // Клубные квартал/год (5 700 / 20 400) доступны в переключателе сроков;
+        // годовые тарифы подписки «в записи» (5 500 / 35 000) на /klub не выводятся.
         $this->clubTariff(3);
         $this->clubTariff(12);
 
         $this->actingAs($this->superAdmin())->get('/klub')->assertOk()
-            ->assertDontSee('5 700')
-            ->assertDontSee('20 400')
+            ->assertSee('5 700')
+            ->assertSee('20 400')
             ->assertDontSee('5 500')
             ->assertDontSee('35 000')
-            // Честная пометка о снятии — без цифр.
-            ->assertSee('Годовая линейка снята с витрины');
+            // Пометка о скидках за квартал и год.
+            ->assertSee('Скидки за квартал и год');
     }
 
     public function test_no_corpus_no_curator_promise_no_revocation(): void

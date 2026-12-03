@@ -63,14 +63,26 @@ final class MembershipController extends Controller
             ->where('membership_tier', $tier->value)
             ->first();
 
-        $basicTariff = $monthlyTariff(MembershipTier::Basic);
-        $clubTariff = $monthlyTariff(MembershipTier::Club);
+        $tierTariffs = fn (MembershipTier $tier) => $course->tariffs()
+            ->where('is_active', true)
+            ->whereIn('membership_months', [1, 3, 12])
+            ->where('membership_tier', $tier->value)
+            ->orderBy('membership_months')
+            ->get()
+            ->keyBy('membership_months');
+
+        $basicTariffs = $tierTariffs(MembershipTier::Basic);
+        $clubTariffs = $tierTariffs(MembershipTier::Club);
+        $basicTariff = $basicTariffs->get(1) ?? $monthlyTariff(MembershipTier::Basic);
+        $clubTariff = $clubTariffs->get(1) ?? $monthlyTariff(MembershipTier::Club);
         $topTariff = $monthlyTariff(MembershipTier::Top);
 
         return view('shop.club', [
             'basicTariff' => $basicTariff,
             'clubTariff' => $clubTariff,
             'topTariff' => $topTariff,
+            'basicTariffs' => $basicTariffs,
+            'clubTariffs' => $clubTariffs,
             'basicPrice' => $basicTariff?->price ?? MembershipTier::Basic->monthlyPrice(),
             'clubPrice' => $clubTariff?->price ?? MembershipTier::Club->monthlyPrice(),
             'topPrice' => $topTariff?->price ?? MembershipTier::Top->monthlyPrice(),
