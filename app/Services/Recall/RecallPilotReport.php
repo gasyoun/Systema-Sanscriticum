@@ -114,17 +114,29 @@ final class RecallPilotReport
     }
 
     /**
-     * Distinct learners who opened the pilot pack. `event_data` is JSON; the
-     * course key is matched inside it, so events from another course never leak
-     * into this denominator.
+     * Distinct learners who read the passage.
+     *
+     * A `recall.reader` event is the normal signal, but a saver whose card predates
+     * the pilot switch (or whose open event was lost) has demonstrably read the
+     * passage too — so the denominator is the UNION of pack opens and savers. This
+     * is what keeps «saving» from ever exceeding 100% through a pre-pilot card.
      */
     private function distinctReaders(string $course): int
     {
-        return (int) DB::table('activity_events')
+        $eventReaders = DB::table('activity_events')
             ->where('event_type', ActivityEvent::TYPE_RECALL_READER)
             ->where('event_data->course', $course)
             ->distinct()
-            ->count('user_id');
+            ->pluck('user_id')
+            ->all();
+
+        $savers = RecallPrompt::query()
+            ->where('course', $course)
+            ->distinct()
+            ->pluck('user_id')
+            ->all();
+
+        return count(array_unique(array_merge($eventReaders, $savers)));
     }
 
     private function percent(int $numerator, int $denominator): ?float

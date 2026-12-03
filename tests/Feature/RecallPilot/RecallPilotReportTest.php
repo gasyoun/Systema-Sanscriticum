@@ -133,7 +133,24 @@ class RecallPilotReportTest extends TestCase
     }
 
     /** @test */
-    public function readers_from_another_course_never_enter_this_denominator(): void
+    public function a_saver_without_a_reader_event_still_counts_as_a_reader(): void
+    {
+        Carbon::setTestNow('2026-12-20 12:00:00');
+
+        $user = User::factory()->create();
+        // The card predates the pilot switch (or its open event was lost).
+        $this->prompt($user, 'nala-reading', 10);
+
+        $report = app(RecallPilotReport::class)->forCourse('nala-reading');
+
+        $this->assertSame(1, $report['counts']['readers']);
+        $this->assertSame(1, $report['counts']['savers']);
+        $this->assertSame(1, $report['measures'][0]['denominator']);
+        $this->assertSame(100.0, $report['measures'][0]['percent']);
+    }
+
+    /** @test */
+    public function users_from_another_course_never_enter_this_denominator(): void
     {
         $user = User::factory()->create();
         $this->read($user, 'other-course');
