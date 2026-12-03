@@ -231,13 +231,23 @@ class BookClubCheckoutTest extends TestCase
     public function test_planeta_order_number_is_optional(): void
     {
         $this->enableFlag();
+        $this->fakeTochka(); // РФ-путь: Tochka фейкуется, тест не ходит в сеть
+
+        // Один и тот же email: отправляем ровно то, что проверяем (дефолт
+        // фикстуры не должен протекать в ассерт — иначе они разъезжаются).
+        $planetaEmail = 'optional-number@mozmail.com';
 
         $this->post(route('book-club.submit'), $this->rfPayload([
+            'planeta_email' => $planetaEmail,
             'planeta_order_number' => '',
-        ]))->assertRedirect();
+        ]))
+            // Пустой № заказа валиден (nullable): ошибок валидации нет,
+            // редирект — на оплату, а не назад с ошибками.
+            ->assertRedirect('https://pay.tochka/bookclub')
+            ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('book_club_orders', [
-            'planeta_email' => 'buyer@example.com',
+            'planeta_email' => $planetaEmail,
             'planeta_order_number' => null,
         ]);
     }
