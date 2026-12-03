@@ -11,10 +11,10 @@ use Illuminate\Support\Facades\Log;
  * Текстовая команда «правка расписания» / «изменить расписание».
  *
  * Работает и в чате группы, и в личке с ботом: преподаватель просит прислать
- * расписание на корректировку (например, после подтверждения нужно править
- * снова). Бот шлёт черновик в личку преподавателя (ScheduleConfirmService::draft
- * с force=true); в чате группы отвечает, куда ушёл черновик, в личке черновик
- * сам и есть ответ. Студенты и незнакомцы — беззвучно.
+ * расписание на корректировку. В чате группы бот шлёт черновик в личку и
+ * отвечает, куда ушёл; в личке — если у преподавателя несколько пилот-групп,
+ * сначала показывает кнопки выбора группы, затем черновик. Студенты и
+ * незнакомцы — беззвучно.
  */
 final class ScheduleDraftCommandService
 {
@@ -44,27 +44,48 @@ final class ScheduleDraftCommandService
             return;
         }
 
-        $group = app(TelegramGroupResolver::class)->resolve($message, $actor);
-        if ($group === null || ! ScheduleConfirmService::pilotGroup($group) || ! ScheduleConfirmService::mayManage($group, $actor)) {
-            return;
-        }
-
         $service = app(ScheduleConfirmService::class);
-        $sent = $service->draft($group, force: true);
 
-        // В личке черновик сам и есть ответ; в чате группы — подтверждение ухода.
+        // Чат группы — обычный путь: группа по telegram_chat_id, черновик в личку.
         if (str_starts_with((string) $chatId, '-')) {
+            $group = app(TelegramGroupResolver::class)->resolve($message, $actor);
+            if ($group === null || ! ScheduleConfirmService::pilotGroup($group) || ! ScheduleConfirmService::mayManage($group, $actor)) {
+                return;
+            }
+
+            $sent = $service->draft($group, force: true);
             SendZapisiBotMessageJob::dispatch(
                 (string) $chatId,
                 $sent
                     ? 'Отправил расписание в личку — подтвердите или отредактируйте.'
                     : 'Расписание уже в личке; если оно не открылось — нажмите /start у бота.',
             );
+
+            return;
         }
 
-        Log::info('ScheduleDraftCommand: draft requested', [
-            'group_id' => $group->id,
-            'sent' => $sent,
+        // Личка: одна пилот-группа — сразу черновик; несколько — выбор кнопками.
+        $groups = $service->pilotGroupsForTeacher($actor['teacher']);
+
+        if ($groups->isEmpty()) {
+            // Нет своей пилот-группы (например, staff без teacher) — по контексту черновика.
+            $ctx = app(TelegramGroupResolver::class)->resolve($message, $actor);
+            if ($ctx !== null && ScheduleConfirmService::pilotGroup($ctx) && ScheduleConfirmService::mayManage($ctx, $actor)) {
+                $service->draft($ctx, force: true);
+            }
+
+            return;
+        }
+
+        if ($groups->count() === 1) {
+            $service->draft($groups->first(), force: true);
+
+            return;
+        }
+
+        $service->sendGroupPicker((string) $chatId, $groups);
+        Log::info('ScheduleDraftCommand: group picker shown', [
+            'count' => $groups->count(),
             'role' => $actor['role'],
         ]);
     }
