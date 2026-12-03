@@ -518,7 +518,11 @@ class SplitUploadToYandex
         // Один shallow-листинг вместо files(): он отдаёт и имена, и размеры,
         // а размер каждой уже лежащей части отдельным size() — это N
         // PROPFIND'ов на группу, которые на WebDAV дороги и лагают (H3371).
-        /** @var array<string, int|null> $listed */
+        //
+        // Ключи — basename, но НЕ всегда строки: PHP превращает числовое имя
+        // ('1234567890') в int-ключ, отсюда int|string и strval() перед
+        // строгим parseGroups().
+        /** @var array<int|string, int|null> $listed */
         $listed = [];
 
         try {
@@ -546,7 +550,12 @@ class SplitUploadToYandex
         // обязан идти в том же порядке, что и прежде.
         ksort($listed, SORT_STRING);
 
-        foreach (SplitGroupMath::parseGroups(array_keys($listed)) as $stem => $group) {
+        // PHP превращает числовые имена файлов в int-ключи массива: имя из
+        // одних цифр (чужой мусор на диске) иначе уронило бы строгий
+        // SplitGroupMath::parseGroups() TypeError'ом — и докатка отложилась.
+        $basenames = array_map('strval', array_keys($listed));
+
+        foreach (SplitGroupMath::parseGroups($basenames) as $stem => $group) {
             if ($stem === $currentStem || SplitGroupMath::isComplete($group)) {
                 continue;
             }

@@ -80,6 +80,11 @@ class SplitUploadToYandexListingTest extends TestCase
             'Размеры лежащих частей обязаны браться из листинга — per-part size() запрещён.'
         );
         $this->assertSame(
+            [[self::NAME, false]],
+            $target->getDriver()->listContentsCalls,
+            'Докатка обязана обойтись ОДНИМ shallow-листингом: путь и глубина — часть контракта.'
+        );
+        $this->assertSame(
             $original,
             $target->get(self::NAME."/{$stem}.part-01-of-04.zip")
                 .$target->get(self::NAME."/{$stem}.part-02-of-04.zip")
@@ -99,10 +104,9 @@ class SplitUploadToYandexListingTest extends TestCase
         $stem = '2026-08-22-17-09-58';
         Storage::disk('local')->put(self::NAME."/{$stem}.zip", $original);
 
-        $target = $this->countingTargetDisk();
+        $target = $this->countingTargetDisk(stripSizes: true);
         $target->put(self::NAME."/{$stem}.part-01-of-04.zip", substr($original, 0, 1024 * 1024));
         $target->put(self::NAME."/{$stem}.part-02-of-04.zip", substr($original, 1024 * 1024, 1024 * 1024));
-        $target->listing = $this->driverWithoutListedSizes();
 
         (new SplitUploadToYandex)->resumeOffsite();
 
@@ -159,25 +163,57 @@ class SplitUploadToYandexListingTest extends TestCase
     }
 
     /**
-     * Обёртка над Storage::fake('yandex_disk'), считающая size(): по этому
-     * счётчику видно, стоил ли осмотр группы N PROPFIND'ов или одного
-     * листинга (H3371 — листинг дорог и лагает). Через ->listing можно
-     * подменить драйвер, чей listContents не отдаёт размеры.
+     * Регрессия: PHP превращает числовую строку-ключ в int, поэтому имя
+     * «1234567890» возвращалось из array_keys() числом и роняло строгий
+     * SplitGroupMath::parseGroups() TypeError'ом — докатка молча откладывалась
+     * целиком. Легитимная неполная группа обязана доехать, мусорное имя — не
+     * помешать и остаться нетронутым.
      */
-    private function countingTargetDisk(): FilesystemAdapter
+    public function test_resume_is_not_broken_by_an_all_digit_remote_filename(): void
+    {
+        $original = random_bytes(3 * 1024 * 1024 + 500);
+        $stem = '2026-08-22-17-09-58';
+        Storage::disk('local')->put(self::NAME."/{$stem}.zip", $original);
+
+        $target = $this->countingTargetDisk();
+        $target->put(self::NAME."/{$stem}.part-01-of-04.zip", substr($original, 0, 1024 * 1024));
+        // Всё-цифровое имя: ключом массива оно стало бы int'ом.
+        $target->put(self::NAME.'/1234567890', 'not-a-part');
+
+        (new SplitUploadToYandex)->resumeOffsite();
+
+        $this->assertSame(
+            $original,
+            $target->get(self::NAME."/{$stem}.part-01-of-04.zip")
+                .$target->get(self::NAME."/{$stem}.part-02-of-04.zip")
+                .$target->get(self::NAME."/{$stem}.part-03-of-04.zip")
+                .$target->get(self::NAME."/{$stem}.part-04-of-04.zip"),
+            'Числовое имя-мусор не должно срывать докатку легитимной группы.'
+        );
+        $this->assertSame('not-a-part', $target->get(self::NAME.'/1234567890'), 'Мусорный файл не трогается.');
+        $this->assertSame(0, $target->sizeCalls, 'Размеры — из единственного листинга.');
+        $this->assertSame(
+            [[self::NAME, false]],
+            $target->getDriver()->listContentsCalls,
+            'Мусорное имя не должно провоцировать ни лишних листингов, ни глубокого обхода.'
+        );
+    }
+
+    /**
+     * Обёртка над Storage::fake('yandex_disk'): (а) spy-драйвер ставится
+     * РЕАЛЬНЫМ driver'ом адаптера (а не подменой getDriver()), поэтому даже
+     * обход через files()/allFiles() — они идут в $this->driver напрямую —
+     * попадает в трассу; (б) size() считается, чтобы отличить один листинг от
+     * пачки PROPFIND'ов (H3371). $stripSizes — WebDAV без getcontentlength.
+     */
+    private function countingTargetDisk(bool $stripSizes = false): FilesystemAdapter
     {
         $fake = Storage::disk('yandex_disk');
+        $spy = $this->spyDriver($fake, $stripSizes);
 
-        $disk = new class($fake->getDriver(), $fake->getAdapter(), $fake->getConfig()) extends FilesystemAdapter
+        $disk = new class($spy, $fake->getAdapter(), $fake->getConfig()) extends FilesystemAdapter
         {
             public int $sizeCalls = 0;
-
-            public ?FilesystemOperator $listing = null;
-
-            public function getDriver()
-            {
-                return $this->listing ?? parent::getDriver();
-            }
 
             public function size($path)
             {
@@ -193,27 +229,36 @@ class SplitUploadToYandexListingTest extends TestCase
     }
 
     /**
-     * Драйвер-обёртка с shallow-листингом БЕЗ размеров: WebDAV вправе не
-     * прислать getcontentlength, и тогда пригоден только size() на часть.
+     * Драйвер-обёртка над РЕАЛЬНЫМ fake-адаптером, записывающая каждый вызов
+     * listContents($location, $deep): полная трасса (путь + глубина) — и есть
+     * доказательство, что докатка делает ОДИН SHALLOW-листинг, а не пачку
+     * повторов и не глубокий обход. $stripSizes имитирует WebDAV, не
+     * приславший getcontentlength.
+     *
+     * @return FilesystemOperator объект также несёт public list<array{0: string, 1: bool}> $listContentsCalls
      */
-    private function driverWithoutListedSizes(): FilesystemOperator
+    private function spyDriver(FilesystemAdapter $fake, bool $stripSizes = false): FilesystemOperator
     {
-        $fake = Storage::disk('yandex_disk');
-
-        return new class($fake->getDriver(), $fake->getAdapter()) extends FlysystemFilesystem
+        return new class($fake->getDriver(), $fake->getAdapter(), $stripSizes) extends FlysystemFilesystem
         {
+            /** @var list<array{0: string, 1: bool}> */
+            public array $listContentsCalls = [];
+
             public function __construct(
                 private readonly FilesystemOperator $inner,
                 FlysystemAdapter $adapter,
+                private readonly bool $stripSizes,
             ) {
                 parent::__construct($adapter);
             }
 
             public function listContents(string $location, bool $deep = self::LIST_SHALLOW): DirectoryListing
             {
+                $this->listContentsCalls[] = [$location, $deep];
+
                 $items = [];
                 foreach ($this->inner->listContents($location, $deep) as $item) {
-                    $items[] = $item instanceof FileAttributes
+                    $items[] = $this->stripSizes && $item instanceof FileAttributes
                         ? new FileAttributes($item->path(), null, $item->visibility(), $item->lastModified())
                         : $item;
                 }
