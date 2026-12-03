@@ -33,6 +33,7 @@ WATCHED = (
     "app/Filament/Resources/PaymentResource.php",
     "app/Filament/Resources/WaitlistEntryResource*",
     "app/Filament/Resources/IntakeResource*",
+    "app/Filament/Resources/ScheduleAccessGrantResource*",
     "app/Filament/Clusters/TelegramSupport.php",
 )
 

@@ -91,6 +91,16 @@ final class RoleGate
     }
 
     /**
+     * Гостевые места на живые занятия (01-12-2026): сводная страница в админке
+     * и ручная выдача/отзыв места. Выдаёт менеджер (куратор) и admin;
+     * student/teacher/accountant — нет. super_admin проходит через any().
+     */
+    public static function canManageGuestSeats(): bool
+    {
+        return self::any(Roles::ADMIN, Roles::MANAGER);
+    }
+
+    /**
      * Доступ к выплатам/зарплатам: только бухгалтер и супер-админ.
      * Обычный admin сюда НЕ проходит (в отличие от adminOnly()).
      */
