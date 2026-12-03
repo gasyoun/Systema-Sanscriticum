@@ -218,14 +218,28 @@ class BookClubCheckoutTest extends TestCase
 
         $this->from(route('book-club.show'))
             ->post(route('book-club.submit'), $this->rfPayload([
-                'planeta_order_number' => '',
+                'planeta_email' => '',
                 'postal_code' => '',
                 'recipient_name' => '',
             ]))
-            ->assertSessionHasErrors(['planeta_order_number', 'postal_code', 'recipient_name']);
+            ->assertSessionHasErrors(['planeta_email', 'postal_code', 'recipient_name']);
 
         $this->assertDatabaseCount('payments', 0);
         $this->assertDatabaseCount('book_club_orders', 0);
+    }
+
+    public function test_planeta_order_number_is_optional(): void
+    {
+        $this->enableFlag();
+
+        $this->post(route('book-club.submit'), $this->rfPayload([
+            'planeta_order_number' => '',
+        ]))->assertRedirect();
+
+        $this->assertDatabaseHas('book_club_orders', [
+            'planeta_email' => 'buyer@example.com',
+            'planeta_order_number' => null,
+        ]);
     }
 
     public function test_abroad_requires_paypal_proof(): void
