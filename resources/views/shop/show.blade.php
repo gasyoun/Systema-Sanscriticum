@@ -857,10 +857,43 @@ document.addEventListener('DOMContentLoaded', function () {
                 ->pluck('number')
                 ->map(fn ($n) => (int) $n)
                 ->all();
+
+            $termBundleIds = collect($longCourseTerms ?? [])
+                ->where('months', '>', 1)
+                ->pluck('tariff_id')
+                ->all();
+
+            $fullTariffs = $course->tariffs
+                ->where('type', '!=', 'block')
+                ->reject(fn ($t) => in_array((int) $t->id, $termBundleIds, true));
+
+            // Группируем блочные тарифы по номеру блока: у одного блока может быть
+            // тариф на ВЕСЬ блок и/или тарифы-половины (block_half = 1/2).
+            $blockGroups = $course->tariffs->where('type', 'block')
+                ->groupBy('block_number')
+                ->map(fn ($items, $number) => [
+                    'number' => (int) $number,
+                    'whole'  => $items->whereNull('block_half')->first(),
+                    'halves' => $items->whereNotNull('block_half')->sortBy('block_half')->values(),
+                ])
+                ->sortBy('number')
+                ->values();
+
+            // Поднимаем актуальный блок в начало, чтобы он был сразу виден
+            if (!empty($currentBlockNumber)) {
+                $blockGroups = $blockGroups
+                    ->sortByDesc(fn ($g) => $g['number'] === $currentBlockNumber)
+                    ->values();
+            }
+
+            // H1291: строка «оплачиваете ближайший блок» честна, только если
+            // целый блок правда можно купить (не одни половины) и курс не в
+            // режиме продажи записей — там «ближайшего» блока не существует.
+            $hasWholeBlockTariff = $blockGroups->contains(fn ($g) => $g['whole'] !== null);
         @endphp
         <section id="tariffs" class="mb-16 lg:mb-20"
                  x-data="{ tab: '{{ $defaultTab }}' }"
-                 x-init="if({{ $course->tariffs->where('type', '!=', 'block')->count() }} === 0) tab = 'blocks'">
+                 x-init="if({{ $fullTariffs->count() }} === 0) tab = 'blocks'">
 
             <h2 class="text-3xl font-bold text-white mb-8">Выберите вариант участия</h2>
 
@@ -973,33 +1006,70 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
             @endif
 
-            @php
-                $fullTariffs = $course->tariffs->where('type', '!=', 'block');
+            @if(! empty($longCourseTerms))
+                <div class="mb-8 max-w-3xl rounded-2xl border border-[#38BDF8]/30 bg-gradient-to-b from-[#161E31] to-[#101521] p-6"
+                     data-testid="long-course-term-selector"
+                     x-data="{ selected: 0, options: {{ Js::from($longCourseTerms) }} }">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <span class="text-xs font-black uppercase tracking-widest text-[#38BDF8]">Выбор срока оплаты</span>
+                        <span class="text-xs text-slate-400" x-text="options[selected].blocks_label">{{ $longCourseTerms[0]['blocks_label'] }}</span>
+                    </div>
 
-                // Группируем блочные тарифы по номеру блока: у одного блока может быть
-                // тариф на ВЕСЬ блок и/или тарифы-половины (block_half = 1/2).
-                $blockGroups = $course->tariffs->where('type', 'block')
-                    ->groupBy('block_number')
-                    ->map(fn ($items, $number) => [
-                        'number' => (int) $number,
-                        'whole'  => $items->whereNull('block_half')->first(),
-                        'halves' => $items->whereNotNull('block_half')->sortBy('block_half')->values(),
-                    ])
-                    ->sortBy('number')
-                    ->values();
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
+                        @foreach($longCourseTerms as $idx => $opt)
+                            <button type="button"
+                                    @click="selected = {{ $idx }}"
+                                    :class="selected === {{ $idx }} ? 'bg-[#38BDF8]/15 border-[#38BDF8] text-white' : 'bg-[#0E131F] border-[#1F2636] text-slate-300 hover:border-slate-500'"
+                                    class="rounded-xl border px-4 py-3 text-left transition-all">
+                                <div class="text-xs font-black uppercase tracking-wider {{ $opt['required_percent'] > 0 ? 'text-[#38BDF8]' : 'text-slate-400' }}">{{ $opt['label'] }}</div>
+                                <div class="mt-1 flex items-baseline gap-2">
+                                    <span class="text-lg font-extrabold tabular-nums text-white">{{ $opt['final_price_formatted'] }} ₽</span>
+                                    @if($opt['has_discount'])
+                                        <span class="text-xs text-slate-500 line-through tabular-nums">{{ $opt['base_price_formatted'] }} ₽</span>
+                                    @endif
+                                </div>
+                            </button>
+                        @endforeach
+                    </div>
 
-                // Поднимаем актуальный блок в начало, чтобы он был сразу виден
-                if (!empty($currentBlockNumber)) {
-                    $blockGroups = $blockGroups
-                        ->sortByDesc(fn ($g) => $g['number'] === $currentBlockNumber)
-                        ->values();
-                }
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-[#1F2636] pt-4">
+                        <div>
+                            <div class="flex items-baseline gap-2.5">
+                                <span class="text-3xl font-black text-white tabular-nums" x-text="options[selected].final_price_formatted + ' ₽'">{{ $longCourseTerms[0]['final_price_formatted'] }} ₽</span>
+                                <template x-if="options[selected].has_discount">
+                                    <span class="text-sm text-slate-500 line-through tabular-nums" x-text="options[selected].base_price_formatted + ' ₽'"></span>
+                                </template>
+                                <template x-if="options[selected].has_discount && options[selected].discount_percent > 0">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 rounded px-2 py-0.5"
+                                          x-text="'Скидка −' + options[selected].discount_percent + '%'"></span>
+                                </template>
+                            </div>
+                            <template x-if="options[selected].hint">
+                                <p class="mt-1.5 text-xs text-amber-300/90" data-testid="term-discount-hint">
+                                    <span x-text="options[selected].hint"></span>
+                                    · <a href="{{ route('membership.landing') }}" class="underline hover:text-white">Выбрать подписку</a>
+                                </p>
+                            </template>
+                        </div>
 
-                // H1291: строка «оплачиваете ближайший блок» честна, только если
-                // целый блок правда можно купить (не одни половины) и курс не в
-                // режиме продажи записей — там «ближайшего» блока не существует.
-                $hasWholeBlockTariff = $blockGroups->contains(fn ($g) => $g['whole'] !== null);
-            @endphp
+                        <a :href="options[selected].checkout_url"
+                           href="{{ $longCourseTerms[0]['checkout_url'] }}"
+                           class="inline-flex justify-center items-center px-6 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-bold transition-all whitespace-nowrap"
+                           x-text="options[selected].cta">
+                            {{ $longCourseTerms[0]['cta'] }}
+                        </a>
+                    </div>
+
+                    <div class="sr-only">
+                        @foreach($longCourseTerms as $opt)
+                            <a href="{{ $opt['checkout_url'] }}">{{ $opt['label'] }} — {{ $opt['final_price_formatted'] }} ₽</a>
+                            @if($opt['hint'])
+                                <span>{{ $opt['hint'] }}</span>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             @if($course->tariffs->count() > 0)
 

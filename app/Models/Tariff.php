@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MembershipTier;
+use App\Services\Membership\LongCourseTermCatalog;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -228,10 +229,13 @@ class Tariff extends Model
                 : $none;
         }
 
-        // Percent-скидка (персональная) или лояльность.
+        // Percent-скидка (персональная), лояльность или срок на длинном курсе (H8796).
+        $termPercent = config('features.long_course_term_tariffs', false)
+            ? app(LongCourseTermCatalog::class)->termDiscountPercentForUser($this, $user instanceof User ? $user : null)
+            : 0;
         $percent = $individual
             ? (int) round((float) $individual->value)
-            : $this->getDiscountPercentForUser($user);
+            : max($this->getDiscountPercentForUser($user), $termPercent);
 
         if ($percent <= 0) {
             return $none;
@@ -293,9 +297,12 @@ class Tariff extends Model
         if ($individual) {
             $finalPrice = $individual->apply($finalPrice);
         } else {
-            $discountPercent = $this->getDiscountPercentForUser($user);
+            $termPercent = config('features.long_course_term_tariffs', false)
+                ? app(LongCourseTermCatalog::class)->termDiscountPercentForUser($this, $user instanceof User ? $user : null)
+                : 0;
+            $discountPercent = max($this->getDiscountPercentForUser($user), $termPercent);
             if ($discountPercent > 0) {
-                $finalPrice -= $finalPrice * ($discountPercent / 100);
+                $finalPrice = round($finalPrice - ($finalPrice * ($discountPercent / 100)), 2);
             }
         }
 

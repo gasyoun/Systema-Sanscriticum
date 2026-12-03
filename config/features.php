@@ -2381,4 +2381,20 @@ return [
      | Включение: CROSS_COURSE_GUEST_SEATS=true в .env + config:cache.
      */
     'cross_course_guest_seats' => (bool) env('CROSS_COURSE_GUEST_SEATS', false),
+
+    /*
+     | H8796 — квартальные (−5%) и годовые (−15%) тарифы на длинных курсах
+     | (Кочергина, Бюлер, оба курса Лейтана, Бхагавадгита от Ивана) с гейтом
+     | права на скидку по активной подписке (≥2 000 ₽/мес «Шикша» → −5%,
+     | ≥5 000 ₽/мес «Арий» → −15%) и переключателем срока на /k/... и /checkout.
+     | ВЫКЛ по умолчанию: прод-инертно до LONG_COURSE_TERM_TARIFFS_ENABLED=true.
+     */
+    'long_course_term_tariffs' => (bool) env('LONG_COURSE_TERM_TARIFFS_ENABLED', false),
+
+    /*
+     | H8796 — расчёт EUR-цен для пейлистов (PayPal / tariff_foreign_prices)
+     | с обычным округлением вверх (`ceil`) вместо ступеньки +3–6% к кратному 5.
+     | ВЫКЛ по умолчанию: прод-инертно до PAYPAL_EUR_CEIL_ENABLED=true.
+     */
+    'paypal_eur_ceil' => (bool) env('PAYPAL_EUR_CEIL_ENABLED', false),
 ];
