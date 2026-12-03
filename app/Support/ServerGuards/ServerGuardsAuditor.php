@@ -1046,9 +1046,13 @@ final class ServerGuardsAuditor
 
         $findings = [];
         $liveOffsite = 0;
+        $sawRestic = false;
+        $resticDisk = ShellSystemInspector::RESTIC_OFFSITE_DISK;
 
         foreach ($destinations as $row) {
             $disk = $row['disk'];
+            $isRestic = $disk === $resticDisk;
+            $sawRestic = $sawRestic || $isRestic;
             $isOffsite = in_array($disk, $offsite, true);
             $isBestEffort = in_array($disk, $bestEffort, true);
             $severity = $isBestEffort
@@ -1057,12 +1061,27 @@ final class ServerGuardsAuditor
             $where = $isBestEffort ? 'off-site (best-effort)' : ($isOffsite ? 'off-site' : 'локальный');
 
             if (! $row['reachable']) {
-                $findings[] = new GuardFinding($severity, 'backup-fresh', "{$where} диск {$disk} недостижим — бэкап туда не доедет");
+                $findings[] = new GuardFinding(
+                    $severity,
+                    'backup-fresh',
+                    $isRestic
+                        ? "журнал restic ({$disk}) не прочитан — свежесть off-site не доказана; проверить: "
+                            .$this->resticEvidenceHint()
+                        : "{$where} диск {$disk} недостижим — бэкап туда не доедет",
+                );
 
                 continue;
             }
             if ($row['newestAt'] === null) {
-                $findings[] = new GuardFinding($severity, 'backup-fresh', "на {$where} диске {$disk} нет ни одного архива");
+                $findings[] = new GuardFinding(
+                    $severity,
+                    'backup-fresh',
+                    $isRestic
+                        ? "в журнале restic нет успешного run_complete — свежесть off-site ({$disk}) не доказана; "
+                            ."проверить: {$this->resticEvidenceHint()}. "
+                            .'Отсутствие строки не означает, что снапшота нет'
+                        : "на {$where} диске {$disk} нет ни одного архива",
+                );
 
                 continue;
             }
@@ -1073,8 +1092,12 @@ final class ServerGuardsAuditor
                 $findings[] = new GuardFinding(
                     $severity,
                     'backup-fresh',
-                    "новейший архив на {$where} диске {$disk} старше {$maxAgeDays} суток ({$ageDays}) — "
-                    .'смотреть storage/logs на провал backup:run',
+                    $isRestic
+                        ? "нет свежего доказательства доставки restic на off-site ({$disk}): "
+                            ."последний успешный run_complete старше {$maxAgeDays} суток ({$ageDays}); "
+                            ."проверить: {$this->resticEvidenceHint()}"
+                        : "новейший архив на {$where} диске {$disk} старше {$maxAgeDays} суток ({$ageDays}) — "
+                            .'смотреть storage/logs на провал backup:run',
                 );
             }
 
@@ -1097,14 +1120,49 @@ final class ServerGuardsAuditor
             }
         }
 
+        // H8771: restic, объявленный обязательным off-site, но не давший строки
+        // в backupDestinations(), — это отсутствие доказательства, а не
+        // «недостижимое назначение» и не «снапшотов нет». Отдельную находку не
+        // заводим: она меняла бы блокировку, когда живой альтернативный off-site
+        // есть (или off-site вообще не обязателен). Вместо этого дописываем
+        // actionability к агрегатному сообщению ниже — там, где оно и так
+        // звучит. Само сообщение говорит о НЕПОДТВЕРЖДЁННОЙ копии (свежесть не
+        // доказана), а не о «единственной копии»: затухший restic или
+        // непрочитанный журнал не доказывают, что снапшота нет.
+        $resticRequiredOffsite = in_array($resticDisk, $offsite, true)
+            && ! in_array($resticDisk, $bestEffort, true);
+        $resticOmitted = $resticRequiredOffsite && ! $sawRestic;
+
         if ($requireOffsite && $liveOffsite === 0) {
             $findings[] = GuardFinding::critical(
                 'backup-fresh',
-                'нет ни одного живого off-site назначения — единственная копия делит судьбу с контейнером, который защищает',
+                'свежая off-site копия не подтверждена — локальная копия делит судьбу с контейнером, который защищает'
+                .($resticOmitted
+                    ? ": от restic ({$resticDisk}) нет доказательства доставки — проверить: {$this->resticEvidenceHint()}. "
+                        .'Отсутствие доказательств не означает, что снапшота нет'
+                    : ''),
             );
         }
 
         return $findings;
+    }
+
+    /**
+     * H8771: где смотреть restic-ногу. Её свежесть читается из журнала рун,
+     * поэтому провал backup:run здесь ни при чём; таймер и journalctl — первые
+     * два шага, журнал — источник доказательства.
+     *
+     * Формулировка намеренно не обещает ни «недостижимо», ни «снапшота нет»:
+     * отсутствие строки доказывает только отсутствие доказательства.
+     */
+    private function resticEvidenceHint(): string
+    {
+        $log = trim((string) config('server_guards.restic_backup_log', '/var/log/restic-backup.log'));
+        if ($log === '') {
+            $log = '/var/log/restic-backup.log';
+        }
+
+        return "systemctl status restic-backup.timer; journalctl -u restic-backup.service; журнал {$log}";
     }
 
     private function normalize(string $text): string
