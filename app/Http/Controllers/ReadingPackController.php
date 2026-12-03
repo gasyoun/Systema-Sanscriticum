@@ -73,21 +73,25 @@ use RuntimeException;
  * H2168 adds the MULTI-COURSE dimension the shape above could not express. Everything
  * up to here is one cohort with a flat pack list (self::COHORT_PACKS) gated by
  * StartChteniyaCohort; Nalopākhyāna (3 packs) and Subhāṣita (1 pack) are two courses
- * sold separately, so `courseIndex()`/`coursePack()` resolve packs by COURSE slug
- * through App\Support\CourseReadingPacks and gate on H2164's
+ * sold separately, so the course reader resolves packs by COURSE slug
+ * through App\Support\CourseReadingPacks and gates on H2164's
  * CourseCohortEntitlement::hasEntitlement($user, $courseSlug) — a payment on one of
  * them never opens the other.
  *
- * Three deliberate properties of that additive path:
+ * H8792 split that course family into App\Http\Controllers\CourseReadingPackController
+ * (this file sits at 14 kB, under the 20 kB token gate) and gave it the pilot's save
+ * half for the course(s) in config/recall_pilot.php. The three properties of the
+ * original additive path still hold for every non-pilot course:
  *
  *  - it does NOT read config('features.kosha_reader'). Its own OFF switch is the
  *    per-course `cohort_courses.<slug>.enabled` (default false, checked inside
  *    hasEntitlement()), so the older demo flag keeps meaning exactly what it meant:
  *    with the course path off, /reading/kosha-demo and /dvaram/reading render
  *    byte-identically to before (pinned by a regression test);
- *  - it is RENDER-ONLY. No srsAdd, no lookup telemetry, no new POST route — the
- *    tap-token/SRS half is explicitly outside H2168's fence, so a course pack page
- *    is a read-only reader like the public demo;
+ *  - it is RENDER-ONLY unless the course is listed in config/recall_pilot.php. No
+ *    srsAdd, no lookup telemetry, no POST route on a non-pilot course — the
+ *    tap-token/SRS half stays outside H2168's fence there, so a course pack page is
+ *    a read-only reader like the public demo;
  *  - the pack feeds are a separate vendored freeze (kosha H2165,
  *    resources/data/nala_subhashita/) and the legacy nala-1 demo feed at
  *    resources/data/kosha_reading_pack_nala_1.json is left exactly where it was,
