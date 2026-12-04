@@ -14,6 +14,7 @@ use App\Services\Membership\LadderV2;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Services\Membership\ThreeTierOffer;
 
 /**
  * Самостоятельный отказ от продления клуба и возврат продления (H2644),
@@ -73,9 +74,25 @@ final class MembershipController extends Controller
 
         $basicTariffs = $tierTariffs(MembershipTier::Basic);
         $clubTariffs = $tierTariffs(MembershipTier::Club);
+        $topTariffs = $tierTariffs(MembershipTier::Top);
         $basicTariff = $basicTariffs->get(1) ?? $monthlyTariff(MembershipTier::Basic);
         $clubTariff = $clubTariffs->get(1) ?? $monthlyTariff(MembershipTier::Club);
         $topTariff = $monthlyTariff(MembershipTier::Top);
+
+        // H8790: утверждённое трёхплановое предложение (Чандала/Шикша/Арий).
+        // Флаг OFF → прежняя 4-карточная страница байт-в-байт.
+        if ((bool) config('features.membership_three_tier_offer', false)) {
+            $offer = app(ThreeTierOffer::class);
+
+            return view('shop.club-three-tier', [
+                'cards' => $offer->cards([
+                    'club' => $clubTariffs->all(),
+                    'top' => $topTariffs->all(),
+                ]),
+                'freeLessonsCount' => Lesson::query()->shownOnMain()->count(),
+                'promisedIntroLessons' => $offer->promisedIntroLessons(),
+            ]);
+        }
 
         return view('shop.club', [
             'basicTariff' => $basicTariff,
