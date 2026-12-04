@@ -134,6 +134,26 @@ final class ThreeTierOfferTest extends MembershipTestCase
         $this->assertSame(60000.0, (float) $response->viewData('finalPrice'));
     }
 
+    public function test_storefront_renders_three_plans_with_six_prices_when_offer_is_on(): void
+    {
+        $this->enableOffer();
+        config()->set('features.club_membership', true);
+
+        foreach (self::APPROVED as $tierCode => $terms) {
+            foreach (array_keys($terms) as $months) {
+                $this->clubTariff($months, MembershipTier::from($tierCode));
+            }
+        }
+
+        $response = $this->get('/klub');
+        $response->assertOk()
+            ->assertSee('Чандала')
+            ->assertSee('Шикша')
+            ->assertSee('Арий')
+            ->assertSee('6 000')
+            ->assertSee('60 000');
+    }
+
     public function test_cancellation_ends_at_term_end_and_preserves_purchased_access(): void
     {
         $this->enableOffer();
