@@ -218,6 +218,10 @@
 
     {{-- Offer slot: R29 precedence — recovery → zero offers --}}
     @unless ($suppressOffers)
+        {{-- Гостевые места «Бесплатное знакомство» (01-12-2026): разовое бесплатное
+             посещение живого занятия чужого курса. Партиал сам не рисуется, когда
+             флаг OFF или каталог пуст (не платившим блок не показываем). --}}
+        @include('student.partials.guest-seats')
         {{-- Phase 1: no ladder/ownership offers yet (Phase 2–3). Slot reserved. --}}
     @endunless
 
