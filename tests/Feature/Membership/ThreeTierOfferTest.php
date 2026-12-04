@@ -30,6 +30,7 @@ final class ThreeTierOfferTest extends MembershipTestCase
     {
         config()->set('features.membership_three_tier_offer', true);
         config()->set('features.membership_tiered', true);
+        config()->set('features.membership_advanced_features', true);
         config()->set('features.membership_top', true);
     }
 
@@ -162,7 +163,8 @@ final class ThreeTierOfferTest extends MembershipTestCase
         config()->set('features.membership_three_tier_offer', false);
         $this->assertFalse(app(ThreeTierOffer::class)->enabled());
 
+        // Флаг OFF → маршрут отвечает 404 (поверхности нет), а не 403.
         $free = User::factory()->create();
-        $this->actingAs($free)->get('/dvaram/concordance')->assertForbidden();
+        $this->actingAs($free)->get('/dvaram/concordance')->assertNotFound();
     }
 }
