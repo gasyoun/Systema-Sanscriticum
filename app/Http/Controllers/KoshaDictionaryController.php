@@ -12,6 +12,8 @@ final class KoshaDictionaryController extends Controller
 {
     public function __invoke(Request $request, ClubEntitlement $entitlement): View
     {
+        abort_unless((bool) config('features.membership_three_tier_offer', false), 404);
+
         abort_unless($entitlement->allows($request->user(), 'maximum_tooling'), 403);
 
         $path = resource_path('data/kosha_dictionary.json');

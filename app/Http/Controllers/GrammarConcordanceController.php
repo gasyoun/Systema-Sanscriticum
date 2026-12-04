@@ -12,6 +12,8 @@ final class GrammarConcordanceController extends Controller
 {
     public function __invoke(Request $request, ClubEntitlement $entitlement): View
     {
+        abort_unless((bool) config('features.membership_three_tier_offer', false), 404);
+
         abort_unless($entitlement->allows($request->user(), 'grammar_concordance'), 403);
 
         $path = resource_path('data/grammar_concordance.json');

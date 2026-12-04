@@ -15,6 +15,7 @@ final class DvaramGatedSurfacesTest extends MembershipTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config()->set('features.membership_three_tier_offer', true);
         config()->set('features.membership_tiered', true);
         config()->set('features.membership_advanced_features', true);
         config()->set('features.membership_top', true);

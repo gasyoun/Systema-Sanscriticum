@@ -19,6 +19,8 @@ final class SamudraController extends Controller
     public function __invoke(Request $request, ClubEntitlement $entitlement, string $path = ''): Response
     {
         $user = $request->user();
+        abort_unless((bool) config('features.membership_three_tier_offer', false), 404);
+
         abort_unless($entitlement->allows($user, 'additive_samudra'), 403);
 
         $baseUrl = rtrim((string) config('services.samudra.url', 'http://127.0.0.1:8000'), '/');

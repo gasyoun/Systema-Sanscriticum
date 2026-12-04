@@ -13,6 +13,8 @@ final class MetodichkaController extends Controller
 {
     public function index(Request $request, ClubEntitlement $entitlement): View
     {
+        abort_unless((bool) config('features.membership_three_tier_offer', false), 404);
+
         abort_unless($entitlement->allows($request->user(), 'metodichki'), 403);
 
         $items = $this->loadItems();
@@ -40,6 +42,8 @@ final class MetodichkaController extends Controller
 
     public function show(Request $request, ClubEntitlement $entitlement, string $slug): View
     {
+        abort_unless((bool) config('features.membership_three_tier_offer', false), 404);
+
         abort_unless($entitlement->allows($request->user(), 'metodichki'), 403);
 
         $items = $this->loadItems();
