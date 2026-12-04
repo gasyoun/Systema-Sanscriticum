@@ -10,6 +10,7 @@ use App\Models\Course;
 use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\Payment;
+use App\Models\Tariff;
 use App\Models\User;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\ClubMembershipService;
@@ -192,24 +193,33 @@ final class ThreeTierOfferAccessBoundaryTest extends MembershipTestCase
             ->assertRedirect(self::EMBED);
     }
 
-    public function test_stopping_the_sale_keeps_gated_surfaces_for_live_offer_buyers_only(): void
+    public function test_stopping_the_sale_keeps_existing_rights_and_blocks_new_checkout(): void
     {
         $buyer = User::factory()->create();
         $this->payClub($buyer, 1, MembershipTier::Top);
 
-        // Остановка продажи: цены/лейблы возвращаются, поверхности не прячутся
-        // у того, кто уже оплатил период по сетке предложения.
-        config()->set('features.membership_three_tier_offer', false);
+        // Остановка продажи — только sales-рубильник; offer/access остаются ON.
+        config()->set('features.membership_three_tier_sales', false);
 
+        $tariff = Tariff::factory()->create([
+            'course_id' => $this->clubCourse->id,
+            'price' => 5000,
+            'membership_months' => 1,
+            'membership_tier' => MembershipTier::Top,
+            'is_active' => true,
+        ]);
         $this->actingAs($buyer->fresh())
-            ->get('/dvaram/concordance')
-            ->assertOk();
+            ->get(route('checkout.show', $tariff))
+            ->assertStatus(409);
 
-        $this->actingAs(User::factory()->create())
-            ->get('/dvaram/concordance')
-            ->assertNotFound();
+        // Уже купленные права не исчезают.
+        $this->actingAs($buyer->fresh())->get('/dvaram/concordance')->assertOk();
+        $this->actingAs($buyer->fresh())
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertRedirect(self::EMBED);
 
-        // Легаси-членство без offer-платежа новых поверхностей не получает.
+        $this->actingAs(User::factory()->create())->get('/dvaram/concordance')->assertForbidden();
+
         $legacy = User::factory()->create();
         app(ClubMembershipService::class)->grantManualPeriod(
             $legacy,
@@ -218,9 +228,9 @@ final class ThreeTierOfferAccessBoundaryTest extends MembershipTestCase
             MembershipTier::Club,
         );
 
-        $this->actingAs($legacy)
-            ->get('/dvaram/concordance')
-            ->assertNotFound();
+        // Клубные инструменты (конкорданс) остаются за Шикшей; sales-пауза
+        // не отбирает и их.
+        $this->actingAs($legacy)->get('/dvaram/concordance')->assertOk();
     }
 
     public function test_library_opens_for_offer_member_without_exposing_unowned_courses(): void

@@ -31,6 +31,7 @@ use App\Services\Learning\ExternalLearningProgressService;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\ClubMembershipService;
 use App\Services\Membership\LadderV2;
+use App\Services\Membership\ThreeTierOffer;
 use App\Services\Prana\PranaService;
 use App\Services\Prana\PranaSettings;
 use App\Services\Schedule\TextbookScale;
@@ -198,7 +199,16 @@ trait StudentDashboardConcerns
         // С 01-12 библиотека — часть «Оптимального»; до даты поведение прежнее.
         // Вместо 403 — страница апгрейда (ADR-0018 п.7): в день запуска голый
         // запрет читается как поломка, а не как тариф.
-        if (app(LadderV2::class)->active() && ! app(ClubEntitlement::class)->allows($user, 'library')) {
+        $entitlement = app(ClubEntitlement::class);
+
+        if (app(ThreeTierOffer::class)->enabled()) {
+            // H8790: в трёхплановом контуре библиотека — архивная поверхность.
+            // Шикша без отдельного архивного продукта и без реально купленного
+            // обычного курса сюда не проходит, независимо от Ladder V2.
+            if (! $entitlement->canOpenLibrary($user)) {
+                return redirect()->route('membership.upgrade', ['from' => 'library']);
+            }
+        } elseif (app(LadderV2::class)->active() && ! $entitlement->allows($user, 'library')) {
             return redirect()->route('membership.upgrade', ['from' => 'library']);
         }
         $recovery = app(RecoveryStateResolver::class)->resolve($user);

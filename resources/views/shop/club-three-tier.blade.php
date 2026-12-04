@@ -86,7 +86,9 @@
                         'label' => match ($term['months']) { 3 => '3 мес', 12 => '12 мес', default => '1 мес' },
                         'price' => number_format($term['price'], 0, '.', ' '),
                         'suffix' => match ($term['months']) { 3 => '₽/квартал', 12 => '₽/год', default => '₽/мес' },
-                        'url' => $term['tariff'] ? route('checkout.show', $term['tariff']) : null,
+                        'url' => ($salesEnabled ?? true) && $term['tariff']
+                            ? route('checkout.show', $term['tariff'])
+                            : null,
                     ])->values();
                 @endphp
                 <div class="bg-[#101521] border {{ $highlight ? 'border-[#38BDF8]/50 shadow-[0_0_40px_rgba(56,189,248,0.08)]' : 'border-[#1F2636]' }} rounded-2xl p-7 flex flex-col relative"

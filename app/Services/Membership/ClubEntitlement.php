@@ -163,37 +163,63 @@ final class ClubEntitlement
     }
 
     /**
+     * H8790: единый предикат «Записей»/библиотеки для трёхпланового контура.
+     * Архивное право (Арий, архивные Standard/Professional, легаси Club при
+     * выключенном предложении) ИЛИ реальный купленный обычный курс с живым
+     * доступом. Членство в кассе/клубе само по себе не считается покупкой курса.
+     */
+    public function canOpenLibrary(?User $user): bool
+    {
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        return $this->archiveEntitlementFor($user) || $this->ownsRecordings($user);
+    }
+
+    /** Есть ли конкретный живой тир (не максимальный ранг). */
+    public function hasEntitlingTier(?User $user, MembershipTier $tier): bool
+    {
+        return $user instanceof User
+            && in_array($tier, $this->entitlingTiersFor($user), true);
+    }
+
+    /**
      * Живые периоды, дающие право, по отдельности — не «максимальный ранг».
      *
-     * @return list<MembershipTier>
+     * @return Collection<int, ClubMembership>
      */
-    private function entitlingTiersFor(User $user): array
+    private function entitlingMembershipsFor(User $user): Collection
     {
         if (! $this->enabled()) {
-            return [];
+            return ClubMembership::query()->whereRaw('1 = 0')->get();
         }
 
         if (! $this->tierColumnsAvailable()) {
             return ClubMembership::query()
                 ->where('user_id', $user->id)
                 ->active()
-                ->exists()
-                ? [MembershipTier::Club]
-                : [];
+                ->get();
         }
 
-        $memberships = ClubMembership::query()
+        return ClubMembership::query()
             ->where('user_id', $user->id)
             ->active()
-            ->get(['payment_id', 'tier_code', 'ends_at', 'renewal_cancelled_at']);
+            ->get(['payment_id', 'tier_code', 'ends_at', 'renewal_cancelled_at', 'source'])
+            ->reject(fn (ClubMembership $membership) => $this->offerCancellationReachedEndsAt($membership))
+            ->values();
+    }
+
+    /** @return list<MembershipTier> */
+    private function entitlingTiersFor(User $user): array
+    {
+        if (! $this->tierColumnsAvailable()) {
+            return $this->entitlingMembershipsFor($user)->isEmpty() ? [] : [MembershipTier::Club];
+        }
 
         $tiers = [];
 
-        foreach ($memberships as $membership) {
-            if ($this->offerCancellationReachedEndsAt($membership)) {
-                continue;
-            }
-
+        foreach ($this->entitlingMembershipsFor($user) as $membership) {
             $tier = $membership->tier_code;
 
             if ($tier instanceof MembershipTier) {
@@ -242,26 +268,9 @@ final class ClubEntitlement
 
     private function periodWasBoughtFromOffer(ClubMembership $membership, MembershipTier $tier): bool
     {
-        if ($membership->payment_id === null) {
-            return false;
-        }
-
-        $payment = Payment::query()
-            ->whereKey($membership->payment_id)
-            ->first(['tariff', 'amount', 'status', 'created_at']);
-
-        if (! $payment instanceof Payment
-            || ! in_array($payment->status, Payment::PAID_STATUSES, true)) {
-            return false;
-        }
-
-        if (preg_match('/^membership_'.$tier->value.'_(\d+)m$/', (string) $payment->tariff, $matches) !== 1) {
-            return false;
-        }
-
-        $approved = app(ThreeTierOffer::class)->priceFor($tier, (int) $matches[1]);
-
-        return $approved !== null && abs((float) $payment->amount - (float) $approved) < 0.009;
+        // Durable checkout-origin marker written at fulfilment; no amount/date guessing.
+        return $membership->source === ClubMembership::SOURCE_OFFER_PAYMENT
+            && in_array($tier, [MembershipTier::Club, MembershipTier::Top], true);
     }
 
     /**
@@ -271,9 +280,11 @@ final class ClubEntitlement
     {
         $offerOn = app(ThreeTierOffer::class)->enabled();
 
-        foreach ($this->entitlingTiersFor($user) as $tier) {
-            // Архивные продукты H3916: куплены отдельно и сохраняют права
-            // независимо от того, что ранг совпадает с Club.
+        foreach ($this->entitlingMembershipsFor($user) as $membership) {
+            $tier = $this->tierColumnsAvailable()
+                ? $membership->tier_code
+                : MembershipTier::Club;
+
             if ($tier === MembershipTier::Standard || $tier === MembershipTier::Professional) {
                 return true;
             }
@@ -283,7 +294,9 @@ final class ClubEntitlement
             }
 
             // Шикша: по утверждённому предложению архив — только у Ария.
-            if ($tier === MembershipTier::Club && ! $offerOn) {
+            // Период, проданный до контура (source=payment), сохраняет архив.
+            if ($tier === MembershipTier::Club
+                && (! $offerOn || $membership->source === ClubMembership::SOURCE_PAYMENT)) {
                 return true;
             }
         }
@@ -304,11 +317,16 @@ final class ClubEntitlement
 
         $groupIds = $user->groups()->pluck('groups.id');
 
+        $club = $this->clubCourse();
+
         return Payment::query()
             ->where('user_id', $user->id)
             ->whereIn('status', Payment::PAID_STATUSES)
             ->where('is_conditional', false)
             ->whereNotNull('course_id')
+            // H8790: оплата самой членской SKU не является купленным курсом.
+            ->when($club instanceof Course, fn ($q) => $q->where('course_id', '!=', $club->id))
+            ->withoutExpiredAccessWindow()
             ->whereHas('course.groups', fn ($q) => $q->whereIn('groups.id', $groupIds))
             ->exists();
     }

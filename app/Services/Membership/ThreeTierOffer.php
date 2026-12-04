@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Membership;
 
 use App\Enums\MembershipTier;
-use App\Models\ClubMembership;
-use App\Models\Payment;
 use App\Models\Tariff;
 use App\Models\User;
-use Illuminate\Support\Carbon;
 
 /**
  * H8790 — утверждённое трёхплановое предложение кабинета (03-12-2026).
@@ -79,98 +76,21 @@ final class ThreeTierOffer
     }
 
     /**
-     * H8790: доступность гейтованных поверхностей (Конкорданс, Методички,
-     * Kosha, Samudra). Один флаг раньше управлял И продажей, И видимостью:
-     * отключение продажи после старта молча отбирало уже купленные права.
-     *
-     * Теперь продажа и поверхности разделены:
-     *  - предложение ON  → поверхности видны (обычный запуск);
-     *  - surfaces ON     → ops явно оставил поверхности после остановки продажи;
-     *  - живой период, оплаченный по утверждённой сетке предложения, — это
-     *    persisted provenance: права, за которые заплатили, не прячутся
-     *    откатом флага продажи.
-     *
-     * Флаг surfaces по умолчанию OFF: деплой инертен, пока человек не включит
-     * контур. Легаси-членство без offer-платежа прав на новые поверхности не
-     * получает (404, как до запуска).
+     * H8790: гейтованные поверхности живут, пока живёт контур.
+     * Продажу останавливает отдельный MEMBERSHIP_THREE_TIER_SALES — он не
+     * трогает ни поверхности, ни уже выданные права.
      */
     public function surfacesVisibleFor(?User $user): bool
     {
-        if ($this->enabled()) {
-            return true;
-        }
-
-        if ((bool) config('features.membership_three_tier_surfaces', false)) {
-            return true;
-        }
-
-        return $user instanceof User && $this->hasLiveOfferPurchase($user);
+        return $this->enabled()
+            || (bool) config('features.membership_three_tier_surfaces', false);
     }
 
-    /**
-     * Есть ли живой оплаченный период, купленный именно по сетке предложения.
-     * Проверяем persisted provenance: payment_id периода → ключ
-     * `membership_{club|top}_{N}m` и сумма, равная утверждённой цене.
-     */
-    public function hasLiveOfferPurchase(User $user): bool
+    /** Можно ли сейчас продавать планы предложения. */
+    public function salesEnabled(): bool
     {
-        $paymentIds = ClubMembership::query()
-            ->where('user_id', $user->id)
-            ->active()
-            ->whereNotNull('payment_id')
-            ->pluck('payment_id');
-
-        if ($paymentIds->isEmpty()) {
-            return false;
-        }
-
-        $payments = Payment::query()
-            ->whereIn('id', $paymentIds->all())
-            ->whereIn('status', Payment::PAID_STATUSES)
-            ->get(['id', 'tariff', 'amount', 'created_at']);
-
-        foreach ($payments as $payment) {
-            if ($this->paymentCameFromOfferGrid($payment)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function paymentCameFromOfferGrid(Payment $payment): bool
-    {
-        $key = (string) $payment->tariff;
-
-        if (preg_match('/^membership_(club|top)_(\d+)m$/', $key, $matches) !== 1) {
-            return false;
-        }
-
-        $tier = MembershipTier::tryFrom($matches[1]);
-        if (! $tier instanceof MembershipTier) {
-            return false;
-        }
-
-        $approved = $this->priceFor($tier, (int) $matches[2]);
-
-        if ($approved === null || abs((float) $payment->amount - (float) $approved) > 0.009) {
-            return false;
-        }
-
-        $launch = trim((string) config('membership.offer_2026_12.launch_date', ''));
-        if ($launch !== '') {
-            try {
-                $launchAt = Carbon::parse($launch)->startOfDay();
-            } catch (\Throwable) {
-                $launchAt = null;
-            }
-
-            if ($launchAt !== null && $payment->created_at !== null && $payment->created_at->lt($launchAt)) {
-                return false;
-            }
-        }
-
-        return true;
+        return $this->enabled()
+            && (bool) config('features.membership_three_tier_sales', true);
     }
 
     /**
@@ -220,6 +140,10 @@ final class ThreeTierOffer
 
         if (! $tier instanceof MembershipTier || ! $this->isSoldTier($tier)) {
             return;
+        }
+
+        if (! $this->salesEnabled()) {
+            abort(409, 'Продажа планов приостановлена; оплаченные права сохраняются.');
         }
 
         $months = (int) $tariff->membership_months;

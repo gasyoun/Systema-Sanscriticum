@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\MembershipTier;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\ThreeTierOffer;
+use App\Support\Roles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
@@ -22,7 +24,16 @@ final class SamudraController extends Controller
         $user = $request->user();
         abort_unless(app(ThreeTierOffer::class)->surfacesVisibleFor($request->user()), 404);
 
-        abort_unless($entitlement->allows($user, 'additive_samudra'), 403);
+        // H8790: в трёхплановом контуре Samudra — именно Арий, не «ранг 30».
+        // Отдельный Professional (ранг 30) архив получает, но Samudra — нет.
+        // Персонал сохраняет прежний контракт.
+        $offerOn = app(ThreeTierOffer::class)->enabled();
+        $allowed = $offerOn
+            ? (($user !== null && in_array($user->role, Roles::staff(), true))
+                || $entitlement->hasEntitlingTier($user, MembershipTier::Top))
+            : $entitlement->allows($user, 'additive_samudra');
+
+        abort_unless($allowed, 403);
 
         $baseUrl = rtrim((string) config('services.samudra.url', 'http://127.0.0.1:8000'), '/');
         $cleanPath = ltrim($path, '/');

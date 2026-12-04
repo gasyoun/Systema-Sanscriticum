@@ -91,6 +91,7 @@ final class MembershipController extends Controller
                 ]),
                 'freeLessonsCount' => Lesson::query()->shownOnMain()->count(),
                 'promisedIntroLessons' => $offer->promisedIntroLessons(),
+                'salesEnabled' => $offer->salesEnabled(),
             ]);
         }
 

@@ -1665,14 +1665,18 @@ return [
 
     /*
      | H8790 rollback safety: отдельный рубильник ПОВЕРХНОСТЕЙ трёх планов.
-     | Продажу останавливает membership_three_tier_offer=false, но купленные
-     | Конкорданс/Методички/Kosha/Samudra и права записей не должны исчезнуть
-     | вместе с ценой. Этот флаг (default OFF) позволяет ops оставить
-     | поверхности включёнными после остановки продажи; живые периоды,
-     | оплаченные по сетке предложения, сохраняют доступ и без него — через
-     | persisted provenance (ThreeTierOffer::surfacesVisibleFor()).
+     | Штатная остановка продажи — membership_three_tier_sales=false; этот
+     | флаг (default OFF) позволяет явно оставить поверхности включёнными,
+     | не трогая уже выданные права.
      */
     'membership_three_tier_surfaces' => (bool) env('MEMBERSHIP_THREE_TIER_SURFACES', false),
+
+    /*
+     | H8790 stop-sales switch: false останавливает только продажу (чекаут и
+     | CTA витрины), НЕ трогая offer/access flags и уже выданные права.
+     | Дефолт true — сам контур всё равно закрыт membership_three_tier_offer.
+     */
+    'membership_three_tier_sales' => (bool) env('MEMBERSHIP_THREE_TIER_SALES', true),
 
     // H8245: B2B-оплата «за группу целиком» — юрлицо/студия платит за всех учеников
     // группы одним платежом (Адара → курс 463 «Грамматика по Кочергиной»).

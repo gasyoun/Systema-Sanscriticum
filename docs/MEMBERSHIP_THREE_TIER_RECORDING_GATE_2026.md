@@ -81,31 +81,32 @@ changed. `membership:recording-rollback --assert-off` verifies the inverse state
 
 ### H8790 three-tier offer: stopping the sale without dropping sold rights
 
-The three-plan offer (Чандала / Шикша / Арий) has TWO independent switches:
+The three-plan offer (Чандала / Шикша / Арий) has THREE independent switches:
 
 | Switch | Default | Owns |
 |---|---|---|
-| `MEMBERSHIP_THREE_TIER_OFFER` | `false` | prices, labels, storefront, checkout guard |
-| `MEMBERSHIP_THREE_TIER_SURFACES` | `false` | availability of the gated Concordance / Методички / Kosha / Samudra pages |
+| `MEMBERSHIP_THREE_TIER_OFFER` | `false` | prices, labels, storefront, access contour |
+| `MEMBERSHIP_THREE_TIER_SALES` | `true` | whether new checkouts/CTAs are open |
+| `MEMBERSHIP_THREE_TIER_SURFACES` | `false` | explicit surface visibility outside the offer flag |
 
-Both default OFF, so a deploy is inert. The first flag also makes the gated pages visible
-during normal launch. Do **not** use it as the "stop selling" switch after launch: turning it
-off reverts prices to the legacy grid and would otherwise hide features people already paid
-for.
+To stop selling while keeping everything already sold:
 
-Safe procedure when sales must stop:
+1. Set `MEMBERSHIP_THREE_TIER_SALES=false`.
+2. Leave `MEMBERSHIP_THREE_TIER_OFFER`, `MEMBERSHIP_THREE_TIER_SURFACES`,
+   `CLUB_MEMBERSHIP`, `MEMBERSHIP_TIERED`, and `MEMBERSHIP_TOP` as they were.
+3. Run `php artisan config:clear`.
 
-1. Set `MEMBERSHIP_THREE_TIER_OFFER=false` (checkout returns to the legacy grid and labels).
-2. Set `MEMBERSHIP_THREE_TIER_SURFACES=true` if the gated pages must stay visible for every
-   entitled member. Keep it `false` if only buyers need them: a live period whose payment key
-   is `membership_club_Nm` / `membership_top_Nm` at the approved price keeps access through
-   persisted provenance (`ThreeTierOffer::surfacesVisibleFor()`).
-3. Keep `CLUB_MEMBERSHIP`, `MEMBERSHIP_TIERED`, and `MEMBERSHIP_TOP` ON — they are prerequisites
-   for the entitlement checks and for preserving the paid period.
-4. Run `php artisan config:clear` and verify one live buyer still opens the bought page.
+The checkout page and payment creation return 409, storefront CTA links disappear, but
+periods, entitlements, recordings, and gated pages stay. In-flight settlements are untouched:
+`guardCheckout()` runs only on new checkout/payment creation, not on webhook fulfilment.
 
 Never delete membership periods, offer tariffs, or payments to "roll back" the sale. The
-ledger is the proof of what was sold; the flags only control what is offered next.
+ledger is the proof of what was sold; the switches only control what is offered next.
+Do not infer offer provenance from stored amounts or headline dates: historical 1-month
+Club/Top prices are also ₽2 000/5 000 and real checkouts may include credit or discounts.
+Legacy `club_Nm` periods keep the old grace semantics. Tiered `membership_*` periods are
+treated as offer-era for cancellation; if a historical period was re-keyed by the tier
+classifier before the offer, record that ambiguity as a rollout blocker rather than guessing.
 
 Cancelled offer periods: a Шикша/Арий period cancelled through `student.membership.cancel`
 keeps its named-plan entitlements until `ends_at`, then stops — the legacy three-day grace is
