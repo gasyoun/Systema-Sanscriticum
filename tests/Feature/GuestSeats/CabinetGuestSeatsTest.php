@@ -95,6 +95,19 @@ class CabinetGuestSeatsTest extends TestCase
     }
 
     /** @test */
+    public function hybrid_home_offers_the_guest_course(): void
+    {
+        config()->set('features.cabinet_hybrid', true);
+
+        $this->actingAs($this->student)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('Бесплатное знакомство')
+            ->assertSee('Чужой курс про Пранаяму')
+            ->assertSee('Занять место');
+    }
+
+    /** @test */
     public function dashboard_hides_the_course_once_the_right_is_used(): void
     {
         $this->bookSeat();
