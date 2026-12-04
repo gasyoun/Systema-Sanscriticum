@@ -13,6 +13,7 @@ use App\Services\AttributionService;
 use App\Services\Checkout\AlreadyPaidBlockGuard;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\CuratorNotifier;
+use App\Services\Membership\ThreeTierOffer;
 use App\Services\NearDuplicateEmailDetector;
 use App\Services\Payments\TochkaPaymentService;
 use App\Services\Prana\PranaService;
@@ -29,7 +30,6 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use App\Services\Membership\ThreeTierOffer;
 
 class PaymentController extends Controller
 {

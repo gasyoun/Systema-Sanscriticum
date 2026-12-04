@@ -14,6 +14,7 @@ use App\Services\Checkout\AlreadyPaidBlockGuard;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\CuratorNotifier;
 use App\Services\Membership\MembershipFunnelAnalytics;
+use App\Services\Membership\ThreeTierOffer;
 use App\Services\Prana\PranaService;
 use App\Services\Prana\PranaSettings;
 use App\Support\Consent\ConsentRules;
@@ -22,7 +23,6 @@ use App\Support\FlagshipExperiments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Services\Membership\ThreeTierOffer;
 
 class CheckoutController extends Controller
 {

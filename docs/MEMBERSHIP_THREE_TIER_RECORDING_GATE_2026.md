@@ -1,6 +1,6 @@
 # Free / Basic / Club membership and the recording gate
 
-_Created: 16-08-2026 · Last updated: 29-08-2026_
+_Created: 16-08-2026 · Last updated: 04-12-2026_
 
 > **H3648 (29-08-2026):** when `MEMBERSHIP_CLUB_STREAMS_ONLY` is on, Club/Top grant **club-stream / club-efir** recordings only. The Club row «purchased recordings» below is the H2744 D10 contract and is superseded. Flag default OFF — merge/deploy is not an enable. Operator note: [MEMBERSHIP_CLUB_STREAMS_ONLY_H3648_2026.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/MEMBERSHIP_CLUB_STREAMS_ONLY_H3648_2026.md).
 
@@ -78,6 +78,39 @@ Rollback is configuration-only: set `MEMBERSHIP_RECORDING_ENFORCE`,
 `MEMBERSHIP_RECORDING_PILOT`, and `MEMBERSHIP_RECORDING_SHADOW` to `false`, then run
 `php artisan config:clear`. No payment, membership period, group, lesson, or course row is
 changed. `membership:recording-rollback --assert-off` verifies the inverse state.
+
+### H8790 three-tier offer: stopping the sale without dropping sold rights
+
+The three-plan offer (Чандала / Шикша / Арий) has TWO independent switches:
+
+| Switch | Default | Owns |
+|---|---|---|
+| `MEMBERSHIP_THREE_TIER_OFFER` | `false` | prices, labels, storefront, checkout guard |
+| `MEMBERSHIP_THREE_TIER_SURFACES` | `false` | availability of the gated Concordance / Методички / Kosha / Samudra pages |
+
+Both default OFF, so a deploy is inert. The first flag also makes the gated pages visible
+during normal launch. Do **not** use it as the "stop selling" switch after launch: turning it
+off reverts prices to the legacy grid and would otherwise hide features people already paid
+for.
+
+Safe procedure when sales must stop:
+
+1. Set `MEMBERSHIP_THREE_TIER_OFFER=false` (checkout returns to the legacy grid and labels).
+2. Set `MEMBERSHIP_THREE_TIER_SURFACES=true` if the gated pages must stay visible for every
+   entitled member. Keep it `false` if only buyers need them: a live period whose payment key
+   is `membership_club_Nm` / `membership_top_Nm` at the approved price keeps access through
+   persisted provenance (`ThreeTierOffer::surfacesVisibleFor()`).
+3. Keep `CLUB_MEMBERSHIP`, `MEMBERSHIP_TIERED`, and `MEMBERSHIP_TOP` ON — they are prerequisites
+   for the entitlement checks and for preserving the paid period.
+4. Run `php artisan config:clear` and verify one live buyer still opens the bought page.
+
+Never delete membership periods, offer tariffs, or payments to "roll back" the sale. The
+ledger is the proof of what was sold; the flags only control what is offered next.
+
+Cancelled offer periods: a Шикша/Арий period cancelled through `student.membership.cancel`
+keeps its named-plan entitlements until `ends_at`, then stops — the legacy three-day grace is
+preserved only for flag-off/legacy membership. An individually bought course recording is
+independent of membership and stays playable after cancellation.
 
 Stop the affected lane on double-charge risk, a live/schedule/homework/text/communication
 closure, wrong recording access, PII exposure, or an irreversible migration.

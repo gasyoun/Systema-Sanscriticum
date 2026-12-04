@@ -98,24 +98,13 @@ final class ClubEntitlement
      */
     public function storedActiveTierFor(User $user): ?MembershipTier
     {
-        $query = ClubMembership::query()
-            ->where('user_id', $user->id)
-            ->active();
+        $tiers = $this->entitlingTiersFor($user);
 
-        if (! (bool) config('features.membership_tiered', false)
-            || ! Schema::hasColumn('club_memberships', 'tier_code')) {
-            return $query->exists() ? MembershipTier::Club : null;
-        }
-
-        $memberships = $query->get(['tier_code']);
-
-        if ($memberships->isEmpty()) {
+        if ($tiers === []) {
             return null;
         }
 
-        $tier = $memberships
-            ->map(fn (ClubMembership $membership) => $membership->tier_code)
-            ->filter(fn ($value) => $value instanceof MembershipTier)
+        $tier = collect($tiers)
             ->sortByDesc(fn (MembershipTier $value) => $value->rank())
             ->first();
 
@@ -155,12 +144,151 @@ final class ClubEntitlement
             return false;
         }
 
+        // H8790: подписка на архив записей/полку — отдельная ось от ранга.
+        // Арий (top) и архивные Standard/Professional дают её всегда; Шикша
+        // (club) — только пока предложение выключено. Рангом это не решается:
+        // Club и Standard делят ранг 20, и при одновременных периодах «max rank»
+        // мог вернуть Club, отобрав оплаченный архивный продукт. Поэтому
+        // смотрим на все живые периоды по отдельности.
+        if ($capability === 'recordings') {
+            return $this->archiveEntitlementFor($user);
+        }
+
         $minimum = MembershipTier::tryFrom((string) config("membership.capabilities.{$capability}", ''));
         $active = $this->activeTierFor($user);
 
         return $minimum instanceof MembershipTier
             && $active instanceof MembershipTier
             && $active->allows($minimum);
+    }
+
+    /**
+     * Живые периоды, дающие право, по отдельности — не «максимальный ранг».
+     *
+     * @return list<MembershipTier>
+     */
+    private function entitlingTiersFor(User $user): array
+    {
+        if (! $this->enabled()) {
+            return [];
+        }
+
+        if (! $this->tierColumnsAvailable()) {
+            return ClubMembership::query()
+                ->where('user_id', $user->id)
+                ->active()
+                ->exists()
+                ? [MembershipTier::Club]
+                : [];
+        }
+
+        $memberships = ClubMembership::query()
+            ->where('user_id', $user->id)
+            ->active()
+            ->get(['payment_id', 'tier_code', 'ends_at', 'renewal_cancelled_at']);
+
+        $tiers = [];
+
+        foreach ($memberships as $membership) {
+            if ($this->offerCancellationReachedEndsAt($membership)) {
+                continue;
+            }
+
+            $tier = $membership->tier_code;
+
+            if ($tier instanceof MembershipTier) {
+                $tiers[$tier->value] = $tier;
+            }
+        }
+
+        return array_values($tiers);
+    }
+
+    private function tierColumnsAvailable(): bool
+    {
+        return (bool) config('features.membership_tiered', false)
+            && Schema::hasColumn('club_memberships', 'tier_code');
+    }
+
+    /**
+     * H8790: для утверждённого предложения отменённый платный период Шикши/Ария
+     * даёт права ровно до ends_at — без трёхдневного грейса. Грейс остаётся
+     * легаси-семантикой (и всем тирам при выключенном флаге предложения).
+     * Смотрим только на период, оплаченный по сетке предложения; истечение
+     * строк по-прежнему снимает отдельный демон.
+     */
+    private function offerCancellationReachedEndsAt(ClubMembership $membership): bool
+    {
+        if (! app(ThreeTierOffer::class)->enabled()) {
+            return false;
+        }
+
+        if ($membership->renewal_cancelled_at === null) {
+            return false;
+        }
+
+        if ($membership->ends_at === null || $membership->ends_at->isFuture()) {
+            return false;
+        }
+
+        $tier = $membership->tier_code;
+
+        if (! in_array($tier, [MembershipTier::Club, MembershipTier::Top], true)) {
+            return false;
+        }
+
+        return $this->periodWasBoughtFromOffer($membership, $tier);
+    }
+
+    private function periodWasBoughtFromOffer(ClubMembership $membership, MembershipTier $tier): bool
+    {
+        if ($membership->payment_id === null) {
+            return false;
+        }
+
+        $payment = Payment::query()
+            ->whereKey($membership->payment_id)
+            ->first(['tariff', 'amount', 'status', 'created_at']);
+
+        if (! $payment instanceof Payment
+            || ! in_array($payment->status, Payment::PAID_STATUSES, true)) {
+            return false;
+        }
+
+        if (preg_match('/^membership_'.$tier->value.'_(\d+)m$/', (string) $payment->tariff, $matches) !== 1) {
+            return false;
+        }
+
+        $approved = app(ThreeTierOffer::class)->priceFor($tier, (int) $matches[1]);
+
+        return $approved !== null && abs((float) $payment->amount - (float) $approved) < 0.009;
+    }
+
+    /**
+     * Архивное право подписки (записи + полка архивных курсов).
+     */
+    private function archiveEntitlementFor(User $user): bool
+    {
+        $offerOn = app(ThreeTierOffer::class)->enabled();
+
+        foreach ($this->entitlingTiersFor($user) as $tier) {
+            // Архивные продукты H3916: куплены отдельно и сохраняют права
+            // независимо от того, что ранг совпадает с Club.
+            if ($tier === MembershipTier::Standard || $tier === MembershipTier::Professional) {
+                return true;
+            }
+
+            if ($tier === MembershipTier::Top) {
+                return true;
+            }
+
+            // Шикша: по утверждённому предложению архив — только у Ария.
+            if ($tier === MembershipTier::Club && ! $offerOn) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

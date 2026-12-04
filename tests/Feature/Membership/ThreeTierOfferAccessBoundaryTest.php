@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Membership;
+
+use App\Enums\MembershipTier;
+use App\Models\ClubMembership;
+use App\Models\Course;
+use App\Models\Group;
+use App\Models\Lesson;
+use App\Models\Payment;
+use App\Models\User;
+use App\Services\Membership\ClubEntitlement;
+use App\Services\Membership\ClubMembershipService;
+
+/**
+ * H8790 — границы утверждённого трёхпланового предложения.
+ *
+ *  - подписка на архив записей/полку — только Арий (Top); Шикша (Club) и
+ *    Чандала (Free) на неё не проходят через реальные ворота записи;
+ *  - архивные Standard/Professional остаются правами купленного продукта,
+ *    даже когда их ранг совпадает с Club;
+ *  - купленная обычная запись играет без членства;
+ *  - отмена Шикши/Ария останавливает права на ends_at, не задевая купленное
+ *    видео;
+ *  - остановка продажи не прячет уже купленные гейтованные поверхности.
+ */
+final class ThreeTierOfferAccessBoundaryTest extends MembershipTestCase
+{
+    private const EMBED = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?enablejsapi=1&rel=0';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('features.membership_three_tier_offer', true);
+        config()->set('features.membership_three_tier_surfaces', false);
+        config()->set('features.membership_tiered', true);
+        config()->set('features.membership_advanced_features', true);
+        config()->set('features.membership_top', true);
+        config()->set('features.membership_recording_enforce', true);
+        config()->set('features.membership_recording_shadow', false);
+        config()->set('features.membership_recording_pilot', false);
+
+        $this->shelfLesson->update(['youtube_url' => 'https://youtu.be/dQw4w9WgXcQ']);
+    }
+
+    private function gateUrl(Course $course, Lesson $lesson): string
+    {
+        return route('student.recording.gate', [$course->slug, $lesson->id, 'youtube']);
+    }
+
+    private function shelfGroupId(): int
+    {
+        return (int) $this->shelfCourse->groups()->firstOrFail()->id;
+    }
+
+    public function test_recording_gate_denies_free_and_club_but_allows_top_and_archive_tiers(): void
+    {
+        $free = User::factory()->create();
+        $free->groups()->attach($this->shelfGroupId());
+        $this->actingAs($free)
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertNotFound();
+
+        $club = User::factory()->create();
+        $this->payClub($club, 1, MembershipTier::Club);
+        $this->actingAs($club->fresh())
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertNotFound();
+
+        $top = User::factory()->create();
+        $this->payClub($top, 1, MembershipTier::Top);
+        $this->actingAs($top->fresh())
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertRedirect(self::EMBED);
+
+        $standard = User::factory()->create();
+        $this->payClub($standard, 12, MembershipTier::Standard);
+        $this->actingAs($standard->fresh())
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertRedirect(self::EMBED);
+
+        $professional = User::factory()->create();
+        $this->payClub($professional, 12, MembershipTier::Professional);
+        $this->actingAs($professional->fresh())
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertRedirect(self::EMBED);
+    }
+
+    public function test_purchased_ordinary_recording_plays_without_membership_and_unpurchased_is_404(): void
+    {
+        $buyer = User::factory()->create();
+        $buyer->groups()->attach($this->shelfGroupId());
+        Payment::create([
+            'user_id' => $buyer->id,
+            'course_id' => $this->shelfCourse->id,
+            'amount' => 6000,
+            'tariff' => 'full',
+            'status' => 'paid',
+        ]);
+
+        $this->actingAs($buyer)
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertRedirect(self::EMBED);
+
+        $unpurchased = User::factory()->create();
+        $unpurchased->groups()->attach($this->shelfGroupId());
+
+        $this->actingAs($unpurchased)
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertNotFound();
+    }
+
+    public function test_club_and_standard_together_keep_archive_rights_despite_equal_rank(): void
+    {
+        $user = User::factory()->create();
+        $service = app(ClubMembershipService::class);
+
+        // Реальная одновременность: ручные периоды, оба живые, ранг 20 у обоих.
+        $service->grantManualPeriod($user, 1, ClubMembership::SOURCE_MANUAL, MembershipTier::Club);
+        $service->grantManualPeriod($user, 12, ClubMembership::SOURCE_MANUAL, MembershipTier::Standard);
+
+        $entitlement = app(ClubEntitlement::class);
+
+        $this->assertTrue(
+            $entitlement->allows($user->fresh(), 'recordings'),
+            'Standard — отдельно купленный архивный продукт, его право не должно теряться из-за ранга Club'
+        );
+        $this->assertTrue($entitlement->coversCourse($user->fresh(), $this->shelfCourse->fresh()));
+
+        $this->actingAs($user->fresh())
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertRedirect(self::EMBED);
+    }
+
+    public function test_cancelled_offer_period_stops_at_ends_at_but_keeps_purchased_video(): void
+    {
+        $user = User::factory()->create();
+        $this->payClub($user, 1, MembershipTier::Top);
+
+        $ordinaryCourse = Course::factory()->create();
+        $ordinaryGroup = Group::create(['name' => 'Обычный купленный курс']);
+        $ordinaryCourse->groups()->attach($ordinaryGroup->id);
+        $user->groups()->attach($ordinaryGroup->id);
+        $ordinaryLesson = Lesson::factory()->create([
+            'course_id' => $ordinaryCourse->id,
+            'group_id' => $ordinaryGroup->id,
+            'block_number' => 1,
+            'youtube_url' => 'https://youtu.be/dQw4w9WgXcQ',
+        ]);
+        Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $ordinaryCourse->id,
+            'amount' => 6000,
+            'tariff' => 'full',
+            'status' => 'paid',
+        ]);
+
+        // До отмены архив открыт.
+        $this->actingAs($user->fresh())
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertRedirect(self::EMBED);
+
+        $this->actingAs($user->fresh())
+            ->post(route('student.membership.cancel'))
+            ->assertRedirect();
+
+        $membership = ClubMembership::query()
+            ->where('user_id', $user->id)
+            ->orderByDesc('ends_at')
+            ->firstOrFail();
+
+        // Отмена — не снятие: до ends_at права Шикши/Ария ещё живут.
+        $this->travelTo($membership->ends_at->copy()->subMinute());
+        $this->actingAs($user->fresh())
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertRedirect(self::EMBED);
+
+        // После ends_at грейс не продлевает ПОДПИСОЧНЫЕ права.
+        $this->travelTo($membership->ends_at->copy()->addSecond());
+        app()->forgetInstance(ClubEntitlement::class);
+
+        $this->actingAs($user->fresh())
+            ->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))
+            ->assertNotFound();
+
+        // Купленное видео — отдельный товар, оно остаётся.
+        $this->actingAs($user->fresh())
+            ->get($this->gateUrl($ordinaryCourse, $ordinaryLesson))
+            ->assertRedirect(self::EMBED);
+    }
+
+    public function test_stopping_the_sale_keeps_gated_surfaces_for_live_offer_buyers_only(): void
+    {
+        $buyer = User::factory()->create();
+        $this->payClub($buyer, 1, MembershipTier::Top);
+
+        // Остановка продажи: цены/лейблы возвращаются, поверхности не прячутся
+        // у того, кто уже оплатил период по сетке предложения.
+        config()->set('features.membership_three_tier_offer', false);
+
+        $this->actingAs($buyer->fresh())
+            ->get('/dvaram/concordance')
+            ->assertOk();
+
+        $this->actingAs(User::factory()->create())
+            ->get('/dvaram/concordance')
+            ->assertNotFound();
+
+        // Легаси-членство без offer-платежа новых поверхностей не получает.
+        $legacy = User::factory()->create();
+        app(ClubMembershipService::class)->grantManualPeriod(
+            $legacy,
+            1,
+            ClubMembership::SOURCE_MANUAL,
+            MembershipTier::Club,
+        );
+
+        $this->actingAs($legacy)
+            ->get('/dvaram/concordance')
+            ->assertNotFound();
+    }
+
+    public function test_library_opens_for_offer_member_without_exposing_unowned_courses(): void
+    {
+        config()->set('features.cabinet_hybrid', true);
+
+        $top = User::factory()->create();
+        $this->payClub($top, 1, MembershipTier::Top);
+
+        $unowned = Course::factory()->create(['title' => 'Чужой курс вне полки']);
+
+        $this->actingAs($top->fresh())
+            ->get(route('student.library'))
+            ->assertOk()
+            ->assertDontSee($unowned->title);
+    }
+}

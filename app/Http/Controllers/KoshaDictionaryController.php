@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\Membership\ClubEntitlement;
+use App\Services\Membership\ThreeTierOffer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -12,7 +13,7 @@ final class KoshaDictionaryController extends Controller
 {
     public function __invoke(Request $request, ClubEntitlement $entitlement): View
     {
-        abort_unless((bool) config('features.membership_three_tier_offer', false), 404);
+        abort_unless(app(ThreeTierOffer::class)->surfacesVisibleFor($request->user()), 404);
 
         abort_unless($entitlement->allows($request->user(), 'maximum_tooling'), 403);
 

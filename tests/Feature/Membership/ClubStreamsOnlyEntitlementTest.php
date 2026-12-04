@@ -135,17 +135,20 @@ final class ClubStreamsOnlyEntitlementTest extends MembershipTestCase
         $this->assertSame('club_stream_requires_club', $decision->reason);
     }
 
-    public function test_flag_off_keeps_h2744_club_plus_purchase_predicate(): void
+    public function test_flag_off_allows_direct_purchase_and_keeps_club_path(): void
     {
         config()->set('features.membership_club_streams_only', false);
         app()->forgetInstance(RecordingAccessPolicy::class);
 
+        // H8790: не-streams режим больше не требует подписку у покупателя
+        // обычной записи — покупка остаётся самостоятельным основанием.
         $withoutClub = app(RecordingAccessPolicy::class)->decide(
             $this->buyer->fresh(),
             $this->paidCourse,
             $this->courseLesson,
         );
-        $this->assertFalse($withoutClub->allowed);
+        $this->assertTrue($withoutClub->allowed);
+        $this->assertSame('course_purchase', $withoutClub->reason);
 
         $this->payClub($this->buyer, 1, MembershipTier::Club);
         app()->forgetInstance(RecordingAccessPolicy::class);
@@ -155,7 +158,7 @@ final class ClubStreamsOnlyEntitlementTest extends MembershipTestCase
             $this->courseLesson,
         );
         $this->assertTrue($withClub->allowed);
-        $this->assertSame('club_or_top', $withClub->reason);
+        $this->assertSame('course_purchase', $withClub->reason);
     }
 
     public function test_club_course_has_three_d20_tariffs_inactive_while_flag_off(): void

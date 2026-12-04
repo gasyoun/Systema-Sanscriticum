@@ -11,18 +11,22 @@ use App\Http\Controllers\CourseStageQuizController;
 use App\Http\Controllers\DebtPaymentController;
 use App\Http\Controllers\DevanagariBoardController;
 use App\Http\Controllers\GatedAssetController;
+use App\Http\Controllers\GrammarConcordanceController;
 use App\Http\Controllers\GrammarLabController;
 use App\Http\Controllers\GrammarLabPilotController;
 use App\Http\Controllers\HomeworkController;
+use App\Http\Controllers\KoshaDictionaryController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LessonAiController;
 use App\Http\Controllers\MembershipController;
+use App\Http\Controllers\MetodichkaController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PranaShopController;
 use App\Http\Controllers\PranaTransferController;
 use App\Http\Controllers\PrivacySettingsController;
 use App\Http\Controllers\ReadingPackController;
 use App\Http\Controllers\Rq4StudyController;
+use App\Http\Controllers\SamudraController;
 use App\Http\Controllers\SrsController;
 use App\Http\Controllers\Student\AccessSelfServiceController;
 use App\Http\Controllers\Student\GuestSeatController;
@@ -281,16 +285,16 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
         ->where('id', '.+')
         ->name('student.visualdcs.progress');
 
-    Route::match(['GET', 'POST', 'HEAD'], '/dvaram/samudra/{path?}', \App\Http\Controllers\SamudraController::class)
+    Route::match(['GET', 'POST', 'HEAD'], '/dvaram/samudra/{path?}', SamudraController::class)
         ->where('path', '.*')
         ->name('student.samudra');
-    Route::get('/dvaram/concordance', \App\Http\Controllers\GrammarConcordanceController::class)
+    Route::get('/dvaram/concordance', GrammarConcordanceController::class)
         ->name('student.concordance');
-    Route::get('/dvaram/metodichki', [\App\Http\Controllers\MetodichkaController::class, 'index'])
+    Route::get('/dvaram/metodichki', [MetodichkaController::class, 'index'])
         ->name('student.metodichki');
-    Route::get('/dvaram/metodichki/{slug}', [\App\Http\Controllers\MetodichkaController::class, 'show'])
+    Route::get('/dvaram/metodichki/{slug}', [MetodichkaController::class, 'show'])
         ->name('student.metodichki.show');
-    Route::get('/dvaram/kosha', \App\Http\Controllers\KoshaDictionaryController::class)
+    Route::get('/dvaram/kosha', KoshaDictionaryController::class)
         ->name('student.kosha');
 
     // H987 — RQ4 user study (on-ramp-first vs Талмуд-first). За фича-флагом

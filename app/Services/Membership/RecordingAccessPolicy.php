@@ -51,10 +51,16 @@ final class RecordingAccessPolicy
                 default => 'course_not_purchased',
             };
         } else {
+            // H8790: купленная запись обычного курса — самостоятельный товар.
+            // Раньше здесь стояло `$purchased && allows('recordings')`, из-за
+            // чего Чандала/Free с живой оплатой урока не получал своё видео.
+            // Покупка проверяется той же цепочкой hasPurchasedLesson():
+            // paid + real + живое окно доступа + правильный блок (isUnlockedBy),
+            // поэтому просроченные/возвращённые/чужие блоки сюда не проходят.
             $wouldAllow = $lesson->is_free
                 || $lesson->is_preview
                 || $hasLessonGrant
-                || ($purchased && $this->membership->allows($user, 'recordings'))
+                || $purchased
                 || $this->membership->coversCourse($user, $course)
                 || $openLectureAccess;
 
@@ -62,9 +68,9 @@ final class RecordingAccessPolicy
                 $lesson->is_free || $lesson->is_preview => 'free_or_preview',
                 $hasLessonGrant => 'lesson_grant',
                 $openLectureAccess => 'open_lecture',
-                ! $purchased && ! $this->membership->coversCourse($user, $course) => 'course_not_purchased',
-                $wouldAllow => 'club_or_top',
-                default => 'tier_below_club',
+                $purchased => 'course_purchase',
+                $this->membership->coversCourse($user, $course) => 'club_or_top',
+                default => 'course_not_purchased',
             };
         }
 

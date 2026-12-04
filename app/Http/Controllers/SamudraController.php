@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\Membership\ClubEntitlement;
+use App\Services\Membership\ThreeTierOffer;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
@@ -19,7 +20,7 @@ final class SamudraController extends Controller
     public function __invoke(Request $request, ClubEntitlement $entitlement, string $path = ''): Response
     {
         $user = $request->user();
-        abort_unless((bool) config('features.membership_three_tier_offer', false), 404);
+        abort_unless(app(ThreeTierOffer::class)->surfacesVisibleFor($request->user()), 404);
 
         abort_unless($entitlement->allows($user, 'additive_samudra'), 403);
 
