@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Membership;
 
 use App\Enums\MembershipTier;
+use App\Models\Course;
+use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\Tariff;
 use App\Models\User;
@@ -186,5 +188,144 @@ final class ThreeTierOfferTest extends MembershipTestCase
         // Флаг OFF → маршрут отвечает 404 (поверхности нет), а не 403.
         $free = User::factory()->create();
         $this->actingAs($free)->get('/dvaram/concordance')->assertNotFound();
+    }
+
+    public function test_free_card_surfaces_the_actual_intro_lesson_count_and_flags_the_64_gap(): void
+    {
+        $this->enableOffer();
+
+        $promised = app(ThreeTierOffer::class)->promisedIntroLessons();
+        $this->assertSame(64, $promised, 'утверждённый текст обещает 64 вводных урока');
+
+        $course = Course::factory()->create();
+
+        foreach (range(1, 3) as $i) {
+            Lesson::factory()->create([
+                'course_id' => $course->id,
+                'title' => "Вводный {$i}",
+                'show_on_main' => true,
+                'is_free' => true,
+                'is_published' => true,
+            ]);
+        }
+        // Три ловушки: не на главной / не бесплатный / не опубликован — не считаются.
+        Lesson::factory()->create(['course_id' => $course->id, 'show_on_main' => false, 'is_free' => true, 'is_published' => true]);
+        Lesson::factory()->create(['course_id' => $course->id, 'show_on_main' => true, 'is_free' => false, 'is_published' => true]);
+        Lesson::factory()->create(['course_id' => $course->id, 'show_on_main' => true, 'is_free' => true, 'is_published' => false]);
+
+        $this->assertSame(3, Lesson::query()->shownOnMain()->count());
+
+        // Витрина называет РЕАЛЬНОЕ число, а не обещанные 64 — разрыв видно до
+        // публикации, а не после жалобы купившего.
+        $this->get(route('membership.landing'))
+            ->assertOk()
+            ->assertSee('3 открытых вводных урока без ограничений')
+            ->assertDontSee('64 открытых вводных урока');
+    }
+
+    public function test_access_matrix_free_club_top_across_five_capabilities(): void
+    {
+        $this->enableOffer();
+
+        $free = User::factory()->create();
+        $club = User::factory()->create();
+        $top = User::factory()->create();
+        $this->payClub($club, 1, MembershipTier::Club);
+        $this->payClub($top, 1, MembershipTier::Top);
+
+        // Пять осей контракта: обучение, грамматики, методички, архив, корпус.
+        $capabilities = [
+            'standard_exercises',  // обучение (тренажёры) — basic
+            'grammar_concordance', // грамматики — club
+            'metodichki',          // методички — club
+            'private_archives',    // архив — top
+            'additive_samudra',    // корпус — top
+        ];
+
+        $expected = [
+            'free' => [
+                'standard_exercises' => false,
+                'grammar_concordance' => false,
+                'metodichki' => false,
+                'private_archives' => false,
+                'additive_samudra' => false,
+            ],
+            'club' => [
+                'standard_exercises' => true,
+                'grammar_concordance' => true,
+                'metodichki' => true,
+                'private_archives' => false,
+                'additive_samudra' => false,
+            ],
+            'top' => [
+                'standard_exercises' => true,
+                'grammar_concordance' => true,
+                'metodichki' => true,
+                'private_archives' => true,
+                'additive_samudra' => true,
+            ],
+        ];
+
+        $entitlement = app(ClubEntitlement::class);
+
+        foreach (['free' => $free, 'club' => $club, 'top' => $top] as $tierName => $user) {
+            foreach ($capabilities as $capability) {
+                $this->assertSame(
+                    $expected[$tierName][$capability],
+                    $entitlement->allows($user, $capability),
+                    "{$tierName} / {$capability}"
+                );
+            }
+        }
+    }
+
+    public function test_kula_membership_attribution_destinations_reach_the_three_tier_storefront(): void
+    {
+        $this->enableOffer();
+        $clubMonthly = $this->clubTariff(1, MembershipTier::Club);
+        $topMonthly = $this->clubTariff(1, MembershipTier::Top);
+
+        // Creative 3 (Арий) и 4 (сравнение тарифов) ведут на /klub; атрибуция
+        // площадки и кампании сохраняется на переходе.
+        foreach (['kula-ors-3', 'kula-ors-4', 'kula-inst-3'] as $token) {
+            $this->flushSession();
+            $this->get('/ga/'.$token)->assertRedirect('/klub');
+
+            $attribution = session(config('tracked_links.session_key'));
+            $this->assertSame('membership_dec_2026', $attribution['utm_campaign'], $token);
+            $this->assertSame('membership', $attribution['utm_term'], $token);
+        }
+
+        // Витрина, на которую они ведут, — трёхплановая, с CTA на Шикшу и Арий.
+        $this->get('/klub')
+            ->assertOk()
+            ->assertSee('Чандала')
+            ->assertSee('Шикша')
+            ->assertSee('Арий')
+            ->assertSee(route('checkout.show', $clubMonthly), false)
+            ->assertSee(route('checkout.show', $topMonthly), false);
+    }
+
+    public function test_upgrade_page_and_cabinet_use_approved_names_when_offer_is_on(): void
+    {
+        $this->enableOffer();
+
+        // Апгрейд: «Клуб» назван «Шикша», basic остаётся «Оптимальный».
+        $this->actingAs(User::factory()->create())
+            ->get(route('membership.upgrade'))
+            ->assertOk()
+            ->assertSee('Шикша')
+            ->assertSee('Оптимальный')
+            ->assertDontSee('Максимальный');
+
+        // Кабинет: заголовок клубной карточки и текст отмены — «Шикша».
+        $member = User::factory()->create();
+        $this->payClub($member, 1, MembershipTier::Club);
+
+        $this->actingAs($member->fresh())
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('Шикша')
+            ->assertSee('Шикша продолжит работать', false);
     }
 }

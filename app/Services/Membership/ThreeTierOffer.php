@@ -51,6 +51,24 @@ final class ThreeTierOffer
         return (string) (self::LABELS[$tier->value] ?? $tier->value);
     }
 
+    /**
+     * Подписи для пользовательских поверхностей (апгрейд/кабинет). При
+     * включённом предложении утверждённые имена (Чандала/Шикша/Арий) ложатся
+     * поверх лестницы; тиры вне предложения (basic и архивные) не
+     * переименовываются. Флаг OFF → массив возвращается байт-в-байт.
+     *
+     * @param  array<string, string>  $ladderLabels
+     * @return array<string, string>
+     */
+    public function labelsOver(array $ladderLabels): array
+    {
+        if (! $this->enabled()) {
+            return $ladderLabels;
+        }
+
+        return array_merge($ladderLabels, self::LABELS);
+    }
+
     public function isSoldTier(MembershipTier $tier): bool
     {
         return in_array($tier->value, self::SOLD_TIERS, true);
