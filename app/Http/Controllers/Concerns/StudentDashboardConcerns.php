@@ -978,7 +978,7 @@ trait StudentDashboardConcerns
         $limit = (int) config('cross_course_access.per_course_limit', 1);
 
         $schedules = Schedule::query()
-            ->with(['course:id,slug,title,image_path', 'group:id,title'])
+            ->with(['course:id,slug,title,image_path', 'group:id,name'])
             ->whereHas('course', function ($q) {
                 $q->where('guest_visit_enabled', true)->where('is_active', true);
             })
