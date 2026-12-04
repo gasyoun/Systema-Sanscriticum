@@ -11,10 +11,10 @@ use App\Models\Lesson;
 use App\Models\Tariff;
 use App\Services\Membership\ClubMembershipService;
 use App\Services\Membership\LadderV2;
+use App\Services\Membership\ThreeTierOffer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use App\Services\Membership\ThreeTierOffer;
 
 /**
  * Самостоятельный отказ от продления клуба и возврат продления (H2644),
@@ -121,7 +121,13 @@ final class MembershipController extends Controller
             return back()->with('error', 'Действующей клубной подписки нет.');
         }
 
-        return back()->with('success', 'Продление отключено. Клуб работает до '
+        // H8790: при включённом трёхплановом предложении клубный тир назван
+        // «Шикша»; при выключенном флаге текст прежний байт-в-байт.
+        $clubLabel = (bool) config('features.membership_three_tier_offer', false)
+            ? (string) config('membership.offer_2026_12.labels.club', 'Шикша')
+            : 'Клуб';
+
+        return back()->with('success', 'Продление отключено. '.$clubLabel.' работает до '
             .$membership->ends_at->translatedFormat('d F Y').'.');
     }
 
