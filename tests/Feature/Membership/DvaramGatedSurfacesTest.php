@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Membership;
+
+use App\Enums\MembershipTier;
+use App\Models\User;
+use App\Support\VisualDcsEntitlement;
+use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Support\Facades\Http;
+
+final class DvaramGatedSurfacesTest extends MembershipTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config()->set('features.membership_three_tier_offer', true);
+        config()->set('features.membership_tiered', true);
+        config()->set('features.membership_advanced_features', true);
+        config()->set('features.membership_top', true);
+    }
+
+    public function test_free_user_is_blocked_from_club_and_top_surfaces(): void
+    {
+        $free = User::factory()->create();
+
+        $this->actingAs($free)->get('/dvaram/concordance')->assertForbidden();
+        $this->actingAs($free)->get('/dvaram/metodichki')->assertForbidden();
+        $this->actingAs($free)->get('/dvaram/kosha')->assertForbidden();
+        $this->actingAs($free)->get('/dvaram/samudra')->assertForbidden();
+        $this->assertFalse(VisualDcsEntitlement::hasFullAccess($free));
+    }
+
+    public function test_club_user_gets_concordance_metodichki_kosha_and_visualdcs_but_not_samudra(): void
+    {
+        $club = User::factory()->create();
+        $this->payClub($club, 1, MembershipTier::Club);
+
+        $this->actingAs($club)->get('/dvaram/concordance?q=visarga')->assertOk()->assertSee('Висарга');
+        $this->actingAs($club)->get('/dvaram/metodichki')->assertOk()->assertSee('Бюлер');
+        $this->actingAs($club)->get('/dvaram/metodichki/buhler-metodichka-buhler-companion-2026')->assertOk();
+        $this->actingAs($club)->get('/dvaram/kosha?q=dharma')->assertOk()->assertSee('dharma');
+        $this->actingAs($club)->get('/dvaram/samudra')->assertForbidden();
+        $this->assertTrue(VisualDcsEntitlement::hasFullAccess($club));
+    }
+
+    public function test_top_user_proxies_samudra_with_signed_headers(): void
+    {
+        $top = User::factory()->create();
+        $this->payClub($top, 1, MembershipTier::Top);
+
+        config()->set('services.samudra.url', 'http://127.0.0.1:8000');
+        config()->set('services.samudra.proxy_secret', 'test-secret');
+
+        Http::fake([
+            'http://127.0.0.1:8000/*' => Http::response('<a href="/search">Samudra OK</a>', 200, ['Content-Type' => 'text/html; charset=utf-8']),
+        ]);
+
+        $response = $this->actingAs($top)->get('/dvaram/samudra');
+        $response->assertOk()->assertSee('/dvaram/samudra/search', false);
+
+        Http::assertSent(function (HttpClientRequest $req) use ($top): bool {
+            return $req->header('X-Systema-User-Id')[0] === (string) $top->id
+                && $req->header('X-Systema-User-Tier')[0] === 'top'
+                && ! empty($req->header('X-Systema-Proxy-Sig')[0]);
+        });
+    }
+}

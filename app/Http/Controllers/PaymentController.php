@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Services\Membership\ThreeTierOffer;
 
 class PaymentController extends Controller
 {
@@ -92,6 +93,11 @@ class PaymentController extends Controller
         }
 
         $tariff = $tariffQuery->findOrFail($request->input('tariff_id'));
+
+        // H8790: тир и цена — только из строки тарифа, никогда из запроса.
+        // При включённом предложении платёж по тарифу вне утверждённой сетки
+        // (или с дрейфом цены) не создаётся и до банка не доходит.
+        app(ThreeTierOffer::class)->guardCheckout($tariff);
 
         // H3334 — режим «подарить»: тот же тариф, та же цена, но доступ
         // покупателю не открывается — после оплаты выпускается подарочный

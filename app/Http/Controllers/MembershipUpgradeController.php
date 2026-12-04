@@ -8,6 +8,7 @@ use App\Enums\MembershipTier;
 use App\Models\Course;
 use App\Models\Tariff;
 use App\Services\Membership\LadderV2;
+use App\Services\Membership\ThreeTierOffer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -47,13 +48,19 @@ final class MembershipUpgradeController extends Controller
         $basicTariff = $monthly(MembershipTier::Basic);
         $clubTariff = $monthly(MembershipTier::Club);
         $ladder = app(LadderV2::class);
+        $offer = app(ThreeTierOffer::class);
+
+        $ladderLabels = collect(MembershipTier::cases())
+            ->mapWithKeys(fn (MembershipTier $tier) => [$tier->value => $ladder->labelFor($tier)])
+            ->all();
 
         return view('shop.upgrade', [
             'from' => (string) $request->query('from', ''),
             'ladderV2' => $ladder->active(),
-            'labels' => collect(MembershipTier::cases())
-                ->mapWithKeys(fn (MembershipTier $tier) => [$tier->value => $ladder->labelFor($tier)])
-                ->all(),
+            // H8790: при включённом трёхплановом предложении «Клуб» назван
+            // «Шикша» и здесь; при выключенном массив прежний байт-в-байт.
+            'labels' => $offer->labelsOver($ladderLabels),
+            'threeTier' => $offer->enabled(),
             'basicTariff' => $basicTariff,
             'clubTariff' => $clubTariff,
             'basicPrice' => $basicTariff?->price ?? MembershipTier::Basic->monthlyPrice(),

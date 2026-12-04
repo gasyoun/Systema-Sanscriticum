@@ -22,6 +22,7 @@ use App\Support\FlagshipExperiments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Services\Membership\ThreeTierOffer;
 
 class CheckoutController extends Controller
 {
@@ -30,6 +31,10 @@ class CheckoutController extends Controller
         if (! $tariff->is_active) {
             abort(404, 'Тариф недоступен для покупки.');
         }
+
+        // H8790: при включённом предложении цена подписочного тарифа обязана
+        // совпадать с утверждённой сеткой; расхождение — отказ ДО формы оплаты.
+        app(ThreeTierOffer::class)->guardCheckout($tariff);
 
         $sourceSite = (string) $request->query('source_site', '');
         if (in_array($sourceSite, ['samskrte', 'samskrtam', 'private_archive'], true)) {
