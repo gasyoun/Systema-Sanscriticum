@@ -26,7 +26,7 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div class="bg-white rounded-2xl p-6 border border-black/5 shadow-sm flex flex-col">
-            <p class="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-1">Оптимальный</p>
+            <p class="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-1">{{ $labels['basic'] }}</p>
             <h3 class="text-xl font-extrabold text-[#101010] mb-2">{{ $labels['basic'] }}</h3>
             <div class="flex items-baseline gap-1.5 mb-4">
                 <span class="text-3xl font-extrabold text-[#101010] tabular-nums">{{ number_format((float) $basicPrice, 0, '.', ' ') }}</span>
@@ -52,7 +52,7 @@
         </div>
 
         <div class="bg-white rounded-2xl p-6 border border-black/5 shadow-sm flex flex-col">
-            <p class="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-1">Максимальный</p>
+            <p class="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-1">{{ $labels['club'] }}</p>
             <h3 class="text-xl font-extrabold text-[#101010] mb-2">{{ $labels['club'] }}</h3>
             <div class="flex items-baseline gap-1.5 mb-4">
                 <span class="text-3xl font-extrabold text-[#101010] tabular-nums">{{ number_format((float) $clubPrice, 0, '.', ' ') }}</span>
