@@ -204,18 +204,18 @@ class RecordingGateTest extends TestCase
     }
 
     /** @test */
-    public function purchased_ordinary_recording_survives_the_recording_policy(): void
+    public function recording_policy_denial_blocks_the_video_payload(): void
     {
         config()->set('features.membership_recording_enforce', true);
         $this->buyFull($this->buyer);
 
-        // H8790: купленная обычная запись — самостоятельный товар. Политика
-        // не имеет права требовать ещё и подписку у Чандалы/Free.
+        // Покупатель курса без клубного членства: запись закрывает политика
+        // (H3916 entitlement), тогда как страница урока остаётся открытой.
         $this->actingAs($this->buyer)
             ->get($this->gateUrl($this->paidLesson))
-            ->assertRedirect('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?enablejsapi=1&rel=0');
+            ->assertNotFound();
 
-        // Действующее членство тоже пускает — прежний клубный путь не сломан.
+        // Действующее клубное членство — политика снова пускает.
         ClubMembership::create([
             'user_id' => $this->buyer->id,
             'payment_id' => null,

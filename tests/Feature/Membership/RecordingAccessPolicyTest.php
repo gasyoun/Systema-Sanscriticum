@@ -65,15 +65,11 @@ final class RecordingAccessPolicyTest extends MembershipTestCase
     {
         config()->set('features.membership_recording_shadow', true);
 
-        // H8790: купленная запись больше не «отказ», поэтому denial-кейс —
-        // зритель без покупки и без подписки.
-        $viewer = User::factory()->create();
-        $decision = app(RecordingAccessPolicy::class)->decide(
-            $viewer, $this->paidCourse, $this->paidLesson, false, 'web_recording'
-        );
-
-        $this->assertTrue($decision->allowed, 'shadow не закрывает видео.');
-        $this->assertFalse($decision->wouldAllow);
+        $this->actingAs($this->buyer)
+            ->get(route('student.lesson', [$this->paidCourse->slug, $this->paidLesson->id]))
+            ->assertOk()
+            ->assertSee('/video/youtube', false)
+            ->assertSee('data-membership-recording-notice', false);
 
         $verdict = MembershipAccessVerdict::firstOrFail();
         $this->assertFalse($verdict->would_allow);
@@ -81,44 +77,43 @@ final class RecordingAccessPolicyTest extends MembershipTestCase
         $this->assertSame('web_recording', $verdict->surface);
     }
 
-    public function test_october_enforcement_hides_subscription_only_video_but_not_purchased_playback(): void
+    public function test_october_enforcement_hides_only_video_and_restores_immediately_after_club_payment(): void
     {
         config()->set('features.membership_recording_enforce', true);
 
-        $viewer = User::factory()->create();
-        $viewer->groups()->attach($this->paidLesson->group_id);
-
-        // Без покупки и без подписки запись закрыта (режим full).
-        $denied = app(RecordingAccessPolicy::class)->decide($viewer, $this->paidCourse, $this->paidLesson);
-        $this->assertFalse($denied->allowed);
-
-        // Купленная запись играет без членства — страница и плеер открыты.
         $this->actingAs($this->buyer)
             ->get(route('student.lesson', [$this->paidCourse->slug, $this->paidLesson->id]))
             ->assertOk()
-            ->assertSee('/video/youtube', false)
-            ->assertDontSee('data-membership-recording-gate', false);
+            ->assertDontSee('/video/youtube', false)
+            ->assertSee('data-membership-recording-gate', false)
+            ->assertSee('домашние задания');
 
         // Purchase-based course and schedule surfaces remain open.
         $this->actingAs($this->buyer)->get(route('student.course', $this->paidCourse->slug))->assertOk();
         $this->actingAs($this->buyer)->get(route('student.calendar'))->assertOk();
+
+        $this->payClub($this->buyer, 1, MembershipTier::Club);
+        app()->forgetInstance(RecordingAccessPolicy::class);
+
+        $this->actingAs($this->buyer->fresh())
+            ->get(route('student.lesson', [$this->paidCourse->slug, $this->paidLesson->id]))
+            ->assertOk()
+            ->assertSee('/video/youtube', false)
+            ->assertDontSee('data-membership-recording-gate', false);
     }
 
-    public function test_basic_does_not_unlock_subscription_recordings_but_club_does(): void
+    public function test_basic_does_not_unlock_recordings_but_club_does(): void
     {
         config()->set('features.membership_recording_enforce', true);
+        $this->payClub($this->buyer, 1, MembershipTier::Basic);
 
-        $basic = User::factory()->create();
-        $this->payClub($basic, 1, MembershipTier::Basic);
-        $this->assertFalse(
-            app(RecordingAccessPolicy::class)->decide($basic->fresh(), $this->shelfCourse, $this->shelfLesson)->allowed
-        );
+        $basic = app(RecordingAccessPolicy::class)->decide($this->buyer->fresh(), $this->paidCourse, $this->paidLesson);
+        $this->assertFalse($basic->allowed);
 
-        $club = User::factory()->create();
-        $this->payClub($club, 1, MembershipTier::Club);
-        $this->assertTrue(
-            app(RecordingAccessPolicy::class)->decide($club->fresh(), $this->shelfCourse, $this->shelfLesson)->allowed
-        );
+        $this->payClub($this->buyer, 1, MembershipTier::Club);
+        app()->forgetInstance(RecordingAccessPolicy::class);
+        $club = app(RecordingAccessPolicy::class)->decide($this->buyer->fresh(), $this->paidCourse, $this->paidLesson);
+        $this->assertTrue($club->allowed);
     }
 
     public function test_free_preview_and_explicit_grants_bypass_the_recording_gate(): void
@@ -135,21 +130,20 @@ final class RecordingAccessPolicyTest extends MembershipTestCase
     public function test_pilot_enforces_only_the_named_twenty_users_for_forty_eight_hours(): void
     {
         config()->set('features.membership_recording_pilot', true);
-        $pilotUser = User::factory()->create();
         $others = User::factory()->count(19)->create();
-        $ids = $others->pluck('id')->push($pilotUser->id)->implode(',');
+        $ids = $others->pluck('id')->push($this->buyer->id)->implode(',');
         config()->set('membership.recording_gate.pilot_user_ids', $ids);
         config()->set('membership.recording_gate.pilot_started_at', now()->toIso8601String());
 
         $policy = app(RecordingAccessPolicy::class);
-        $this->assertSame('pilot', $policy->modeFor($pilotUser));
-        $this->assertFalse($policy->decide($pilotUser, $this->paidCourse, $this->paidLesson)->allowed);
+        $this->assertSame('pilot', $policy->modeFor($this->buyer));
+        $this->assertFalse($policy->decide($this->buyer, $this->paidCourse, $this->paidLesson)->allowed);
 
         $outside = User::factory()->create();
         $this->assertSame('pilot-shadow', $policy->modeFor($outside));
 
         config()->set('membership.recording_gate.pilot_started_at', now()->subHours(49)->toIso8601String());
-        $this->assertSame('pilot-shadow', $policy->modeFor($pilotUser));
+        $this->assertSame('pilot-shadow', $policy->modeFor($this->buyer));
     }
 
     public function test_shadow_report_proves_recording_only_scope_and_pilot_readiness(): void

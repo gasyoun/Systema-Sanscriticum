@@ -163,9 +163,7 @@ final class InstituteLectureRecordingsTest extends MembershipTestCase
         $this->assertFalse($decision->wouldAllow);
         $this->assertNotSame('open_lecture', $decision->reason);
 
-        // H8790: купленная запись обычного курса — отдельный товар, она играет
-        // и без club-минимума (Basic-членство выше по-прежнему не открывает
-        // ЕЁ по подписке).
+        // Неплатный купил запись обычного курса — без club-минимума не пускает.
         $buyer = User::factory()->create();
         $this->purchaseRecording($buyer, $this->regularCourse);
 
@@ -173,8 +171,8 @@ final class InstituteLectureRecordingsTest extends MembershipTestCase
             $buyer, $this->regularCourse, $this->regularLesson
         );
 
-        $this->assertTrue($purchased->wouldAllow);
-        $this->assertSame('course_purchase', $purchased->reason);
+        $this->assertFalse($purchased->wouldAllow);
+        $this->assertSame('tier_below_club', $purchased->reason);
     }
 
     public function test_shadow_mode_logs_lecture_verdicts_but_keeps_video_open(): void
