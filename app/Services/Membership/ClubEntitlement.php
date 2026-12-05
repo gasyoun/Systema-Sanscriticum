@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Membership;
 
 use App\Enums\MembershipTier;
-use App\Models\ClubMembership;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\User;
 use App\Support\Roles;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Право клубного члена смотреть записи (H2644) — единственный источник правды
@@ -44,6 +42,8 @@ use Illuminate\Support\Facades\Schema;
  */
 final class ClubEntitlement
 {
+    use ReadsMembershipPeriods;
+
     private ?Course $clubCourse = null;
 
     private bool $clubCourseResolved = false;
@@ -89,7 +89,10 @@ final class ClubEntitlement
     }
 
     /**
-     * Tier stored on live periods. Does not consult the product flag.
+     * Tier stored on live periods. On the offer-OFF path this does not consult
+     * the product flag at all: the pre-offer H2744 behaviour (any live period
+     * entitles, missing tier_code column degrades to Club) is preserved
+     * physically, which is what /dvaram and the legacy club shelf rely on.
      *
      * Dark H2744 must not SELECT tier_code: that column is new, the flag is
      * OFF on prod, and /dvaram still walks this path for the club shelf.
@@ -98,6 +101,13 @@ final class ClubEntitlement
      */
     public function storedActiveTierFor(User $user): ?MembershipTier
     {
+        // H8790 second-day fix: default-off compatibility. With the offer OFF
+        // the historical physical resolver is used unchanged; the verified
+        // offer-ON resolver (with cancellation-aware periods) stays below.
+        if (! app(ThreeTierOffer::class)->enabled()) {
+            return $this->legacyStoredActiveTierFor($user);
+        }
+
         $tiers = $this->entitlingTiersFor($user);
 
         if ($tiers === []) {
@@ -131,7 +141,14 @@ final class ClubEntitlement
         // ADR-0018 п.5: полка owned переживает гейт библиотеки. Записи купленных
         // курсов — оплаченный товар, а не клубная привилегия; 403 на них в первый
         // день запуска был бы отъёмом купленного.
-        if ($capability === 'library' && $user instanceof User && $this->ownsRecordings($user)) {
+        //
+        // H8790: default-off keeps the main-branch historical paid/group
+        // predicate; with the offer ON the strict non-SKU, unexpired predicate
+        // is used (matching canOpenLibrary).
+        if ($capability === 'library' && $user instanceof User
+            && (app(ThreeTierOffer::class)->enabled()
+                ? $this->ownsRecordings($user)
+                : $this->ownsRecordingsLegacy($user))) {
             return true;
         }
 
@@ -144,14 +161,19 @@ final class ClubEntitlement
             return false;
         }
 
-        // H8790: подписка на архив записей/полку — отдельная ось от ранга.
-        // Арий (top) и архивные Standard/Professional дают её всегда; Шикша
-        // (club) — только пока предложение выключено. Рангом это не решается:
-        // Club и Standard делят ранг 20, и при одновременных периодах «max rank»
-        // мог вернуть Club, отобрав оплаченный архивный продукт. Поэтому
-        // смотрим на все живые периоды по отдельности.
-        if ($capability === 'recordings') {
-            return $this->archiveEntitlementFor($user);
+        // H8790: подписка на архив записей/полку — отдельная ось от ранга,
+        // но только в контуре трёхпланового предложения. Арий (top) и архивные
+        // Standard/Professional дают её всегда; Шикша (club) — пока предложение
+        // выключено. Рангом это не решается: Club и Standard делят ранг 20, и
+        // при одновременных периодах «max rank» мог вернуть Club, отобрав
+        // оплаченный архивный продукт. Поэтому смотрим на все живые периоды
+        // по отдельности. При выключенном предложении 'recordings' намеренно
+        // идёт прежним путём — к настраиваемому минимуму
+        // membership.capabilities.recordings (default-off совместимость).
+        if ($capability === 'recordings' && app(ThreeTierOffer::class)->enabled()) {
+            // H8790: guests have no archive entitlement; never pass null into
+            // the User-typed resolver — short-circuit with the instanceof gate.
+            return $user instanceof User && $this->archiveEntitlementFor($user);
         }
 
         $minimum = MembershipTier::tryFrom((string) config("membership.capabilities.{$capability}", ''));
@@ -174,6 +196,13 @@ final class ClubEntitlement
             return false;
         }
 
+        // ADR-0018 п.6: те же роли персонала открывают /library, как и при
+        // legacy-гейте. 'recordings' этот метод не трогает, поэтому записи
+        // клубной полки персоналу по-прежнему не открываются.
+        if (in_array($user->role, Roles::staff(), true)) {
+            return true;
+        }
+
         return $this->archiveEntitlementFor($user) || $this->ownsRecordings($user);
     }
 
@@ -185,129 +214,9 @@ final class ClubEntitlement
     }
 
     /**
-     * Живые периоды, дающие право, по отдельности — не «максимальный ранг».
-     *
-     * @return Collection<int, ClubMembership>
-     */
-    private function entitlingMembershipsFor(User $user): Collection
-    {
-        if (! $this->enabled()) {
-            return ClubMembership::query()->whereRaw('1 = 0')->get();
-        }
-
-        if (! $this->tierColumnsAvailable()) {
-            return ClubMembership::query()
-                ->where('user_id', $user->id)
-                ->active()
-                ->get();
-        }
-
-        return ClubMembership::query()
-            ->where('user_id', $user->id)
-            ->active()
-            ->get(['payment_id', 'tier_code', 'ends_at', 'renewal_cancelled_at', 'source'])
-            ->reject(fn (ClubMembership $membership) => $this->offerCancellationReachedEndsAt($membership))
-            ->values();
-    }
-
-    /** @return list<MembershipTier> */
-    private function entitlingTiersFor(User $user): array
-    {
-        if (! $this->tierColumnsAvailable()) {
-            return $this->entitlingMembershipsFor($user)->isEmpty() ? [] : [MembershipTier::Club];
-        }
-
-        $tiers = [];
-
-        foreach ($this->entitlingMembershipsFor($user) as $membership) {
-            $tier = $membership->tier_code;
-
-            if ($tier instanceof MembershipTier) {
-                $tiers[$tier->value] = $tier;
-            }
-        }
-
-        return array_values($tiers);
-    }
-
-    private function tierColumnsAvailable(): bool
-    {
-        return (bool) config('features.membership_tiered', false)
-            && Schema::hasColumn('club_memberships', 'tier_code');
-    }
-
-    /**
-     * H8790: для утверждённого предложения отменённый платный период Шикши/Ария
-     * даёт права ровно до ends_at — без трёхдневного грейса. Грейс остаётся
-     * легаси-семантикой (и всем тирам при выключенном флаге предложения).
-     * Смотрим только на период, оплаченный по сетке предложения; истечение
-     * строк по-прежнему снимает отдельный демон.
-     */
-    private function offerCancellationReachedEndsAt(ClubMembership $membership): bool
-    {
-        if (! app(ThreeTierOffer::class)->enabled()) {
-            return false;
-        }
-
-        if ($membership->renewal_cancelled_at === null) {
-            return false;
-        }
-
-        if ($membership->ends_at === null || $membership->ends_at->isFuture()) {
-            return false;
-        }
-
-        $tier = $membership->tier_code;
-
-        if (! in_array($tier, [MembershipTier::Club, MembershipTier::Top], true)) {
-            return false;
-        }
-
-        return $this->periodWasBoughtFromOffer($membership, $tier);
-    }
-
-    private function periodWasBoughtFromOffer(ClubMembership $membership, MembershipTier $tier): bool
-    {
-        // Durable checkout-origin marker written at fulfilment; no amount/date guessing.
-        return $membership->source === ClubMembership::SOURCE_OFFER_PAYMENT
-            && in_array($tier, [MembershipTier::Club, MembershipTier::Top], true);
-    }
-
-    /**
-     * Архивное право подписки (записи + полка архивных курсов).
-     */
-    private function archiveEntitlementFor(User $user): bool
-    {
-        $offerOn = app(ThreeTierOffer::class)->enabled();
-
-        foreach ($this->entitlingMembershipsFor($user) as $membership) {
-            $tier = $this->tierColumnsAvailable()
-                ? $membership->tier_code
-                : MembershipTier::Club;
-
-            if ($tier === MembershipTier::Standard || $tier === MembershipTier::Professional) {
-                return true;
-            }
-
-            if ($tier === MembershipTier::Top) {
-                return true;
-            }
-
-            // Шикша: по утверждённому предложению архив — только у Ария.
-            // Период, проданный до контура (source=payment), сохраняет архив.
-            if ($tier === MembershipTier::Club
-                && (! $offerOn || $membership->source === ClubMembership::SOURCE_PAYMENT)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Есть ли у человека купленный курс с живым доступом (группа + оплата).
-     * Предикат тот же, что у полки owned в RecordingsCatalog: группа членства
-     * плюс платёж в PAID_STATUSES, не условный.
+     * Есть ли у человека купленный обычный курс с живым доступом (группа +
+     * оплата). Строгий H8790-предикат контура предложения: оплата самой
+     * членской SKU не считается покупкой курса, истёкшее окно доступа — тоже.
      */
     private function ownsRecordings(User $user): bool
     {
@@ -327,6 +236,28 @@ final class ClubEntitlement
             // H8790: оплата самой членской SKU не является купленным курсом.
             ->when($club instanceof Course, fn ($q) => $q->where('course_id', '!=', $club->id))
             ->withoutExpiredAccessWindow()
+            ->whereHas('course.groups', fn ($q) => $q->whereIn('groups.id', $groupIds))
+            ->exists();
+    }
+
+    /**
+     * Pre-offer paid/group predicate from the main branch, kept verbatim for
+     * the default-off compatibility path of allows('library'): no club-SKU
+     * exclusion and no unexpired-access filter.
+     */
+    private function ownsRecordingsLegacy(User $user): bool
+    {
+        if (! $user->groups()->exists()) {
+            return false;
+        }
+
+        $groupIds = $user->groups()->pluck('groups.id');
+
+        return Payment::query()
+            ->where('user_id', $user->id)
+            ->whereIn('status', Payment::PAID_STATUSES)
+            ->where('is_conditional', false)
+            ->whereNotNull('course_id')
             ->whereHas('course.groups', fn ($q) => $q->whereIn('groups.id', $groupIds))
             ->exists();
     }

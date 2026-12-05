@@ -7,6 +7,7 @@ namespace Tests\Feature\Membership;
 use App\Enums\MembershipTier;
 use App\Models\ClubMembership;
 use App\Models\Course;
+use App\Models\CourseAccessWindow;
 use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\Payment;
@@ -14,6 +15,7 @@ use App\Models\Tariff;
 use App\Models\User;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\ClubMembershipService;
+use App\Support\Roles;
 
 /**
  * H8790 — границы утверждённого трёхпланового предложения.
@@ -246,5 +248,49 @@ final class ThreeTierOfferAccessBoundaryTest extends MembershipTestCase
             ->get(route('student.library'))
             ->assertOk()
             ->assertDontSee($unowned->title);
+    }
+
+    public function test_offer_keeps_staff_library_navigation_without_granting_archive_playback(): void
+    {
+        config()->set('features.cabinet_hybrid', true);
+        $manager = User::factory()->create(['role' => Roles::MANAGER]);
+
+        $this->actingAs($manager)->get(route('student.library'))->assertOk();
+        $this->get($this->gateUrl($this->shelfCourse, $this->shelfLesson))->assertNotFound();
+        $this->assertFalse(app(ClubEntitlement::class)->allows(null, 'recordings'));
+    }
+
+    public function test_flag_off_keeps_library_navigation_for_a_prior_purchase_with_an_expired_window(): void
+    {
+        config()->set([
+            'features.membership_three_tier_offer' => false,
+            'features.cabinet_hybrid' => true,
+            'features.course_access_windows' => true,
+            'membership.ladder_v2.override' => true,
+        ]);
+        $user = User::factory()->create();
+        $group = $this->enrollInOrdinaryCourse($user);
+        $course = Course::query()->whereHas('groups', fn ($query) => $query->whereKey($group->id))->sole();
+        CourseAccessWindow::create([
+            'user_id' => $user->id, 'course_id' => $course->id, 'ends_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($user)->get(route('student.library'))->assertOk();
+        config()->set('features.membership_three_tier_offer', true);
+        $this->get(route('student.library'))->assertRedirect(route('membership.upgrade', ['from' => 'library']));
+    }
+
+    public function test_flag_off_retains_configured_recording_minimum_and_reads_stored_periods(): void
+    {
+        config()->set([
+            'features.membership_three_tier_offer' => false,
+            'membership.capabilities.recordings' => 'top',
+        ]);
+        $user = User::factory()->create();
+        $this->payClub($user, 1, MembershipTier::Club);
+
+        $this->assertFalse(app(ClubEntitlement::class)->allows($user, 'recordings'));
+        config()->set('features.club_membership', false);
+        $this->assertSame(MembershipTier::Club, app(ClubEntitlement::class)->storedActiveTierFor($user));
     }
 }
