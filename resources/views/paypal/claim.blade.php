@@ -54,8 +54,12 @@
                     и напишите нам, остаток зачтем.
                 @else
                 Тариф: <span class="font-bold text-gray-900">{{ $course?->title ?? 'Курс' }} — {{ $tariff->title ?? $tariff->accessKey() }}</span>.
-                Стоимость блока — <span class="font-bold text-gray-900">{{ $foreignPrice['eur'] }} €</span> (предпочтительно)
-                или <span class="font-bold text-gray-900">{{ $foreignPrice['usd'] }} $</span>.
+                @if(! empty($foreignPrice['eur']) || ! empty($foreignPrice['usd']))
+                    Стоимость —
+                    @if(! empty($foreignPrice['eur']))<span class="font-bold text-gray-900">{{ $foreignPrice['eur'] }} €</span>@endif
+                    @if(! empty($foreignPrice['eur']) && ! empty($foreignPrice['usd'])) (предпочтительно) или @endif
+                    @if(! empty($foreignPrice['usd']))<span class="font-bold text-gray-900">{{ $foreignPrice['usd'] }} $</span>@endif.
+                @endif
                 @endif
             </p>
             @else
