@@ -52,24 +52,12 @@ _Создано: 08-07-2026 · Обновлено: 12-10-2026 (№91 — кам�
 > После любой правки `.env`, если конфиг закэширован, сбросить кэш:
 > `php artisan config:clear` (иначе флаги не подхватятся).
 
-### №100 — H8796 — длинные курсы: квартальные (−5%) и годовые (−15%) тарифы + EUR ceil — флаги `LONG_COURSE_TERM_TARIFFS_ENABLED` и `PAYPAL_EUR_CEIL_ENABLED` (default OFF)
+### №100 — H8796 — длинные курсы: квартальные (−5%) и годовые (−15%) тарифы — ✅ ИСПОЛНЕНО 05-12-2026
 
-После мержа PR и авто-деплоя:
-
-1. Сухой прогон тарифов и EUR-цен пейлистов:
-   `sudo -u www-data php artisan courses:ensure-long-term-tariffs`
-2. Создать/активировать квартальные и годовые тарифы на 5 длинных курсах и записать `ceil` EUR-цены в `tariff_foreign_prices`:
-   `sudo -u www-data php artisan courses:ensure-long-term-tariffs --apply`
-   (при необходимости обновить все активные EUR-пейлисты школы с `ceil`: `sudo -u www-data php artisan paypal:refresh-foreign-prices --eur-ceil`).
-3. В прод `.env` (после бэкапа `.env`):
-   - `LONG_COURSE_TERM_TARIFFS_ENABLED=true`
-   - `PAYPAL_EUR_CEIL_ENABLED=true`
-   затем от `www-data`: `php artisan config:clear && php artisan config:cache`.
-4. Смоук:
-   - на `/k/grammatika-po-kocerginoi-gr61` (и других длинных курсах) виден переключатель `1 мес` / `3 мес (−5%)` / `12 мес (−15%)`;
-   - на `/checkout/{tariff}` переключатель сроков открывает чекаут соответствующего пакета, для гостя/Free/Basic — полная цена с подсказкой про `Шикша`/`Арий`, для `Club` (`≥2 000`) — −5% на 3 мес, для `Top` (`≥5 000`) — −15% на 12 мес;
-   - на `/paypal/{tariff}` и `/admin/paypal-links` EUR-цены округлены вверх (`ceil`).
-5. Откат одной строкой: `LONG_COURSE_TERM_TARIFFS_ENABLED=false` + `PAYPAL_EUR_CEIL_ENABLED=false` + `config:cache`.
+**Статус:** ✅ ИСПОЛНЕНО 05-12-2026 ([PR #4654](https://github.com/gasyoun/Systema-Sanscriticum/pull/4654), `613081f5`):
+1. На проде выполнен `courses:ensure-long-term-tariffs --apply` (созданы/активированы 3- и 12-блочные тарифы на 5 длинных курсах).
+2. В прод `.env` включён `LONG_COURSE_TERM_TARIFFS_ENABLED=true`; `PAYPAL_EUR_CEIL_ENABLED=false` (остаётся `false` для боевых цен учеников — используется `roundUpToNice`, `paypal:refresh-foreign-prices` пересчитал `tariff_foreign_prices`, 2 488 строк).
+3. Смоук на `samskrte.ru` (200): `/k/grammatika-po-kocerginoi-gr61`, `/checkout/5186`, `/paypal/5186` (`300 €`).
 
 ### №99 — H8412 — «Книжный клуб» МАГАЗИН: флаг `BOOK_CLUB_SHOP` ВКЛЮЧЁН (24-11-2026)
 
