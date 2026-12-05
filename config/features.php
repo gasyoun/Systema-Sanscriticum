@@ -2417,9 +2417,10 @@ return [
     'long_course_term_tariffs' => (bool) env('LONG_COURSE_TERM_TARIFFS_ENABLED', false),
 
     /*
-     | H8796 — расчёт EUR-цен для пейлистов (PayPal / tariff_foreign_prices)
-     | с обычным округлением вверх (`ceil`) вместо ступеньки +3–6% к кратному 5.
-     | ВЫКЛ по умолчанию: прод-инертно до PAYPAL_EUR_CEIL_ENABLED=true.
+     | H8796 — расчёт EUR-цен с обычным округлением вверх (`ceil`).
+     | ТОЛЬКО для внутренних расчётов/справок: в боевых ценах учеников на
+     | PayPal всегда используется `roundUpToNice` (коридор +3–6% к кратному 5,
+     | т.к. вывод PayPal в рубли стоит минимум 10%). Не включать на проде.
      */
     'paypal_eur_ceil' => (bool) env('PAYPAL_EUR_CEIL_ENABLED', false),
 ];
