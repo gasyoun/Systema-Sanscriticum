@@ -881,14 +881,14 @@ final class PaypalClaimController extends Controller
         $eur = $prices->priceFor($tariff, 'EUR', $user);
         $usd = $prices->priceFor($tariff, 'USD', $user);
 
-        if (! $eur || ! $usd) {
+        if (! $eur && ! $usd) {
             return null;
         }
 
         return [
-            'eur' => $eur['price'],
-            'usd' => $usd['price'],
-            'markup_applied' => $eur['markup_applied'],
+            'eur' => $eur['price'] ?? null,
+            'usd' => $usd['price'] ?? null,
+            'markup_applied' => (bool) ($eur['markup_applied'] ?? $usd['markup_applied'] ?? true),
         ];
     }
 

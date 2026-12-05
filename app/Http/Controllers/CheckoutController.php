@@ -13,6 +13,7 @@ use App\Services\Activity\StorefrontAnalytics;
 use App\Services\Checkout\AlreadyPaidBlockGuard;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\CuratorNotifier;
+use App\Services\Membership\LongCourseTermCatalog;
 use App\Services\Membership\MembershipFunnelAnalytics;
 use App\Services\Membership\ThreeTierOffer;
 use App\Services\Prana\PranaService;
@@ -114,6 +115,10 @@ class CheckoutController extends Controller
         // «Блок N уже оплачен» + кнопка следующего. Флаг OFF → всегда null.
         $alreadyPaidBlock = $isGift ? null : app(AlreadyPaidBlockGuard::class)->check(Auth::user(), $tariff);
 
+        $termOptions = config('features.long_course_term_tariffs', false)
+            ? app(LongCourseTermCatalog::class)->termOptionsForTariff($tariff, Auth::user(), $isGift)
+            : [];
+
         return view('checkout.show', array_merge([
             'tariff' => $tariff,
             'page' => $page,
@@ -121,6 +126,7 @@ class CheckoutController extends Controller
             'alreadyPaidBlock' => $alreadyPaidBlock,
             'chosenGroup' => $chosenGroup,
             'chosenContact' => $chosenContact,
+            'termOptions' => $termOptions,
         ], $state));
     }
 
@@ -268,6 +274,20 @@ class CheckoutController extends Controller
         $isPersonal = $user
             && StudentDiscount::activeFor($user->id, $tariff->course_id, $tariff->block_number) !== null;
 
+        $termContext = config('features.long_course_term_tariffs', false)
+            ? app(LongCourseTermCatalog::class)->discountContextFor($tariff, $user)
+            : null;
+        $termPercent = (int) ($termContext['eligible_percent'] ?? 0);
+        $membershipTermDiscount = null;
+        if (! $isPersonal && $termPercent > 0 && $termPercent >= $loyaltyPercent) {
+            $membershipTermDiscount = [
+                'percent' => $termPercent,
+                'tier_label' => (string) ($termContext['required_tier_label'] ?? ''),
+                'term_months' => (int) ($termContext['term_months'] ?? 0),
+            ];
+            $isLoyal = false;
+        }
+
         $basePrice = (float) $tariff->price;
         $finalPrice = $tariff->calculateFinalPriceForUser($user);
         $loyaltyDiscount = max(0.0, $basePrice - $finalPrice);
@@ -312,6 +332,8 @@ class CheckoutController extends Controller
             'isLoyal' => $isLoyal,
             'loyaltyPercent' => $loyaltyPercent,
             'isPersonal' => $isPersonal,
+            'termContext' => $termContext,
+            'membershipTermDiscount' => $membershipTermDiscount,
             'alreadyOwned' => $alreadyOwned,
             'pranaBalance' => $user ? $prana->balance($user) : 0,
             'pranaMaxSpend' => $user ? $prana->maxSpendableForPrice($user, $finalPrice) : 0,

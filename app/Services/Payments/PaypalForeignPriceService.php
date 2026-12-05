@@ -9,6 +9,7 @@ use App\Models\Tariff;
 use App\Models\TariffForeignPrice;
 use App\Models\User;
 use App\Services\CurrencyRateProvider;
+use App\Services\Membership\LongCourseTermCatalog;
 use Illuminate\Support\Carbon;
 
 /**
@@ -56,13 +57,14 @@ class PaypalForeignPriceService
      *
      * @return array<int, array{tariff_id:int,course_id:?int,title:?string,currency:string,rub_price:float,fx_rate:?float,price:?float,skipped:bool}>
      */
-    public function refreshAll(bool $dryRun = false, ?Carbon $date = null): array
+    public function refreshAll(bool $dryRun = false, ?Carbon $date = null, ?bool $eurCeil = null): array
     {
         $date ??= now();
         $markup = (float) config('services.paypal.fixed_price_markup', 0.08);
+        $useEurCeil = $eurCeil ?? (bool) config('features.paypal_eur_ceil', false);
         $rows = [];
 
-        Tariff::query()->where('is_active', true)->with('course')->each(function (Tariff $tariff) use ($date, $markup, $dryRun, &$rows) {
+        Tariff::query()->where('is_active', true)->with('course')->each(function (Tariff $tariff) use ($date, $markup, $dryRun, $useEurCeil, &$rows) {
             foreach (self::CURRENCIES as $currency) {
                 $fxRate = $this->rates->rublesPerUnit($currency, $date);
                 $rubPrice = (float) $tariff->price;
@@ -82,7 +84,10 @@ class PaypalForeignPriceService
                     continue;
                 }
 
-                $price = self::roundUpToNice(round($rubPrice / $fxRate * (1 + $markup), 2));
+                $rawForeign = round($rubPrice / $fxRate * (1 + $markup), 4);
+                $price = ($currency === 'EUR' && $useEurCeil)
+                    ? self::roundUpEurCeil($rawForeign)
+                    : self::roundUpToNice(round($rawForeign, 2));
 
                 $rows[] = [
                     'tariff_id' => $tariff->id,
@@ -134,9 +139,34 @@ class PaypalForeignPriceService
             }
 
             return [
-                'price' => round($rubPrice / $fxRate, 2),
+                'price' => ($currency === 'EUR' && (bool) config('features.paypal_eur_ceil', false))
+                    ? self::roundUpEurCeil($rubPrice / $fxRate)
+                    : round($rubPrice / $fxRate, 2),
                 'fx_rate' => $fxRate,
                 'markup_applied' => false,
+            ];
+        }
+
+        $termDiscountPercent = $user && (bool) config('features.long_course_term_tariffs', false)
+            ? app(LongCourseTermCatalog::class)->termDiscountPercentForUser($tariff, $user)
+            : 0;
+
+        if ($termDiscountPercent > 0) {
+            $rubPrice = $tariff->priceAfterDiscountForUser($user);
+            $fxRate = $this->currentFxRate($tariff, $currency);
+            if ($fxRate === null) {
+                return null;
+            }
+
+            $markup = (float) config('services.paypal.fixed_price_markup', 0.08);
+            $rawForeign = round($rubPrice / $fxRate * (1 + $markup), 4);
+            $useEurCeil = $currency === 'EUR'
+                && ((bool) config('features.paypal_eur_ceil', false) || (bool) config('features.long_course_term_tariffs', false));
+
+            return [
+                'price' => $useEurCeil ? self::roundUpEurCeil($rawForeign) : self::roundUpToNice(round($rawForeign, 2)),
+                'fx_rate' => $fxRate,
+                'markup_applied' => true,
             ];
         }
 
@@ -146,8 +176,14 @@ class PaypalForeignPriceService
             ->first();
 
         if ($fixed) {
+            $price = (float) $fixed->price;
+            if ($currency === 'EUR' && (bool) config('features.paypal_eur_ceil', false)) {
+                $markup = (float) config('services.paypal.fixed_price_markup', 0.08);
+                $price = self::roundUpEurCeil(round((float) $tariff->price / (float) $fixed->fx_rate * (1 + $markup), 4));
+            }
+
             return [
-                'price' => (float) $fixed->price,
+                'price' => $price,
                 'fx_rate' => (float) $fixed->fx_rate,
                 'markup_applied' => true,
             ];
@@ -161,12 +197,23 @@ class PaypalForeignPriceService
         }
 
         $markup = (float) config('services.paypal.fixed_price_markup', 0.08);
+        $rawForeign = round((float) $tariff->price / $fxRate * (1 + $markup), 4);
 
         return [
-            'price' => self::roundUpToNice(round((float) $tariff->price / $fxRate * (1 + $markup), 2)),
+            'price' => ($currency === 'EUR' && (bool) config('features.paypal_eur_ceil', false))
+                ? self::roundUpEurCeil($rawForeign)
+                : self::roundUpToNice(round($rawForeign, 2)),
             'fx_rate' => $fxRate,
             'markup_applied' => true,
         ];
+    }
+
+    /**
+     * H8796 — обычное округление вверх до целого евро для пейлистов (PayPal / EUR).
+     */
+    public static function roundUpEurCeil(float $price): float
+    {
+        return (float) ceil(round($price, 4));
     }
 
     /**
