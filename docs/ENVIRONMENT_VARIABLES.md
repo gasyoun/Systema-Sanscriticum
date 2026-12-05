@@ -414,8 +414,8 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `KNOWLEDGE_REQUEST_TIMEOUT` | optional | `5` | config/knowledge.php:62 |
 | `KNOWLEDGE_RETRIEVAL_DEPTH` | optional | `20` | config/knowledge.php:72 |
 | `KNOWLEDGE_TUNNEL_HOURS` | optional | `'09:30-20:30'` | config/knowledge.php:40 |
-| `KOCHERGINA_GR61_COHORT_ENABLED` | feature-flag | `false` | config/cohort_courses.php:58 |
-| `KOCHERGINA_GR61_COHORT_SLUG` | optional | `'grammatika-po-kocerginoi-gr61'` | config/cohort_courses.php:57 |
+| `KOCHERGINA_GR61_COHORT_ENABLED` | feature-flag | `false` | config/cohort_courses.php:79 |
+| `KOCHERGINA_GR61_COHORT_SLUG` | optional | `'grammatika-po-kocerginoi-gr61'` | config/cohort_courses.php:78 |
 | `KOCHERGINA_SOURCE_PATH` | optional | `base_path('../SanskritGrammar/KocherginaUchebnik_1998/Kochergina_un…` | config/homework.php:277 |
 | `KOSHA_READER` | optional | `false` | config/features.php:637 |
 | `KOSHA_SRS` | optional | `false` | config/features.php:614 |
@@ -615,6 +615,8 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `N8N_SOCIAL_POST_WEBHOOK` | required | `—` | config/services.php:133 |
 | `N8N_VK_TOKEN_SECRET` | secret | `—` | config/services.php:129 |
 | `N8N_ZOOM_WORKFLOW_ID` | optional | `'1EIqqNzMl5NNIxST'` | config/recording_gap.php:88 |
+| `NALA_READING_COHORT_ENABLED` | feature-flag | `false` | config/cohort_courses.php:61 |
+| `NALA_READING_COURSE_SLUG` | optional | `'nala-reading'` | config/cohort_courses.php:60 |
 | `NALA_SUBSCRIPTIONS_LIVE` | optional | `false` | config/features.php:1526 |
 | `NALOPAKHYANA_COHORT_ENABLED` | feature-flag | `false` | config/cohort_courses.php:29 |
 | `NALOPAKHYANA_COURSE_SLUG` | optional | `'nalopakhyana'` | config/cohort_courses.php:28 |
@@ -707,6 +709,8 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `REACTIVATION_WAVE_CONTINUATION_DAYS` | optional | `365` | config/reactivation_wave.php:29 |
 | `REACTIVATION_WAVE_DORMANT_DAYS` | optional | `120` | config/reactivation_wave.php:22 |
 | `REACTIVATION_WAVE_RECENT_CONTACT_DAYS` | optional | `30` | config/reactivation_wave.php:42 |
+| `RECALL_PILOT_COURSES` | optional | `'nala-reading'` | config/recall_pilot.php:25 |
+| `RECALL_PILOT_DUE_DAYS` | optional | `7` | config/recall_pilot.php:34 |
 | `RECEIVABLES_ILLIQUID_DAYS` | optional | `14` | config/receivables.php:48 |
 | `RECEIVABLES_MAX_CONCURRENT` | optional | `50` | config/receivables.php:57 |
 | `RECEIVABLES_MAX_INSTALLMENT_SHARE` | optional | `30` | config/receivables.php:54 |

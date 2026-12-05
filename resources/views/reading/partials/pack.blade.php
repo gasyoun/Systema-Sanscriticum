@@ -15,6 +15,7 @@
     degrades rather than requiring the H1463 cascade lemmatizer).
 --}}
 @php($srsAdd = $srsAdd ?? false)
+@php($srsAddAction = $srsAdd ? ($srsAddAction ?? route('student.reading.srs.add', $pack['slug'])) : null)
 <header class="text-center mb-10">
     <h1 class="text-3xl md:text-4xl font-extrabold text-brand tracking-tight">{{ $pack['title'] }}</h1>
     <p class="mt-2 text-gray-400 text-sm">{{ $pack['ref'] }} · {{ $pack['text_name'] }} · {{ $pack['source'] }}</p>
@@ -121,6 +122,11 @@
         @php($sentenceIndex = $loop->index)
         <article class="bg-[#161b28] border border-gray-700/60 rounded-2xl p-6">
             <div class="text-xs uppercase tracking-widest text-gray-500 mb-2">{{ $sentence['locus'] }}</div>
+            @if(!empty($sentence['deva']))
+                {{-- H8792 — the confirmed source line, as printed (Devanagari). Additive:
+                     kosha-derived packs carry no `deva` key and render byte-identically. --}}
+                <div class="text-lg text-gray-300 leading-relaxed mb-2" lang="sa-Deva">{{ $sentence['deva'] }}</div>
+            @endif
             @php($surfaceLine = trim((string) ($sentence['text'] ?? '')))
             @php($splitLine = trim(implode(' ', array_map(fn ($t) => (string) ($t['form'] ?? ''), $sentence['tokens']))))
             @php($hasTwin = $surfaceLine !== '' && $surfaceLine !== $splitLine)
@@ -149,7 +155,7 @@
                             @endif
                             @if($srsAdd && !empty($token['lemma']))
                                 {{-- Positions only: the card's text is read from the pinned freeze server-side. --}}
-                                <form method="POST" action="{{ route('student.reading.srs.add', $pack['slug']) }}" class="mt-2">
+                                <form method="POST" action="{{ $srsAddAction }}" class="mt-2">
                                     @csrf
                                     <input type="hidden" name="sentence" value="{{ $sentenceIndex }}">
                                     <input type="hidden" name="token" value="{{ $loop->index }}">

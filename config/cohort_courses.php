@@ -43,6 +43,27 @@ return [
     ],
 
     /*
+     | H8792 (03-12-2026) — «Сказание о Нале», the course whose lesson 86 ended on
+     | XII.3 and whose confirmed next reading is XII.4–7. Deliberately a SEPARATE
+     | entry from `nalopakhyana`: Systema's Nala packs are labelled Mahābhārata
+     | 3.50 and their correspondence to the course passage has NOT been
+     | established (confirmed pilot spec, 03-12-2026). Pointing this entry at the
+     | nalopakhyana course — or adding nala-1..3 here — would assert exactly the
+     | correspondence the spec withholds. `nala-12-4-7` is authored from the
+     | lesson handout and lives under resources/data/nala_course/.
+     |
+     | OFF by default; ops sets the real Course row's slug via env when the pilot
+     | actually runs. The one-week recall surfaces are gated in
+     | config/recall_pilot.php, so this entry alone does not turn them on.
+     */
+    'nala-reading' => [
+        'course_slug' => env('NALA_READING_COURSE_SLUG', 'nala-reading'),
+        'enabled' => (bool) env('NALA_READING_COHORT_ENABLED', false),
+        'title' => 'Сказание о Нале',
+        'packs' => ['nala-12-4-7'],
+    ],
+
+    /*
      | H4162 W1 (06-09-2026): reference Kochergina cohort, flipped ON by
      | MG's explicit ruling in chat. The W0 evidence packet
      | (docs/EVIDENCE_KOCHERGINA_COHORT_W0_H4162_06-09-2026.md) selected
