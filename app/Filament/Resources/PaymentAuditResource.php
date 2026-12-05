@@ -153,7 +153,8 @@ class PaymentAuditResource extends Resource
             ->actions([])
             ->bulkActions([])
             ->defaultSort('created_at', 'desc')
-            ->striped();
+            ->striped()
+            ->paginationPageOptions([10, 25, 50, 100]);
     }
 
     public static function getPages(): array
