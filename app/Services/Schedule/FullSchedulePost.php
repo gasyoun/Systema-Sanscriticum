@@ -423,10 +423,19 @@ final class FullSchedulePost
             $lines[] = $plain($this->overview['date']);
         }
 
-        foreach ($this->lessons as $i => $lesson) {
+        // Прошедшее — одной строкой, будущее — списком. Иначе длинная серия
+        // (грамматика: 50+ будущих занятий) не влезает в 4096 символов Telegram.
+        $status = $this->statusLine();
+        if ($status !== null) {
+            $lines[] = $plain($status);
+            $lines[] = '';
+        }
+
+        $future = array_values(array_filter($this->lessons, fn (array $lesson): bool => ! $lesson['is_past']));
+        foreach ($future as $i => $lesson) {
             $lines[] = $bold($lesson['label']).': '.$plain($lesson['date']);
 
-            if (($i + 1) % 4 === 0 && isset($this->lessons[$i + 1])) {
+            if (($i + 1) % 4 === 0 && isset($future[$i + 1])) {
                 $lines[] = '';
             }
         }

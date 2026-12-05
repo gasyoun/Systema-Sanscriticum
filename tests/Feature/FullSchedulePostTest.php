@@ -103,8 +103,8 @@ class FullSchedulePostTest extends TestCase
     {
         $group = Group::factory()->create();
 
-        Schedule::create(['title' => 'Обзорное', 'start' => Carbon::parse('2026-02-28 11:00'), 'group_id' => $group->id, 'is_overview' => true]);
-        Schedule::create(['title' => '1', 'start' => Carbon::parse('2026-03-07 11:00'), 'group_id' => $group->id]);
+        Schedule::create(['title' => 'Обзорное', 'start' => Carbon::parse('2027-02-27 11:00'), 'group_id' => $group->id, 'is_overview' => true]);
+        Schedule::create(['title' => '1', 'start' => Carbon::parse('2027-03-06 11:00'), 'group_id' => $group->id]);
 
         $post = FullSchedulePost::forGroup($group);
         $this->assertNotNull($post);
@@ -118,11 +118,30 @@ class FullSchedulePostTest extends TestCase
 
         // Обзорное и занятия — метка жирным, дата обычным.
         $this->assertStringContainsString('<b>Обзорное занятие (не в счет 1)</b>:', $html);
-        $this->assertStringContainsString('<b>1-е занятие</b>: 7 марта 2026 (суббота), 11:00', $html);
+        $this->assertStringContainsString('<b>1-е занятие</b>: 6 марта 2027 (суббота), 11:00', $html);
         // Дата в строке — БЕЗ жирного (правка MG 08-09-2026).
-        $this->assertStringNotContainsString('<b>7 марта 2026', $html);
-        $this->assertStringNotContainsString('<b>28 февраля 2026', $html);
+        $this->assertStringNotContainsString('<b>6 марта 2027', $html);
+        $this->assertStringNotContainsString('<b>27 февраля 2027', $html);
         $this->assertStringNotContainsString('<b></b>', $html);
+    }
+
+    /** @test */
+    public function telegram_html_hides_past_lessons_and_shows_status_line(): void
+    {
+        // Длинная серия (грамматика, 50+ занятий) не влезает в 4096 символов
+        // Telegram — прошлое сворачиваем в строку-статус, будущее оставляем списком.
+        $group = Group::factory()->create(['name' => 'Грамматика по Кочергиной гр.55']);
+
+        Schedule::create(['title' => 'Грамматика по Кочергиной гр.55 (#1, 01.10.26)', 'start' => Carbon::parse('2026-10-01 09:00'), 'group_id' => $group->id]);
+        Schedule::create(['title' => 'Грамматика по Кочергиной гр.55 (#2, 08.10.26)', 'start' => Carbon::parse('2026-10-08 09:00'), 'group_id' => $group->id]);
+        Schedule::create(['title' => 'Грамматика по Кочергиной гр.55 (#3, 01.01.27)', 'start' => Carbon::parse('2027-01-01 09:00'), 'group_id' => $group->id]);
+
+        $html = FullSchedulePost::forGroup($group)->telegramHtml();
+
+        $this->assertStringContainsString('Прошло занятий: 2', $html);
+        $this->assertStringNotContainsString('1-е занятие', $html);
+        $this->assertStringNotContainsString('2-е занятие', $html);
+        $this->assertStringContainsString('<b>3-е занятие</b>: 1 января 2027', $html);
     }
 
     /** @test */
@@ -290,20 +309,20 @@ class FullSchedulePostTest extends TestCase
         // без служебного тега серии «(#N, дата)».
         $group = Group::factory()->create(['name' => 'Философия санкхьи — пн 18:00 (2026)']);
 
-        Schedule::create(['title' => 'Лекция 1. Классическая санкхья. Обоснование учения (#1, 26.10.26)', 'start' => Carbon::parse('2026-10-26 18:00'), 'group_id' => $group->id]);
-        Schedule::create(['title' => 'Лекция 2. Эпистемология санкхьи: Три источника достоверного знания (#2, 02.11.26)', 'start' => Carbon::parse('2026-11-02 18:00'), 'group_id' => $group->id]);
+        Schedule::create(['title' => 'Лекция 1. Классическая санкхья. Обоснование учения (#1, 25.10.27)', 'start' => Carbon::parse('2027-10-25 18:00'), 'group_id' => $group->id]);
+        Schedule::create(['title' => 'Лекция 2. Эпистемология санкхьи: Три источника достоверного знания (#2, 01.11.27)', 'start' => Carbon::parse('2027-11-01 18:00'), 'group_id' => $group->id]);
 
         $post = FullSchedulePost::forGroup($group);
         $this->assertNotNull($post);
 
         $text = $post->text();
-        $this->assertStringContainsString('Лекция 1. Классическая санкхья. Обоснование учения: 26 октября 2026 (понедельник), 18:00', $text);
-        $this->assertStringContainsString('Лекция 2. Эпистемология санкхьи: Три источника достоверного знания: 2 ноября 2026 (понедельник), 18:00', $text);
+        $this->assertStringContainsString('Лекция 1. Классическая санкхья. Обоснование учения: 25 октября 2027 (понедельник), 18:00', $text);
+        $this->assertStringContainsString('Лекция 2. Эпистемология санкхьи: Три источника достоверного знания: 1 ноября 2027 (понедельник), 18:00', $text);
         $this->assertStringNotContainsString('1-е занятие', $text);
         $this->assertStringNotContainsString('(#1,', $text);
 
         // Telegram-HTML: тема жирным, дата обычным.
-        $this->assertStringContainsString('<b>Лекция 1. Классическая санкхья. Обоснование учения</b>: 26 октября 2026 (понедельник), 18:00', $post->telegramHtml());
+        $this->assertStringContainsString('<b>Лекция 1. Классическая санкхья. Обоснование учения</b>: 25 октября 2027 (понедельник), 18:00', $post->telegramHtml());
     }
 
     /** @test */
