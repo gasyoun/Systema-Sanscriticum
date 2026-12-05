@@ -7,10 +7,19 @@
     и перестают открываться СТРАНИЦЫ — а не «доступ будет отозван».
     Согласовать любые правки текста с H2645 (лендинг + прайсинг).
 --}}
+@php
+    // H8790: при включённом трёхплановом предложении клубный тир назван
+    // «Шикша». Флаг OFF → подписи и текст прежние байт-в-байт.
+    $threeTierOffer = (bool) config('features.membership_three_tier_offer', false);
+    $clubLabel = $threeTierOffer
+        ? (string) config('membership.offer_2026_12.labels.club', 'Шикша')
+        : 'Клуб';
+    $clubInText = $threeTierOffer ? '«'.$clubLabel.'»' : 'клуб';
+@endphp
 @if(!empty($clubMembership))
 <div class="mb-16">
     <h3 class="text-2xl font-extrabold text-gray-900 mb-6 flex items-center">
-        <i class="fas fa-id-card text-[#38BDF8] mr-3"></i>Клуб
+        <i class="fas fa-id-card text-[#38BDF8] mr-3"></i>{{ $clubLabel }}
     </h3>
 
     <div class="bg-white rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] border border-gray-100 p-6">
@@ -31,7 +40,7 @@
 
         @if($clubMembership->renewalCancelled())
             <p class="text-gray-600 text-sm mb-4">
-                Мы не будем напоминать о продлении. Все, что входит в клуб, работает
+                Мы не будем напоминать о продлении. Все, что входит в {{ $clubInText }}, работает
                 до {{ $clubMembership->ends_at->translatedFormat('d F Y') }} — можно спокойно досмотреть.
             </p>
         @else
@@ -63,7 +72,7 @@
                 </form>
             @else
                 <form method="POST" action="{{ route('student.membership.cancel') }}"
-                      onsubmit="return confirm('Отключить продление? Клуб продолжит работать до {{ $clubMembership->ends_at->translatedFormat('d.m.Y') }}.');">
+                      onsubmit="return confirm('Отключить продление? {{ $clubLabel }} продолжит работать до {{ $clubMembership->ends_at->translatedFormat('d.m.Y') }}.');">
                     @csrf
                     <button type="submit"
                             class="px-4 py-2.5 bg-gray-50 text-gray-900 text-sm font-bold rounded-xl border border-gray-200 hover:bg-gray-100 transition-all duration-300">

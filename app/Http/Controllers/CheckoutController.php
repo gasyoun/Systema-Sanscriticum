@@ -14,6 +14,7 @@ use App\Services\Checkout\AlreadyPaidBlockGuard;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\CuratorNotifier;
 use App\Services\Membership\MembershipFunnelAnalytics;
+use App\Services\Membership\ThreeTierOffer;
 use App\Services\Prana\PranaService;
 use App\Services\Prana\PranaSettings;
 use App\Support\Consent\ConsentRules;
@@ -30,6 +31,10 @@ class CheckoutController extends Controller
         if (! $tariff->is_active) {
             abort(404, 'Тариф недоступен для покупки.');
         }
+
+        // H8790: при включённом предложении цена подписочного тарифа обязана
+        // совпадать с утверждённой сеткой; расхождение — отказ ДО формы оплаты.
+        app(ThreeTierOffer::class)->guardCheckout($tariff);
 
         $sourceSite = (string) $request->query('source_site', '');
         if (in_array($sourceSite, ['samskrte', 'samskrtam', 'private_archive'], true)) {

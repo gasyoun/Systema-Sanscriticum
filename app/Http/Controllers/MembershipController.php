@@ -11,6 +11,7 @@ use App\Models\Lesson;
 use App\Models\Tariff;
 use App\Services\Membership\ClubMembershipService;
 use App\Services\Membership\LadderV2;
+use App\Services\Membership\ThreeTierOffer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,9 +74,26 @@ final class MembershipController extends Controller
 
         $basicTariffs = $tierTariffs(MembershipTier::Basic);
         $clubTariffs = $tierTariffs(MembershipTier::Club);
+        $topTariffs = $tierTariffs(MembershipTier::Top);
         $basicTariff = $basicTariffs->get(1) ?? $monthlyTariff(MembershipTier::Basic);
         $clubTariff = $clubTariffs->get(1) ?? $monthlyTariff(MembershipTier::Club);
         $topTariff = $monthlyTariff(MembershipTier::Top);
+
+        // H8790: утверждённое трёхплановое предложение (Чандала/Шикша/Арий).
+        // Флаг OFF → прежняя 4-карточная страница байт-в-байт.
+        if ((bool) config('features.membership_three_tier_offer', false)) {
+            $offer = app(ThreeTierOffer::class);
+
+            return view('shop.club-three-tier', [
+                'cards' => $offer->cards([
+                    'club' => $clubTariffs->all(),
+                    'top' => $topTariffs->all(),
+                ]),
+                'freeLessonsCount' => Lesson::query()->shownOnMain()->count(),
+                'promisedIntroLessons' => $offer->promisedIntroLessons(),
+                'salesEnabled' => $offer->salesEnabled(),
+            ]);
+        }
 
         return view('shop.club', [
             'basicTariff' => $basicTariff,
@@ -104,7 +122,13 @@ final class MembershipController extends Controller
             return back()->with('error', 'Действующей клубной подписки нет.');
         }
 
-        return back()->with('success', 'Продление отключено. Клуб работает до '
+        // H8790: при включённом трёхплановом предложении клубный тир назван
+        // «Шикша»; при выключенном флаге текст прежний байт-в-байт.
+        $clubLabel = (bool) config('features.membership_three_tier_offer', false)
+            ? (string) config('membership.offer_2026_12.labels.club', 'Шикша')
+            : 'Клуб';
+
+        return back()->with('success', 'Продление отключено. '.$clubLabel.' работает до '
             .$membership->ends_at->translatedFormat('d F Y').'.');
     }
 

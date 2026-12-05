@@ -50,7 +50,28 @@ final class RecordingAccessPolicy
                 $purchased => 'course_purchase',
                 default => 'course_not_purchased',
             };
+        } elseif (app(ThreeTierOffer::class)->enabled()) {
+            // H8790 ON: купленная запись обычного курса — самостоятельный товар.
+            // Покупка проверяется hasPurchasedLesson(): paid + real + живое окно
+            // доступа + правильный блок (isUnlockedBy), поэтому просроченные/
+            // возвращённые/чужие блоки сюда не проходят.
+            $wouldAllow = $lesson->is_free
+                || $lesson->is_preview
+                || $hasLessonGrant
+                || $purchased
+                || $this->membership->coversCourse($user, $course)
+                || $openLectureAccess;
+
+            $reason = match (true) {
+                $lesson->is_free || $lesson->is_preview => 'free_or_preview',
+                $hasLessonGrant => 'lesson_grant',
+                $openLectureAccess => 'open_lecture',
+                $purchased => 'course_purchase',
+                $this->membership->coversCourse($user, $course) => 'club_or_top',
+                default => 'course_not_purchased',
+            };
         } else {
+            // Rollout OFF: байт-в-байт прежняя H3916-семантика.
             $wouldAllow = $lesson->is_free
                 || $lesson->is_preview
                 || $hasLessonGrant

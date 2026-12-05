@@ -1653,6 +1653,31 @@ return [
      */
     'club_membership' => (bool) env('CLUB_MEMBERSHIP', false),
 
+    /*
+     | H8790 — утверждённое трёхплановое предложение кабинета 03-12-2026:
+     | Чандала (free) / Шикша (club) / Арий (top), сроки 1/3/12 мес по полному
+     | месячному тарифу. ВЫКЛЮЧЕН по умолчанию: пока флаг OFF, витрина /klub
+     | остаётся 4-карточной, расчёт цены идёт по membership.tiers/terms, а
+     | гейтованные поверхности не объявляются. Включение — MEMBERSHIP_THREE_TIER_OFFER=true
+     | (+ config:cache) и только после человеческого rollout-чеклиста.
+     */
+    'membership_three_tier_offer' => (bool) env('MEMBERSHIP_THREE_TIER_OFFER', false),
+
+    /*
+     | H8790 rollback safety: отдельный рубильник ПОВЕРХНОСТЕЙ трёх планов.
+     | Штатная остановка продажи — membership_three_tier_sales=false; этот
+     | флаг (default OFF) позволяет явно оставить поверхности включёнными,
+     | не трогая уже выданные права.
+     */
+    'membership_three_tier_surfaces' => (bool) env('MEMBERSHIP_THREE_TIER_SURFACES', false),
+
+    /*
+     | H8790 stop-sales switch: false останавливает только продажу (чекаут и
+     | CTA витрины), НЕ трогая offer/access flags и уже выданные права.
+     | Дефолт true — сам контур всё равно закрыт membership_three_tier_offer.
+     */
+    'membership_three_tier_sales' => (bool) env('MEMBERSHIP_THREE_TIER_SALES', true),
+
     // H8245: B2B-оплата «за группу целиком» — юрлицо/студия платит за всех учеников
     // группы одним платежом (Адара → курс 463 «Грамматика по Кочергиной»).
     // OFF (дефолт): b2b_group-платёж — чисто денежная строка, поведение живого
