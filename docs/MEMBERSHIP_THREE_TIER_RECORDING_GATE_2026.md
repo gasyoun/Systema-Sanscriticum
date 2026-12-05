@@ -1,6 +1,6 @@
 # Free / Basic / Club membership and the recording gate
 
-_Created: 16-08-2026 · Last updated: 04-12-2026_
+_Created: 16-08-2026 · Last updated: 05-12-2026_
 
 > **H3648 (29-08-2026):** when `MEMBERSHIP_CLUB_STREAMS_ONLY` is on, Club/Top grant **club-stream / club-efir** recordings only. The Club row «purchased recordings» below is the H2744 D10 contract and is superseded. Flag default OFF — merge/deploy is not an enable. Operator note: [MEMBERSHIP_CLUB_STREAMS_ONLY_H3648_2026.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/MEMBERSHIP_CLUB_STREAMS_ONLY_H3648_2026.md).
 
@@ -96,22 +96,28 @@ To stop selling while keeping everything already sold:
    `CLUB_MEMBERSHIP`, `MEMBERSHIP_TIERED`, and `MEMBERSHIP_TOP` as they were.
 3. Run `php artisan config:clear`.
 
-The checkout page and payment creation return 409, storefront CTA links disappear, but
-periods, entitlements, recordings, and gated pages stay. In-flight settlements are untouched:
-`guardCheckout()` runs only on new checkout/payment creation, not on webhook fulfilment.
+The pause hides the offer's checkout links and returns 409 for new Шикша and Арий
+checkout requests. It leaves existing access and separate Standard/Professional sales in
+place. In-flight payments settle normally: the sales guard runs at checkout, before the
+customer goes to the bank.
 
 Never delete membership periods, offer tariffs, or payments to "roll back" the sale. The
 ledger is the proof of what was sold; the switches only control what is offered next.
 Do not infer offer provenance from stored amounts or headline dates: historical 1-month
 Club/Top prices are also ₽2 000/5 000 and real checkouts may include credit or discounts.
-Legacy `club_Nm` periods keep the old grace semantics. Tiered `membership_*` periods are
-treated as offer-era for cancellation; if a historical period was re-keyed by the tier
-classifier before the offer, record that ambiguity as a rollout blocker rather than guessing.
+When checkout creates a Шикша or Арий order under the enabled offer, it stores
+`claim_meta.membership_offer = true`. Fulfilment reads that marker and sets the paid period's
+`source` to `offer_payment`. A legacy order without the marker keeps its original rights and
+grace period even if the bank confirms it after rollout. A tiered tariff key by itself does
+not establish which offer was sold. Treat any actual offer order found without the marker as
+a rollout blocker.
 
-Cancelled offer periods: a Шикша/Арий period cancelled through `student.membership.cancel`
-keeps its named-plan entitlements until `ends_at`, then stops — the legacy three-day grace is
-preserved only for flag-off/legacy membership. An individually bought course recording is
-independent of membership and stays playable after cancellation.
+Cancelled offer periods: a Шикша/Арий period with `source = offer_payment` cancelled through
+`student.membership.cancel` keeps its named-plan entitlements until `ends_at`, then stops —
+the legacy three-day grace is preserved for every period not carrying that marker
+(flag-off/legacy membership, manually granted periods, and unmarked post-rollout settlements).
+An individually bought course recording is independent of membership and stays playable
+after cancellation.
 
 Stop the affected lane on double-charge risk, a live/schedule/homework/text/communication
 closure, wrong recording access, PII exposure, or an irreversible migration.
