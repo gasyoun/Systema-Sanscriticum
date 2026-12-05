@@ -463,6 +463,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `LOG_PAPERTRAIL_HANDLER` | optional | `SyslogUdpHandler::class` | config/logging.php:99 |
 | `LOG_SLACK_WEBHOOK_URL` | required | `—` | config/logging.php:89 |
 | `LOG_STDERR_FORMATTER` | required | `—` | config/logging.php:112 |
+| `LONG_COURSE_TERM_TARIFFS_ENABLED` | feature-flag | `false` | config/features.php:2417 |
 | `LYW_ENABLED` | feature-flag | `false` | config/lyw.php:29 |
 | `LYW_PACKS_PATH` | optional | `base_path('resources/data/lesson_packs')` | config/lyw.php:77 |
 | `MAILGUN_DOMAIN` | required | `—` | config/services.php:20 |
@@ -657,6 +658,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `PAYPAL_CLAIM_ENABLED` | feature-flag | `false` | config/services.php:727 |
 | `PAYPAL_CLIENT_ID` | required | `—` | config/services.php:764 |
 | `PAYPAL_CLIENT_SECRET` | secret | `—` | config/services.php:765 |
+| `PAYPAL_EUR_CEIL_ENABLED` | feature-flag | `false` | config/features.php:2424 |
 | `PAYPAL_FIXED_PRICE_LIST_ENABLED` | feature-flag | `false` | config/features.php:1961 |
 | `PAYPAL_FIXED_PRICE_MARKUP` | optional | `0.08` | config/services.php:757 |
 | `PAYPAL_ME_LINK` | required | `—` | config/services.php:728 |

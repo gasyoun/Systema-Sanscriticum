@@ -16,6 +16,7 @@ use App\Models\Testimonial;
 use App\Models\WaitlistVote;
 use App\Services\Activity\FunnelTelemetry;
 use App\Services\Activity\StorefrontAnalytics;
+use App\Services\Membership\LongCourseTermCatalog;
 use App\Services\Membership\PrivateArchiveEligibility;
 use App\Services\Schedule\FullSchedulePost;
 use App\Support\CourseCadence;
@@ -583,7 +584,11 @@ class ShopController extends Controller
         // описание/буллеты/видео-ссылки/FAQ; null — курсу не заведено.
         $pageContent = CoursePageContent::for($course->slug);
 
-        return view('shop.show', compact('course', 'page', 'purchasedKeys', 'currentBlock', 'currentBlockNumber', 'deposit', 'showTrialCta', 'trialIsRecording', 'scheduleGroups', 'cadence', 'lessonsByBlock', 'flagship', 'ctaAb', 'canonicalUrl', 'recordingOffers', 'fullSchedulePosts', 'waitlistItem', 'waitlistVoted', 'waitlistPref', 'heroSchedule', 'pageContent', 'intake') + [
+        $longCourseTerms = config('features.long_course_term_tariffs', false)
+            ? app(LongCourseTermCatalog::class)->termOptionsForCourse($course, Auth::user())
+            : [];
+
+        return view('shop.show', compact('course', 'page', 'purchasedKeys', 'currentBlock', 'currentBlockNumber', 'deposit', 'showTrialCta', 'trialIsRecording', 'scheduleGroups', 'cadence', 'lessonsByBlock', 'flagship', 'ctaAb', 'canonicalUrl', 'recordingOffers', 'fullSchedulePosts', 'waitlistItem', 'waitlistVoted', 'waitlistPref', 'heroSchedule', 'pageContent', 'intake', 'longCourseTerms') + [
             // H5134 — сердечко на /k/{slug}: отмечен ли этот курс зрителем.
             'favoriteKeys' => CourseFavorite::heartKeysForCurrentViewer(),
         ]);
