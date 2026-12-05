@@ -428,7 +428,7 @@ final class SoftAlertWorkflowReplay
         foreach ($conditions as $type => $list) {
             foreach ((array) $list as $condition) {
                 $v1 = $this->expressions->evalExpr((string) ($condition['value1'] ?? ''), $context);
-                $v2 = $this->conditionValue2($condition, $type, $context);
+                $v2 = $this->conditionValue2($condition, $type, $context, (string) ($node['name'] ?? '?'));
 
                 $ok = match ($type) {
                     'string' => (string) $v1 === (string) $v2,
@@ -450,11 +450,18 @@ final class SoftAlertWorkflowReplay
      * @param  array<string, mixed>  $condition
      * @param  array<string, mixed>  $context
      */
-    private function conditionValue2(array $condition, string $type, array $context): mixed
+    private function conditionValue2(array $condition, string $type, array $context, string $nodeName = '?'): mixed
     {
         if (! array_key_exists('value2', $condition)) {
             if ($type === 'boolean') {
-                return true; // n8n IF v1 boolean condition defaults to true
+                // Real n8n (execution 17395, 27-11-2026): a boolean condition
+                // without value2 evaluates true on BOTH branches, so a fresh
+                // unique issue self-closed. Deliberately NOT mirrored — an
+                // export carrying this shape fails loudly here instead of
+                // replaying green against a semantic real n8n does not have.
+                throw new WorkflowGlueException(
+                    "node '{$nodeName}' has a boolean IF condition without value2 — real n8n always takes the true branch (H8562 live-fix 27-11-2026)"
+                );
             }
 
             return null;
