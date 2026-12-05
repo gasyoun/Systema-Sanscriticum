@@ -19,7 +19,7 @@ As of 2026-06-30 the active order is:
 2. **Salary / finance** — teacher payouts, late payments, PayPal conversion,
    finance ledger/export.
 3. **Hardening / technical debt** — payment/access tests, webhook signatures,
-   Laravel 12 compatibility, dead configs.
+   Laravel 12 compatibility, dead configs. Crypto inventory — [docs/PQC_CRYPTO_INVENTORY_2026-12-05.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/PQC_CRYPTO_INVENTORY_2026-12-05.md): читать перед изменением RSA/Ed25519/DH, SHA-1/MD5 и добавлением ключевых файлов.
 4. **UX / polish** — cabinet, helpdesk, Telegram support analytics, salary pages,
    landing pages.
 

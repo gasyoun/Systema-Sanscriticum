@@ -134,6 +134,7 @@ Schema derives from migrations; Money above carries the invariants.
 ## External integrations
 
 - Tochka `/api/webhooks/tochka` · Telegram `/api/telegram/webhook` · VK `/api/vk-webhook` · DomPDF.
+- Crypto/PQC: [docs/PQC_CRYPTO_INVENTORY_2026-12-05.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/PQC_CRYPTO_INVENTORY_2026-12-05.md) —(file:line)-инвентарь RSA/ECC/DH, SHA-1/MD5 и AES-128. **Sync rule:** новый асимметричный примитив, ключевой файл или крипто-зависимость ⇒ обновить инвентарь в том же PR; документ — read-only evidence, не план миграции.
 - Чеки: Digital Kassa (`DIGITALKASSA_RECEIPTS`, OFF) — провайдер фиксируется на платеже (`payments.fiscal_provider`) при создании ссылки; чек после paid-вебхука, `fiscal:retry-digitalkassa`. Флаг OFF = чек Точки.
 - Lead-magnet bots: `/api/webhooks/telegram-magnet`, `/vk-magnet`, `/max-magnet/{secret}` (secret **in the path** — rotate in `MarketingSetting` after a leak). Secrets use Eloquent `encrypted`.
 - New Telegram send points claim via [TelegramSendGuard](app/Support/TelegramSendGuard.php) before the API call (an unclaimed retry duplicates the send). Dedupe: `update_id` via `claimUpdate()`.
