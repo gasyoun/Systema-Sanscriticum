@@ -55,6 +55,13 @@
         </div>
     </div>
 
+    {{-- Гостевые места «Бесплатное знакомство» — привилегия платившего студента.
+         Поднято выше списка «Мои курсы», чтобы было заметно; в recovery-состоянии
+         (проблема с оплатой) оффер подавляется, как и прочие. --}}
+    @unless ($suppressOffers)
+        @include('student.partials.guest-seats')
+    @endunless
+
     @include('student.partials.hindi-programme-playlist-card', ['hindiPlaylist' => $hindiPlaylist ?? null])
 
     {{-- R29.2 recovery banner leads; offers suppressed --}}
@@ -218,10 +225,6 @@
 
     {{-- Offer slot: R29 precedence — recovery → zero offers --}}
     @unless ($suppressOffers)
-        {{-- Гостевые места «Бесплатное знакомство» (01-12-2026): разовое бесплатное
-             посещение живого занятия чужого курса. Партиал сам не рисуется, когда
-             флаг OFF или каталог пуст (не платившим блок не показываем). --}}
-        @include('student.partials.guest-seats')
         {{-- Phase 1: no ladder/ownership offers yet (Phase 2–3). Slot reserved. --}}
     @endunless
 

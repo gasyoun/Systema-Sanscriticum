@@ -11,6 +11,7 @@ use App\Models\Schedule;
 use App\Models\ScheduleAccessGrant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
@@ -105,6 +106,92 @@ class CabinetGuestSeatsTest extends TestCase
             ->assertSee('Бесплатное знакомство')
             ->assertSee('Чужой курс про Пранаяму')
             ->assertSee('Занять место');
+    }
+
+    /** @test */
+    public function dashboard_shows_at_most_two_guest_courses(): void
+    {
+        // Четыре гостевых курса в пуле → в блоке не больше двух карточек.
+        $this->createGuestCourses(['Курс А', 'Курс Б', 'Курс В']);
+
+        $html = $this->renderDashboard();
+
+        $this->assertLessThanOrEqual(
+            2,
+            substr_count($html, '/guest-seats/'),
+            'В блоке должно быть не больше двух карточек курсов.'
+        );
+    }
+
+    /** @test */
+    public function dashboard_rotates_guest_courses_by_week(): void
+    {
+        Carbon::setTestNow('2026-12-07 12:00:00'); // ISO week 50
+
+        $titles = ['Курс А', 'Курс Б', 'Курс В'];
+        $this->createGuestCourses($titles, startOffsetDays: 15);
+
+        $weekA = $this->guestTitlesIn($this->renderDashboard(), $titles);
+
+        Carbon::setTestNow('2026-12-14 12:00:00'); // ISO week 51
+
+        $weekB = $this->guestTitlesIn($this->renderDashboard(), $titles);
+
+        $this->assertCount(2, $weekA);
+        $this->assertCount(2, $weekB);
+        $this->assertNotSame($weekA, $weekB, 'Набор гостевых курсов обязан меняться по неделям.');
+    }
+
+    /**
+     * @param  list<string>  $titles
+     */
+    private function createGuestCourses(array $titles, int $startOffsetDays = 2): void
+    {
+        foreach ($titles as $i => $title) {
+            $course = Course::factory()->create([
+                'guest_visit_enabled' => true,
+                'title' => $title,
+            ]);
+            $group = Group::factory()->create();
+            $course->groups()->attach($group->id);
+
+            // Разное время старта → детерминированный порядок пула для ротации.
+            Schedule::create([
+                'title' => $title.' — занятие',
+                'course_id' => $course->id,
+                'group_id' => $group->id,
+                'start' => now()->addDays($startOffsetDays)->setTime(18, 0)->addMinutes($i),
+                'end' => now()->addDays($startOffsetDays)->setTime(20, 0)->addMinutes($i),
+                'link' => 'https://zoom.us/j/999',
+            ]);
+        }
+    }
+
+    /**
+     * @param  list<string>  $titles
+     * @return list<string>
+     */
+    private function guestTitlesIn(string $html, array $titles): array
+    {
+        return array_values(array_filter(
+            $titles,
+            fn (string $title): bool => str_contains($html, $title),
+        ));
+    }
+
+    private function renderDashboard(): string
+    {
+        return $this->actingAs($this->student)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->getContent();
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
     }
 
     /** @test */
