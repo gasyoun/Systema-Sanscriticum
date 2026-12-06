@@ -247,7 +247,12 @@ final class ScheduleConfirmService
 
         $html = $this->scheduleHtml($group);
         $hash = $html !== null ? hash('sha256', $html) : '';
+        $dm = $this->teacherDmChatId($group);
 
+        // Сохраняем draft_chat_id и здесь: после «Изменить» преподаватель правит
+        // командами («Отмена 14.12») в той же личке, и TelegramGroupResolver
+        // должен находить именно эту группу по последнему черновику, а не
+        // черновик другой группы (у преподавателя их может быть несколько).
         ScheduleConfirmation::query()->create([
             'group_id' => $group->id,
             'teacher_id' => $actor['teacher']?->id,
@@ -255,13 +260,13 @@ final class ScheduleConfirmService
             'schedule_text_hash' => $hash,
             'status' => ScheduleConfirmation::STATUS_DECLINED,
             'declined_at' => now(),
+            'draft_chat_id' => $dm,
         ]);
 
         // Сообщение с расписанием остаётся в личке — снимаем только клавиатуру,
         // чтобы «Подтверждаю» не жало по уже правимой версии (MG 02-12-2026).
         $this->clearLatestDraftKeyboard($group);
 
-        $dm = $this->teacherDmChatId($group);
         if ($dm !== null) {
             $this->sendDraftMessage($dm, self::EDIT_HINT, [], force: true);
         }

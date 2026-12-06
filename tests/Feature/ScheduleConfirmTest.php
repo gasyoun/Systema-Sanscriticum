@@ -185,6 +185,9 @@ class ScheduleConfirmTest extends TestCase
 
         $declined = ScheduleConfirmation::query()->where('status', ScheduleConfirmation::STATUS_DECLINED)->sole();
         $this->assertNotNull($declined->declined_at);
+        // Контекст лички сохраняется: последующая команда «Отмена 14.12» должна
+        // резолвиться в эту же группу, а не в черновик другой группы.
+        $this->assertSame((string) self::TEACHER_TG, $declined->draft_chat_id);
 
         // Расписание в личке остаётся: гасим только клавиатуру, текст не правим.
         Http::assertSent(function ($request): bool {
