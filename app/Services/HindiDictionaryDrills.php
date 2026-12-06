@@ -170,7 +170,7 @@ final class HindiDictionaryDrills
         $out = $choices;
         $n = count($out);
         for ($i = $n - 1; $i > 0; $i--) {
-            $j = hexdec(substr(md5($seed.'-'.$i), 0, 8)) % ($i + 1);
+            $j = hexdec(substr(hash('sha256', $seed.'-'.$i), 0, 8)) % ($i + 1);
             [$out[$i], $out[$j]] = [$out[$j], $out[$i]];
         }
 

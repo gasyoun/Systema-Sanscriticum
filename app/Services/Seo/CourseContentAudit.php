@@ -56,7 +56,7 @@ final class CourseContentAudit
                 $short[] = (string) $course->slug;
             }
 
-            $byHash[md5($description)][] = (string) $course->slug;
+            $byHash[hash('sha256', $description)][] = (string) $course->slug;
         }
 
         $identical = array_values(array_filter($byHash, static fn (array $group): bool => count($group) > 1));

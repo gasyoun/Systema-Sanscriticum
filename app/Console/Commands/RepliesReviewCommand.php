@@ -96,7 +96,7 @@ class RepliesReviewCommand extends Command
         }
         ksort($strata);
 
-        $orderKey = static fn (TelegramSupportMessage $m): string => sha1($seed.':'.$m->id);
+        $orderKey = static fn (TelegramSupportMessage $m): string => hash('sha256', $seed.':'.$m->id);
         foreach ($strata as &$rows) {
             usort($rows, static fn ($a, $b): int => strcmp($orderKey($a), $orderKey($b)));
         }
@@ -135,10 +135,10 @@ class RepliesReviewCommand extends Command
             }
         }
 
-        // Fingerprint: состав и ТЕКСТЫ (sha1), независимо от порядка.
+        // Fingerprint: состав и ТЕКСТЫ (sha256), независимо от порядка.
         $lines = [];
         foreach ($picked as $id => [$m, $kind]) {
-            $lines[] = $id."\t".$kind."\t".sha1((string) $m->text);
+            $lines[] = $id."\t".$kind."\t".hash('sha256', (string) $m->text);
         }
         sort($lines);
         $fingerprint = hash('sha256', implode("\n", $lines));
@@ -287,7 +287,7 @@ class RepliesReviewCommand extends Command
         $withText = array_filter($labeled, static fn (array $r): bool => $r['text'] !== '');
         if (count($withText) === count($labeled)) {
             $lines = array_map(
-                static fn (array $r): string => $r['id']."\t".$r['kind']."\t".sha1($r['text']),
+                static fn (array $r): string => $r['id']."\t".$r['kind']."\t".hash('sha256', $r['text']),
                 $labeled
             );
             sort($lines);

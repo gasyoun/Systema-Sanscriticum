@@ -41,6 +41,10 @@ return [
         // ?: заставляет пустую строку тоже падать в дефолт. Домен публичный, не секрет.
         'url' => env('TOCHKA_API_URL') ?: 'https://enter.tochka.com/uapi/acquiring/v1.0',
         'token' => env('TOCHKA_API_TOKEN'),
+        // PQC inventory 05-12: .env.example declares TOCHKA_WEBHOOK_PUBLIC_KEY;
+        // without this key the env value is dead and the hardcoded JWK in
+        // WebhookController stays in force. Empty string keeps that fallback.
+        'webhook_public_key' => env('TOCHKA_WEBHOOK_PUBLIC_KEY', ''),
         'customer_code' => env('TOCHKA_CUSTOMER_CODE'),
         // merchantId торговой точки (15 цифр). Обязателен, если у ИП > 1 retailer'а в Точке,
         // иначе банк сам выбирает первую попавшуюся — а от выбора зависит «адрес сайта» в чеке.

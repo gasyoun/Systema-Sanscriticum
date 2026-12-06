@@ -294,7 +294,7 @@ final class HindiTranscriptDrillExtractor
         ?array $choices,
         float $start,
     ): array {
-        $hash = substr(sha1($type.'|'.$start.'|'.$answer.'|'.$prompt), 0, 8);
+        $hash = substr(hash('sha256', $type.'|'.$start.'|'.$answer.'|'.$prompt), 0, 8);
 
         return [
             'id' => 'htd-'.$type.'-'.$index.'-'.$hash,
@@ -315,7 +315,7 @@ final class HindiTranscriptDrillExtractor
     private function stableShuffle(array $choices, string $seed): array
     {
         $choices = array_values($choices);
-        $offset = hexdec(substr(sha1($seed), 0, 8)) % max(1, count($choices));
+        $offset = hexdec(substr(hash('sha256', $seed), 0, 8)) % max(1, count($choices));
         if ($offset === 0) {
             return $choices;
         }

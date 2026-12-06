@@ -105,7 +105,7 @@ final class LessonBannerService
         $filename = self::driveFilename($schedule);
         $sorted = $texts;
         ksort($sorted);
-        $hash = sha1(implode('|', [$template->id, $template->version, $number ?? 'overview', json_encode($sorted, JSON_UNESCAPED_UNICODE), $filename]));
+        $hash = hash('sha256', implode('|', [$template->id, $template->version, $number ?? 'overview', json_encode($sorted, JSON_UNESCAPED_UNICODE), $filename]));
 
         $disk = (string) config('lesson_banners.image_disk', 'public');
         $fileIsThere = $banner->image_path !== null

@@ -666,6 +666,14 @@ PEM;
         $this->assertSame(0, $buyer->groups()->count());
     }
 
+    public function test_tochka_public_key_config_key_is_wired(): void
+    {
+        $this->assertTrue(
+            array_key_exists('webhook_public_key', config('services.tochka') ?? []),
+            'services.tochka.webhook_public_key must exist so TOCHKA_WEBHOOK_PUBLIC_KEY is consumed'
+        );
+    }
+
     /**
      * H8001 — grouped-lesson access regression: a confirmed (APPROVED) block_1
      * payment unlocks the purchased course's grouped lesson through the real
