@@ -1,6 +1,17 @@
 <?php
 
 declare(strict_types=1);
+use App\Models\ClubMembership;
+use App\Models\Course;
+use App\Models\CourseAccessWindow;
+use App\Models\MembershipRenewalReminder;
+use App\Models\Payment;
+use App\Models\User;
+use App\Services\Membership\ClubEntitlement;
+use App\Services\Membership\LadderV2;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 /**
  * H8806 — read-only census for the first membership renewal / upgrade window.
@@ -17,12 +28,11 @@ declare(strict_types=1);
  * Checked against prod 587ec258 (Laravel 13.44.1, PHP 8.3.35, config cached,
  * Europe/Moscow) on 06-12-2026 09:05 MSK.
  */
-
-$now = \Illuminate\Support\Carbon::now();
+$now = Carbon::now();
 
 if (! function_exists('h8806_bucket')) {
     /** Bucket a deadline into the reminder-sequence bands (days to end, whole days). */
-    function h8806_bucket(?\Illuminate\Support\Carbon $d, \Illuminate\Support\Carbon $now): string
+    function h8806_bucket(?Carbon $d, Carbon $now): string
     {
         if ($d === null) {
             return 'forever/NULL';
@@ -50,7 +60,7 @@ $flags = [
     'features.membership_top' => (int) (bool) config('features.membership_top'),
     'features.membership_three_tier_offer' => (int) (bool) config('features.membership_three_tier_offer'),
     'features.membership_renewal_reminders' => (int) (bool) config('features.membership_renewal_reminders'),
-    'ladder_v2 active' => (int) app(\App\Services\Membership\LadderV2::class)->active(),
+    'ladder_v2 active' => (int) app(LadderV2::class)->active(),
 ];
 foreach ($flags as $k => $v) {
     echo "- {$k} = {$v}".PHP_EOL;
@@ -62,7 +72,7 @@ echo '- membership.capabilities = '.json_encode(config('membership.capabilities'
 // ---------------------------------------------------------------- surface A
 echo PHP_EOL.'## Surface A — club/subscription periods (club_memberships)'.PHP_EOL;
 
-$club = \App\Models\ClubMembership::query()->get([
+$club = ClubMembership::query()->get([
     'id', 'tier_code', 'term_months', 'starts_at', 'ends_at', 'grace_until',
     'renewal_cancelled_at', 'revoked_at', 'source',
 ]);
@@ -111,7 +121,7 @@ foreach ($club->where('tier_code', '!=', 'free') as $m) {
 echo PHP_EOL.'## Surface B — course access windows (course_access_windows, enabled scope)'.PHP_EOL;
 
 $scope = array_map(intval(...), (array) config('access_window.enabled_course_ids', []));
-$windows = \App\Models\CourseAccessWindow::query()
+$windows = CourseAccessWindow::query()
     ->whereIn('course_id', $scope)
     ->get(['id', 'course_id', 'ends_at']);
 
@@ -143,7 +153,7 @@ echo '- live by days-to-ends bucket: '.json_encode($windowBuckets).PHP_EOL;
 // ---------------------------------------------------------------- journal
 echo PHP_EOL.'## Reminder journal (membership_renewal_reminders)'.PHP_EOL;
 
-$journal = \App\Models\MembershipRenewalReminder::query()->get(['surface', 'stage', 'sent_at']);
+$journal = MembershipRenewalReminder::query()->get(['surface', 'stage', 'sent_at']);
 $journalByKey = [];
 foreach ($journal as $row) {
     $key = $row->surface.'/'.$row->stage;
@@ -155,14 +165,14 @@ echo '- sent range: '.($journal->min('sent_at') ?? '—').' .. '.($journal->max(
 // ---------------------------------------------------------------- club payments
 echo PHP_EOL.'## Payments on the membership course'.PHP_EOL;
 
-$clubCourse = \App\Models\Course::query()
+$clubCourse = Course::query()
     ->where('slug', (string) config('membership.club.course_slug', 'club'))
     ->first(['id', 'slug', 'title']);
 
 if ($clubCourse === null) {
     echo '- club course missing — the whole club contour is a no-op'.PHP_EOL;
 } else {
-    $payments = \App\Models\Payment::query()
+    $payments = Payment::query()
         ->where('course_id', $clubCourse->id)
         ->get(['id', 'tariff', 'status', 'amount', 'first_paid_at', 'created_at', 'received_account', 'provider']);
 
@@ -170,7 +180,7 @@ if ($clubCourse === null) {
     echo '- payments all-time: '.$payments->count().PHP_EOL;
     foreach ($payments as $p) {
         $note = '';
-        $period = \App\Models\ClubMembership::query()->where('payment_id', $p->id)->first(['starts_at', 'ends_at']);
+        $period = ClubMembership::query()->where('payment_id', $p->id)->first(['starts_at', 'ends_at']);
         if ($period !== null && $p->first_paid_at !== null && $period->starts_at !== null) {
             // Early payment = paid before the previous term ended; a first
             // purchase has no previous term, so it reads 0 by construction.
@@ -181,7 +191,7 @@ if ($clubCourse === null) {
     }
 
     echo '- purchasable tariffs (is_active) — the only legal upgrade grid:'.PHP_EOL;
-    $tariffs = \Illuminate\Support\Facades\DB::table('tariffs')
+    $tariffs = DB::table('tariffs')
         ->where('course_id', $clubCourse->id)
         ->where('is_active', 1)
         ->orderBy('membership_tier')
@@ -196,10 +206,10 @@ if ($clubCourse === null) {
 // ---------------------------------------------------------------- matrix
 echo PHP_EOL.'## Tier access matrix on live cohorts (positive + negative controls)'.PHP_EOL;
 
-$entitlement = app(\App\Services\Membership\ClubEntitlement::class);
+$entitlement = app(ClubEntitlement::class);
 
-$paidUserIds = \App\Models\ClubMembership::query()->active()->where('tier_code', '!=', 'free')->pluck('user_id')->unique()->values()->all();
-$freeUserIds = \App\Models\ClubMembership::query()->active()->where('tier_code', 'free')->pluck('user_id')->unique()->values()->all();
+$paidUserIds = ClubMembership::query()->active()->where('tier_code', '!=', 'free')->pluck('user_id')->unique()->values()->all();
+$freeUserIds = ClubMembership::query()->active()->where('tier_code', 'free')->pluck('user_id')->unique()->values()->all();
 
 echo '- paid cohort: '.count($paidUserIds).' users / free-grant cohort: '.count($freeUserIds).' users'.PHP_EOL;
 echo '| capability | min tier | paid allowed | free allowed |'.PHP_EOL;
@@ -209,11 +219,11 @@ foreach (array_keys((array) config('membership.capabilities')) as $capability) {
     $paid = 0;
     $free = 0;
     foreach ($paidUserIds as $userId) {
-        $user = \App\Models\User::find($userId);
+        $user = User::find($userId);
         $paid += ($user !== null && $entitlement->allows($user, $capability)) ? 1 : 0;
     }
     foreach ($freeUserIds as $userId) {
-        $user = \App\Models\User::find($userId);
+        $user = User::find($userId);
         $free += ($user !== null && $entitlement->allows($user, $capability)) ? 1 : 0;
     }
     echo '| '.$capability.' | '.(string) config("membership.capabilities.{$capability}").' | '.$paid.'/'.count($paidUserIds).' | '.$free.'/'.count($freeUserIds).' |'.PHP_EOL;
@@ -221,5 +231,5 @@ foreach (array_keys((array) config('membership.capabilities')) as $capability) {
 
 // ---------------------------------------------------------------- dry run
 echo PHP_EOL.'## Reminder dry-run (no --send: nothing leaves the box)'.PHP_EOL;
-\Illuminate\Support\Facades\Artisan::call('membership:renewal-reminders');
-echo '```'.PHP_EOL.\Illuminate\Support\Facades\Artisan::output().'```'.PHP_EOL;
+Artisan::call('membership:renewal-reminders');
+echo '```'.PHP_EOL.Artisan::output().'```'.PHP_EOL;
