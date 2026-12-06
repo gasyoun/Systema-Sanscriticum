@@ -1,6 +1,6 @@
 # ROADMAP — samskrte.ru Tier-0 · 2026–2027
 
-_Created: 30-07-2026 · Last updated: 30-08-2026_
+_Created: 30-07-2026 · Last updated: 06-12-2026_
 
 > **Truth-pass 30-08-2026 (Fable 5 `claude-fable-5`, `/ask` H3760):** Wave 1's 28-08 window has passed and its
 > handoff [H1939 (Grok, 🔴3 hard) — Marathon 28-08 wave-1 live](https://github.com/gasyoun/Uprava/blob/main/handoffs/archive/H1939-Grok_Systema-Sanscriticum_marathon-28-08-wave1-live_30.07.26.md)
@@ -70,6 +70,18 @@ Always-on parallel: security Wave 4 (Laravel 10→11), media storage roadmap whe
 ### Wave 4 — Growth / membership (2027 H1)
 
 Execute [GROWTH_STRATEGY_2026_2027.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/GROWTH_STRATEGY_2026_2027.md): membership tariff key, archive flag on courses, monthly content pulse — **no money-core rewrites beyond additive tariff type** under a dedicated plan + human merge.
+
+**First renewal/upgrade window — contract (H8806, 06-12-2026).** The membership
+product is no longer a 2027-H1 hypothesis: ladder v2 is live since 01-12-2026, the
+first paid period runs 2026-12-02 → 2027-01-02, and the reminder sequence arms its
+first stage on 2026-12-26. Binding local rules from the preflight
+[receipt](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/RECEIPT_H8806_MEMBERSHIP_RENEWAL_WINDOW_06-12-2026.md):
+renewal rate is reported **split** (paid-renewal on the paid cohort · free-regrant on
+`/register` grants), never blended; the upgrade denominator is distinct active
+members below the highest **purchasable** rank (`club`), counting `standard`/
+`professional` nowhere and `top` never (flag off, no tariff); settlement date is a
+separate column from the due window; **any paid period with a false capability
+freezes promotion**. Recheck dates: 2026-12-26 (d7 arms) and 2027-01-06 (window closes).
 
 ### Wave 5 — ORS-FAQ year track (parallel after W1 CTA)
 
