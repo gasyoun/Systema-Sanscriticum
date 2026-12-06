@@ -98,7 +98,7 @@ class CascadeLemmatizer
         }
 
         $entries = Cache::rememberForever(
-            'cascade_lemmatizer_dcs:'.md5($path).':'.@filemtime($path),
+            'cascade_lemmatizer_dcs:'.hash('sha256', $path).':'.@filemtime($path),
             function () use ($path): array {
                 $decoded = json_decode((string) @file_get_contents($path), true);
 

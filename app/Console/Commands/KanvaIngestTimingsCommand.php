@@ -60,7 +60,7 @@ class KanvaIngestTimingsCommand extends Command
             }
 
             $group = $course->groups->first();
-            $key = $session['video_url'] ?? 'labels:'.md5(implode('|', array_slice(array_map(fn ($i) => (string) ($i['label'] ?? ''), $items), 0, 3)));
+            $key = $session['video_url'] ?? 'labels:'.hash('sha256', implode('|', array_slice(array_map(fn ($i) => (string) ($i['label'] ?? ''), $items), 0, 3)));
             $exists = KanvaTiming::where('course_id', $course->id)
                 ->where(fn ($q) => $q->where('video_url', $session['video_url'] ?? '')
                     ->orWhere('video_url', $key))

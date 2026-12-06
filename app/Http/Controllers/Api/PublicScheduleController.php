@@ -33,7 +33,7 @@ class PublicScheduleController extends Controller
         $direction = $this->stringOrNull($request->query('direction'));
         $teacher = $this->stringOrNull($request->query('teacher'));
 
-        $cacheKey = 'public_schedule:'.md5(json_encode([
+        $cacheKey = 'public_schedule:'.hash('sha256', json_encode([
             'direction' => $direction,
             'teacher' => $teacher,
             // Флаг виджета записи (H3248) в ключе: включение/выключение

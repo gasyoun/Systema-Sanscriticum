@@ -63,7 +63,17 @@ No AES-128 found in the repository. [`config/app.php:138`](https://github.com/ga
 | **Auth / signature providers** | Tochka RSA RS256 JWK, PayPal `cert_url` (`app/Services/Payments/HttpPaypalWebhookSignatureVerifier.php:43`), Google/Yandex Socialite OAuth (`docs/GOOGLE_CALENDAR_VERIFICATION_PACK_H4434.md:13,18-25`), Zoom S2S OAuth + HMAC (`config/services.php:639-640`, `ZoomWebhookController.php:29,91`), Telegram MTProto, GitHub deploy-key registration, VK/MAX symmetric secrets | **ML-DSA** for provider signature verification — **дождаться поддержки в библиотеке и у провайдера**; Telegram only after a PQ MTProto transport exists |
 | **Dev artifact outside main tree** | `GitHub-worktrees/Systema-Sanscriticum/marketing-accents-1011/vendor/amphp/http-server/tools/tls/{localhost.pem,localhost.key.pem,localhost.cert.pem}` | Local dev TLS only; remove with the worktree, not part of the PQ inventory |
 
-## 5. Validation note
+## 5. P0 closure — 06-12-2026
+
+Done in this pass (ephemeral cache/lock/throttle/fingerprint keys only):
+
+- MD5 → `hash('sha256', …)`: 15 call sites in 14 files — `KanvaIngestTimingsCommand`, `PostMonthlySchedule`, `PublicScheduleController`, `VkBotController` (600 s dedupe), `AccessAttemptLogger` (TTL alert dedupe), `CourseMaterialsArchiver`, `HindiAttachmentDrills`, `HindiDictionaryDrills`, `HindiTranscriptDrills`, `CascadeLemmatizer`, `SanskritGlossary`, `CourseContentAudit`, `MadelineSessionContext` (lock names), `TranscriptParser`.
+- SHA-1 → `hash('sha256', …)`: 11 call sites in 7 files — `RepliesReviewCommand`, `StudentUnblockService`, `LessonBannerService`, `HindiTranscriptDrillExtractor`, `ZoomService`, `LoginThrottle`, `MoneySliAlerter`.
+- Config: `config/services.php` now declares `services.tochka.webhook_public_key`, so `TOCHKA_WEBHOOK_PUBLIC_KEY` from `.env.example` is actually consumed (empty value preserves the hardcoded JWK fallback); regression test added in `TochkaWebhookTest`.
+
+Deliberately NOT changed here (separate lanes, persisted or external contracts): financial `import_hash` and `LedgerService` `rerecord:` keys (need backfill), persisted `source_key`/slugs/dev IDs, generated index/card filenames, `FaqCorpusParser` PHP↔Python MD5 parity, `LessonAiService` fingerprint (paid regeneration), TOTP HMAC-SHA1, BBB checksum, and MD5 pins in docs.
+
+## 6. Validation note
 
 Checks run: precise `git grep` over app/config/routes/database/deploy/ops/scripts/tools/.github/lockfiles; `git ls-files` for `*.pem|key|crt|pfx|jks|pub` (none tracked); `composer.lock` JSON parse for versions; inspection of `vendor/firebase/php-jwt/src` and `vendor/danog/madelineproto/src`; env variable **names** only, no values; SHA-1/MD5 count (50/31). Line numbers re-verified at `origin/main` `3b8472e3`.
 

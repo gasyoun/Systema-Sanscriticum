@@ -49,7 +49,7 @@ class VkBotController extends Controller
             // отдаёт обработку только первой доставке сообщения.
             $messageKey = $messageObj['conversation_message_id']
                 ?? $messageObj['id']
-                ?? md5(($messageObj['text'] ?? '').'|'.($messageObj['date'] ?? ''));
+                ?? hash('sha256', ($messageObj['text'] ?? '').'|'.($messageObj['date'] ?? ''));
 
             if (! Cache::add("vk_bot_msg:{$vkId}:{$messageKey}", true, 600)) {
                 return response('ok', 200);
