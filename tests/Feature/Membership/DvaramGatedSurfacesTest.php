@@ -54,16 +54,26 @@ final class DvaramGatedSurfacesTest extends MembershipTestCase
         config()->set('services.samudra.proxy_secret', 'test-secret');
 
         Http::fake([
-            'http://127.0.0.1:8000/*' => Http::response('<a href="/search">Samudra OK</a>', 200, ['Content-Type' => 'text/html; charset=utf-8']),
+            'http://127.0.0.1:8000/*' => Http::response('<a href="/search">Samudra OK</a>', 200, [
+                'Content-Type' => 'text/html; charset=utf-8',
+                'X-Systema-Cabinet-Verified' => 'v1',
+            ]),
         ]);
 
         $response = $this->actingAs($top)->get('/dvaram/samudra');
         $response->assertOk()->assertSee('/dvaram/samudra/search', false);
 
-        Http::assertSent(function (HttpClientRequest $req) use ($top): bool {
-            return $req->header('X-Systema-User-Id')[0] === (string) $top->id
+        $opaqueRef = hash_hmac('sha256', 'cabinet-user|'.$top->id, 'test-secret');
+
+        Http::assertSent(function (HttpClientRequest $req) use ($opaqueRef): bool {
+            $ts = (string) ($req->header('X-Systema-Proxy-Timestamp')[0] ?? '');
+
+            return $req->header('X-Systema-Cabinet-Request')[0] === 'v1'
+                && $req->header('X-Systema-User-Id')[0] === $opaqueRef
                 && $req->header('X-Systema-User-Tier')[0] === 'top'
-                && ! empty($req->header('X-Systema-Proxy-Sig')[0]);
+                && ctype_digit($ts)
+                && $req->header('X-Systema-Proxy-Sig')[0]
+                    === hash_hmac('sha256', $opaqueRef.'|'.$ts.'|'.strtoupper($req->method()), 'test-secret');
         });
     }
 }
