@@ -235,7 +235,7 @@
         @endif
         <a href="{{ route('student.dashboard') }}#prana" class="hover:text-brand">Прана</a>
         <a href="{{ route('student.progress') }}" class="hover:text-brand">Сертификаты</a>
-        <a href="{{ route('student.open-lessons') }}" class="hover:text-brand">Открытые уроки</a>
+        <a href="{{ route('student.open-lessons') }}" class="hover:text-brand">Записи открытых уроков</a>
         @if (config('features.student_testimonials'))
             <a href="{{ route('student.testimonial.create') }}" class="hover:text-brand">Оставить отзыв</a>
         @endif

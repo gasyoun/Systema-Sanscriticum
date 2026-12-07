@@ -176,7 +176,7 @@ class LessonResource extends Resource
 
                 Forms\Components\Toggle::make('is_free')
                     ->label('Открытый урок / вебинар')
-                    ->helperText('Доступен любому залогиненному студенту без покупки курса. Уроки появятся в кабинете в разделе «Открытые уроки».')
+                    ->helperText('Доступен любому залогиненному студенту без покупки курса. Уроки появятся в кабинете в разделе «Записи открытых уроков».')
                     ->onColor('success')
                     ->live()
                     ->columnSpanFull(),
