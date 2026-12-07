@@ -48,6 +48,7 @@ salary calculation (`seesOwnSalary()`), not the school payroll. Policy:
   secret rotation before changing behavior.
 - **Telegram support analytics:** MadelineProto session/login, flood limits,
   contact auto-linking, responder mappings, sync state resets.
+- **Legacy hash calls in `app/`/`config/`:** new `md5()`/`sha1()` (and `hash('md5'|'sha1')`/`hash_hmac`) are refused by the fail-closed CI gate; use `hash('sha256', …)`. Exceptions must be reasoned and count-pinned in `scripts/legacy_hash_allowlist.json` — [docs/LEGACY_HASH_GATE.md](docs/LEGACY_HASH_GATE.md).
 - **Runtime baseline:** Laravel 13 on PHP 8.3. Eloquent supports both the
   `protected $casts` property and the protected `casts(): array` method; follow
   the convention already used by the model being edited.

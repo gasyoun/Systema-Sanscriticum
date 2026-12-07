@@ -40,6 +40,15 @@ jobs:
           extensions: mbstring, xml, pdo, sqlite, pdo_sqlite, redis, curl, zip, pcntl, posix
           coverage: none
 
+      - name: Legacy hash call gate (app/ + config/)
+        # Fail-closed before composer install: no vendor, DB or secrets needed.
+        # --selftest proves the refusal on positive and negative controls;
+        # the second run enforces it on the real tree. Exit 1 = unapproved
+        # call / allow-list drift, exit 2 = gate could not prove its input.
+        run: |
+          php scripts/check_legacy_hash_calls.php --selftest
+          php scripts/check_legacy_hash_calls.php
+
       - name: Cache Composer packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:

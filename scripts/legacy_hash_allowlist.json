@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "policy": "Fail-closed gate for app/ and config/: every md5()/sha1()/hash('md5'|'sha1')/hash_hmac('md5'|'sha1') call must either not exist or have a reasoned, count-pinned entry here. Baseline census 07-12-2026 on origin/main b80a9181 after PR #4666 (PQC inventory §5). Do not add entries for new code: use hash('sha256', …). Stale entries (count drift) refuse the build.",
+  "entries": [
+    {
+      "path": "app/Console/Commands/ImportIpBookExpenses.php",
+      "kind": "hash:sha1",
+      "expected": 1,
+      "reason": "Persisted import_hash for financial import idempotency; changing it without backfill breaks repeat-import detection. Lane B (dual-read + migration) is the planned closure."
+    },
+    {
+      "path": "app/Console/Commands/ImportIpStatementExpenses.php",
+      "kind": "hash:sha1",
+      "expected": 1,
+      "reason": "Persisted import_hash for financial import idempotency; changing it without backfill breaks repeat-import detection. Lane B (dual-read + migration) is the planned closure."
+    },
+    {
+      "path": "app/Console/Commands/StoriesFromHarvestCommand.php",
+      "kind": "md5",
+      "expected": 1,
+      "reason": "Persisted harvest: source_key dedupe marker; changing it would re-import already processed media. Versioned-source-key migration is a separate lane."
+    },
+    {
+      "path": "app/Models/DictionaryWord.php",
+      "kind": "md5",
+      "expected": 1,
+      "reason": "Persisted dev-* identifier derived from Devanagari; changing it invalidates stored dictionary word IDs. Migration is a separate persisted-identifier lane."
+    },
+    {
+      "path": "app/Services/Anons/VideoAnons/VideoAnonsStoriesService.php",
+      "kind": "md5",
+      "expected": 2,
+      "reason": "Persisted harvest: source_key for video-anons stories; changing it duplicates already published stories. Versioned-source-key migration is a separate lane."
+    },
+    {
+      "path": "app/Services/Knowledge/LessonAiService.php",
+      "kind": "md5",
+      "expected": 1,
+      "reason": "Paid-regeneration fingerprint (PROMPT_VERSION + transcript + model); changing it would force paid AI re-generation. Separate lane with an explicit regeneration decision."
+    },
+    {
+      "path": "app/Services/Ledger/LedgerService.php",
+      "kind": "sha1",
+      "expected": 1,
+      "reason": "Persisted rerecord:<id>:<hash> reversal key in the finance ledger; changing it breaks replay detection on existing rows. Lane B (key migration) is the planned closure."
+    },
+    {
+      "path": "app/Services/OpenLessonCards/OpenLessonCardBuilder.php",
+      "kind": "sha1",
+      "expected": 2,
+      "reason": "Generated cache key and on-disk card filename; changing the algorithm orphans existing generated artifacts. Filename/index versioning is a separate lane."
+    },
+    {
+      "path": "app/Services/Support/Faq/FaqCorpusParser.php",
+      "kind": "md5",
+      "expected": 2,
+      "reason": "PHP↔Python FAQ corpus parity: scripts/check_faq_corpus_drift.py mirrors md5() exactly; changing only PHP breaks the drift gate. Both sides must move together."
+    },
+    {
+      "path": "app/Services/Support/Hermes/PaymentReconcile/PaymentReconcileGoldenScenarioRunner.php",
+      "kind": "md5",
+      "expected": 1,
+      "reason": "Deterministic golden-scenario idempotency key for reconciliation fixtures; changing it rewrites recorded golden observations. Separate fixture-migration lane."
+    },
+    {
+      "path": "app/Services/Telegram/CancelUsageHint.php",
+      "kind": "md5",
+      "expected": 1,
+      "reason": "Ephemeral Telegram cancel-hint dedupe marker not covered by PR #4666; retained to keep this gate's baseline honest, with migration to a versioned SHA-256 key as a follow-up."
+    },
+    {
+      "path": "app/Support/SearchIndexBuilder.php",
+      "kind": "sha1",
+      "expected": 1,
+      "reason": "Generated search-index filename; changing the algorithm orphans existing index artifacts. Filename versioning is a separate lane."
+    },
+    {
+      "path": "app/Support/Totp.php",
+      "kind": "hmac:sha1",
+      "expected": 1,
+      "reason": "RFC 6238 TOTP HMAC-SHA1: already-issued 2FA tokens must keep validating. New SHA-256 enrollments are a protocol-level lane, not a silent algorithm swap."
+    }
+  ]
+}

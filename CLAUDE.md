@@ -108,8 +108,14 @@ npm run dev / npm run build
 php artisan serve | migrate | migrate:fresh --seed
 php artisan test [--filter=TestName]
 ./vendor/bin/pint
+composer check:legacy-hashes
 php artisan horizon
 ```
+
+New `md5()`/`sha1()` (including `hash('md5'|'sha1')`/`hash_hmac`) in `app/` or
+`config/` are REFUSED in CI — use `hash('sha256', …)`. Existing exceptions live
+in `scripts/legacy_hash_allowlist.json` with a written reason and count;
+see [docs/LEGACY_HASH_GATE.md](docs/LEGACY_HASH_GATE.md).
 
 Iterate with `--filter`; full suite (~11 min) before the PR. Pin time via
 `Carbon::setTestNow` — absolute-date fixtures vs `now()` = time bombs.
