@@ -1275,6 +1275,7 @@ class ProbeCabinetHealth extends Command
         if ($token === '' || $chatIds === []) {
             $state->put([
                 CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => now(),
+                CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT => now(),
                 CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat skipped: token empty or no chat ids',
             ]);
 
@@ -1289,6 +1290,7 @@ class ProbeCabinetHealth extends Command
         if ($this->sendTelegram($token, $chatIds, $text)) {
             $state->put([
                 CabinetProbeAlertState::LAST_DELIVERED_AT => now(),
+                CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT => now(),
                 CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat delivered to '.count($chatIds).' chat(s)',
             ]);
 
@@ -1297,6 +1299,7 @@ class ProbeCabinetHealth extends Command
 
         $state->put([
             CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => now(),
+            CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT => now(),
             CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat not delivered to '.count($chatIds).' chat(s)',
         ]);
         Log::error('cabinet:probe alert-lane heartbeat failed — the alert channel is blind', [

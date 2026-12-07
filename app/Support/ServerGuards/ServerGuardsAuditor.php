@@ -981,23 +981,23 @@ final class ServerGuardsAuditor
             return [];
         }
 
-        $failedAt = $this->parseStateTime($state[CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT] ?? null);
+        $failedAt = $this->parseStateTime($state[CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT] ?? null);
         if ($failedAt === null) {
             return [];
         }
-        $deliveredAt = $this->parseStateTime($state[CabinetProbeAlertState::LAST_DELIVERED_AT] ?? null);
+        $deliveredAt = $this->parseStateTime($state[CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT] ?? null);
         if ($deliveredAt !== null && $deliveredAt->greaterThanOrEqualTo($failedAt)) {
             return [];
         }
 
         $detail = (string) ($state[CabinetProbeAlertState::LAST_DELIVERY_DETAIL] ?? 'нет описания');
         $since = $deliveredAt === null
-            ? 'успешной доставки не зафиксировано ни разу'
-            : 'последняя успешная доставка — '.$deliveredAt->toIso8601String();
+            ? 'успешного пульса не зафиксировано ни разу'
+            : 'последний успешный пульс — '.$deliveredAt->toIso8601String();
 
         return [GuardFinding::critical(
             'alert-lane',
-            'канал алертов слеп: попытка доставки '.$failedAt->toIso8601String().' провалилась ('.$detail.'), '.$since.'. '
+            'канал алертов слеп: пульс '.$failedAt->toIso8601String().' провалилась ('.$detail.'), '.$since.'. '
             .'Пока это так, любая находка guards:verify и cabinet:probe остаётся в laravel.log и не доходит до человека. '
             .'Починка: проверить бота и чаты — `curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getChat?chat_id=<id>"` '
             .'для каждого id из CABINET_PROBE_TELEGRAM_CHAT_ID (при `chat not found` боту нужно нажать Start / добавить его в чат), '

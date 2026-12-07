@@ -126,8 +126,8 @@ class ServerGuardsAuditorTest extends TestCase
     public function test_a_failed_delivery_newer_than_the_last_success_is_critical(): void
     {
         $this->withAlertState([
-            CabinetProbeAlertState::LAST_DELIVERED_AT => '2026-12-01T10:00:00+00:00',
-            CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => '2026-12-07T09:15:00+00:00',
+            CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT => '2026-12-01T10:00:00+00:00',
+            CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT => '2026-12-07T09:15:00+00:00',
             CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'tg not delivered; webhook failed (500)',
         ]);
 
@@ -144,21 +144,38 @@ class ServerGuardsAuditorTest extends TestCase
     public function test_a_failure_with_no_success_ever_recorded_is_critical(): void
     {
         $this->withAlertState([
-            CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => '2026-12-07T09:15:00+00:00',
+            CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT => '2026-12-07T09:15:00+00:00',
             CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat not delivered to 3 chat(s)',
         ]);
 
         $line = $this->lines($this->waiverlessAuditor($this->healthy())->audit());
 
         $this->assertStringContainsString('[critical] alert-lane:', $line);
-        $this->assertStringContainsString('успешной доставки не зафиксировано ни разу', $line);
+        $this->assertStringContainsString('успешного пульса не зафиксировано ни разу', $line);
+    }
+
+    public function test_a_live_webhook_does_not_mask_a_dead_telegram_pulse(): void
+    {
+        // Живой прогон 07-12 16:31Z: webhook ушёл (issue #4703 создан), а TG
+        // ответил chat not found. Первая версия писала общий last_delivered_at
+        // от webhook-успеха и гасила находку на следующем тике, хотя TG мёртв.
+        $this->withAlertState([
+            CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => '2026-12-07T13:31:27+00:00',
+            CabinetProbeAlertState::LAST_DELIVERED_AT => '2026-12-07T13:31:50+00:00',
+            CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'tg not delivered; webhook ok (webhook ok)',
+            CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT => '2026-12-07T13:31:27+00:00',
+        ]);
+
+        $line = $this->lines($this->waiverlessAuditor($this->healthy())->audit());
+
+        $this->assertStringContainsString('[critical] alert-lane:', $line, 'успех webhook-полосы не доказывает жизнь TG-пульса');
     }
 
     public function test_a_success_after_the_failure_clears_the_finding(): void
     {
         $this->withAlertState([
-            CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => '2026-12-07T09:15:00+00:00',
-            CabinetProbeAlertState::LAST_DELIVERED_AT => '2026-12-07T09:30:00+00:00',
+            CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT => '2026-12-07T09:15:00+00:00',
+            CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT => '2026-12-07T09:30:00+00:00',
             CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat delivered to 3 chat(s)',
         ]);
 
