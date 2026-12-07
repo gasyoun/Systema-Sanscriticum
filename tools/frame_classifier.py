@@ -36,18 +36,38 @@ _Dr. Marcic Gasuns_
 """
 
 import argparse
+import collections
+import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 
+try:
+    import yaml
+except ImportError:  # pragma: no cover
+    print("FATAL: PyYAML is required (pip install pyyaml)")
+    raise SystemExit(2) from None
+
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _REPO = os.path.dirname(_HERE)
 _HOME = os.path.expanduser("~")
 _GITHUB = os.path.join(_HOME, "Documents", "GitHub")
+
+COURSE = "Бюлероведение 2023-2024"
+WINDOW_RADIUS = 90
+WINDOW_MAX = 220
+MAX_WINDOWS_PER_MOVE = 2
+GOLD_SIZE = 40
+GOLD_SPAN = 900
+HANDOFF = "Z8N"
+
+
+# ---------------------------------------------------------------------------
 
 from frames_core import (  # noqa: E402
     COURSE,
