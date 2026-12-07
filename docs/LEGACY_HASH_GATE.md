@@ -35,6 +35,8 @@ _Created: 07-12-2026 · Last updated: 07-12-2026_
 
 16 Legacy-вызовов в 13 файлах после PR #4666; все 16 внесены в allow-list с причиной: финансовые `import_hash` и ledger `rerecord:` (lane B), `source_key`/слаги/dev-ID, генерируемые имена индекса и open-lesson cards, FAQ PHP↔Python parity, `LessonAiService` fingerprint, TOTP HMAC-SHA1, golden-scenario key, cancel-hint dedupe. Ни один из них не изменился в этом PR.
 
+**After lane B (07-12-2026):** 14 Legacy-вызовов в 11 файлах. Три вызова (`ImportIpBookExpenses`, `ImportIpStatementExpenses`, `LedgerService`) перенесены в `App\Support\FinancialHash` — один вызов `hash('sha1', …)` на двоих: он нужен только как legacy-кандидат dual-read и для верификации backfill'а. Новые записи пишут `sha256:<hex>` (флаг `PQC_FINANCIAL_SHA256_ENABLED`, default OFF); dual-read включён всегда. Запись удалится из allow-list только когда legacy-строк не останется.
+
 ## Обслуживание
 
 1. Новый код: использовать `hash('sha256', …)` — запись в allow-list не нужна.

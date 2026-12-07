@@ -73,7 +73,7 @@ Done in this pass (ephemeral cache/lock/throttle/fingerprint keys only):
 
 Deliberately NOT changed here (separate lanes, persisted or external contracts): financial `import_hash` and `LedgerService` `rerecord:` keys (need backfill), persisted `source_key`/slugs/dev IDs, generated index/card filenames, `FaqCorpusParser` PHP↔Python MD5 parity, `LessonAiService` fingerprint (paid regeneration), TOTP HMAC-SHA1, BBB checksum, and MD5 pins in docs.
 
-**Follow-up (07-12-2026):** new legacy calls are now blocked fail-closed by the CI/local gate described in [docs/LEGACY_HASH_GATE.md](LEGACY_HASH_GATE.md); the 16 surviving calls are pinned there with reasons and expected counts. This inventory stays a point-in-time audit; the gate doc is the current policy for `app/` and `config/`.
+**Follow-up (07-12-2026):** new legacy calls are now blocked fail-closed by the CI/local gate described in [docs/LEGACY_HASH_GATE.md](LEGACY_HASH_GATE.md); 14 surviving calls (11 files) are pinned there with reasons and expected counts. Lane B (finance) shipped the same day: `ip_expenses.import_hash` backfilled to `sha256:<hex>` under dual-read, ledger `rerecord:` keys migrated by versioned writes (immutable rows are not rewritten), new-format writes behind `PQC_FINANCIAL_SHA256_ENABLED` (default OFF). This inventory stays a point-in-time audit; the gate doc is the current policy for `app/` and `config/`.
 
 ## 6. Validation note
 

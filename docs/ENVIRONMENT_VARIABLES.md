@@ -670,6 +670,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `PAYPAL_WEBHOOK_ID` | required | `—` | config/services.php:770 |
 | `PD_CONSENT_ENFORCE` | optional | `false` | config/features.php:2191 |
 | `POSTMARK_TOKEN` | secret | `—` | config/services.php:27 |
+| `PQC_FINANCIAL_SHA256_ENABLED` | feature-flag | `false` | config/features.php:2437 |
 | `PRANA_DAILY_P2P_LIMIT` | optional | `30` | config/prana.php:12 |
 | `PRANA_DAILY_P2P_PER_USER` | optional | `10` | config/prana.php:13 |
 | `PRANA_DECAY_ENABLED` | feature-flag | `false` | config/prana.php:18 |
