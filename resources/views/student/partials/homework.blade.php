@@ -291,6 +291,24 @@
                           class="w-full rounded-2xl border border-gray-200 bg-gray-50 p-4 focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition text-sm resize-y"
                           placeholder="Опишите решение, добавьте комментарий для преподавателя...">{{ $lastStudentBody }}</textarea>
 
+                @if(\App\Support\HomeworkFrameGate::appliesTo($lesson))
+                    <div class="mt-4 rounded-2xl border border-orange-200 bg-orange-50/40 p-4" data-testid="homework-frame-fields">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wider text-brand mb-1">
+                            Покажите ход работы <span class="text-red-500">*</span>
+                        </p>
+                        <p class="text-xs text-gray-500 mb-3">Обязательно при отправке на проверку; черновик можно сохранить без этих полей.</p>
+                        @foreach(\App\Support\HomeworkFrameGate::FIELDS as $name => $meta)
+                            <label class="block mb-3 last:mb-0">
+                                <span class="block text-xs font-bold text-gray-700 mb-1">{{ $meta['label'] }}</span>
+                                <textarea name="{{ $name }}" rows="2"
+                                          class="w-full rounded-xl border border-gray-200 bg-white p-3 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none transition"
+                                          placeholder="{{ $meta['hint'] }}">{{ old($name) }}</textarea>
+                                @error($name)<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
+
                 <div class="mt-4">
                     <label class="flex flex-col items-center justify-center gap-2 w-full rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50 hover:border-brand hover:bg-orange-50/30 transition-colors p-6 cursor-pointer">
                         <i class="fas fa-cloud-arrow-up text-2xl text-gray-400"></i>
