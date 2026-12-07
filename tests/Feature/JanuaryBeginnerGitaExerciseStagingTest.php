@@ -61,6 +61,15 @@ class JanuaryBeginnerGitaExerciseStagingTest extends TestCase
         $student = User::factory()->create();
         $this->payBlockOne($student, $course);
 
+        // The learner's lesson page renders the versioned prompt through the real
+        // delivery surface, not just the fixture the test authored.
+        $this->actingAs($student)
+            ->get(route('student.lesson', [$course->slug, $lesson->id]))
+            ->assertOk()
+            ->assertSee('h8812.1', false)
+            ->assertSee('h8812.rubric.v1', false)
+            ->assertSee('dharmakṣetre', false);
+
         // The learner sees the exercise and rubric revisions in the prompt itself —
         // that is what ties the attempt to the version received (Q132).
         $prompt = $lesson->homework_prompt;
