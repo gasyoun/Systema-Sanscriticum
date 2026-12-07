@@ -22,6 +22,11 @@
              построение сюиты ДО фильтра (тест-инфра, не тесты). -->
         <ini name="memory_limit" value="-1"/>
         <env name="APP_ENV" value="testing"/>
+        <!-- H8835: плановый пульс канала алертов выключен в тестах (0 = off).
+             Пульс добавляет сообщение в каждый зелёный тик, а CabinetProbeTest
+             считает сообщения; живой пульс проверяется на проде, а
+             детерминированная половина (находка alert-lane) — в ServerGuardsAuditorTest. -->
+        <env name="CABINET_PROBE_LANE_HEARTBEAT_HOURS" value="0"/>
         <!-- Worktree .env often has empty APP_KEY; Livewire list-page smokes need encrypt. -->
         <env name="APP_KEY" value="base64:2fl+KtvkdphvQyEfjOzf3mJCEJnA8otCLK5LpM/V8Xw="/>
         <env name="BCRYPT_ROUNDS" value="4"/>

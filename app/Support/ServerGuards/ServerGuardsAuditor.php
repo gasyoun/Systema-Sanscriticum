@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\ServerGuards;
 
 use App\Services\LessonPackRepository;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
@@ -44,6 +45,7 @@ final class ServerGuardsAuditor
             $this->auditSchedulerStamp(),
             $this->auditTmpfsCap(),
             $this->auditFailedUnits(),
+            $this->auditAlertLane(),
             $this->auditBackupFreshness(),
             $this->auditCertificateExpiry(),
             $this->auditLywPacks(),
@@ -935,6 +937,84 @@ final class ServerGuardsAuditor
         }
 
         return $findings;
+    }
+
+    /**
+     * alert-lane (H8835, 07-12-2026): предохранитель видит сам себя.
+     *
+     * Факт, ради которого проверка существует. С 02-12 по 07-12 `cabinet:probe`
+     * каждые 15 минут находил `telegram-daily.service в состоянии failed` (77
+     * записей в laravel.log 02-12, по 101 в 05-12 и 06-12) и не доставил ни
+     * одной: все три chat_id из `CABINET_PROBE_TELEGRAM_CHAT_ID` отвечают боту
+     * `Bad Request: chat not found`, а soft-webhook -> issue перестал создавать
+     * issue после 01-12. Пять дней тишины выглядели как здоровье — ровно тем же,
+     * чем пять дней тишины канала выглядели для MG.
+     *
+     * Как читается. `ProbeCabinetHealth` пишет durable исход каждой попытки
+     * доставки (`last_delivered_at` / `last_delivery_failed_at`) и раз в
+     * несколько часов шлёт плановый пульс. Находка молчит, пока последняя
+     * попытка успешна; как только провал новее последнего успеха, канал слеп и
+     * это critical: тревога, которую некому доставить, — отказ наблюдаемости, из
+     * которого потом нечем разбирать аварию.
+     *
+     * Fail-open на отсутствие/битый state-файл: до первого алерта пульса нет, и
+     * «нет данных» здесь честнее красного на пустом месте (остальные проверки
+     * аудитора ведут себя так же, когда источника нет).
+     *
+     * @return list<GuardFinding>
+     */
+    private function auditAlertLane(): array
+    {
+        $path = (string) config('cabinet_probe.tg_state_path', '');
+        if ($path === '') {
+            $path = storage_path('app/cabinet_probe_tg_state.json');
+        }
+        if (! is_file($path)) {
+            return [];
+        }
+        $raw = @file_get_contents($path);
+        if ($raw === false || $raw === '') {
+            return [];
+        }
+        $state = json_decode($raw, true);
+        if (! is_array($state)) {
+            return [];
+        }
+
+        $failedAt = $this->parseStateTime($state[CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT] ?? null);
+        if ($failedAt === null) {
+            return [];
+        }
+        $deliveredAt = $this->parseStateTime($state[CabinetProbeAlertState::LAST_DELIVERED_AT] ?? null);
+        if ($deliveredAt !== null && $deliveredAt->greaterThanOrEqualTo($failedAt)) {
+            return [];
+        }
+
+        $detail = (string) ($state[CabinetProbeAlertState::LAST_DELIVERY_DETAIL] ?? 'нет описания');
+        $since = $deliveredAt === null
+            ? 'успешной доставки не зафиксировано ни разу'
+            : 'последняя успешная доставка — '.$deliveredAt->toIso8601String();
+
+        return [GuardFinding::critical(
+            'alert-lane',
+            'канал алертов слеп: попытка доставки '.$failedAt->toIso8601String().' провалилась ('.$detail.'), '.$since.'. '
+            .'Пока это так, любая находка guards:verify и cabinet:probe остаётся в laravel.log и не доходит до человека. '
+            .'Починка: проверить бота и чаты — `curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getChat?chat_id=<id>"` '
+            .'для каждого id из CABINET_PROBE_TELEGRAM_CHAT_ID (при `chat not found` боту нужно нажать Start / добавить его в чат), '
+            .'затем `php artisan cabinet:probe` — успешный пульс сам погасит находку',
+        )];
+    }
+
+    private function parseStateTime(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
