@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Support\ServerGuards\CabinetProbeAlertState;
 use App\Support\ServerGuards\GuardFinding;
 use App\Support\ServerGuards\GuardSpec;
 use App\Support\ServerGuards\ServerGuardsAuditor;
@@ -87,6 +88,83 @@ class ServerGuardsAuditorTest extends TestCase
     private function lines(array $findings): string
     {
         return implode("\n", array_map(static fn (GuardFinding $f): string => $f->line(), $findings));
+    }
+
+    // --- alert-lane (H8835): тревога, которую некому доставить, — не тишина ---
+
+    private ?string $alertStatePath = null;
+
+    /**
+     * @param  array<string, string>  $state
+     */
+    private function withAlertState(array $state): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'alertstate');
+        file_put_contents($path, json_encode($state));
+        config(['cabinet_probe.tg_state_path' => $path]);
+        $this->alertStatePath = $path;
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->alertStatePath !== null && is_file($this->alertStatePath)) {
+            unlink($this->alertStatePath);
+        }
+        config(['cabinet_probe.tg_state_path' => '']);
+        parent::tearDown();
+    }
+
+    public function test_no_alert_state_file_is_not_a_finding(): void
+    {
+        config(['cabinet_probe.tg_state_path' => sys_get_temp_dir().'/definitely-absent-'.uniqid().'.json']);
+
+        $findings = $this->waiverlessAuditor($this->healthy())->audit();
+
+        $this->assertStringNotContainsString('alert-lane', $this->lines($findings));
+    }
+
+    public function test_a_failed_delivery_newer_than_the_last_success_is_critical(): void
+    {
+        $this->withAlertState([
+            CabinetProbeAlertState::LAST_DELIVERED_AT => '2026-12-01T10:00:00+00:00',
+            CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => '2026-12-07T09:15:00+00:00',
+            CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'tg not delivered; webhook failed (500)',
+        ]);
+
+        $findings = $this->waiverlessAuditor($this->healthy())->audit();
+        $line = $this->lines($findings);
+
+        $this->assertTrue(ServerGuardsAuditor::hasBlocking($findings));
+        $this->assertStringContainsString('[critical] alert-lane:', $line);
+        $this->assertStringContainsString('канал алертов слеп', $line);
+        $this->assertStringContainsString('webhook failed (500)', $line, 'находка называет, ЧЕМ именно провалилась доставка');
+        $this->assertStringContainsString('CABINET_PROBE_TELEGRAM_CHAT_ID', $line, 'и что чинить');
+    }
+
+    public function test_a_failure_with_no_success_ever_recorded_is_critical(): void
+    {
+        $this->withAlertState([
+            CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => '2026-12-07T09:15:00+00:00',
+            CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat not delivered to 3 chat(s)',
+        ]);
+
+        $line = $this->lines($this->waiverlessAuditor($this->healthy())->audit());
+
+        $this->assertStringContainsString('[critical] alert-lane:', $line);
+        $this->assertStringContainsString('успешной доставки не зафиксировано ни разу', $line);
+    }
+
+    public function test_a_success_after_the_failure_clears_the_finding(): void
+    {
+        $this->withAlertState([
+            CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => '2026-12-07T09:15:00+00:00',
+            CabinetProbeAlertState::LAST_DELIVERED_AT => '2026-12-07T09:30:00+00:00',
+            CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat delivered to 3 chat(s)',
+        ]);
+
+        $line = $this->lines($this->waiverlessAuditor($this->healthy())->audit());
+
+        $this->assertStringNotContainsString('alert-lane', $line, 'успешный пульс сам гасит находку');
     }
 
     public function test_a_fully_guarded_host_produces_no_findings(): void

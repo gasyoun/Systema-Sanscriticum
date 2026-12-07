@@ -1064,6 +1064,22 @@ class ProbeCabinetHealth extends Command
                     $state->put([
                         CabinetProbeAlertState::LAST_SOFT_ALERT_AT => now(),
                         CabinetProbeAlertState::LAST_SOFT_FP => $fingerprint,
+                        CabinetProbeAlertState::LAST_DELIVERED_AT => now(),
+                        CabinetProbeAlertState::LAST_DELIVERY_DETAIL => $this->deliveryDetail($sent, $webhook),
+                    ]);
+                } else {
+                    // H8835: провал доставки раньше исчезал в комментарии на stdout.
+                    // Пишем durable — иначе «алерт отправлен» и «алерт некому
+                    // отправить» выглядят в журнале одинаково, а это ровно тот
+                    // слепой глаз, из-за которого пять дней молчал издатель.
+                    $state->put([
+                        CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => now(),
+                        CabinetProbeAlertState::LAST_DELIVERY_DETAIL => $this->deliveryDetail($sent, $webhook),
+                    ]);
+                    Log::error('cabinet:probe alert-lane delivery failed — the soft finding is NOT delivered', [
+                        'detail' => $this->deliveryDetail($sent, $webhook),
+                        'tg_chats' => count($softIds),
+                        'webhook_attempted' => $webhook['attempted'],
                     ]);
                 }
             });
@@ -1079,6 +1095,14 @@ class ProbeCabinetHealth extends Command
         }
 
         if ($criticalHealthy) {
+            // H8835: пульс канала алертов. Тихая здоровая система не доставляет
+            // ничего, поэтому «последняя доставка была N часов назад» — норма, а
+            // не сигнал. Без явного пульса провал доставки нечем опровергнуть:
+            // единственное доказательство жизни канала — сообщение по нему.
+            // Раз в `lane_heartbeat_hours` часов; 0 = выключено (phpunit.xml).
+            if (! $this->option('dry')) {
+                $this->sendLaneHeartbeat($token, $criticalIds, $state);
+            }
             $wasHttpDown = $state->getBool(CabinetProbeAlertState::HTTP_DOWN);
             $state->forget(
                 CabinetProbeAlertState::HTTP_DOWN,
@@ -1221,6 +1245,81 @@ class ProbeCabinetHealth extends Command
     /**
      * @param  list<string>  $chatIds
      */
+    /**
+     * H8835: пульс канала алертов.
+     *
+     * Зачем отдельный метод, если алерты и так уходят. Пять дней (02–07-12)
+     * `cabinet:probe` находил мёртвого издателя каждые 15 минут и доставлял
+     * ноль: три настроенных chat_id отвечают боту `chat not found`, а полоса
+     * soft-webhook → issue молчала с 01-12. Канал молчал, потому что молчать
+     * умеет любой канал — и мёртвый, и здоровый. Единственное доказательство
+     * жизни — отправка: раз в N часов дешёвое подписанное сообщение. Итог
+     * каждого исхода durable в state-файле, откуда его поднимает находка
+     * `alert-lane` (guards:verify) — то есть мёртвый канал сам становится
+     * видимым сбоем, а не тишиной.
+     *
+     * Не глушится: провал пишет `last_delivery_failed_at` на каждом прогоне,
+     * поэтому sticky-cooldown не может спрятать умерший канал.
+     */
+    private function sendLaneHeartbeat(string $token, array $chatIds, CabinetProbeAlertState $state): void
+    {
+        $hours = max(0, (int) config('cabinet_probe.lane_heartbeat_hours', 6));
+        if ($hours === 0) {
+            return; // 0 = выключено (phpunit.xml); в проде дефолт 6 ч
+        }
+        $lastDelivered = $state->getTime(CabinetProbeAlertState::LAST_DELIVERED_AT);
+        if ($lastDelivered !== null && $lastDelivered->diffInHours(now(), absolute: true) < $hours) {
+            return;
+        }
+
+        if ($token === '' || $chatIds === []) {
+            $state->put([
+                CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => now(),
+                CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat skipped: token empty or no chat ids',
+            ]);
+
+            return;
+        }
+
+        $text = "🫀 <b>Кабинет: пульс канала алертов</b>\n\n"
+            ."Это плановая проверка доставки. Если вы её видите — тревоги дойдут.\n"
+            .$this->telegramUrlBlock()
+            ."\n\n".now()->utc()->format('Y-m-d H:i').' UTC';
+
+        if ($this->sendTelegram($token, $chatIds, $text)) {
+            $state->put([
+                CabinetProbeAlertState::LAST_DELIVERED_AT => now(),
+                CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat delivered to '.count($chatIds).' chat(s)',
+            ]);
+
+            return;
+        }
+
+        $state->put([
+            CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => now(),
+            CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat not delivered to '.count($chatIds).' chat(s)',
+        ]);
+        Log::error('cabinet:probe alert-lane heartbeat failed — the alert channel is blind', [
+            'chat_ids' => count($chatIds),
+        ]);
+    }
+
+    /**
+     * Одна строка «чем именно закончилась попытка доставки»: TG отдельно,
+     * webhook отдельно. Нужна и в state-файле, и в находке `alert-lane` —
+     * `chat not found` и «вебхук вернул 500» требуют разных починок.
+     *
+     * @param  array{attempted: bool, ok: bool, detail: string}  $webhook
+     */
+    private function deliveryDetail(bool $sent, array $webhook): string
+    {
+        $tg = $sent ? 'tg ok' : 'tg not delivered';
+        $wh = $webhook['ok'] ? 'webhook ok' : 'webhook '.($webhook['attempted'] ? 'failed' : 'skipped');
+        $detail = isset($webhook['detail']) && $webhook['detail'] !== '' ? ' ('.$webhook['detail'].')' : '';
+
+        return $tg.'; '.$wh.$detail;
+    }
+
     private function sendTelegram(string $token, array $chatIds, string $text): bool
     {
         if ($chatIds === []) {
