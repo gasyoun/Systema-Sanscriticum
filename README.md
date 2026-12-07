@@ -310,7 +310,10 @@ production-install выполняет `composer check-platform-reqs --no-dev` н
 php artisan test --parallel   # параллельный прогон (brianium/paratest) — так же гоняет CI
 php artisan test --filter=TestName
 ./vendor/bin/pint            # форматирование PHP
+composer check:legacy-hashes # fail-closed гейт на новые md5()/sha1() в app/ и config/
 ```
+
+Политика гейта и причины исключений — [`docs/LEGACY_HASH_GATE.md`](docs/LEGACY_HASH_GATE.md): новые legacy-хэши в `app/`/`config/` запрещены CI, унаследованные вызовы зафиксированы в allow-list с причиной.
 
 ---
 
