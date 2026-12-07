@@ -12,6 +12,7 @@ use App\Services\BankStatements\PayPalCsvParser;
 use App\Services\BankStatements\SberBizCsvParser;
 use App\Services\BankStatements\TochkaDebitsCsvParser;
 use App\Services\BankStatements\UnparseableStatementException;
+use App\Support\FinancialHash;
 use Illuminate\Console\Command;
 
 /**
@@ -30,9 +31,10 @@ use Illuminate\Console\Command;
  *    свежайшего снапшота == Σ RUB-строк файла;
  *  - --expect-total CUR=СУММА: по валюте, сколько сказала выписка.
  *
- * Идемпотентность — конвенции книги (H4188): import_hash =
- * sha1(source_tab|дата|получатель|сумма|валюта|№вхождения); повторный
- * прогон доливает только новое. Категория — эвристика guess, оператор
+ * Идемпотентность — конвенции книги (H4188): import_hash = legacy sha1 или
+ * `sha256:<hex>` от (source_tab|дата|получатель|сумма|валюта|№вхождения).
+ * Dual-read (App\Support\FinancialHash) узнаёт оба формата, так что backfill
+ * старых строк не дублирует импорт. Категория — эвристика guess, оператор
  * пере-категоризует в админке. Аудит — action imported_statement.
  *
  * Без --apply — только отчет (dry-run), ничего не пишется. Первый реальный
@@ -170,9 +172,10 @@ class ImportIpStatementExpenses extends Command
         foreach ($rows as $row) {
             $key = $row['date'].'|'.$row['payee'].'|'.$row['amount'].'|'.$row['currency'];
             $occurrences[$key] = ($occurrences[$key] ?? 0) + 1;
-            $hash = hash('sha1', $sourceTab.'|'.$key.'|'.$occurrences[$key]);
+            $idempotencyKey = $sourceTab.'|'.$key.'|'.$occurrences[$key];
+            $hash = FinancialHash::forWrite($idempotencyKey);
 
-            if (IpExpense::query()->where('import_hash', $hash)->exists()) {
+            if (FinancialHash::exists($idempotencyKey)) {
                 $skipped++;
 
                 continue;

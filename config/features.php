@@ -2423,4 +2423,16 @@ return [
      | т.к. вывод PayPal в рубли стоит минимум 10%). Не включать на проде.
      */
     'paypal_eur_ceil' => (bool) env('PAYPAL_EUR_CEIL_ENABLED', false),
+
+    /*
+     | PQC-инвентарь §2/§5, lane B: запись персистентных финансовых хэшей
+     | (`ip_expenses.import_hash`, `rerecord:`-ключей ledger) в формате
+     | `sha256:<hex>`. Dual-read старого и нового вида включён всегда — он
+     | только не даёт дублировать уже импортированную строку/сторно.
+     |
+     | ВЫКЛ по умолчанию: merge не меняет формат новых записей, прод-инертно.
+     | Включение — отдельный human-шаг: PQC_FINANCIAL_SHA256_ENABLED=true
+     | в .env + php artisan config:cache, после проверки dry-run backfill'а.
+     */
+    'pqc_financial_sha256' => (bool) env('PQC_FINANCIAL_SHA256_ENABLED', false),
 ];
