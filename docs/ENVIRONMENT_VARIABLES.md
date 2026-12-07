@@ -357,6 +357,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `HOMEWORK_AUTO_OPEN_SCOPE` | optional | `'all'` | config/homework.php:190 |
 | `HOMEWORK_AUTO_OPEN_WITHOUT_TEXTBOOK_LESSON` | optional | `true` | config/homework.php:242 |
 | `HOMEWORK_FEEDBACK_MAX_FILE_KB` | optional | `40960` | config/homework.php:42 |
+| `HOMEWORK_FRAME_GATE` | optional | `false` | config/features.php:2448 |
 | `HOMEWORK_MAX_FILES` | optional | `10` | config/homework.php:31 |
 | `HOMEWORK_MAX_FILE_KB` | optional | `30720` | config/homework.php:35 |
 | `HOMEWORK_PDF_JPEG_QUALITY` | optional | `82` | config/homework.php:82 |

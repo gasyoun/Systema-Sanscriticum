@@ -13,7 +13,6 @@ import re
 from frames_core import (
     COURSE,
     MAX_WINDOWS_PER_MOVE,
-    _episode_window,
     _read_jsonl,
     _sha256_bytes,
     _window,
