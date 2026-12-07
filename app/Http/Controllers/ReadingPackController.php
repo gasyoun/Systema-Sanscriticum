@@ -300,9 +300,58 @@ class ReadingPackController extends Controller
                 ->with('reading_srs_word', (string) ($token['form'] ?? ''));
         }
 
-        $glossRu = $token['gloss_ru']['surface'] ?? ($token['gloss_ru']['lemma'] ?? '');
+        return $this->saveToDeck($request->user(), $this->srsFields($pack, $sentence, $token, $slug), $lemma);
+    }
 
-        $fields = [
+    /**
+     * H8792 — «в колоду» from the COURSE reader (Nalopākhyāna), the surface the
+     * one-week recall pilot actually runs on.
+     *
+     * H2168 shipped the course path render-only on purpose; the pilot needs the save
+     * half, so this is the same write as addToSrs() — same private deck, same dedupe
+     * key, same positions-only POST — reached through the course gate instead of the
+     * «Старт чтения» cohort gate. No second deck and no second dedupe rule.
+     */
+    public function courseSrsAdd(Request $request, string $course, string $slug): RedirectResponse
+    {
+        $this->authorizeCourseReader($request, $course);
+        abort_unless(CourseReadingPacks::offers($course, $slug), 404);
+
+        $validated = $request->validate([
+            'sentence' => ['required', 'integer', 'min:0'],
+            'token' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $pack = CourseReadingPacks::read($slug);
+        $sentence = $pack['sentences'][$validated['sentence']] ?? null;
+        abort_if($sentence === null, 404);
+        $token = $sentence['tokens'][$validated['token']] ?? null;
+        abort_if($token === null, 404);
+
+        $lemma = trim((string) ($token['lemma'] ?? ''));
+        if ($lemma === '') {
+            return back()->with('reading_srs_status', 'no_lemma')
+                ->with('reading_srs_word', (string) ($token['form'] ?? ''));
+        }
+
+        return $this->saveToDeck($request->user(), $this->srsFields($pack, $sentence, $token, $slug), $lemma);
+    }
+
+    /**
+     * The ONE field map both save paths write (H8792 extracted it so the cohort and
+     * course readers cannot drift into two card shapes).
+     *
+     * @param  array<string,mixed>  $pack
+     * @param  array<string,mixed>  $sentence
+     * @param  array<string,mixed>  $token
+     * @return array<string,string>
+     */
+    private function srsFields(array $pack, array $sentence, array $token, string $slug): array
+    {
+        $glossRu = $token['gloss_ru']['surface'] ?? ($token['gloss_ru']['lemma'] ?? '');
+        $lemma = trim((string) ($token['lemma'] ?? ''));
+
+        return [
             'pack' => (string) ($pack['slug'] ?? $slug),
             // slp1 is the LEMMA in SLP1 in this feed (siddhi -> sidDi), which is what the
             // H2106 TSV's lemma_slp1 column holds — so both writers key on the same value.
@@ -311,9 +360,19 @@ class ReadingPackController extends Controller
             'gloss_ru' => (string) $glossRu,
             'gloss_en' => (string) ($token['gloss'] ?? ''),
             'locus' => (string) ($sentence['n'] ?? ''),
+            // H8792 — the sentence the word was met in, plus the tapped surface form.
+            // Both are read out of the pinned freeze server-side, exactly like the lemma.
+            'sentence' => trim((string) ($sentence['text'] ?? '')),
+            'target' => trim((string) ($token['form'] ?? '')),
         ];
+    }
 
-        $deck = StartChteniyaSrsDeck::deckFor($request->user());
+    /**
+     * @param  array<string,string>  $fields
+     */
+    private function saveToDeck(\App\Models\User $user, array $fields, string $lemma): RedirectResponse
+    {
+        $deck = StartChteniyaSrsDeck::deckFor($user);
 
         if (isset(StartChteniyaSrsDeck::existingKeys($deck)[StartChteniyaSrsDeck::cardKey($fields)])) {
             return back()->with('reading_srs_status', 'duplicate')

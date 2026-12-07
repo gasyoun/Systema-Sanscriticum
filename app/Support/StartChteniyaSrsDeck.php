@@ -34,8 +34,16 @@ final class StartChteniyaSrsDeck
 
     public const NOTE_TYPE_KEY = 'start_chteniya_cohort';
 
-    /** The note type's field order — also the exact key set every card's `fields` carries. */
-    public const FIELDS = ['pack', 'lemma_slp1', 'surface', 'gloss_ru', 'gloss_en', 'locus'];
+    /**
+     * The note type's field order — also the exact key set every card's `fields` carries.
+     *
+     * H8792 appends `sentence`/`target`: the recall pilot has to show the ORIGINAL
+     * sentence with the tapped token highlighted, and a card that stores only
+     * form+gloss cannot. Additive by design — the dedupe key (`cardKey()`) is
+     * unchanged, so a card saved before this change keeps its identity and simply
+     * renders without a context line (see RecallContext::present()).
+     */
+    public const FIELDS = ['pack', 'lemma_slp1', 'surface', 'gloss_ru', 'gloss_en', 'locus', 'sentence', 'target'];
 
     public static function noteType(): SrsNoteType
     {

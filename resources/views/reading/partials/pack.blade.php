@@ -128,7 +128,7 @@
             <div class="deva text-xl text-white leading-relaxed transition-all data-[sandhi-mode=text]:text-sm data-[sandhi-mode=text]:text-gray-300 data-[sandhi-mode=text]:opacity-80" data-reader-tokens>
                 @foreach($sentence['tokens'] as $token)
                     <details class="inline-block align-baseline mr-1 mb-1 group"
-                        @if($srsAdd && !empty($token['lemma']))
+                        @if(($lookupTrack ?? $srsAdd) && !empty($token['lemma']))
                             data-lookup-track
                             data-lookup-sentence="{{ $sentenceIndex }}"
                             data-lookup-token="{{ $loop->index }}"
@@ -149,7 +149,7 @@
                             @endif
                             @if($srsAdd && !empty($token['lemma']))
                                 {{-- Positions only: the card's text is read from the pinned freeze server-side. --}}
-                                <form method="POST" action="{{ route('student.reading.srs.add', $pack['slug']) }}" class="mt-2">
+                                <form method="POST" action="{{ $srsAction ?? route('student.reading.srs.add', $pack['slug']) }}" class="mt-2">
                                     @csrf
                                     <input type="hidden" name="sentence" value="{{ $sentenceIndex }}">
                                     <input type="hidden" name="token" value="{{ $loop->index }}">
@@ -199,11 +199,15 @@
     <a href="https://github.com/gasyoun/kosha/blob/main/data/difficulty/METHODS.md" rel="nofollow noopener" target="_blank" class="text-[#2AABEE] hover:underline">метод kosha (H949)</a>.
 </div>
 
-@if($srsAdd)
+@if($lookupTrack ?? $srsAdd)
     {{--
         H2107 — fire-and-forget lookup telemetry. Vanilla JS, no new dependency: each
         details' first `toggle` (open only) POSTs its positions once per page load, so
         re-opening the same word repeatedly does not spam activity_events.
+
+        H8792 decoupled the two halves: a COURSE page turns the save button on and this
+        telemetry off ($lookupTrack = false), because the recall pilot needs the saved
+        word, not a second event stream.
     --}}
     <script>
         document.querySelectorAll('details[data-lookup-track]').forEach(function (el) {
