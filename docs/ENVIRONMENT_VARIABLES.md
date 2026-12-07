@@ -658,7 +658,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `PAYPAL_CLAIM_ENABLED` | feature-flag | `false` | config/services.php:731 |
 | `PAYPAL_CLIENT_ID` | required | `—` | config/services.php:768 |
 | `PAYPAL_CLIENT_SECRET` | secret | `—` | config/services.php:769 |
-| `PAYPAL_EUR_CEIL_ENABLED` | feature-flag | `false` | config/features.php:2424 |
+| `PAYPAL_EUR_CEIL_ENABLED` | feature-flag | `false` | config/features.php:2425 |
 | `PAYPAL_FIXED_PRICE_LIST_ENABLED` | feature-flag | `false` | config/features.php:1961 |
 | `PAYPAL_FIXED_PRICE_MARKUP` | optional | `0.08` | config/services.php:761 |
 | `PAYPAL_ME_LINK` | required | `—` | config/services.php:732 |
