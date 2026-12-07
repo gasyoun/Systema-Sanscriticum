@@ -8,6 +8,7 @@ use App\Mail\HomeworkReviewedMail;
 use App\Models\Course;
 use App\Models\HomeworkSubmission;
 use App\Models\Lesson;
+use App\Models\LessonAccessGrant;
 use App\Models\Payment;
 use App\Models\Teacher;
 use App\Models\User;
@@ -41,6 +42,7 @@ class JanuaryBeginnerGitaExerciseStagingTest extends TestCase
     use RefreshDatabase;
 
     private const EXERCISE_REVISION = 'h8812.1';
+
     private const RUBRIC_VERSION = 'h8812.rubric.v1';
 
     protected function setUp(): void
@@ -124,7 +126,7 @@ class JanuaryBeginnerGitaExerciseStagingTest extends TestCase
         )->assertForbidden();
 
         $this->assertDatabaseCount('homework_submissions', 0);
-        $this->assertFalse(\App\Models\LessonAccessGrant::userCanWatch($outsider, $lesson));
+        $this->assertFalse(LessonAccessGrant::userCanWatch($outsider, $lesson));
     }
 
     /** @test */
