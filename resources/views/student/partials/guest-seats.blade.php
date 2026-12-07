@@ -15,10 +15,10 @@
         $guestTz = auth()->user()?->effectiveTimezone();
     @endphp
 
-    <section class="mb-8" data-testid="guest-seats" aria-label="Вам доступно «Бесплатное знакомство»">
+    <section class="mb-8" data-testid="guest-seats" aria-label="Открытые уроки">
         <div class="mb-4">
             <h2 class="text-2xl md:text-3xl font-extrabold text-[#101010] leading-tight">
-                Вам доступно «Бесплатное знакомство»
+                Открытые уроки
             </h2>
             <p class="mt-1 text-gray-500 text-sm md:text-base max-w-3xl">
                 Только для наших студентов — одно бесплатное живое занятие другого курса.

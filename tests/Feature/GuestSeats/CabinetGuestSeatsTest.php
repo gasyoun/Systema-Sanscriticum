@@ -90,7 +90,7 @@ class CabinetGuestSeatsTest extends TestCase
         $this->actingAs($this->student)
             ->get(route('student.dashboard'))
             ->assertOk()
-            ->assertSee('Бесплатное знакомство')
+            ->assertSee('одно бесплатное живое занятие')
             ->assertSee('Чужой курс про Пранаяму')
             ->assertSee('Занять место');
     }
@@ -103,7 +103,7 @@ class CabinetGuestSeatsTest extends TestCase
         $this->actingAs($this->student)
             ->get(route('student.dashboard'))
             ->assertOk()
-            ->assertSee('Бесплатное знакомство')
+            ->assertSee('одно бесплатное живое занятие')
             ->assertSee('Чужой курс про Пранаяму')
             ->assertSee('Занять место');
     }
@@ -202,7 +202,7 @@ class CabinetGuestSeatsTest extends TestCase
         $this->actingAs($this->student)
             ->get(route('student.dashboard'))
             ->assertOk()
-            ->assertDontSee('Бесплатное знакомство');
+            ->assertDontSee('одно бесплатное живое занятие');
     }
 
     /** @test */
@@ -213,7 +213,7 @@ class CabinetGuestSeatsTest extends TestCase
         $this->actingAs($this->student)
             ->get(route('student.dashboard'))
             ->assertOk()
-            ->assertDontSee('Бесплатное знакомство');
+            ->assertDontSee('одно бесплатное живое занятие');
     }
 
     /** @test */
@@ -224,7 +224,7 @@ class CabinetGuestSeatsTest extends TestCase
         $this->actingAs($this->student)
             ->get(route('student.dashboard'))
             ->assertOk()
-            ->assertDontSee('Бесплатное знакомство');
+            ->assertDontSee('одно бесплатное живое занятие');
     }
 
     /** @test */
