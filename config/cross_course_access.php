@@ -22,7 +22,7 @@ return [
 
     // Сколько гостевых мест всего на одном занятии (0 = без ограничения).
     // Защита от «толпы в Zoom»: живые занятия идут малыми группами.
-    'max_guests_per_session' => (int) env('CROSS_COURSE_MAX_GUESTS', 5),
+    'max_guests_per_session' => (int) env('CROSS_COURSE_MAX_GUESTS', 3),
 
     // Горизонт каталога в кабинете: занятия дальше этого срока не предлагаем.
     'catalogue_horizon_days' => (int) env('CROSS_COURSE_CATALOGUE_DAYS', 21),
