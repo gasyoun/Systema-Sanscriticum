@@ -93,3 +93,6 @@ review/
 *.session
 *.session-journal
 MadelineProto.log
+
+# Z8N frames classifier local layer (bodies/windows never committed)
+/.frames-local/

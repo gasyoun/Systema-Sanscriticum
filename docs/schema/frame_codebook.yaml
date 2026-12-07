@@ -1,0 +1,202 @@
+# Card frames from lessons - move codebook and frame schema.
+#
+# Created: 07-12-2026 - Last updated: 07-12-2026 - Author: Dr. Marcis Gasuns
+# Method doc: docs/pedagogy/FRAMES_FROM_LESSONS_METHOD.md
+# Consumes:   docs/schema/ai_native_pedagogy_model.yaml (operations, F1-F4,
+#             delegation_matrix) - read-only, never edited by this pipeline.
+#
+# A FRAME is the invariant shape of one teaching episode for one operation:
+# which moves a teacher may make, in which order, and what must be true before
+# an answer is accepted. A MOVE is one utterance-level pedagogical act.
+#
+# This file is the mapping layer, not the rubricator: the operation ids, rungs
+# and AI modes below are copied from ai_native_pedagogy_model.yaml and are
+# checked against it by tools/frame_classifier.py --check.
+
+version: 0.1.0
+status: pilot
+pilot: true            # a working rule awaiting evidence, never an established fact
+handoff: Z8N
+
+# ---------------------------------------------------------------------------
+# Moves. Ordered by the canonical episode sequence, not alphabetically.
+# Cues are deterministic, case-insensitive Russian regex signatures; a cue hit
+# is a CANDIDATE, never a verdict. The ASR corpus has no punctuation, so cues
+# are the only stable signal.
+# ---------------------------------------------------------------------------
+
+moves:
+
+  - id: demand
+    label_ru: Требование
+    does: >
+      Asks the student to perform the operation or a named part of it.
+    cues:
+      - {name: let_us, pattern: "\\bдавай(?:те)?\\b"}
+      - {name: try, pattern: "\\bпопробу(?:й|йте)\\b"}
+      - {name: imperative, pattern: "\\b(?:сделай(?:те)?|перевед(?:и|ите)|прочитай(?:те)?|найди(?:те)?|разбер(?:и|ите)|выдели(?:те)?|напиши(?:те)?|открой(?:те)?|разлож(?:и|ите)|сним(?:и|ите)|определи(?:те)?|постав(?:ь|ьте)|проверь(?:те)?)\\b"}
+      - {name: who_can, pattern: "\\bкто (?:хочет|может|готов)\\b"}
+
+  - id: wait
+    label_ru: Ожидание
+    does: >
+      Gives time or room for an attempt without adding content.
+    cues:
+      - {name: pause, pattern: "\\bподожд(?:и|ите)\\b|\\bпауза\\b|\\bминут(?:у|очку)\\b"}
+      - {name: think, pattern: "\\bподумай(?:те)?\\b|\\bдумаем\\b"}
+      - {name: again, pattern: "\\bещ[её] раз\\b"}
+      - {name: anyone, pattern: "\\bкто (?:хочет|попробует)\\b"}
+
+  - id: probe
+    label_ru: Проба
+    does: >
+      A question that decomposes the operation - asks for the junction, the
+      rule, the reason, or the competing reading. Never supplies the answer.
+    cues:
+      - {name: why, pattern: "\\bпочему\\b"}
+      - {name: how, pattern: "\\bкак (?:вы думаете|получил|получилось|будет|это)\\b"}
+      - {name: which, pattern: "\\bкак(?:ая|ое|ой|ие)\\b"}
+      - {name: where, pattern: "\\bгде\\b"}
+      - {name: what_if, pattern: "\\bчто (?:будет|здесь|если|получится)\\b"}
+      - {name: differs, pattern: "\\bчем (?:отличается|различаются)\\b"}
+
+  - id: hint
+    label_ru: Подсказка
+    does: >
+      Partial information toward the answer: a pointed look, a half-rule, a
+      recalled parallel. Must not contain the finished output.
+    cues:
+      - {name: hint_word, pattern: "\\bподсказк[а-я]{0,8}\\b|\\bнамек\\w*\\b"}
+      - {name: attention, pattern: "\\bобрати(?:те)? внимание\\b"}
+      - {name: remember, pattern: "\\bвспомни(?:те)?\\b|\\bпомните\\b"}
+      - {name: look_here, pattern: "\\b(?:смотри(?:те)?|вот) (?:сюда|здесь|на)\\b"}
+
+  - id: worked
+    label_ru: Разобранный пример
+    does: >
+      Demonstrates the full operation on an example: the split, the rule and
+      the check, spoken aloud.
+    cues:
+      - {name: example, pattern: "\\bнапример\\b"}
+      - {name: i_show, pattern: "\\bя (?:покажу|сделаю|разберу)\\b"}
+      - {name: together, pattern: "\\bразбер[её]м вместе\\b|\\bсделаем вместе\\b"}
+      - {name: lets_do, pattern: "\\bдавай(?:те)? (?:я )?(?:разберу|покажу|сделаю)\\b"}
+
+  - id: check
+    label_ru: Проверка
+    does: >
+      Verifies the student's output against the rule, an attestation or the
+      teacher's own solution.
+    cues:
+      - {name: right, pattern: "\\bправильно\\b|\\bверно\\b"}
+      - {name: check, pattern: "\\bпровер(?:им|ьте|ить)\\b|\\bсвер(?:им|ьте|ить)\\b"}
+      - {name: tag_question, pattern: "\\b(?:да|так)\\?"}
+
+  - id: repair
+    label_ru: Починка
+    does: >
+      Corrects an error and explains why it is an error: the rule that broke,
+      the attested form that contradicts the split.
+    cues:
+      - {name: wrong, pattern: "\\bнеправильно\\b|\\bневерно\\b|\\bне так\\b"}
+      - {name: error, pattern: "\\bошибк[а-я]{0,8}\\b"}
+      - {name: actually, pattern: "\\bна самом деле\\b"}
+      - {name: fix, pattern: "\\bисправ(?:ь|ьте|им|ить)\\b|\\bдолжно быть\\b"}
+
+  - id: meta
+    label_ru: Мета
+    does: >
+      Comments on the process rather than the operation: names the rule class,
+      summarizes, assigns what comes next, records homework.
+    cues:
+      - {name: remember_rule, pattern: "\\bзапомни(?:те)?\\b|\\bэто правило\\b"}
+      - {name: homework, pattern: "\\bдомашн[а-я]{0,8}\\b"}
+      - {name: next_time, pattern: "\\bна следующ[а-я]{0,10} (?:занятии|раз)\\b"}
+      - {name: summarize, pattern: "\\bитак\\b|\\bитог\\b|\\bвывод\\b|\\bзапиши(?:те)?\\b"}
+
+# ---------------------------------------------------------------------------
+# Invariants. A frame run is VIOLATED when any rule fails inside one episode.
+# Severity: hard = the episode is pedagogically malformed; soft = worth a look.
+# ---------------------------------------------------------------------------
+
+invariants:
+
+  - id: INV1
+    name: no_hint_before_attempt
+    severity: hard
+    rule: >
+      A hint may not directly follow a demand. Between them there must be a
+      wait or a probe - otherwise the teacher answers the question they just
+      asked.
+    applies_to: [hint]
+    requires_between: [wait, probe]
+
+  - id: INV2
+    name: repair_after_check
+    severity: hard
+    rule: >
+      A repair corrects something that was first checked. Repair without a
+      preceding check is a monologue, not a correction.
+    applies_to: [repair]
+    requires_before: [check]
+
+  - id: INV3
+    name: worked_after_attempt
+    severity: hard
+    rule: >
+      A worked example comes after the student had a chance: demand plus
+      (wait or probe). A worked example that opens an episode is a lecture,
+      not a frame.
+    applies_to: [worked]
+    requires_before: [demand]
+    requires_between: [wait, probe]
+
+  - id: INV4
+    name: episode_closes
+    severity: soft
+    rule: An episode ends with a check or a meta move.
+    applies_to: [check, meta]
+
+  - id: INV5
+    name: no_finished_output_at_prohibited_rung
+    severity: hard
+    rule: >
+      Where the rubricator sets ai_mode prohibited for the operation at a
+      rung, no move may deliver the finished output before the student's own
+      attempt: worked is admissible only after a check, and only as
+      comparison.
+    applies_to: [worked]
+    when_ai_mode: prohibited
+
+# ---------------------------------------------------------------------------
+# Frame schema. Every frame YAML (docs/schema/frames/*.yaml) must carry these
+# keys; tools/frame_classifier.py --check validates them mechanically.
+# ---------------------------------------------------------------------------
+
+frame_keys:
+  required:
+    - id
+    - operation
+    - label_ru
+    - status
+    - boundaries
+    - moves
+    - invariants
+    - homework
+  optional:
+    - source_note
+    - reference_asset
+    - residue
+
+boundaries_keys:
+  required:
+    - class_by_rung
+    - ai_mode_by_rung
+    - is
+    - is_not
+
+homework_keys:
+  required:
+    - fields        # what the form must make the student show
+    - gate          # when the gate applies
+    - trace         # where the evidence lands in Systema

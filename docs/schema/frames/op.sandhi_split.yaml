@@ -1,0 +1,87 @@
+# Frame: снятие сандхи (op.sandhi_split)
+#
+# Created: 07-12-2026 - Last updated: 07-12-2026 - Author: Dr. Marcis Gasuns
+# Codebook: docs/schema/frame_codebook.yaml
+# Method:   docs/pedagogy/FRAMES_FROM_LESSONS_METHOD.md
+# Boundaries copied from: docs/schema/ai_native_pedagogy_model.yaml#operations
+#   op.sandhi_split (read-only source; --check compares them mechanically).
+
+id: frame.op.sandhi_split.v1
+operation: op.sandhi_split
+label_ru: Снятие сандхи
+status: pilot
+
+boundaries:
+
+  class_by_rung: {A2: constitutive, B1: constitutive, B2: enabling, C1: enabling, C2: enabling}
+
+  ai_mode_by_rung: {A2: prohibited, B1: prohibited, B2: assist, C1: perform, C2: perform}
+
+  must_route_through_asset: [M10 Samsaadhanii, M11 Heritage, M14 vidyut]
+
+  is:
+    - Разделить слитную форму на слова на стыке и назвать правило стыка.
+    - Подтвердить деление аттестацией: словарной формой или корпусом (DCS-gold).
+    - Отличить внешнее сандхи от внутреннего (словообразование), назвав границу.
+
+  is_not:
+    - Подбор любого грамматически возможного деления без аттестации.
+    - Морфологический разбор получившихся слов (это op.morph_parse).
+    - Перевод фразы (это op.translate_learning).
+    - Работа с внутренним сандхи как со стыком двух слов.
+
+  rationale: >
+    Модель порождает грамматически возможный, но неаттестованный сплит с
+    полной уверенностью; студент не может отличить верное от неверного. До B2
+    операция конститутивна и ИИ запрещён; с B2 он может дать частичную опору,
+    но сверка - только с эталоном (M10/M11/M14), никогда с языковой моделью.
+
+# What a teacher may do in one episode of this operation, and what the frame
+# requires before an answer counts as accepted.
+moves:
+  required: [demand, check]
+  recommended: [wait, probe, repair]
+  admissible: [demand, wait, probe, hint, worked, check, repair, meta]
+  accepted_only_after: [check]
+  # A split is accepted only together with a named junction rule.
+  evidence_rule: >
+    check must carry a rule name or an attested reference; a bare "верно"
+    is a check of the wrong thing.
+
+invariants: [INV1, INV2, INV3, INV4, INV5]
+
+# The canonical shape the classifier looks for in an episode.
+sequence:
+  canonical: [demand, wait, probe, hint, worked, check, repair, meta]
+  minimal: [demand, wait, probe, check]
+
+# The scaffold op.sandhi_split is the first frame; DCS-gold is the reference
+# for attested splits (CoNLL-U: the unsplit sentence is `# text`, the words are
+# the gold tokens with lemma and morphology).
+reference_asset:
+  name: DCS-gold
+  local_shape: CoNLL-U (`# text` = unsplit sentence, tokens = attested words)
+  use: >
+    check move samples and classifier calibration only. Never ships corpus
+    rows into a student-facing surface; a citation names the text, not a
+    fabricated dictionary entry.
+
+homework:
+  fields:
+    - {id: split, label_ru: Снятие сандхи, hint: "где стык и на какие слова делится"}
+    - {id: rule,  label_ru: Правило стыка, hint: "какое правило сандхи применилось"}
+    - {id: check, label_ru: Проверка, hint: "чем подтверждается: словарная форма или аттестованный источник"}
+  gate: >
+    Applies when the feature flag is ON and the lesson's homework prompt names
+    sandhi (сандхи / sandhi / разлож/снять). Lessons carry no rung or operation
+    id today, so the prompt is the only honest trigger - the missing marker is
+    a recorded residual, not something this frame invents.
+  enforcement: >
+    Server-side: a submission under the gate is refused unless all three
+    fields are non-empty; the fields are appended to the student's message as a
+    structured block. Client-side: the three inputs are required in the form.
+  trace: [HomeworkSubmission, HomeworkComment]
+  residual: >
+    Lesson -> operation/rung marker does not exist in the trace layer; until
+    it does, the gate cannot distinguish A2 (AI prohibited) from C1 (AI
+    perform) and must stay OFF by default.
