@@ -203,6 +203,17 @@ final class ClubEntitlement
             return true;
         }
 
+        // H8790 compatibility: Basic is not sold in the three-plan offer, but
+        // an active legacy Basic period (late settlement or a manual grant)
+        // must keep the cabinet library navigation it had before rollout.
+        // This is navigation only: recordings stay governed by
+        // archiveEntitlementFor() and remain false for Basic. Flag OFF keeps
+        // its historical path unchanged.
+        if (app(ThreeTierOffer::class)->enabled()
+            && $this->hasEntitlingTier($user, MembershipTier::Basic)) {
+            return true;
+        }
+
         return $this->archiveEntitlementFor($user) || $this->ownsRecordings($user);
     }
 
