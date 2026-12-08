@@ -131,7 +131,12 @@
         </section>
     @endif
 
-    {{-- R8/R24 membership permanent slot on Записи --}}
+    {{-- R8/R24 membership permanent slot on Записи. Подписчику — статус его
+         подписки, а не «скоро · осень 2026»; продающая карточка остаётся тем,
+         кто на полку попал купленным курсом. --}}
+    @include('student.partials.membership-status', ['compact' => true, 'clubMembership' => $membership ?? null])
+
+    @unless($membership instanceof \App\Models\ClubMembership && $membership->tier_code !== \App\Enums\MembershipTier::Free)
     <div class="mb-3 text-[10px] font-bold uppercase tracking-widest text-gray-400">Членство «Самскрте+»</div>
     <section class="rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-6 shadow-sm mb-6" aria-label="Членство Самскрте+">
         <p class="flex flex-wrap items-center gap-3 mb-2">
@@ -146,6 +151,7 @@
         </ul>
         <p class="text-xs text-gray-400">Запуск осенью 2026 — оплата откроется письмом. Карточка здесь намеренно (R8/R24).</p>
     </section>
+    @endunless
 </div>
 
 @endsection

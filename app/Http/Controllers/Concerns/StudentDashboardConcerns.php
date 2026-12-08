@@ -243,12 +243,18 @@ trait StudentDashboardConcerns
             );
         }
 
+        // Действующий период — для строки «Подписка» вместо «скоро · осень 2026».
+        $membership = app(ClubEntitlement::class)->enabled()
+            ? app(ClubMembershipService::class)->activeFor($user)
+            : null;
+
         return view('student.hybrid.library', [
             'recovery' => $recovery,
             'suppressOffers' => $suppressOffers,
             'shelves' => $catalog['shelves'],
             'ownershipOffer' => $ownershipOffer,
             'lapses' => $catalog['lapses'],
+            'membership' => $membership,
         ]);
     }
 

@@ -11,6 +11,14 @@
 @php
     // Пиксель ВК витрины (layouts/shop → partials/shop-vk-pixel) уже считает просмотр.
     $shopVkPixelId = \App\Support\ShopVkPixel::id();
+
+    // Название покупки: курс — как раньше; подписка — её уровень и срок, теми же
+    // именами, что на /klub (MembershipLabels). Только отображение: уровень
+    // читается из неизменяемого ключа платежа, статус здесь не решается.
+    $membershipPlan = app(\App\Services\Membership\MembershipLabels::class)->planForPayment($payment ?? null);
+    $purchaseTitle = $membershipPlan !== null
+        ? 'Подписка '.($membershipPlan['label'] !== '' ? '«'.$membershipPlan['label'].'» — ' : '').'на '.$membershipPlan['term']
+        : ($payment?->course?->title ?? 'Курс');
 @endphp
 
 @push('head')
@@ -68,14 +76,21 @@
 
                     @if($payment)
                         <div class="flex items-center justify-between gap-4 bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 mb-6 text-left">
-                            <span class="font-bold text-gray-900">{{ $payment->course->title ?? 'Курс' }}</span>
+                            <span class="font-bold text-gray-900">{{ $purchaseTitle }}</span>
                             <span class="shrink-0 tabular-nums font-extrabold text-gray-900">{{ number_format($payment->amount, 0, '.', ' ') }} ₽</span>
                         </div>
                     @endif
 
-                    <p class="text-gray-600 leading-relaxed mb-2">
-                        Доступ открыт — материалы уже ждут вас в личном кабинете.
-                    </p>
+                    @if($membershipPlan !== null && $membershipPlan['ends_at'] !== null)
+                        <p class="text-gray-600 leading-relaxed mb-2">
+                            Подписка активна до {{ $membershipPlan['ends_at']->translatedFormat('d F Y') }}.
+                            Что входит и как продлить — на главной кабинета.
+                        </p>
+                    @else
+                        <p class="text-gray-600 leading-relaxed mb-2">
+                            Доступ открыт — материалы уже ждут вас в личном кабинете.
+                        </p>
+                    @endif
                     <p class="text-sm text-gray-400 mb-8">
                         Кассовый чек придет на почту, указанную при оплате.
                     </p>
@@ -109,7 +124,7 @@
 
                     @if($payment)
                         <div class="flex items-center justify-between gap-4 bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 mb-6 text-left">
-                            <span class="font-bold text-gray-900">{{ $payment->course->title ?? 'Курс' }}</span>
+                            <span class="font-bold text-gray-900">{{ $purchaseTitle }}</span>
                             <span class="shrink-0 tabular-nums font-extrabold text-gray-900">{{ number_format($payment->amount, 0, '.', ' ') }} ₽</span>
                         </div>
                     @endif

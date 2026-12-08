@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Membership;
+
+use App\Enums\MembershipTier;
+use App\Models\ClubMembership;
+use App\Models\Payment;
+use Illuminate\Support\Carbon;
+
+/**
+ * Название уровня подписки для студента — одно на всех поверхностях: карточка
+ * в кабинете, страница «Оплата получена», письма о продлении. Те же имена, что
+ * на витрине /klub и на странице апгрейда (LadderV2 + подписи предложения
+ * H8790), а не внутренние ключи free/basic/club/top.
+ *
+ * Зачем: до 08-12-2026 кабинет называл любой платный уровень «Клуб», письма о
+ * продлении — «Клуб» и «Базовый», хотя на витрине с 01-12 это «Максимальный»
+ * и «Оптимальный», а «Базовый» там называется бесплатный уровень. Оплативший
+ * не мог понять, что именно у него активно.
+ */
+final class MembershipLabels
+{
+    /**
+     * Архивные продукты «в записи» в лестнице не участвуют — называем как их
+     * витрина (resources/views/shop/subscription.blade.php).
+     */
+    private const ARCHIVE_LABELS = [
+        'standard' => 'Стандарт · в записи',
+        'professional' => 'Профессионал · в записи',
+    ];
+
+    /** Срок покупки словами: месяц / квартал / год. */
+    private const TERMS = [1 => 'месяц', 3 => 'квартал', 12 => 'год'];
+
+    /** Название уровня без кавычек: «Максимальный», «Оптимальный». */
+    public function forTier(?MembershipTier $tier): string
+    {
+        if (! $tier instanceof MembershipTier) {
+            return '';
+        }
+
+        $labels = $this->all();
+
+        return $labels[$tier->value] ?? (self::ARCHIVE_LABELS[$tier->value] ?? $tier->value);
+    }
+
+    /** Название уровня в кавычках — для текстов: подписка «Максимальный». */
+    public function quoted(?MembershipTier $tier): string
+    {
+        $label = $this->forTier($tier);
+
+        return $label === '' ? '' : '«'.$label.'»';
+    }
+
+    /** Все уровни: лестница, поверх — подписи предложения; как на витрине /klub. */
+    public function all(): array
+    {
+        $ladder = app(LadderV2::class);
+
+        $labels = collect(MembershipTier::cases())
+            ->mapWithKeys(fn (MembershipTier $tier): array => [$tier->value => $this->ladderLabel($tier, $ladder)])
+            ->all();
+
+        return app(ThreeTierOffer::class)->labelsOver($labels);
+    }
+
+    /**
+     * Что куплено платежом: уровень и срок читаются из неизменяемого ключа
+     * доступа, суммы не классифицируем (как в ClubMembershipService::tierFor()).
+     * Период по платежу — если вебхук уже успел его завести.
+     *
+     * @return array{label: string, term: string, ends_at: ?Carbon}|null  null — это не подписка
+     */
+    public function planForPayment(?Payment $payment): ?array
+    {
+        if (! $payment instanceof Payment) {
+            return null;
+        }
+
+        $service = app(ClubMembershipService::class);
+        $tier = $service->tierFor($payment);
+
+        // Курс членства оплачен ключом без уровня (ручной платёж из админки):
+        // уровень неизвестен, но это точно подписка.
+        if (! $tier instanceof MembershipTier && ! $service->isClubPayment($payment)) {
+            return null;
+        }
+        $tier ??= MembershipTier::Club;
+
+        $months = $service->termMonthsFor($payment);
+        $endsAt = ClubMembership::query()->where('payment_id', $payment->id)->value('ends_at');
+
+        return [
+            'label' => $this->forTier($tier),
+            'term' => self::TERMS[$months] ?? $months.' мес',
+            'ends_at' => $endsAt !== null ? Carbon::parse($endsAt) : null,
+        ];
+    }
+
+    private function ladderLabel(MembershipTier $tier, LadderV2 $ladder): string
+    {
+        $set = $ladder->active() ? 'labels' : 'legacy_labels';
+        $label = config("membership.ladder_v2.{$set}.{$tier->value}");
+
+        return is_string($label) && $label !== '' ? $label : (self::ARCHIVE_LABELS[$tier->value] ?? $tier->value);
+    }
+}

@@ -11,6 +11,7 @@ use App\Models\Lesson;
 use App\Models\Tariff;
 use App\Services\Membership\ClubMembershipService;
 use App\Services\Membership\LadderV2;
+use App\Services\Membership\MembershipLabels;
 use App\Services\Membership\ThreeTierOffer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -124,13 +125,9 @@ final class MembershipController extends Controller
             return back()->with('error', 'Действующей клубной подписки нет.');
         }
 
-        // H8790: при включённом трёхплановом предложении клубный тир назван
-        // «Шикша»; при выключенном флаге текст прежний байт-в-байт.
-        $clubLabel = (bool) config('features.membership_three_tier_offer', false)
-            ? (string) config('membership.offer_2026_12.labels.club', 'Шикша')
-            : 'Клуб';
-
-        return back()->with('success', 'Продление отключено. '.$clubLabel.' работает до '
+        // Имя уровня — то же, что в кабинете и на витрине («Максимальный», «Шикша»).
+        return back()->with('success', 'Продление отключено. Подписка '
+            .app(MembershipLabels::class)->quoted($membership->tier_code).' работает до '
             .$membership->ends_at->translatedFormat('d F Y').'.');
     }
 
