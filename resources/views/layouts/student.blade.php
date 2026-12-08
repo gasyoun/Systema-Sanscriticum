@@ -189,7 +189,7 @@
             <a href="{{ route('student.open-lessons') }}"
                class="{{ request()->routeIs('student.open-lessons') ? 'bg-[#2C2C32] text-white border-l-2 border-brand' : 'text-gray-400 hover:bg-[#252529] hover:text-white border-l-2 border-transparent' }} flex items-center px-4 py-3 text-sm font-bold rounded-r-xl transition-all">
                 <i class="fas fa-lock-open mr-3 w-5 text-center {{ request()->routeIs('student.open-lessons') ? 'text-brand' : 'text-gray-500' }}"></i>
-                Открытые уроки
+                Записи открытых уроков
             </a>
             @endif
 

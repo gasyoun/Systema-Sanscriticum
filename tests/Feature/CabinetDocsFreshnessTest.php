@@ -38,7 +38,7 @@ class CabinetDocsFreshnessTest extends TestCase
         'student.library' => ['записи'],
         'student.progress' => ['прогресс'],
         'student.access' => ['оплата и доступ', 'мои оплаты', 'мои долги'],
-        'student.open-lessons' => ['открытые уроки'],
+        'student.open-lessons' => ['записи открытых уроков'],
         'student.help' => ['как пользоваться'],
         'student.faq' => ['вопросы и ответы'],
         'student.programme.hindi' => ['мой хинди'],

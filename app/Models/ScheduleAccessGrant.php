@@ -179,4 +179,19 @@ class ScheduleAccessGrant extends Model
             ->whereNull('revoked_at')
             ->count();
     }
+
+    /**
+     * Сколько самозаписей пользователь сделал в ТЕКУЩЕМ календарном месяце —
+     * для месячной квоты подписки (Standard/2000 — 3, Top/5000 — 6).
+     * Отозванные места не считаются, как и в per-course лимите.
+     */
+    public static function selfServiceCountThisMonth(User $user): int
+    {
+        return self::query()
+            ->where('user_id', $user->id)
+            ->where('source', self::SOURCE_SELF)
+            ->whereNull('revoked_at')
+            ->where('granted_at', '>=', now()->startOfMonth())
+            ->count();
+    }
 }

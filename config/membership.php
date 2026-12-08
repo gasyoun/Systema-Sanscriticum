@@ -98,6 +98,9 @@ return [
         'maximum_tooling' => 'club',
         'grammar_concordance' => 'club',
         'metodichki' => 'club',
+        // Открытые уроки (гостевые места на чужие живые занятия): минимальный
+        // тир — Standard/2000; месячная квота — в membership.open_lessons.
+        'open_lessons' => 'club',
         'private_archives' => 'top',
         'additive_samudra' => 'top',
         // H4832: преподавательский глоссарий — агрегат живой преподавательской
@@ -191,6 +194,21 @@ return [
          | в Filament («120» вместо «12») — платёж на 10 лет клуба.
          */
         'max_term_months' => (int) env('CLUB_MAX_TERM_MONTHS', 12),
+    ],
+
+    'open_lessons' => [
+        /*
+         | Сколько гостевых занятий («Открытые уроки») даёт подписка в месяц.
+         | Квота на аккаунт, месячная; считается по самозаписям текущего месяца.
+         | Стандарт/2000 — 3, Топ/5000 — 6. Один курс — одно место
+         | (cross_course_access.per_course_limit) продолжает действовать.
+         */
+        'monthly_quota' => [
+            'club' => 3,
+            'standard' => 3,
+            'top' => 6,
+            'professional' => 6,
+        ],
     ],
 
     'free_tier' => [

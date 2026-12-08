@@ -1040,10 +1040,26 @@ trait StudentDashboardConcerns
             ]);
         }
 
+        $pool = $catalogue
+            ->take((int) config('cross_course_access.catalogue_limit', 12))
+            ->values();
+
+        // Еженедельная ротация (решение владельца продукта): в блоке постоянно
+        // ровно N курсов, но каждую неделю — разные из пула включённых в админке
+        // (`courses.guest_visit_enabled`). Сдвиг детерминированный (ISO-неделя) и
+        // одинаковый для всех студентов: внутри недели набор стабилен, на
+        // следующей — сдвинут на один курс. 0 = без ротации (весь пул).
+        $weeklyLimit = (int) config('cross_course_access.catalogue_weekly_limit', 2);
+
+        if ($weeklyLimit > 0 && $pool->count() > $weeklyLimit) {
+            $items = $pool->all();
+            $offset = (int) now()->format('W') % count($items);
+            $rotated = array_merge(array_slice($items, $offset), array_slice($items, 0, $offset));
+            $pool = collect(array_slice($rotated, 0, $weeklyLimit));
+        }
+
         return [
-            'guestSeatCatalogue' => $catalogue
-                ->take((int) config('cross_course_access.catalogue_limit', 12))
-                ->values(),
+            'guestSeatCatalogue' => $pool,
             'guestSeatsEnabled' => true,
         ];
     }
