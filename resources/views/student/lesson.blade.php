@@ -848,10 +848,13 @@
         @php
             $lessonAiService = app(\App\Services\Knowledge\LessonAiService::class);
             $lessonAiQuotaLeft = $lessonAiService->quotaLeft(auth()->user());
-            $lessonAiQuotaLimit = $lessonAiService->dailyLimit();
+            $lessonAiQuotaLimit = $lessonAiService->limitFor(auth()->user());
+            // Пробные запросы — студенту без подписки; ссылка на витрину — при живом клубном контуре.
+            $lessonAiTrial = $lessonAiService->onTrial(auth()->user());
+            $lessonAiUpgradeUrl = $lessonAiTrial && config('features.club_membership') ? route('membership.landing') : '';
         @endphp
         <div class="contents"
-             x-data="lessonAi({ url: @js(route('student.lesson.ai', [$course->slug, $lesson->id])), notesId: 'lesson-notes-textarea', hasTranscript: @js($hasTranscript), quotaLeft: {{ (int) $lessonAiQuotaLeft }}, quotaLimit: {{ (int) $lessonAiQuotaLimit }} })">
+             x-data="lessonAi({ url: @js(route('student.lesson.ai', [$course->slug, $lesson->id])), notesId: 'lesson-notes-textarea', hasTranscript: @js($hasTranscript), quotaLeft: {{ (int) $lessonAiQuotaLeft }}, quotaLimit: {{ (int) $lessonAiQuotaLimit }}, trial: {{ $lessonAiTrial ? 'true' : 'false' }}, upgradeUrl: @js($lessonAiUpgradeUrl) })">
             @include('student.partials.lesson-ai')
         </div>
         @endif
