@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources;
 
+use App\Enums\MembershipTier;
 use App\Filament\Resources\PaymentResource\Pages;
 use App\Jobs\SendTelegramMessageJob;
 use App\Mail\DepositTransferredMail;
@@ -136,20 +137,20 @@ class PaymentResource extends Resource
                             // что выдаёт чекаут. При membership_tiered=true платёж без
                             // явного тира отклоняется, поэтому «full» на курсе «Клуб»
                             // не годится — нужен именно ключ подписки.
-                            $clubCourse = \App\Models\Course::query()
+                            $clubCourse = Course::query()
                                 ->where('slug', (string) config('membership.club.course_slug', 'club'))
                                 ->first();
-                            if ($clubCourse instanceof \App\Models\Course) {
+                            if ($clubCourse instanceof Course) {
                                 $tierNames = [
-                                    \App\Enums\MembershipTier::Free->value => 'Чандала',
-                                    \App\Enums\MembershipTier::Basic->value => 'Базовый',
-                                    \App\Enums\MembershipTier::Club->value => 'Шикша',
-                                    \App\Enums\MembershipTier::Top->value => 'Арий',
-                                    \App\Enums\MembershipTier::Standard->value => 'Стандарт',
-                                    \App\Enums\MembershipTier::Professional->value => 'Профессионал',
+                                    MembershipTier::Free->value => 'Чандала',
+                                    MembershipTier::Basic->value => 'Базовый',
+                                    MembershipTier::Club->value => 'Шикша',
+                                    MembershipTier::Top->value => 'Арий',
+                                    MembershipTier::Standard->value => 'Стандарт',
+                                    MembershipTier::Professional->value => 'Профессионал',
                                 ];
                                 foreach ($clubCourse->tariffs()->whereNotNull('membership_months')->orderBy('membership_months')->get() as $clubTariff) {
-                                    $tierKey = $clubTariff->membership_tier instanceof \App\Enums\MembershipTier
+                                    $tierKey = $clubTariff->membership_tier instanceof MembershipTier
                                         ? $clubTariff->membership_tier->value
                                         : '';
                                     $tierName = $tierNames[$tierKey] ?? 'Подписка';
