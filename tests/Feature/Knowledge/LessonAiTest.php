@@ -22,6 +22,7 @@ use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Js;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -405,7 +406,7 @@ class LessonAiTest extends TestCase
             ->assertSee('quotaLeft: 3', false)
             ->assertSee('trial: true', false)
             ->assertSee('Оформить подписку')
-            ->assertSee(route('membership.landing'), false);
+            ->assertSee(Js::from(route('membership.landing'))->toHtml(), false);
 
         foreach ([2, 1, 0] as $left) {
             $this->actingAs($student)->postJson($url, ['task' => 'explain', 'text' => 'сандхи'])

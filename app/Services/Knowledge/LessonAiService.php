@@ -123,7 +123,7 @@ final class LessonAiService
     public function quotaLeft(User $user): int
     {
         if ($this->onTrial($user)) {
-            return max(0, $this->trialTotal() - (int) $user->lesson_ai_trial_used);
+            return max(0, $this->trialTotal() - $this->trialUsed($user));
         }
 
         return max(0, $this->dailyLimit() - $this->quotaUsed($user));
@@ -168,19 +168,20 @@ final class LessonAiService
 
     /**
      * Пробный запрос списывается одним UPDATE с условием: два параллельных
-     * запроса не унесут последний пробный. Счётчик перечитываем — панель
-     * получает остаток из базы, а не из устаревшей копии в памяти.
+     * запроса не унесут последний пробный.
      */
     private function takeTrial(User $user): bool
     {
-        $taken = User::query()
+        return User::query()
             ->whereKey($user->id)
             ->where('lesson_ai_trial_used', '<', $this->trialTotal())
             ->increment('lesson_ai_trial_used') === 1;
+    }
 
-        $user->lesson_ai_trial_used = (int) User::query()->whereKey($user->id)->value('lesson_ai_trial_used');
-
-        return $taken;
+    /** Остаток пробных считаем из базы: списывает и возвращает не только текущий запрос. */
+    private function trialUsed(User $user): int
+    {
+        return (int) User::query()->whereKey($user->id)->value('lesson_ai_trial_used');
     }
 
     private function quotaKey(User|int $user): string
