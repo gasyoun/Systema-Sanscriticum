@@ -164,6 +164,17 @@ final class GuestSeatBooker
             ]);
         }
 
+        // Месячная квота подписки: Standard/2000 — 3 занятия, Top/5000 — 6.
+        // Считаются самозаписи ТЕКУЩЕГО месяца; правило «один курс — одно
+        // место» выше продолжает действовать.
+        $monthlyQuota = $this->eligibility->monthlyQuotaFor($user);
+        if ($monthlyQuota > 0
+            && ScheduleAccessGrant::selfServiceCountThisMonth($user) >= $monthlyQuota) {
+            throw ValidationException::withMessages([
+                'guest_seat' => "Месячный лимит открытых уроков исчерпан: {$monthlyQuota} в месяц. Он обновится в начале следующего месяца.",
+            ]);
+        }
+
         $capacity = (int) config('cross_course_access.max_guests_per_session', 0);
         if ($capacity > 0) {
             $taken = ScheduleAccessGrant::query()

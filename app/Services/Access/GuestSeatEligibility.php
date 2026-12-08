@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
+use App\Enums\MembershipTier;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Membership\ClubEntitlement;
 
 /**
  * Кто имеет право на самозапись гостевого места (01-12-2026).
@@ -22,6 +24,11 @@ use App\Models\User;
  * возврат, выплата ЗП) покупкой курса не считаются — тот же список, что в
  * FreeTierLessonGranter::paidCourseIdsFor().
  *
+ * Подписка (решение владельца продукта): пакет Standard/2000 и выше тоже
+ * открывает «Открытые уроки» — с МЕСЯЧНОЙ квотой на аккаунт
+ * (membership.open_lessons.monthly_quota): 3 занятия на Стандарте, 6 на Топе.
+ * Квота не отменяет правило «один курс — одно место».
+ *
  * Ручная выдача места менеджером этим правилом НЕ ограничена: в админке
  * решает человек, история платежей там не аргумент.
  *
@@ -35,11 +42,45 @@ final class GuestSeatEligibility
 
     public function canSelfBook(User $user): bool
     {
+        // Подписка Standard/2000 и выше — отдельное право с месячной квотой.
+        if ($this->memberTier($user) instanceof MembershipTier) {
+            return true;
+        }
+
         if (! (bool) config('cross_course_access.require_paid_purchase', true)) {
             return true;
         }
 
         return $this->hasPaidCoursePurchase($user);
+    }
+
+    /**
+     * Месячная квота гостевых занятий для подписчика. 0 = не подписчик или
+     * тир без квоты (тогда действует обычное правило paid-студента).
+     */
+    public function monthlyQuotaFor(User $user): int
+    {
+        $tier = $this->memberTier($user);
+
+        if (! $tier instanceof MembershipTier) {
+            return 0;
+        }
+
+        return (int) config("membership.open_lessons.monthly_quota.{$tier->value}", 0);
+    }
+
+    /**
+     * Живой тир подписки, дающий «Открытые уроки»: Standard/2000 (rank 20) и
+     * выше. Читаем через ClubEntitlement — он же учитывает флаги клуба,
+     * трёхплановое предложение и истечение периода.
+     */
+    private function memberTier(User $user): ?MembershipTier
+    {
+        $tier = app(ClubEntitlement::class)->activeTierFor($user);
+
+        return $tier instanceof MembershipTier && $tier->rank() >= MembershipTier::Club->rank()
+            ? $tier
+            : null;
     }
 
     /**
