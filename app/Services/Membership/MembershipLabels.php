@@ -77,7 +77,7 @@ final class MembershipLabels
      * Пустые label/term означают «не знаем»: страница не угадывает, а при
      * включённых уровнях сервис такой период и вовсе не заводит.
      *
-     * @return array{label: string, term: string, ends_at: ?Carbon}|null  null — это не подписка
+     * @return array{label: string, term: string, ends_at: ?Carbon}|null null — это не подписка
      */
     public function planForPayment(?Payment $payment): ?array
     {
