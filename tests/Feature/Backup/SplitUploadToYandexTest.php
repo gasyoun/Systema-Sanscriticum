@@ -136,6 +136,29 @@ class SplitUploadToYandexTest extends TestCase
         $this->assertTrue($target->exists(self::NAME."/{$recent}.part-01-of-02.zip"), 'Свежая чужая группа не трогается.');
     }
 
+    public function test_resume_path_prunes_stale_groups_and_protects_newest(): void
+    {
+        $target = Storage::disk('yandex_disk');
+        $stale = Carbon::now()->subDays(30)->format('Y-m-d-H-i-s');
+        $target->put(self::NAME."/{$stale}.part-01-of-02.zip", 'x');
+
+        // Новейший локальный архив сам старше keep_days: чистка обязана его не трогать.
+        $newest = Carbon::now()->subDays(20)->format('Y-m-d-H-i-s');
+        Storage::disk('local')->put(self::NAME."/{$newest}.zip", 'local');
+        $target->put(self::NAME."/{$newest}.part-01-of-01.zip", 'y');
+
+        (new SplitUploadToYandex)->resumeOffsite();
+
+        $this->assertFalse(
+            $target->exists(self::NAME."/{$stale}.part-01-of-02.zip"),
+            'Докатка чистит группы старше keep_parts_days, даже когда новый upload не запускался.'
+        );
+        $this->assertTrue(
+            $target->exists(self::NAME."/{$newest}.part-01-of-01.zip"),
+            'Новейшая группа защищена, даже если она сама старше keep_days.'
+        );
+    }
+
     public function test_broken_target_disk_does_not_break_local_backup_flow(): void
     {
         config(['backup.backup.split_upload.disk' => 'missing_disk']);
