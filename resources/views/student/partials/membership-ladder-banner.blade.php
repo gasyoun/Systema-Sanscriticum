@@ -19,8 +19,20 @@
 
 @if($showLadderBanner)
     @php
-        $bannerTierLabel = $ladder->labelFor(\App\Enums\MembershipTier::Basic);
-        $bannerPrice = number_format((float) \App\Enums\MembershipTier::Basic->monthlyPrice(), 0, '.', ' ');
+        // H8790: при включённом трёхтарифном предложении плашка должна говорить
+        // «Шикша» и её цену, а не старую «лестницу v2» (Basic = «Оптимальный»).
+        $offer = app(\App\Services\Membership\ThreeTierOffer::class);
+
+        if ($offer->enabled()) {
+            $bannerTierLabel = $offer->label(\App\Enums\MembershipTier::Club);
+            $bannerPrice = number_format(
+                (float) ($offer->priceFor(\App\Enums\MembershipTier::Club, 1) ?? \App\Enums\MembershipTier::Club->monthlyPrice()),
+                0, '.', ' '
+            );
+        } else {
+            $bannerTierLabel = $ladder->labelFor(\App\Enums\MembershipTier::Basic);
+            $bannerPrice = number_format((float) \App\Enums\MembershipTier::Basic->monthlyPrice(), 0, '.', ' ');
+        }
     @endphp
 
     <div id="ladder-v2-banner"
