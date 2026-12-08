@@ -8,6 +8,7 @@ use App\Models\Lesson;
 use App\Models\User;
 use App\Services\Bot\CuratorAi;
 use App\Services\Bot\LessonQaService;
+use App\Support\StudentAgentAccess;
 use App\Support\TranscriptParser;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -49,20 +50,35 @@ final class LessonAiService
 
     public function __construct(private readonly CuratorAi $ai) {}
 
+    /** @var array<int, bool> полный доступ по студенту: гейты дёргают это несколько раз за запрос */
+    private array $fullAccess = [];
+
     /**
-     * Флаг ВКЛ — всем студентам. Флаг ВЫКЛ — суперадмину и студентам-
+     * Флаг ВКЛ — официальный релиз: помощник у всех студентов, лимит зависит
+     * от подписки ({@see limitFor()}). Флаг ВЫКЛ — суперадмину и студентам-
      * тестировщикам (users.lesson_ai_tester, назначает суперадмин в UserResource):
-     * обкатка на проде на живых стенограммах до включения для всех (MG 21-11-2026).
+     * обкатка на проде на живых стенограммах до включения для всех (MG 21-11-2026),
+     * с полным дневным лимитом и без платного гейта.
      */
     public function enabledFor(?User $user): bool
     {
-        return (bool) config('features.lesson_ai', false)
+        return $this->released()
             || ($user instanceof User && ($user->isSuperAdmin() || (bool) $user->lesson_ai_tester));
     }
 
+    public function released(): bool
+    {
+        return (bool) config('features.lesson_ai', false);
+    }
+
     // ---------------------------------------------------------------------
-    // Дневной лимит (счётчик на панели). Тратит только запрос к модели;
-    // готовый пересказ из кэша и неудачный запрос — бесплатны.
+    // Лимит (счётчик на панели). Тратит только запрос к модели; готовый
+    // пересказ из кэша и неудачный запрос — бесплатны.
+    //
+    //   флаг ВЫКЛ (обкатка), суперадмин, подписчик уровня Club и выше
+    //       → дневной лимит, счётчик в кэше до конца суток
+    //   остальные при включённом флаге
+    //       → пробные запросы, один раз за аккаунт (users.lesson_ai_trial_used)
     // ---------------------------------------------------------------------
 
     public function dailyLimit(): int
@@ -70,19 +86,56 @@ final class LessonAiService
         return max(1, (int) config('knowledge.lesson_ai.daily_limit', 20));
     }
 
+    /** Пробных запросов на аккаунт — обещание ученику, живёт в config/lesson_ai.php. */
+    public function trialTotal(): int
+    {
+        return max(1, (int) config('lesson_ai.trial_requests', 3));
+    }
+
+    /**
+     * Полный лимит: суперадмин (обкатка на проде) или действующий период уровня
+     * Club и выше — тот же предикат, что у агента кабинета (StudentAgentAccess,
+     * рулинг 27-11: развёрнутые ИИ-ответы — с уровня Club, Basic ₽1 000 не входит).
+     */
+    public function hasFullAccess(User $user): bool
+    {
+        return $this->fullAccess[$user->id] ??= $user->isSuperAdmin()
+            || StudentAgentAccess::isPayingSubscriber($user);
+    }
+
+    /** Студент на пробных запросах: релиз включён, полного доступа нет. */
+    public function onTrial(?User $user): bool
+    {
+        return $this->released() && ! ($user instanceof User && $this->hasFullAccess($user));
+    }
+
+    /** Лимит этого студента: дневной или пробный. */
+    public function limitFor(?User $user): int
+    {
+        return $this->onTrial($user) ? $this->trialTotal() : $this->dailyLimit();
+    }
+
     public function quotaUsed(User|int $user): int
     {
         return (int) Cache::get($this->quotaKey($user), 0);
     }
 
-    public function quotaLeft(User|int $user): int
+    public function quotaLeft(User $user): int
     {
+        if ($this->onTrial($user)) {
+            return max(0, $this->trialTotal() - $this->trialUsed($user));
+        }
+
         return max(0, $this->dailyLimit() - $this->quotaUsed($user));
     }
 
-    /** Списать один запрос; false — лимит на сегодня исчерпан. */
+    /** Списать один запрос; false — лимит исчерпан (на сегодня или пробные). */
     public function takeQuota(User $user): bool
     {
+        if ($this->onTrial($user)) {
+            return $this->takeTrial($user);
+        }
+
         $key = $this->quotaKey($user);
         // Счётчик живёт до конца суток (по часовому поясу приложения, МСК).
         Cache::add($key, 0, now()->endOfDay());
@@ -94,13 +147,41 @@ final class LessonAiService
         return true;
     }
 
-    /** Вернуть запрос, если модель ничего не дала (узел лёг, кривой ответ). */
-    public function refundQuota(int $userId): void
+    /**
+     * Вернуть запрос, если модель ничего не дала (узел лёг, кривой ответ).
+     *
+     * @param  bool  $trial  чем был оплачен запрос — пробным или дневным
+     */
+    public function refundQuota(int $userId, bool $trial = false): void
     {
+        if ($trial) {
+            User::query()->whereKey($userId)->where('lesson_ai_trial_used', '>', 0)->decrement('lesson_ai_trial_used');
+
+            return;
+        }
+
         $key = $this->quotaKey($userId);
         if ((int) Cache::get($key, 0) > 0) {
             Cache::decrement($key);
         }
+    }
+
+    /**
+     * Пробный запрос списывается одним UPDATE с условием: два параллельных
+     * запроса не унесут последний пробный.
+     */
+    private function takeTrial(User $user): bool
+    {
+        return User::query()
+            ->whereKey($user->id)
+            ->where('lesson_ai_trial_used', '<', $this->trialTotal())
+            ->increment('lesson_ai_trial_used') === 1;
+    }
+
+    /** Остаток пробных всегда из базы: счётчик меняет не только этот запрос (возврат из джобы, параллельные запросы). */
+    private function trialUsed(User $user): int
+    {
+        return (int) User::query()->whereKey($user->id)->value('lesson_ai_trial_used');
     }
 
     private function quotaKey(User|int $user): string

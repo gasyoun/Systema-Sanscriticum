@@ -97,7 +97,9 @@ final class ClubLandingPageTest extends MembershipTestCase
         $this->clubTariff(1);
 
         $this->actingAs($this->superAdmin())->get('/klub')->assertOk()
-            ->assertSee('2 пробных ИИ-запроса')
+            // Та же цифра, что списывает «Спроси Сократа» (config/lesson_ai.php).
+            ->assertSee(((int) config('lesson_ai.trial_requests')).' пробных ИИ-запроса')
+            ->assertSee('Пробные ИИ-запросы — один раз')
             ->assertSee('Оцифрованные грамматики школы')
             ->assertSee('Грамотные ответы ИИ по всем пройденным курсам')
             ->assertSee('Запросы по стенограммам, презентациям и видео любого курса')
