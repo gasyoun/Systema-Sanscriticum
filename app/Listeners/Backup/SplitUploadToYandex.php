@@ -131,7 +131,7 @@ class SplitUploadToYandex
 
         $targetDiskName = (string) config('backup.backup.split_upload.disk');
         $maxPartMb = (int) config('backup.backup.split_upload.max_part_mb', 700);
-        $keepDays = (int) config('backup.backup.split_upload.keep_parts_days', 16);
+        $keepDays = (int) config('backup.backup.split_upload.keep_parts_days', 10);
         $this->verifyEnabled = (bool) config('backup.backup.split_upload.verify', true);
 
         if ($targetDiskName === '' || $targetDiskName === 'local' || $maxPartMb < 1) {
@@ -247,7 +247,7 @@ class SplitUploadToYandex
                 Storage::disk($targetDiskName),
                 $dir,
                 $stem,
-                (int) config('backup.backup.split_upload.keep_parts_days', 16),
+                (int) config('backup.backup.split_upload.keep_parts_days', 10),
             );
         } catch (Throwable $e) {
             Log::error('split-upload: докатка не удалась, local-копия в безопасности', [
