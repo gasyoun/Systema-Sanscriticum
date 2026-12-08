@@ -350,6 +350,28 @@ final class MembershipStatusSurfacesTest extends MembershipTestCase
             ->assertDontSee('>Подписка</span>', false);
     }
 
+    public function test_payment_success_page_is_unchanged_while_the_membership_contour_is_off(): void
+    {
+        // Флаг контура ВЫКЛ = ноль изменений поведения: страница оплаты как до релиза.
+        config()->set('features.club_membership', false);
+        $user = User::factory()->create();
+        $tariff = $this->clubTariff(3, MembershipTier::Club);
+        Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $this->clubCourse->id,
+            'amount' => (float) $tariff->price,
+            'tariff' => $tariff->accessKey(),
+            'status' => 'paid',
+        ]);
+
+        $this->actingAs($user)
+            ->get('/payment/success')
+            ->assertOk()
+            ->assertSee('Оплата получена')
+            ->assertSee($this->clubCourse->title, false)
+            ->assertDontSee('>Подписка</span>', false);
+    }
+
     public function test_renewal_reminder_names_the_plan_as_the_vitrine_does(): void
     {
         config()->set('features.membership_renewal_reminders', true);

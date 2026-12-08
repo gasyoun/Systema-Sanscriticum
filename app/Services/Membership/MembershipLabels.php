@@ -81,7 +81,9 @@ final class MembershipLabels
      */
     public function planForPayment(?Payment $payment): ?array
     {
-        if (! $payment instanceof Payment) {
+        // Контур членства выключен — подписки как продукта нет, страница оплаты
+        // называет покупку как раньше (название курса).
+        if (! (bool) config('features.club_membership') || ! $payment instanceof Payment) {
             return null;
         }
 
