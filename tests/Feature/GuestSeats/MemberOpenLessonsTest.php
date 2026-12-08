@@ -10,12 +10,17 @@ use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\ScheduleAccessGrant;
 use App\Models\User;
-use Illuminate\Testing\TestResponse;
+use App\Services\Access\GuestSeatBooker;
+use App\Services\Access\GuestSeatEligibility;
+use Illuminate\Validation\ValidationException;
 use Tests\Feature\Membership\MembershipTestCase;
 
 /**
  * «Открытые уроки» в составе подписки: Стандарт/2000 — 3 занятия в месяц,
  * Топ/5000 — 6. Проверяем право, месячную квоту на аккаунт и разделение по тирам.
+ *
+ * Тест идёт через сервисы напрямую (не через дашборд): каталог на главной
+ * ограничен горизонтом 21 день, а месячная квота от горизонта не зависит.
  *
  * Семь РАЗНЫХ курсов — чтобы квота считалась по аккаунту, а не упиралась в
  * per_course_limit (один курс = одно место).
@@ -40,6 +45,7 @@ class MemberOpenLessonsTest extends MembershipTestCase
         for ($i = 1; $i <= 7; $i++) {
             $course = Course::factory()->create([
                 'guest_visit_enabled' => true,
+                'is_active' => true,
                 'title' => 'Чужой курс '.$i,
             ]);
             $group = Group::factory()->create();
@@ -59,43 +65,40 @@ class MemberOpenLessonsTest extends MembershipTestCase
     }
 
     /** @test */
-    public function club_member_books_three_per_month(): void
+    public function club_member_gets_three_per_month(): void
     {
         $this->payClub($this->member, 1, MembershipTier::Club); // Стандарт/2000.
 
-        $this->actingAs($this->member)
-            ->get(route('student.dashboard'))
-            ->assertOk()
-            ->assertSee('одно бесплатное живое занятие');
+        $eligibility = app(GuestSeatEligibility::class);
+        $this->assertTrue($eligibility->canSelfBook($this->member));
+        $this->assertSame(3, $eligibility->monthlyQuotaFor($this->member));
 
-        $this->book(0)->assertSessionHasNoErrors();
-        $this->book(1)->assertSessionHasNoErrors();
-        $this->book(2)->assertSessionHasNoErrors();
+        $booker = app(GuestSeatBooker::class);
+        for ($i = 0; $i < 3; $i++) {
+            $booker->book($this->member, $this->sessions[$i]);
+        }
         $this->assertSame(3, $this->bookedCount());
 
-        // Четвёртое — сверх месячной квоты.
-        $this->book(3)->assertSessionHasErrors('guest_seat');
-        $this->assertSame(3, $this->bookedCount());
+        $this->expectException(ValidationException::class);
+        $booker->book($this->member, $this->sessions[3]);
     }
 
     /** @test */
-    public function top_member_books_six_per_month(): void
+    public function top_member_gets_six_per_month(): void
     {
         $this->payClub($this->member, 1, MembershipTier::Top); // Топ/5000.
 
+        $eligibility = app(GuestSeatEligibility::class);
+        $this->assertSame(6, $eligibility->monthlyQuotaFor($this->member));
+
+        $booker = app(GuestSeatBooker::class);
         for ($i = 0; $i < 6; $i++) {
-            $this->book($i)->assertSessionHasNoErrors();
+            $booker->book($this->member, $this->sessions[$i]);
         }
         $this->assertSame(6, $this->bookedCount());
 
-        $this->book(6)->assertSessionHasErrors('guest_seat');
-        $this->assertSame(6, $this->bookedCount());
-    }
-
-    private function book(int $index): TestResponse
-    {
-        return $this->actingAs($this->member)
-            ->post(route('student.guest-seat.store', $this->sessions[$index]));
+        $this->expectException(ValidationException::class);
+        $booker->book($this->member, $this->sessions[6]);
     }
 
     private function bookedCount(): int
