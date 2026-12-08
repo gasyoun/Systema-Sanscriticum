@@ -178,7 +178,7 @@ final class LessonAiService
             ->increment('lesson_ai_trial_used') === 1;
     }
 
-    /** Остаток пробных считаем из базы: списывает и возвращает не только текущий запрос. */
+    /** Остаток пробных всегда из базы: счётчик меняет не только этот запрос (возврат из джобы, параллельные запросы). */
     private function trialUsed(User $user): int
     {
         return (int) User::query()->whereKey($user->id)->value('lesson_ai_trial_used');
