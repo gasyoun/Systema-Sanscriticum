@@ -144,6 +144,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         'newsletter_subscribed_at' => 'datetime',
         'is_lecture_editor' => 'boolean',
         'lesson_ai_tester' => 'boolean',
+        'lesson_ai_trial_used' => 'integer',
         'last_login_at' => 'datetime',
         'cabinet_invite_sent_at' => 'datetime',
         'welcome_email_sent_at' => 'datetime',
