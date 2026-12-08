@@ -435,7 +435,8 @@ class LessonAiTest extends TestCase
         $this->fakeNode('## Кратко
 О сандхи.');
         $this->actingAs($this->studentInGroupOf($course))->postJson($url, ['task' => 'summary'])
-            ->assertJsonPath('cached', false);
+            ->assertJsonPath('status', 'done')
+            ->assertJsonMissingPath('cached');
         $this->actingAs($student)->postJson($url, ['task' => 'summary'])
             ->assertOk()
             ->assertJsonPath('cached', true)
