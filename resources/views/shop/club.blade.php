@@ -17,8 +17,10 @@
     3. «Проверка домашних заданий» не входит ни в один тариф — подписка
        существует, чтобы кураторов финансировать, а не расходовать.
     4. Никаких «доступ будет отозван»: продление ручное, автосписаний нет.
-    5. «2 пробных ИИ-запроса» — решение MG из голосового; при переводе
-       страницы в публичный запуск завести в config/membership.php.
+    5. «Пробные ИИ-запросы» — решение MG из голосового (1–3), число
+       зафиксировал Иван 08-12-2026: config/lesson_ai.php (trial_requests) —
+       оттуда же их списывает «Спроси Сократа», чтобы витрина и помощник
+       не разошлись.
     Годовые тарифы «в записи» (5 500/20 000/35 000) и клубные 3/12 мес
     (5 700/20 400) с витрины сняты — на странице их нет, включая цифры.
 --}}
@@ -89,7 +91,7 @@
                     </li>
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
-                        <span>2 пробных ИИ-запроса</span>
+                        <span>{{ $trialAiRequests }} пробных ИИ-запроса</span>
                     </li>
                 </ul>
                 <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-2.5">Не входит</p>
@@ -297,7 +299,7 @@
         <div class="mb-16">
             <h2 class="text-3xl font-extrabold text-white text-center mb-3">Что входит</h2>
             <p class="text-slate-500 text-center max-w-2xl mx-auto mb-10">
-                Пробные ИИ-запросы — у всех; дальше объём доступа зависит от тарифа.
+                Пробные ИИ-запросы — у всех и только один раз; дальше объём доступа зависит от тарифа.
             </p>
 
             <div class="overflow-x-auto">
@@ -320,11 +322,11 @@
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                         </tr>
                         <tr class="border-b border-white/5">
-                            <td class="py-3 pr-4">Пробные ИИ-запросы</td>
-                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">2</td>
-                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">2</td>
-                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">2</td>
-                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">2</td>
+                            <td class="py-3 pr-4">Пробные ИИ-запросы — один раз</td>
+                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">{{ $trialAiRequests }}</td>
+                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">{{ $trialAiRequests }}</td>
+                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">{{ $trialAiRequests }}</td>
+                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">{{ $trialAiRequests }}</td>
                         </tr>
                         <tr class="border-b border-white/5">
                             <td class="py-3 pr-4">Напоминания, когда платить</td>

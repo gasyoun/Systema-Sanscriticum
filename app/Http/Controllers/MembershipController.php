@@ -109,6 +109,8 @@ final class MembershipController extends Controller
                 fn (MembershipTier $tier) => [$tier->value => app(LadderV2::class)->labelFor($tier)]
             )->all(),
             'freeLessonsCount' => Lesson::query()->shownOnMain()->count(),
+            // Та же цифра, что списывает «Спроси Сократа» (LessonAiService::trialTotal).
+            'trialAiRequests' => (int) config('lesson_ai.trial_requests', 3),
         ]);
     }
 
