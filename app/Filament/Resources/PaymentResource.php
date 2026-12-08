@@ -131,6 +131,34 @@ class PaymentResource extends Resource
                                 $options[Payment::TARIFF_B2B_GROUP] = '🏢 B2B: оплата за группу целиком (юрлицо, без чекаута учеников)';
                             }
 
+                            // H8790: подписки клуба (Чандала/Шикша/Арий). Ключ доступа —
+                            // Tariff::accessKey() (`membership_club_1m` и т.п.), тот же,
+                            // что выдаёт чекаут. При membership_tiered=true платёж без
+                            // явного тира отклоняется, поэтому «full» на курсе «Клуб»
+                            // не годится — нужен именно ключ подписки.
+                            $clubCourse = \App\Models\Course::query()
+                                ->where('slug', (string) config('membership.club.course_slug', 'club'))
+                                ->first();
+                            if ($clubCourse instanceof \App\Models\Course) {
+                                $tierNames = [
+                                    \App\Enums\MembershipTier::Free->value => 'Чандала',
+                                    \App\Enums\MembershipTier::Basic->value => 'Базовый',
+                                    \App\Enums\MembershipTier::Club->value => 'Шикша',
+                                    \App\Enums\MembershipTier::Top->value => 'Арий',
+                                    \App\Enums\MembershipTier::Standard->value => 'Стандарт',
+                                    \App\Enums\MembershipTier::Professional->value => 'Профессионал',
+                                ];
+                                foreach ($clubCourse->tariffs()->whereNotNull('membership_months')->orderBy('membership_months')->get() as $clubTariff) {
+                                    $tierKey = $clubTariff->membership_tier instanceof \App\Enums\MembershipTier
+                                        ? $clubTariff->membership_tier->value
+                                        : '';
+                                    $tierName = $tierNames[$tierKey] ?? 'Подписка';
+                                    $options[$clubTariff->accessKey()] = '📅 '.$tierName
+                                        .' — '.$clubTariff->membership_months.' мес. — '
+                                        .number_format((float) $clubTariff->price, 0, '.', ' ').' ₽';
+                                }
+                            }
+
                             for ($i = 1; $i <= 100; $i++) {
                                 $startLesson = ($i - 1) * 4 + 1;
                                 $endLesson = $i * 4;
@@ -151,7 +179,10 @@ class PaymentResource extends Resource
                         ->afterStateUpdated(function ($state, callable $set) {
                             // H8245: b2b_group — весь курс целиком, диапазон блоков
                             // пуст (покрытие платёжем решает BlockMonthRecognition).
-                            if ($state === 'full' || $state === 'Расход' || $state === Payment::TARIFF_B2B_GROUP) {
+                            // H8790: ключи подписки (membership_*/club_*) тоже не блочные.
+                            if ($state === 'full' || $state === 'Расход' || $state === Payment::TARIFF_B2B_GROUP
+                                || str_starts_with((string) $state, 'membership_')
+                                || str_starts_with((string) $state, 'club_')) {
                                 $set('start_block', null);
                                 $set('end_block', null);
                             } elseif (str_starts_with($state ?? '', 'block_')) {
