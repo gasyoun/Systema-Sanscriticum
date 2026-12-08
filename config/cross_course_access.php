@@ -43,4 +43,9 @@ return [
     // доступен всем студентам (правило на случай отката).
     'require_paid_purchase' => (bool) env('CROSS_COURSE_REQUIRE_PURCHASE', true),
 
+    // Сколько открытых уроков (гостевых мест) доступно БЕЗ подписки — 1 в месяц
+    // на аккаунт. Подписка расширяет квоту (membership.open_lessons.monthly_quota:
+    // Standard/2000 — 3, Top/5000 — 6). 0 — без месячного лимита.
+    'monthly_quota_without_subscription' => 1,
+
 ];

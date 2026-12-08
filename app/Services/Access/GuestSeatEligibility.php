@@ -55,18 +55,21 @@ final class GuestSeatEligibility
     }
 
     /**
-     * Месячная квота гостевых занятий для подписчика. 0 = не подписчик или
-     * тир без квоты (тогда действует обычное правило paid-студента).
+     * Месячная квота гостевых занятий: подписчику — по тиру (Standard/2000 — 3,
+     * Top/5000 — 6), без подписки — 1 в месяц на аккаунт
+     * (cross_course_access.monthly_quota_without_subscription).
+     * Вызывается только для уже допущенных (canSelfBook = true).
      */
     public function monthlyQuotaFor(User $user): int
     {
         $tier = $this->memberTier($user);
 
-        if (! $tier instanceof MembershipTier) {
-            return 0;
+        if ($tier instanceof MembershipTier) {
+            return (int) config("membership.open_lessons.monthly_quota.{$tier->value}", 0);
         }
 
-        return (int) config("membership.open_lessons.monthly_quota.{$tier->value}", 0);
+        // Без подписки — 1 открытый урок в месяц на аккаунт.
+        return (int) config('cross_course_access.monthly_quota_without_subscription', 1);
     }
 
     /**

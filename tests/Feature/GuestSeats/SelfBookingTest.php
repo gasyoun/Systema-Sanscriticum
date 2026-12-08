@@ -99,7 +99,7 @@ class SelfBookingTest extends TestCase
     }
 
     /** @test */
-    public function booking_a_different_course_is_allowed(): void
+    public function second_booking_in_the_same_month_is_refused_without_subscription(): void
     {
         $this->actingAs($this->student)->post(route('student.guest-seat.store', $this->session));
 
@@ -108,11 +108,12 @@ class SelfBookingTest extends TestCase
         $otherCourse->groups()->attach($otherGroup->id);
         $otherSession = $this->makeSession($otherCourse, $otherGroup, 2);
 
+        // Без подписки — 1 открытый урок в месяц на аккаунт.
         $this->actingAs($this->student)
             ->post(route('student.guest-seat.store', $otherSession))
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasErrors('guest_seat');
 
-        $this->assertSame(2, ScheduleAccessGrant::query()->where('user_id', $this->student->id)->count());
+        $this->assertSame(1, ScheduleAccessGrant::query()->where('user_id', $this->student->id)->count());
     }
 
     /** @test */
