@@ -72,6 +72,11 @@ final class MembershipLabels
      * доступа, суммы не классифицируем (как в ClubMembershipService::tierFor()).
      * Период по платежу — если вебхук уже успел его завести.
      *
+     * Ключ без уровня и срока (ручной платёж из админки на курсе членства):
+     * это подписка, но какой уровень и на сколько — из платежа не следует.
+     * Пустые label/term означают «не знаем»: страница не угадывает, а при
+     * включённых уровнях сервис такой период и вовсе не заводит.
+     *
      * @return array{label: string, term: string, ends_at: ?Carbon}|null  null — это не подписка
      */
     public function planForPayment(?Payment $payment): ?array
@@ -82,20 +87,20 @@ final class MembershipLabels
 
         $service = app(ClubMembershipService::class);
         $tier = $service->tierFor($payment);
+        $term = '';
 
-        // Курс членства оплачен ключом без уровня (ручной платёж из админки):
-        // уровень неизвестен, но это точно подписка.
-        if (! $tier instanceof MembershipTier && ! $service->isClubPayment($payment)) {
+        if ($tier instanceof MembershipTier) {
+            $months = $service->termMonthsFor($payment);
+            $term = self::TERMS[$months] ?? $months.' мес';
+        } elseif (! $service->isClubPayment($payment)) {
             return null;
         }
-        $tier ??= MembershipTier::Club;
 
-        $months = $service->termMonthsFor($payment);
         $endsAt = ClubMembership::query()->where('payment_id', $payment->id)->value('ends_at');
 
         return [
             'label' => $this->forTier($tier),
-            'term' => self::TERMS[$months] ?? $months.' мес',
+            'term' => $term,
             'ends_at' => $endsAt !== null ? Carbon::parse($endsAt) : null,
         ];
     }

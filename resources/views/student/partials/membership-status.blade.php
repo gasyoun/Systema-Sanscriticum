@@ -67,7 +67,10 @@
                     <span>Оплачена до {{ $paidUntil }}</span>
                 </p>
             </div>
-            @if($landingUrl !== '' && empty($suppressOffers))
+            {{-- Сказавшему «не продлевать» кнопку продажи не показываем: у него
+                 есть «Включить продление обратно», а пара «Продление отключено» +
+                 «Продлить» читается как противоречие. --}}
+            @if(! $renewalOff && $landingUrl !== '' && empty($suppressOffers))
                 <a href="{{ $landingUrl }}"
                    class="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-bold transition-colors">
                     Продлить

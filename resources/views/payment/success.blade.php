@@ -15,10 +15,13 @@
     // Название покупки: курс — как раньше; подписка — её уровень и срок, теми же
     // именами, что на /klub (MembershipLabels). Только отображение: уровень
     // читается из неизменяемого ключа платежа, статус здесь не решается.
+    // Пустые уровень/срок (ключ без уровня) страница не угадывает — просто «Подписка».
     $membershipPlan = app(\App\Services\Membership\MembershipLabels::class)->planForPayment($payment ?? null);
-    $purchaseTitle = $membershipPlan !== null
-        ? 'Подписка '.($membershipPlan['label'] !== '' ? '«'.$membershipPlan['label'].'» — ' : '').'на '.$membershipPlan['term']
-        : ($payment?->course?->title ?? 'Курс');
+    $purchaseTitle = $membershipPlan === null
+        ? ($payment?->course?->title ?? 'Курс')
+        : trim('Подписка '
+            .($membershipPlan['label'] !== '' ? '«'.$membershipPlan['label'].'»' : '')
+            .($membershipPlan['term'] !== '' ? ' — на '.$membershipPlan['term'] : ''));
 @endphp
 
 @push('head')
