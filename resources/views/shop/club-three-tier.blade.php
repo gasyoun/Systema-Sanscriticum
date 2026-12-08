@@ -162,6 +162,24 @@
         box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 2px 5px rgba(0,0,0,.45), 0 0 12px rgba(233,196,125,.26);
     }
 
+    /* ── таблица ── */
+    .kl-section-head{text-align:center;margin-bottom:26px}
+    .kl-h2{margin:0 0 8px;font-size:clamp(23px,3vw,32px);font-weight:900;letter-spacing:-.02em;color:#fff}
+    .kl-sub{margin:0;font-size:14px;color:var(--kl-ink-45)}
+    .kl-table-wrap{overflow-x:auto;margin-bottom:74px}
+    table.kl-table{width:100%;min-width:620px;border-collapse:collapse;font-size:13.5px}
+    .kl-table th{padding:12px 8px;text-align:center;font-size:9.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--kl-ink-30);border-bottom:1px solid rgba(233,196,125,.18)}
+    .kl-table th:first-child{text-align:left;padding-left:2px}
+    .kl-table th.is-feat{color:var(--kl-gold)}
+    .kl-table td{padding:13px 8px;text-align:center;border-bottom:1px solid rgba(255,255,255,.06);color:rgba(243,238,230,.8)}
+    .kl-table td:first-child{text-align:left;padding-left:2px;color:rgba(243,238,230,.92)}
+    .kl-table tr:last-child td{border-bottom:0}
+    .kl-table .yes{color:var(--kl-gold);font-size:12px}
+    .kl-table .no{color:rgba(243,238,230,.2);font-size:12px}
+    .kl-table .num{color:#fff;font-weight:800;font-variant-numeric:tabular-nums}
+    .kl-table .dash{color:var(--kl-ink-30)}
+    .kl-table .is-feat{background:linear-gradient(180deg,rgba(233,196,125,.055),rgba(233,196,125,.02))}
+
     .kl-notes{display:flex;flex-direction:column;gap:14px;max-width:760px;margin:0 auto}
     .kl-note-card{padding:20px 22px;border-radius:16px;background:var(--kl-card);border:1px solid var(--kl-gold-line);border-left:2px solid rgba(233,196,125,.55)}
     .kl-note-card p{margin:0;font-size:13.5px;color:var(--kl-ink-60)}
@@ -196,6 +214,8 @@
                 <ul class="kl-list">
                     <li><span class="kl-mark">✓</span><span>{{ $freeLessonsCount }} открытых вводных урока без ограничений</span></li>
                     <li><span class="kl-mark">✓</span><span>Один доступный урок в месяц из ранее купленного курса</span></li>
+                    <li><span class="kl-mark">✓</span><span>Открытые уроки других курсов — 1 место в месяц</span></li>
+                    <li><span class="kl-mark">✓</span><span>3 пробных запроса к ИИ Сократу</span></li>
                 </ul>
                 <p class="kl-sublabel">Не входит</p>
                 <ul class="kl-list kl-list--out">
@@ -252,10 +272,14 @@
                             <li><span class="kl-mark">✓</span><span>Все тренажёры и интерактивные упражнения</span></li>
                             <li><span class="kl-mark">✓</span><span>Поиск по «Конкордансу грамматик» и методички</span></li>
                             <li><span class="kl-mark">✓</span><span>Напоминания, когда и сколько платить</span></li>
+                            <li><span class="kl-mark">✓</span><span>Открытые уроки других курсов — 3 места в месяц</span></li>
+                            <li><span class="kl-mark">✓</span><span>Ответы ИИ Сократа по пройденным курсам</span></li>
                         @else
                             <li><span class="kl-mark">✓</span><span>Всё, что входит в «Шикшу»</span></li>
                             <li><span class="kl-mark">✓</span><span>Архив записей и библиотека курсов</span></li>
                             <li><span class="kl-mark">✓</span><span>Веб-поиск «Пахтание океана» по параллельным корпусам</span></li>
+                            <li><span class="kl-mark">✓</span><span>Открытые уроки других курсов — 6 мест в месяц</span></li>
+                            <li><span class="kl-mark">✓</span><span>Запросы к ИИ Сократу по стенограммам и видео</span></li>
                         @endif
                     </ul>
                     <ul class="kl-list kl-list--out">
@@ -273,6 +297,64 @@
                     </div>
                 </article>
             @endforeach
+        </section>
+
+        <section aria-labelledby="kl-what">
+            <div class="kl-section-head">
+                <h2 class="kl-h2" id="kl-what">Что входит</h2>
+                <p class="kl-sub">Пробные запросы к ИИ Сократу — у всех и только один раз; дальше объём доступа зависит от тарифа.</p>
+            </div>
+
+            @php
+                $rows = [
+                    ['Игры и открытые вводные уроки', 'check', 'check', 'check'],
+                    ['Открытые уроки других курсов — мест в месяц', '1', '3', '6'],
+                    ['Пробные запросы к ИИ Сократу — один раз', '3', '3', '3'],
+                    ['Напоминания, когда платить', 'cross', 'check', 'check'],
+                    ['Библиотека и стандартные упражнения', 'cross', 'check', 'check'],
+                    ['Конкорданс грамматик и методички', 'cross', 'check', 'check'],
+                    ['Ответы ИИ Сократа по пройденным курсам', 'cross', 'check', 'check'],
+                    ['Запросы к ИИ Сократу по стенограммам и видео', 'dash', 'dash', 'check'],
+                    ['Архив записей и библиотека курсов', 'dash', 'dash', 'check'],
+                    ['«Пахтание океана» — поиск по параллельным корпусам', 'dash', 'dash', 'check'],
+                    ['Проверка домашних заданий', 'dash', 'dash', 'dash'],
+                ];
+                $labels = ['Чандала', 'Шикша', 'Арий'];
+            @endphp
+
+            <div class="kl-table-wrap">
+                <table class="kl-table">
+                    <thead>
+                        <tr>
+                            <th><span class="sr-only">Возможность</span></th>
+                            <th>Чандала</th>
+                            <th class="is-feat">Шикша</th>
+                            <th>Арий</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($rows as $row)
+                            <tr>
+                                <td>{{ $row[0] }}</td>
+                                @for($i = 1; $i <= 3; $i++)
+                                    @php $cell = $row[$i]; @endphp
+                                    <td @class(['is-feat' => $i === 2]) data-label="{{ $labels[$i - 1] }}">
+                                        @if($cell === 'check')
+                                            <span class="yes">✓</span>
+                                        @elseif($cell === 'cross')
+                                            <span class="no">×</span>
+                                        @elseif($cell === 'dash')
+                                            <span class="dash">—</span>
+                                        @else
+                                            <span class="num">{{ $cell }}</span>
+                                        @endif
+                                    </td>
+                                @endfor
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <div class="kl-notes">
