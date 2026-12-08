@@ -13,8 +13,10 @@ use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Membership\ClubMembershipService;
+use App\Services\Membership\MembershipLabels;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Студент видит, какая подписка у него активна (решение Ивана 08-12-2026).
@@ -151,6 +153,78 @@ final class MembershipStatusSurfacesTest extends MembershipTestCase
             ->get(route('student.dashboard'))
             ->assertOk()
             ->assertSee('>«Шикша»</h3>', false);
+    }
+
+    public function test_card_lists_what_the_offer_page_promises(): void
+    {
+        // При включённом предложении H8790 /klub — «Чандала/Шикша/Арий», и его
+        // обещания другие, чем у лестницы (у «Ария» нет «по любым курсам», зато
+        // есть архив). Карточка повторяет живую витрину, а не снятую.
+        config()->set('features.membership_three_tier_offer', true);
+        config()->set('features.membership_advanced_features', true);
+        config()->set('features.membership_top', true);
+        config()->set('features.cabinet_hybrid', true);
+
+        $shiksha = User::factory()->create();
+        $this->payClub($shiksha, 1, MembershipTier::Club);
+
+        $this->actingAs($shiksha)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('>«Шикша»</h3>', false)
+            ->assertSee('Все тренажёры и интерактивные упражнения', false)
+            ->assertSee('Ответы ИИ Сократа по пройденным курсам', false)
+            ->assertDontSee('оцифрованных грамматик', false);
+
+        $arii = User::factory()->create();
+        $this->payClub($arii, 1, MembershipTier::Top);
+
+        $this->actingAs($arii)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('>«Арий»</h3>', false)
+            ->assertSee('Архив записей и библиотека курсов', false)
+            ->assertSee('Запросы к ИИ Сократу по стенограммам и видео', false)
+            ->assertDontSee('по любым курсам', false);
+    }
+
+    /**
+     * Страховка от дрейфа: обе витрины пишут списки прямо в Blade, в конфиге —
+     * копия. Витрину переформулируют, конфиг забудут — и карточка обещает не
+     * то, что страница. Здесь каждая строка ищется в HTML включённой витрины.
+     *
+     * @param  list<MembershipTier>  $tiers
+     */
+    #[DataProvider('vitrines')]
+    public function test_card_includes_are_verbatim_on_the_vitrine_that_is_on(bool $offer, array $tiers): void
+    {
+        config()->set('features.membership_three_tier_offer', $offer);
+        config()->set('features.membership_top', true);
+        foreach ($tiers as $tier) {
+            $this->clubTariff(1, $tier);
+        }
+
+        $html = $this->get('/klub')->assertOk()->getContent();
+
+        foreach ($tiers as $tier) {
+            foreach (app(MembershipLabels::class)->includesFor($tier) as $item) {
+                // Строки предложения — дословно. Склеенную строку лестницы
+                // («строка таблицы — ячейка») сверяем по строке таблицы: ячейка
+                // стоит отдельно и в другом падеже.
+                $needle = $offer ? $item : explode(' — ', $item)[0];
+
+                $this->assertStringContainsString($needle, $html, "{$tier->value}: «{$item}»");
+            }
+        }
+    }
+
+    /** @return array<string, array{bool, list<MembershipTier>}> */
+    public static function vitrines(): array
+    {
+        return [
+            'лестница' => [false, [MembershipTier::Basic, MembershipTier::Club, MembershipTier::Top]],
+            'предложение H8790' => [true, [MembershipTier::Club, MembershipTier::Top]],
+        ];
     }
 
     public function test_free_tier_and_people_without_a_period_see_no_card(): void

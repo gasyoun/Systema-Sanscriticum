@@ -37,7 +37,7 @@
     $renewalOff = $membership->renewalCancelled();
     $paidUntil = $membership->ends_at->translatedFormat('d F Y');
     $landingUrl = config('features.club_membership') ? route('membership.landing') : '';
-    $included = (array) config("membership.cabinet.includes.{$planTier->value}", []);
+    $included = $labels->includesFor($planTier);
 @endphp
 @if(! empty($compact))
     {{-- «Записи»: одна строка вместо продающей карточки «скоро · осень 2026» --}}
@@ -47,8 +47,10 @@
             Подписка {{ $planLabel }}
             <span class="{{ $renewalOff ? 'text-amber-700' : 'text-emerald-700' }}">{{ $renewalOff ? '· продление отключено, работает до' : '· активна до' }} {{ $paidUntil }}</span>
         </p>
+        {{-- Формулировка нейтральна к витрине: «Шикша» записей не открывает
+             (архив — только у «Ария»), поэтому не «записи видны здесь». --}}
         <p class="mt-1 text-sm text-gray-600">
-            Записи, которые открывает подписка, видны на этой странице, пока она действует.
+            Всё, что открывает подписка, работает, пока она действует.
             Купленные курсы остаются вашими.
             <a href="{{ route('student.dashboard') }}" class="font-bold text-brand hover:underline">Подробнее — на главной кабинета</a>
         </p>
