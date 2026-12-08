@@ -49,6 +49,7 @@ class Lesson extends Model
         'duration_seconds',
         'homework_enabled',
         'homework_prompt',
+        'homework_operation',
         'homework_attachments',
         // Занятие учебника (D7) — единственная из колонок автооткрытия, которую
         // заполняет человек. Остальные четыре ставит только автомат, и массовое

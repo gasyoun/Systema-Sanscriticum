@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Services\Catalog\LessonCopier;
 use App\Services\Catalog\LessonCopyRefused;
+use App\Support\HomeworkOperations;
 use App\Support\RoleGate;
 use App\Support\Roles;
 use Filament\Forms;
@@ -343,6 +344,18 @@ class LessonResource extends Resource
                             ->label('Условие задания')
                             ->rows(4)
                             ->maxLength(10000)
+                            ->columnSpanFull()
+                            ->visible(fn (Forms\Get $get): bool => (bool) $get('homework_enabled')),
+
+                        // Z8N: маркер операции. Пока пуст, гейт сдачи узнаёт
+                        // сандхи по тексту задания; заполненный - решает по
+                        // операции и различает A2 (ИИ запрещён) и C1 (разрешён).
+                        Forms\Components\Select::make('homework_operation')
+                            ->label('Операция каркаса ДЗ')
+                            ->options(fn (): array => HomeworkOperations::options())
+                            ->searchable()
+                            ->placeholder('Не указана (гейт по тексту задания)')
+                            ->helperText('Для сандхи - op.sandhi_split. Пока маркер пуст, форма ДЗ включает показ ходов только по словам в условии.')
                             ->columnSpanFull()
                             ->visible(fn (Forms\Get $get): bool => (bool) $get('homework_enabled')),
 
