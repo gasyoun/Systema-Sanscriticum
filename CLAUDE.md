@@ -101,18 +101,7 @@ with live data → private hub only. Pre-H3084 history stays as is (MG 19-08) �
 Student-facing Russian follows [EDITORIAL_STYLE_GUIDE_2026.md](https://github.com/gasyoun/Uprava/blob/main/docs/SAMSKRTE_SAMSKRTAM_EDITORIAL_STYLE_GUIDE_2026.md);
 proof figures from `config/trust.php`; legal copy wins.
 
-## Commands
-
-```bash
-npm run dev / npm run build
-php artisan serve | migrate | migrate:fresh --seed
-php artisan test [--filter=TestName]
-./vendor/bin/pint
-php artisan horizon
-```
-
-Iterate with `--filter`; full suite (~11 min) before the PR. Pin time via
-`Carbon::setTestNow` — absolute-date fixtures vs `now()` = time bombs.
+Iterate with `--filter`; full suite (~11 min) before PR. Pin time via `Carbon::setTestNow` (absolute-date fixtures vs `now()` = time bombs).
 
 ## Architecture (routing)
 
@@ -141,10 +130,8 @@ Schema derives from migrations; Money above carries the invariants.
 ## Environment / worktrees
 
 - TZ `Europe/Moscow`; flags `config/features.php`; HTTPS forced.
-- **New `env()` key ⇒ regen inventory same pass:** `php scripts/generate_env_inventory.php`; CI `--check` **silently reddens `main`** on drift (PR #2088).
 - **New worktree:** [worktree_bootstrap.ps1](scripts/worktree_bootstrap.ps1) (robocopy `vendor/`). Never junction/symlink `vendor/` (#713).
 - Wrong-case `git add` is a no-op on Windows — take case from `git ls-files` ([FINDINGS §348](https://github.com/gasyoun/Uprava/blob/main/FINDINGS.md)).
-- `preg_split('/\R/',...)` w/o `/u` splits Cyrillic — use `/\r\n|\n|\r/`.
 
 ## Operational hazards
 
@@ -164,10 +151,6 @@ dangerous/durable facts go there, indexed in its `MEMORY.md` (`/danger-memory`).
 
 ## Repo guards
 
-The shared main tree is guarded: `.githooks/pre-commit` blocks main-tree commits
-(escape `ALLOW_MAIN_TREE_COMMIT=1`, solo only) and `.githooks/post-checkout`
-auto-reverts a foreign branch-switch back to `main` (shared-tree branch-switch guard,
-03-10-2026, PR #2964; escape `ALLOW_MAIN_TREE_CHECKOUT=1`). Work in a session-unique
-worktree; `core.hooksPath=.githooks`.
+Work in a session-unique worktree (`core.hooksPath=.githooks`); main-tree commits and foreign branch-switches are blocked by `.githooks/`.
 
 _Dr. Mārcis Gasūns_
