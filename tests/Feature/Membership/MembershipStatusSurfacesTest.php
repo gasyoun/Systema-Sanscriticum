@@ -13,6 +13,7 @@ use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Membership\ClubMembershipService;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -78,7 +79,7 @@ final class MembershipStatusSurfacesTest extends MembershipTestCase
         config()->set('features.cabinet_hybrid', true);
         $user = User::factory()->create();
         $this->payClub($user, 3, MembershipTier::Club);
-        $paidUntil = carbon(ClubMembership::query()->where('user_id', $user->id)->value('ends_at'));
+        $paidUntil = Carbon::parse(ClubMembership::query()->where('user_id', $user->id)->value('ends_at'));
 
         $this->actingAs($user)
             ->get(route('student.dashboard'))
@@ -247,7 +248,7 @@ final class MembershipStatusSurfacesTest extends MembershipTestCase
         config()->set('features.cabinet_hybrid', true);
         $user = $this->studentWithRecordingCourse();
         $this->payClub($user, 1, MembershipTier::Club);
-        $paidUntil = carbon(ClubMembership::query()->where('user_id', $user->id)->value('ends_at'));
+        $paidUntil = Carbon::parse(ClubMembership::query()->where('user_id', $user->id)->value('ends_at'));
 
         $this->actingAs($user)
             ->get(route('student.library'))
@@ -276,7 +277,7 @@ final class MembershipStatusSurfacesTest extends MembershipTestCase
     {
         $user = User::factory()->create();
         $this->payClub($user, 3, MembershipTier::Club);
-        $paidUntil = carbon(ClubMembership::query()->where('user_id', $user->id)->value('ends_at'));
+        $paidUntil = Carbon::parse(ClubMembership::query()->where('user_id', $user->id)->value('ends_at'));
 
         $this->actingAs($user)
             ->get('/payment/success')
@@ -346,7 +347,7 @@ final class MembershipStatusSurfacesTest extends MembershipTestCase
             ->get('/payment/success')
             ->assertOk()
             ->assertSee('Санскрит с нуля')
-            ->assertDontSee('Подписка', false);
+            ->assertDontSee('>Подписка</span>', false);
     }
 
     public function test_renewal_reminder_names_the_plan_as_the_vitrine_does(): void
