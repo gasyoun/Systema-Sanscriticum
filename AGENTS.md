@@ -1,99 +1,18 @@
-_Created: 01-07-2026 · Last updated: 10-10-2026_
+_Created: 01-07-2026 · Last updated: 08-12-2026_
 
 # AGENTS.md — Systema Sanscriticum
 
-Repo-local instructions for Codex/Claude agents working in this Laravel app.
-Org-level Sanskrit Lexicon rules still apply, but this repository is **not** a
-CDSL dictionary source repo; do not apply csl-orig correction workflows here.
+Repo-local instructions for Codex/Claude agents working in this Laravel 13 / PHP 8.3 app.
+This repository is **not** a CDSL dictionary source repo; do not apply `csl-orig` correction workflows here.
 
-Start every task with [PROJECT_MAP.md](PROJECT_MAP.md), then open only the
-relevant domain card and matching `CLAUDE.md` section. Do not read the full
-documentation tree upfront.
+Start every task with [PROJECT_MAP.md](PROJECT_MAP.md), then open only the relevant domain card and matching `CLAUDE.md` section.
 
-## Current Product Priorities
+## Core Pointers & Hazards
 
-Use the public roadmap in `README.md` and the working journal in `.ai_state.md`.
-As of 2026-06-30 the active order is:
-
-1. **Telegram support analytics to production** — still in development, not done.
-2. **Salary / finance** — teacher payouts, late payments, PayPal conversion,
-   finance ledger/export.
-3. **Hardening / technical debt** — payment/access tests, webhook signatures,
-   Laravel 12 compatibility, dead configs. Crypto inventory — [docs/PQC_CRYPTO_INVENTORY_2026-12-05.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/PQC_CRYPTO_INVENTORY_2026-12-05.md): читать перед изменением RSA/Ed25519/DH, SHA-1/MD5 и добавлением ключевых файлов.
-4. **UX / polish** — cabinet, helpdesk, Telegram support analytics, salary pages,
-   landing pages.
-
-Keep README public/product-facing. Keep `.ai_state.md` as the concise agent
-handoff with concrete next steps, blockers, validation, and deploy notes.
-
-## Teacher surfaces (H3219)
-
-Admins see teacher screens via `RoleGate::seesTeacherSurfaces()` (overlay) or
-impersonation `MODE_TEACHER` (super_admin, «войти как»). Teachers see their own
-salary calculation (`seesOwnSalary()`), not the school payroll. Policy:
-`docs/STANDING_POLICY_ADMIN_SEES_TEACHER_SURFACES_2026.md`.
-
-## High-Risk Areas
-
-- **Money and access:** `Payment`, `Tariff`, checkout, promo/deposit/loyalty,
-  referral credit, teacher salary/payouts, finance exports.
-- **Course access:** group grants, `Payment::PAID_STATUSES`, tariff keys
-  `full`, `block_N`, `block_N_hH`.
-- **Recording courses with zero lessons:** access is computed per course, so a
-  paid recording course without its own lessons gives the buyer nothing. Fix it
-  with `catalog:mirror-recording-lessons <source> <target>` (dry run by default,
-  writes only to `lessons`; read the CLAUDE.md money-contour section first).
-  Never grant cross-course access instead, and never touch tariffs or visibility.
-- **Webhooks:** Tochka, Telegram, VK, MAX, Zoom. Check signature/fail-policy and
-  secret rotation before changing behavior.
-- **Telegram support analytics:** MadelineProto session/login, flood limits,
-  contact auto-linking, responder mappings, sync state resets.
-- **Legacy hash calls in `app/`/`config/`:** new `md5()`/`sha1()` (and `hash('md5'|'sha1')`/`hash_hmac`) are refused by the fail-closed CI gate; use `hash('sha256', …)`. Exceptions must be reasoned and count-pinned in `scripts/legacy_hash_allowlist.json` — [docs/LEGACY_HASH_GATE.md](docs/LEGACY_HASH_GATE.md).
-- **Runtime baseline:** Laravel 13 on PHP 8.3. Eloquent supports both the
-  `protected $casts` property and the protected `casts(): array` method; follow
-  the convention already used by the model being edited.
-
-## Validation Defaults
-
-Use the PHP 8.3 binary locally when plain `php` is not available:
-
-```sh
-C:\php83\php.exe artisan test --filter=TelegramSupportAnalyticsTest
-C:\php83\php.exe artisan test --filter=TeacherSalary
-C:\php83\php.exe artisan test --filter=CheckoutPriceTest
-C:\php83\php.exe artisan test --filter=TochkaWebhookTest
-C:\php83\php.exe artisan pint --dirty
-```
-
-For web/Blade feature tests, build Vite assets first if `public/build/manifest.json`
-is missing:
-
-```sh
-npm install
-npm run build
-```
-
-## Deployment Notes To Preserve
-
-- Telegram support production enablement requires real `TELEGRAM_SUPPORT_API_ID`,
-  `TELEGRAM_SUPPORT_API_HASH`, `TELEGRAM_SUPPORT_SESSION`, and an interactive
-  first `php artisan telegram-support:sync` by the user. Codex cannot complete
-  QR/phone login.
-- Keep `TELEGRAM_SUPPORT_DIALOG_LIMIT` conservative on early production runs.
-- Manual Telegram support contact links override auto-linking.
-- Run `php artisan telegram:backfill-usernames-from-notes --apply` only when the
-  user agrees to normalize legacy notes into `users.telegram_username`.
-- Salary/finance changes need targeted tests around late payments, closed periods,
-  advances, PayPal rate dates, and `salary_payout` mirror transactions.
-
-## Working Style
-
-- Do not stage unrelated local changes. This repo often has mixed WIP.
-- Prefer small, explicit commits for roadmap/handoff edits and money/access fixes.
-- Update `.ai_state.md` when a logical milestone is completed or when a blocker
-  changes the next agent's path.
-- README roadmap should use `Now / Next / Later`; do not reintroduce stale
-  P0/P1/P2/P3 active planning.
+- **Roadmap & handoff:** public roadmap in `README.md`; working journal in `.ai_state.md`.
+- **High-risk contours:** money/access (`Payment`, `Tariff`, checkout, salary/payouts), webhooks (Tochka, Telegram, VK, MAX, Zoom), Telegram support analytics (MadelineProto session/login — interactive QR/phone login cannot be completed by agents).
+- **Local PHP 8.3:** use `C:\php83\php.exe artisan test --filter=...` when plain `php` is unavailable; run `npm run build` before web/Blade feature tests if `public/build/manifest.json` is missing.
+- **Working style:** do not stage unrelated local changes; update `.ai_state.md` on milestone completion or blocker changes.
 
 [generated-block: repo-context — do not hand-edit; regenerated by Uprava tools/gen_repo_context.py; content-hash: a30e0c5160]
 ## Shared org context (generated — H1393 layer)
