@@ -351,7 +351,8 @@ class LessonAiTest extends TestCase
             ->assertOk()
             ->assertSee('quotaLeft: 20', false)
             ->assertSee('trial: false', false)
-            ->assertDontSee('Оформить подписку')
+            // Ссылки на витрину у подписчика нет.
+            ->assertSee("upgradeUrl: ''", false)
             ->assertSee('data-testid="lesson-ai-quota"', false);
 
         $this->actingAs($student)->postJson($url, ['task' => 'explain', 'text' => 'сандхи'])
@@ -398,6 +399,7 @@ class LessonAiTest extends TestCase
         $this->assertSame(3, app(LessonAiService::class)->trialTotal(), '3 пробных запроса на аккаунт');
 
         $this->fakeNode('Ответ.');
+        config(['features.club_membership' => true]); // ссылка на витрину — при живом клубном контуре
         [$course, $lesson, $student] = $this->openLesson();
         $url = route('student.lesson.ai', [$course->slug, $lesson->id]);
 
