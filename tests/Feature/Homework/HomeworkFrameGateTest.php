@@ -146,16 +146,50 @@ class HomeworkFrameGateTest extends TestCase
         $this->assertStringContainsString('name="check"', $html);
     }
 
+    /** @test */
+    public function operation_marker_gates_even_without_sandhi_words(): void
+    {
+        config(['features.homework_frame_gate' => true]);
+        [$course, $lesson] = $this->lessonWithPrompt('Выполните упражнение',
+            ['homework_operation' => 'op.sandhi_split']);
+        $student = User::factory()->create();
+
+        $this->actingAs($student)
+            ->post(route('student.homework.store', [$course->slug, $lesson->id]), [
+                'action' => 'submit',
+                'body' => 'Моё решение',
+            ])
+            ->assertSessionHasErrors(['split', 'rule', 'check']);
+    }
+
+    /** @test */
+    public function operation_marker_of_another_operation_disables_the_gate(): void
+    {
+        config(['features.homework_frame_gate' => true]);
+        [$course, $lesson] = $this->lessonWithPrompt('Разложите сандхи: rāmeśvaraḥ',
+            ['homework_operation' => 'op.translate_learning']);
+        $student = User::factory()->create();
+
+        $this->actingAs($student)
+            ->post(route('student.homework.store', [$course->slug, $lesson->id]), [
+                'action' => 'submit',
+                'body' => 'Моё решение',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotNull(HomeworkSubmission::where('user_id', $student->id)->first());
+    }
+
     /** @return array{0: Course, 1: Lesson} */
-    private function lessonWithPrompt(string $prompt): array
+    private function lessonWithPrompt(string $prompt, array $extra = []): array
     {
         $course = Course::factory()->create(['slug' => 'grammatika-frame-gate-'.uniqid()]);
-        $lesson = Lesson::factory()->for($course)->create([
+        $lesson = Lesson::factory()->for($course)->create(array_merge([
             'homework_enabled' => true,
             'homework_prompt' => $prompt,
             'is_free' => true,
             'block_number' => 2,
-        ]);
+        ], $extra));
 
         return [$course, $lesson];
     }

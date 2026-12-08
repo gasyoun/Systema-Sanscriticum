@@ -37,9 +37,19 @@ final class HomeworkFrameGate
 
     public static function appliesTo(?Lesson $lesson): bool
     {
-        return self::enabled()
-            && $lesson !== null
-            && preg_match(self::PROMPT_PATTERN, (string) $lesson->homework_prompt) === 1;
+        if (! self::enabled() || $lesson === null) {
+            return false;
+        }
+
+        // Маркер урока (Z8N) сильнее текста задания: если операция названа,
+        // гейт решает по ней. Пустой маркер - обратная совместимость с 98
+        // уроками, у которых его ещё нет.
+        $operation = trim((string) $lesson->homework_operation);
+        if ($operation !== '') {
+            return $operation === self::OPERATION;
+        }
+
+        return preg_match(self::PROMPT_PATTERN, (string) $lesson->homework_prompt) === 1;
     }
 
     /** @return array<string, string> */
