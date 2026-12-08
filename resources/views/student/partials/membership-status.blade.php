@@ -45,8 +45,7 @@
     <section class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm mb-6" aria-label="Подписка" data-membership-status>
         <p class="text-base font-extrabold text-[#101010]">
             Подписка {{ $planLabel }}
-            <span class="{{ $renewalOff ? 'text-amber-700' : 'text-emerald-700' }}">{{ $renewalOff ? '· продление отключено, работает до' : '· активна до' }}</span>
-            {{ $paidUntil }}
+            <span class="{{ $renewalOff ? 'text-amber-700' : 'text-emerald-700' }}">{{ $renewalOff ? '· продление отключено, работает до' : '· активна до' }} {{ $paidUntil }}</span>
         </p>
         <p class="mt-1 text-sm text-gray-600">
             Записи, которые открывает подписка, видны на этой странице, пока она действует.
