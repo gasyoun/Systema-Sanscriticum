@@ -18,6 +18,7 @@ use App\Http\Controllers\HomeworkController;
 use App\Http\Controllers\KoshaDictionaryController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LessonAiController;
+use App\Http\Controllers\LessonFirstController;
 use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\MetodichkaController;
 use App\Http\Controllers\PasswordResetController;
@@ -290,6 +291,10 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
         ->name('student.samudra');
     Route::get('/dvaram/concordance', GrammarConcordanceController::class)
         ->name('student.concordance');
+    // H8849: lesson-first разборы Бюлера — клубный сервис (гид по capability
+    // lesson_first_concordance); не-клуб видит тизер с CTA, не 403.
+    Route::get('/dvaram/lesson-first', LessonFirstController::class)
+        ->name('student.lesson-first');
     Route::get('/dvaram/metodichki', [MetodichkaController::class, 'index'])
         ->name('student.metodichki');
     Route::get('/dvaram/metodichki/{slug}', [MetodichkaController::class, 'show'])
