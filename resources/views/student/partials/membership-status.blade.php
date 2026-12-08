@@ -20,25 +20,33 @@
 --}}
 @php
     $membership = $clubMembership ?? null;
-    $showMembershipStatus = $membership instanceof \App\Models\ClubMembership
-        && $membership->tier_code !== \App\Enums\MembershipTier::Free;
+    // Уровень — только через MembershipLabels: у строки периода его может не быть
+    // (деплой без колонки tier_code, период до уровней), и карточка статуса
+    // не имеет права ронять из-за этого кабинет.
+    $planTier = $membership instanceof \App\Models\ClubMembership
+        ? app(\App\Services\Membership\MembershipLabels::class)->tierForMembership($membership)
+        : null;
+    $showMembershipStatus = $planTier instanceof \App\Enums\MembershipTier
+        && $planTier !== \App\Enums\MembershipTier::Free;
 @endphp
 @if($showMembershipStatus)
 @php
-    $planLabel = app(\App\Services\Membership\MembershipLabels::class)->quoted($membership->tier_code);
+    $labels = app(\App\Services\Membership\MembershipLabels::class);
+    $planLabel = $labels->quoted($planTier);
+    $planName = $labels->forTier($planTier);
     $renewalOff = $membership->renewalCancelled();
     $paidUntil = $membership->ends_at->translatedFormat('d F Y');
     $landingUrl = config('features.club_membership') ? route('membership.landing') : '';
-    $included = (array) config("membership.cabinet.includes.{$membership->tier_code->value}", []);
+    $included = (array) config("membership.cabinet.includes.{$planTier->value}", []);
 @endphp
 @if(! empty($compact))
     {{-- «Записи»: одна строка вместо продающей карточки «скоро · осень 2026» --}}
     <div class="mb-3 text-[10px] font-bold uppercase tracking-widest text-gray-400">Подписка</div>
     <section class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm mb-6" aria-label="Подписка" data-membership-status>
         <p class="text-base font-extrabold text-[#101010]">
-            {{ $planLabel }}
-            <span class="{{ $renewalOff ? 'text-amber-700' : 'text-emerald-700' }}">{{ $renewalOff ? 'продление отключено' : 'активна' }}</span>
-            <span class="text-gray-500 font-bold">· до {{ $paidUntil }}</span>
+            Подписка {{ $planLabel }}
+            <span class="{{ $renewalOff ? 'text-amber-700' : 'text-emerald-700' }}">{{ $renewalOff ? '· продление отключено, работает до' : '· активна до' }}</span>
+            {{ $paidUntil }}
         </p>
         <p class="mt-1 text-sm text-gray-600">
             Записи, которые открывает подписка, видны на этой странице, пока она действует.
@@ -102,7 +110,7 @@
                     </form>
                 @else
                     <form method="POST" action="{{ route('student.membership.cancel') }}"
-                          onsubmit="return confirm('Отключить продление? Подписка {{ $planLabel }} продолжит работать до {{ $membership->ends_at->format('d.m.Y') }}.');">
+                          onsubmit="return confirm('Отключить продление? {{ $planName }} продолжит работать до {{ $membership->ends_at->translatedFormat('d.m.Y') }}.');">
                         @csrf
                         <button type="submit"
                                 class="px-4 py-2 bg-gray-50 text-gray-900 text-sm font-bold rounded-xl border border-gray-200 hover:bg-gray-100 transition-colors">

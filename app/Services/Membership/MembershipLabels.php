@@ -7,6 +7,7 @@ namespace App\Services\Membership;
 use App\Enums\MembershipTier;
 use App\Models\ClubMembership;
 use App\Models\Payment;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 
 /**
@@ -97,6 +98,27 @@ final class MembershipLabels
             'term' => self::TERMS[$months] ?? $months.' мес',
             'ends_at' => $endsAt !== null ? Carbon::parse($endsAt) : null,
         ];
+    }
+
+    /**
+     * Уровень оплаченного периода — то, что назовёт карточка кабинета.
+     *
+     * У строки периода уровень есть не всегда: колонки tier_code может не быть
+     * целиком (failsafe H2744 — деплой без миграции; 16-08-2026 кабинет
+     * падал с 500 ровно на таком чтении) или период заведён до уровней. NULL
+     * здесь не «неизвестно», а «уровень, который гейты реально дают этому
+     * человеку» — его и спрашиваем у ClubEntitlement, тот умеет жить без
+     * колонки (любой живой период = Club).
+     */
+    public function tierForMembership(ClubMembership $membership, ?User $user = null): ?MembershipTier
+    {
+        if ($membership->tier_code instanceof MembershipTier) {
+            return $membership->tier_code;
+        }
+
+        $user ??= $membership->user;
+
+        return app(ClubEntitlement::class)->activeTierFor($user);
     }
 
     private function ladderLabel(MembershipTier $tier, LadderV2 $ladder): string
