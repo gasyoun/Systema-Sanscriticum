@@ -211,6 +211,15 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
         ->name('student.reading.pack')
         ->where('slug', '[a-z0-9\-]+');
 
+    // H8792 — «в колоду» on a COURSE pack (the one-week Nala recall pilot). Same gate
+    // as the course reader itself (per-course switch + a real paid payment), same
+    // private deck and dedupe key as the cohort save below; deliberately NOT behind
+    // config('srs.enabled') for the same H2106 reason.
+    Route::post('/dvaram/reading/kurs/{course}/{slug}/srs', [ReadingPackController::class, 'courseSrsAdd'])
+        ->name('student.reading.course.srs.add')
+        ->where('course', '[a-z0-9_\-]+')
+        ->where('slug', '[a-z0-9\-]+');
+
     // H2111 — «в колоду» from the tap-token panel. Same gate as the reader (flag +
     // entitlement, checked per request inside the controller), deliberately NOT behind
     // config('srs.enabled'): collecting a card must not require flipping the global SRS
