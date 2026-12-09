@@ -1,6 +1,6 @@
 # Полное руководство студента — личный кабинет
 
-_Created: 06-07-2026 · Last updated: 08-12-2026_
+_Created: 06-07-2026 · Last updated: 09-12-2026_
 
 **Ученику — страница [«Как пользоваться»](https://samskrte.ru/dvaram/help) (`/dvaram/help`) в кабинете.** Этот файл — командная карта для куратора и разработчика, не продукт для человека.
 
@@ -492,6 +492,9 @@ Week / Month / All Time, H2051):
 | **Тренажеры** | `student.skill-drills` | флаг `games_skill_drills` |
 | **Грамматика** | `student.grammar-lab.index` | флаг `grammar_lab` **и** entitlement: `GrammarLabAccess::canUse` — без гранта или оплаченного курса пункт не рисуется (иначе клик давал голый 403) |
 | **VisualDCS** | `student.visualdcs.hub` | флаги `visualdcs_*` (H2482) |
+| **Конкорданс грамматик** | `student.concordance` | H8804: группа «Подписка» в сайдбаре. Видна при включённом контуре предложения (`membership_three_tier_offer` / `_surfaces`) **и** праве `grammar_concordance` (Шикша/Арий); до 09-12-2026 пункта не было вовсе — вход только по прямому URL |
+| **Методички** | `student.metodichki` | то же; право `metodichki` |
+| **Коша-словарь** | `student.kosha` | то же; право `maximum_tooling` |
 | **Обратный звонок** | `student.support.callback` | флаг `telephony_callback_request` (H2747, OFF по умолчанию) |
 | **Мои материалы** (список курсов) | `student.course` | оплаченные курсы |
 
