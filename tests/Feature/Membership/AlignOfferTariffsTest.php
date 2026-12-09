@@ -135,4 +135,34 @@ final class AlignOfferTariffsTest extends MembershipTestCase
             ->expectsOutputToContain('несколько строк')
             ->assertExitCode(1);
     }
+
+    /**
+     * H8802, вторая половина: `membership:rehearse` сверяет строки тем же
+     * `hasExpectedMembershipPrice()` / `expectedMembershipPrice()`. Именно
+     * поэтому репетиция на проде 09-12-2026 честно кричала FAIL по 3/12 мес:
+     * ожидание берётся из сетки предложения, а не из старой лестницы.
+     * Если этот тест покраснеет — репетиция начнёт одобрять неверные цены.
+     */
+    public function test_tariff_expectation_follows_the_offer_grid(): void
+    {
+        $quarter = $this->legacyRow(3);
+
+        $this->assertSame(6000, $quarter->expectedMembershipPrice());
+        $this->assertFalse($quarter->hasExpectedMembershipPrice());
+
+        $quarter->update(['price' => 6000.0]);
+
+        $this->assertTrue($quarter->fresh()->hasExpectedMembershipPrice());
+    }
+
+    public function test_tariff_expectation_falls_back_to_the_ladder_when_offer_is_off(): void
+    {
+        config()->set('features.membership_three_tier_offer', false);
+
+        $quarter = $this->legacyRow(3);
+
+        // Вне контура предложения действует сетка лестницы: 2 000 × 3 − 5 %.
+        $this->assertSame(5700, $quarter->expectedMembershipPrice());
+        $this->assertTrue($quarter->hasExpectedMembershipPrice());
+    }
 }
