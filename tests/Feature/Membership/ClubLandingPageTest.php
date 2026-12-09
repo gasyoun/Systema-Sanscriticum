@@ -94,6 +94,8 @@ final class ClubLandingPageTest extends MembershipTestCase
 
     public function test_ai_features_are_visible_in_the_ladder(): void
     {
+        // H8803: обещания ИИ живут на витрине только при включённом релизе.
+        config()->set('features.lesson_ai', true);
         $this->clubTariff(1);
 
         $this->actingAs($this->superAdmin())->get('/klub')->assertOk()

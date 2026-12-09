@@ -79,6 +79,8 @@ final class MembershipStatusSurfacesTest extends MembershipTestCase
     public function test_hybrid_home_names_the_plan_and_what_it_includes(): void
     {
         config()->set('features.cabinet_hybrid', true);
+        // Лестница обещает «ИИ-ответы» — это строка включённой функции (H8803).
+        config()->set('features.lesson_ai', true);
         $user = User::factory()->create();
         $this->payClub($user, 3, MembershipTier::Club);
         $paidUntil = Carbon::parse(ClubMembership::query()->where('user_id', $user->id)->value('ends_at'));
@@ -101,6 +103,8 @@ final class MembershipStatusSurfacesTest extends MembershipTestCase
     public function test_plan_names_follow_the_ladder(): void
     {
         config()->set('features.cabinet_hybrid', true);
+        // Строки лестницы про ИИ — обещание включённой функции (H8803).
+        config()->set('features.lesson_ai', true);
 
         // «Оптимальный»: напоминания и библиотека, ИИ-ответов в нём нет.
         $basic = User::factory()->create();
@@ -164,6 +168,8 @@ final class MembershipStatusSurfacesTest extends MembershipTestCase
         config()->set('features.membership_advanced_features', true);
         config()->set('features.membership_top', true);
         config()->set('features.cabinet_hybrid', true);
+        // H8803: строки про ИИ Сократа — обещание включённой функции.
+        config()->set('features.lesson_ai', true);
 
         $shiksha = User::factory()->create();
         $this->payClub($shiksha, 1, MembershipTier::Club);
@@ -186,6 +192,34 @@ final class MembershipStatusSurfacesTest extends MembershipTestCase
             ->assertSee('Архив записей и библиотека курсов', false)
             ->assertSee('Запросы к ИИ Сократу по стенограммам и видео', false)
             ->assertDontSee('по любым курсам', false);
+    }
+
+    public function test_ai_promises_disappear_when_the_lesson_ai_release_is_off(): void
+    {
+        // H8803: «Ответы ИИ Сократа» — обещание ФУНКЦИИ под флагом. На проде
+        // 09-12-2026 features.lesson_ai = OFF, а витрина и карточка обещали
+        // вкладку, которой нет. Пока флаг выключен, строк нет ни там, ни там.
+        config()->set('features.membership_three_tier_offer', true);
+        config()->set('features.membership_advanced_features', true);
+        config()->set('features.membership_top', true);
+        config()->set('features.cabinet_hybrid', true);
+        config()->set('features.lesson_ai', false);
+
+        $this->get('/klub')->assertOk()
+            ->assertDontSee('Ответы ИИ Сократа по пройденным курсам', false)
+            ->assertDontSee('Запросы к ИИ Сократу по стенограммам и видео', false)
+            ->assertDontSee('3 пробных запроса к ИИ Сократу', false)
+            ->assertSee('Открытые уроки других курсов — 3 места в месяц', false);
+
+        $shiksha = User::factory()->create();
+        $this->payClub($shiksha, 1, MembershipTier::Club);
+
+        $this->actingAs($shiksha)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('>«Шикша»</h3>', false)
+            ->assertSee('Все тренажёры и интерактивные упражнения', false)
+            ->assertDontSee('Ответы ИИ Сократа по пройденным курсам', false);
     }
 
     /**

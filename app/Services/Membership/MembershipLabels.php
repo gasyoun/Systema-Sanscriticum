@@ -84,9 +84,25 @@ final class MembershipLabels
             ? (array) config("membership.cabinet.offer_includes.{$tier->value}", [])
             : [];
 
-        return $offer !== []
+        $lines = $offer !== []
             ? $offer
             : (array) config("membership.cabinet.includes.{$tier->value}", []);
+
+        // H8803: строка может обещать ФУНКЦИЮ под флагом. Пока флаг выключен,
+        // строки нет и в карточке — иначе кабинет обещает то, чего на проде
+        // нет (09-12-2026: «Ответы ИИ Сократа» при features.lesson_ai = OFF).
+        return array_values(array_filter(
+            $lines,
+            fn (string $line): bool => $this->lineIsAvailable($line),
+        ));
+    }
+
+    /** Доступна ли строка «что входит»: у обещаний функций есть свой флаг. */
+    private function lineIsAvailable(string $line): bool
+    {
+        $feature = (string) config("membership.cabinet.feature_lines.{$line}", '');
+
+        return $feature === '' || (bool) config("features.{$feature}", false);
     }
 
     /**
