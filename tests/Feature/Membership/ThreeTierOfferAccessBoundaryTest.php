@@ -280,6 +280,96 @@ final class ThreeTierOfferAccessBoundaryTest extends MembershipTestCase
         $this->get(route('student.library'))->assertRedirect(route('membership.upgrade', ['from' => 'library']));
     }
 
+    public function test_offer_mode_keeps_library_navigation_for_active_legacy_basic_without_recordings(): void
+    {
+        config()->set('features.cabinet_hybrid', true);
+
+        $basic = User::factory()->create();
+        app(ClubMembershipService::class)->grantManualPeriod(
+            $basic,
+            1,
+            ClubMembership::SOURCE_MANUAL,
+            MembershipTier::Basic,
+        );
+
+        $entitlement = app(ClubEntitlement::class);
+
+        $this->assertTrue($entitlement->hasEntitlingTier($basic, MembershipTier::Basic));
+        $this->assertTrue($entitlement->allows($basic, 'library'));
+        $this->assertFalse($entitlement->allows($basic, 'recordings'));
+        $this->assertTrue($entitlement->canOpenLibrary($basic));
+
+        $this->actingAs($basic->fresh())
+            ->get(route('student.library'))
+            ->assertOk();
+
+        // Новые Шикша и Чандала не получают архивную библиотеку от этой
+        // совместимости: Basic — единственный тир, который она возвращает.
+        $club = User::factory()->create();
+        $this->payClub($club, 1, MembershipTier::Club);
+        $free = User::factory()->create();
+
+        $this->assertFalse($entitlement->canOpenLibrary($club->fresh()));
+        $this->assertFalse($entitlement->allows($club->fresh(), 'recordings'));
+        $this->assertFalse($entitlement->canOpenLibrary($free));
+    }
+
+    public function test_offer_mode_expired_basic_and_flag_off_keep_prior_library_boundary(): void
+    {
+        $expiredBasic = User::factory()->create();
+        $expired = app(ClubMembershipService::class)->grantManualPeriod(
+            $expiredBasic,
+            1,
+            ClubMembership::SOURCE_MANUAL,
+            MembershipTier::Basic,
+        );
+        $expired->forceFill([
+            'starts_at' => now()->subMonths(2),
+            'ends_at' => now()->subMonth(),
+            'grace_until' => now()->subDays(4),
+        ])->save();
+
+        $entitlement = app(ClubEntitlement::class);
+
+        $this->assertFalse($entitlement->hasEntitlingTier($expiredBasic, MembershipTier::Basic));
+        $this->assertFalse($entitlement->allows($expiredBasic, 'library'));
+        $this->assertFalse($entitlement->allows($expiredBasic, 'recordings'));
+        $this->assertFalse($entitlement->canOpenLibrary($expiredBasic));
+
+        // OFF — прежний путь: живой Basic открывает библиотеку через
+        // allows(), записи остаются за минимумом, а canOpenLibrary не меняется.
+        config()->set('features.membership_three_tier_offer', false);
+
+        $activeBasic = User::factory()->create();
+        app(ClubMembershipService::class)->grantManualPeriod(
+            $activeBasic,
+            1,
+            ClubMembership::SOURCE_MANUAL,
+            MembershipTier::Basic,
+        );
+
+        $legacy = app(ClubEntitlement::class);
+
+        $this->assertTrue($legacy->allows($activeBasic, 'library'));
+        $this->assertFalse($legacy->allows($activeBasic, 'recordings'));
+        $this->assertFalse($legacy->canOpenLibrary($activeBasic));
+
+        $expiredLegacy = User::factory()->create();
+        $expiredPeriod = app(ClubMembershipService::class)->grantManualPeriod(
+            $expiredLegacy,
+            1,
+            ClubMembership::SOURCE_MANUAL,
+            MembershipTier::Basic,
+        );
+        $expiredPeriod->forceFill([
+            'starts_at' => now()->subMonths(2),
+            'ends_at' => now()->subMonth(),
+            'grace_until' => now()->subDays(4),
+        ])->save();
+
+        $this->assertFalse(app(ClubEntitlement::class)->allows($expiredLegacy, 'library'));
+    }
+
     public function test_flag_off_retains_configured_recording_minimum_and_reads_stored_periods(): void
     {
         config()->set([
