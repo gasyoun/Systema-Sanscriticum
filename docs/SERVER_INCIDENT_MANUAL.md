@@ -10,7 +10,7 @@ _Created: 23-08-2026 · Автор: ox-alpha · Статус: действующ
 Оба — ООО «Пудлинк» (СПб, +7 812 6708800, abuse@pudlink.ru, pudlink.ru). DNS samskrte.ru — reg.ru.
 Люди: **MG** — деньги/DNS/reg.ru/тикеты со своей почты; **Артём** `@t3t3r1n` — договор Пудлинка,
 Proxmox-restart, host-side правки (**в отпуске до конца сентября 2026**); агенты — SSH root на `.91`,
-на `.92` только пока публичный путь жив. Инцидент-журнал: [SERVER_SOFT_ALERT_PLAYBOOK.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/SERVER_SOFT_ALERT_PLAYBOOK.md).
+на `.92` только пока публичный путь жив. Инцидент-журнал: [SERVER_SOFT_ALERT_PLAYBOOK.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/SERVER_SOFT_ALERT_PLAYBOOK.md). Утечки персональных данных — отдельный контур с часами 24/72 и уведомлениями РКН: [RUNBOOK_PD_INCIDENT_152FZ_2026.md](RUNBOOK_PD_INCIDENT_152FZ_2026.md).
 
 ---
 
