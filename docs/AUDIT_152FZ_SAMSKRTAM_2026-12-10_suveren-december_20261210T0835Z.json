@@ -1,0 +1,570 @@
+{
+  "tool": "suveren",
+  "schema_version": "1.11",
+  "tool_version": "3.0.3",
+  "target": "samskrtam.ru",
+  "started_at": "2026-12-10T08:31:47.512375+00:00",
+  "finished_at": "2026-12-10T08:32:37.355156+00:00",
+  "score": 89,
+  "grade": "B",
+  "overall_score": 89,
+  "overall_grade": "B",
+  "overall_incomplete": [
+    "не проверены: скрипты и виджеты на странице, 152-ФЗ на страницах сайта, заголовки безопасности",
+    "не удалось проверить 30 из 46"
+  ],
+  "countries": {
+    "RU": 100
+  },
+  "findings": [],
+  "dependencies": [
+    {
+      "category": "zone",
+      "category_title": "Доменная зона",
+      "service": ".ru — Координационный центр доменов .RU/.РФ",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "samskrtam.ru",
+      "severity": null,
+      "note": "",
+      "located": null
+    },
+    {
+      "category": "registrar",
+      "category_title": "Регистратор домена",
+      "service": "REG.RU",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "REGRU-RU",
+      "severity": null,
+      "note": "",
+      "located": null
+    },
+    {
+      "category": "dns",
+      "category_title": "DNS-серверы",
+      "service": "Selectel",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "NS a.ns.selectel.ru, NS b.ns.selectel.ru, NS c.ns.selectel.ru, NS d.ns.selectel.ru",
+      "severity": null,
+      "note": "",
+      "located": null
+    },
+    {
+      "category": "mail",
+      "category_title": "Почта",
+      "service": "LLC «Pudlink»",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "MX mail.samskrtam.ru",
+      "severity": null,
+      "note": "",
+      "located": null
+    },
+    {
+      "category": "hosting",
+      "category_title": "Хостинг сайта",
+      "service": "LLC «Pudlink»",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "IP 193.232.229.95 (AS198070)",
+      "severity": null,
+      "note": "",
+      "located": "RU"
+    }
+  ],
+  "checks": [
+    {
+      "id": "SUV-PD-000",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Проверка 152-ФЗ",
+      "status": "unknown",
+      "details": "Не проверено: главная страница не открылась, причина: сервер оборвал соединение, сайт недоступен или закрыт для вашей сети.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-010",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Куда уходят данные посетителя",
+      "status": "unknown",
+      "details": "Не проверено: главная страница не открылась, причина: сервер оборвал соединение, сайт недоступен или закрыт для вашей сети.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [],
+      "accepted": null
+    },
+    {
+      "id": "SUV-BLK-001",
+      "group": "Блокировки в России",
+      "title": "Домен в реестре блокировок",
+      "status": "ok",
+      "details": "Домен не заблокирован.",
+      "recommendation": "",
+      "link": "https://antifilter.download/list/",
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "antifilter.download, выгрузка реестра РКН от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-BLK-002",
+      "group": "Блокировки в России",
+      "title": "IP-адреса сайта",
+      "status": "ok",
+      "details": "IP сайта не заблокированы.",
+      "recommendation": "",
+      "link": "https://antifilter.download/list/",
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "antifilter.download, выгрузка реестра РКН от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-001",
+      "group": "Защита почты от подделки",
+      "title": "Можно ли подделать письмо от имени @samskrtam.ru",
+      "status": "fail",
+      "details": "Да: DMARC стоит в режиме наблюдения (p=none): почтовые сервисы не отклоняют письма, поэтому письмо с адресом отправителя director@samskrtam.ru, скорее всего, дойдёт до получателя, и подмену он не заметит. Так рассылают фишинг и поддельные счета от имени компании. SPF у домена есть, но он проверяет только технический адрес возврата, а не адрес отправителя, который видит получатель: от подделки защищает DMARC.",
+      "recommendation": "Добавьте в DNS TXT-запись _dmarc.samskrtam.ru со значением \"v=DMARC1; p=none; rua=mailto:dmarc@samskrtam.ru\". Через 2–4 недели, когда по отчётам станет видно, что вся настоящая почта проходит проверку, смените p=none на p=quarantine, а затем на p=reject.",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "TXT samskrtam.ru",
+          "value": "v=spf1 ip4:65.108.9.166 a mx ~all"
+        },
+        {
+          "kind": "dns",
+          "what": "TXT _dmarc.samskrtam.ru",
+          "value": "v=DMARC1; p=none; aspf=r; sp=none"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-002",
+      "group": "Защита почты от подделки",
+      "title": "SPF: кто может отправлять почту",
+      "status": "ok",
+      "details": "Запись: v=spf1 ip4:65.108.9.166 a mx ~all. DNS-запросов при проверке: 2 из 10.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "TXT samskrtam.ru",
+          "value": "v=spf1 ip4:65.108.9.166 a mx ~all"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-003",
+      "group": "Защита почты от подделки",
+      "title": "DMARC: что делать с поддельными письмами",
+      "status": "warn",
+      "details": "Режим наблюдения (p=none): поддельные письма доходят. Адрес для отчётов (rua) не указан: вы не узнаете, кто рассылает письма от вашего имени.",
+      "recommendation": "Изучите отчёты DMARC и переведите политику на p=quarantine, затем на p=reject.",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "TXT _dmarc.samskrtam.ru",
+          "value": "v=DMARC1; p=none; aspf=r; sp=none"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-008",
+      "group": "Защита почты от подделки",
+      "title": "SPF: адреса, которые может арендовать любой",
+      "status": "ok",
+      "details": "В SPF 1 запись ip4:/ip6: (вместе с include), арендуемых адресов облаков (AWS, Google Cloud, Oracle Cloud, DigitalOcean) среди них нет. Azure и российские облака списков адресов не публикуют, их не проверить.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "TXT samskrtam.ru",
+          "value": "v=spf1 ip4:65.108.9.166 a mx ~all"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-004",
+      "group": "Защита почты от подделки",
+      "title": "DKIM: цифровая подпись писем",
+      "status": "ok",
+      "details": "Найдены ключи DKIM с селекторами: dkim. Проверены только распространённые селекторы: список ключей домена снаружи не получить, у него могут быть и другие ключи под своими селекторами. Проверенные селекторы: default, mail, mailru, dkim, google, selector1, selector2, k1, s1, s2, smtp, us, sendsay, x, mx.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "TXT dkim._domainkey.samskrtam.ru",
+          "value": "v=DKIM1; h=sha256; k=rsa; s=email; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDeURNtO+ZQ/ywf4Rp1v97XLK1lHwSqJQDSZzA33hYKvNe4WR9u0cAgC0bUt17VZ+Qlc1PCP+1Ed6NRmLvFW/bTEkmVJ69wGXF/sDj+6fyHGP2t2eigedS4T1kql0FRe/0xnB8NN1yMD0BVCCIH7Q6YbkBKLUFLzhij9TH9Hh8erwIDAQAB"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-005",
+      "group": "Защита почты от подделки",
+      "title": "Шифрование входящей почты (MTA-STS)",
+      "status": "ok",
+      "details": "MTA-STS не настроен. Это дополнительная защита: без неё письма к вам можно перехватить, понизив соединение до незашифрованного, но атака редкая, и у большинства почтовых доменов MTA-STS нет. Чтобы включить, опубликуйте TXT-запись _mta-sts.samskrtam.ru и файл политики на https://mta-sts.samskrtam.ru/.well-known/mta-sts.txt.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "MX samskrtam.ru",
+          "value": "10 mail.samskrtam.ru."
+        },
+        {
+          "kind": "dns",
+          "what": "TXT _mta-sts.samskrtam.ru",
+          "value": ""
+        },
+        {
+          "kind": "dns",
+          "what": "TXT _smtp._tls.samskrtam.ru",
+          "value": ""
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-006",
+      "group": "Защита почты от подделки",
+      "title": "DKIM: длина ключа",
+      "status": "warn",
+      "details": "Найденные ключи: dkim: RSA 1024 бит. RSA-ключ короче 2048 бит: получатели его пока принимают, но RFC 8301 (раздел 3.2) советует не меньше 2048, а запас стойкости у 1024 бит уже небольшой. Это о найденном ключе, а не о почте домена в целом: письма могут подписываться и другим, более длинным ключом. Проверены только распространённые селекторы: список ключей домена снаружи не получить, у него могут быть и другие ключи под своими селекторами. Проверенные селекторы: default, mail, mailru, dkim, google, selector1, selector2, k1, s1, s2, smtp, us, sendsay, x, mx.",
+      "recommendation": "При следующей смене ключа выпустите RSA 2048 бит под новым селектором.",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "TXT dkim._domainkey.samskrtam.ru",
+          "value": "v=DKIM1; h=sha256; k=rsa; s=email; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDeURNtO+ZQ/ywf4Rp1v97XLK1lHwSqJQDSZzA33hYKvNe4WR9u0cAgC0bUt17VZ+Qlc1PCP+1Ed6NRmLvFW/bTEkmVJ69wGXF/sDj+6fyHGP2t2eigedS4T1kql0FRe/0xnB8NN1yMD0BVCCIH7Q6YbkBKLUFLzhij9TH9Hh8erwIDAQAB"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-007",
+      "group": "Защита почты от подделки",
+      "title": "BIMI: логотип компании в почтовых программах",
+      "status": "ok",
+      "details": "Записи BIMI (default._bimi.samskrtam.ru) нет. Это не проблема: BIMI только показывает логотип компании рядом с её письмами в некоторых почтовых программах (Gmail, Apple Mail, Yahoo) и на защиту от подделки не влияет.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "TXT default._bimi.samskrtam.ru",
+          "value": ""
+        },
+        {
+          "kind": "dns",
+          "what": "TXT _dmarc.samskrtam.ru",
+          "value": "v=DMARC1; p=none; aspf=r; sp=none"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-000",
+      "group": "Безопасность сайта",
+      "title": "Заголовки безопасности (CSP, HSTS и другие)",
+      "status": "unknown",
+      "details": "Не проверено: главная страница не загрузилась.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-012",
+      "group": "Безопасность сайта",
+      "title": "Ограничение центров сертификации (CAA)",
+      "status": "ok",
+      "details": "Записи CAA нет ни у samskrtam.ru, ни у родительских доменов: сертификат для сайта может выпустить любой центр сертификации. Это допустимо (RFC 8659), но CAA сужает круг тех, кого можно обмануть или взломать ради поддельного сертификата. Чтобы включить, добавьте запись вида «samskrtam.ru. CAA 0 issue \"letsencrypt.org\"» с вашими центрами.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "CAA samskrtam.ru",
+          "value": ""
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-013",
+      "group": "Безопасность сайта",
+      "title": "Подпись DNS (DNSSEC)",
+      "status": "ok",
+      "details": "Зона samskrtam.ru не защищена DNSSEC. Это допустимо, но без подписи ответы DNS о сайте и почте можно подменить по дороге к посетителю, и проверяющий резолвер этого не заметит. Подпись включается у DNS-хостинга, запись DS публикует регистратор; зона .ru DNSSEC поддерживает.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "DS samskrtam.ru",
+          "value": ""
+        },
+        {
+          "kind": "dns",
+          "what": "DNSKEY samskrtam.ru",
+          "value": ""
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-SUB-001",
+      "group": "Поддомены",
+      "title": "Поддомены в публичных журналах сертификатов",
+      "status": "ok",
+      "details": "Найдено поддоменов: 2 (источник: Cert Spotter). Сейчас открываются 2, через CNAME на внешние сервисы указывают 0. Этот список видит любой: проверьте, что среди них нет забытых тестовых и служебных адресов.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "журналы сертификатов, Cert Spotter, список от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-SUB-002",
+      "group": "Поддомены",
+      "title": "Захват поддоменов",
+      "status": "ok",
+      "details": "Признаков захвата не найдено среди 2 поддоменов.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "«Can I take over XYZ?» (EdOverflow и соавторы), сверено 17.10.2026"
+        },
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "журналы сертификатов, Cert Spotter, список от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-SUB-003",
+      "group": "Поддомены",
+      "title": "Висящие A-записи на облачные адреса",
+      "status": "ok",
+      "details": "Ни один поддомен не указывает на адреса AWS, Google Cloud, Oracle Cloud и DigitalOcean из их опубликованных списков.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "AWS, https://ip-ranges.amazonaws.com/ip-ranges.json, список от 10.12.2026"
+        },
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "Google Cloud, https://www.gstatic.com/ipranges/cloud.json, список от 10.12.2026"
+        },
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "Oracle Cloud, https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json, список от 10.12.2026"
+        },
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "DigitalOcean, https://digitalocean.com/geo/google.csv, список от 10.12.2026"
+        },
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "журналы сертификатов, Cert Spotter, список от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-SUB-004",
+      "group": "Поддомены",
+      "title": "Висящие NS-записи",
+      "status": "ok",
+      "details": "Делегирований на несуществующие NS-домены нет (samskrtam.ru и 2 поддомена).",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "журналы сертификатов, Cert Spotter, список от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    }
+  ],
+  "fines": null,
+  "migration": [],
+  "facts": {
+    "host": "samskrtam.ru",
+    "domain": "samskrtam.ru",
+    "ns": [
+      {
+        "host": "a.ns.selectel.ru",
+        "ip": "188.68.203.1",
+        "asn": "AS49505",
+        "as_name": "JSC Selectel",
+        "country": "RU",
+        "located": "RU"
+      },
+      {
+        "host": "b.ns.selectel.ru",
+        "ip": "77.223.114.2",
+        "asn": "AS49505",
+        "as_name": "JSC Selectel",
+        "country": "RU",
+        "located": "RU"
+      },
+      {
+        "host": "c.ns.selectel.ru",
+        "ip": "188.68.203.3",
+        "asn": "AS49505",
+        "as_name": "JSC Selectel",
+        "country": "RU",
+        "located": "RU"
+      },
+      {
+        "host": "d.ns.selectel.ru",
+        "ip": "77.223.114.4",
+        "asn": "AS49505",
+        "as_name": "JSC Selectel",
+        "country": "RU",
+        "located": "RU"
+      }
+    ],
+    "mx": [
+      {
+        "host": "mail.samskrtam.ru",
+        "ip": "193.232.229.95",
+        "asn": "AS198070",
+        "as_name": "LLC «Pudlink»",
+        "country": "RU",
+        "located": "RU"
+      }
+    ],
+    "web": [
+      {
+        "ip": "193.232.229.95",
+        "asn": "AS198070",
+        "as_name": "LLC «Pudlink»",
+        "country": "RU",
+        "located": "RU"
+      }
+    ],
+    "registrar": "REGRU-RU",
+    "tls_issuer": null,
+    "tls_trusted": null,
+    "final_url": null,
+    "page_status": null,
+    "rendered": false,
+    "page_problem": "главная страница не открылась, причина: сервер оборвал соединение, сайт недоступен или закрыт для вашей сети",
+    "home_error": "сервер оборвал соединение, сайт недоступен или закрыт для вашей сети",
+    "page_unseen": "главная страница не открылась, причина: сервер оборвал соединение, сайт недоступен или закрыт для вашей сети",
+    "dns_unanswered": [],
+    "extra_pages": [],
+    "unknown_domains": [],
+    "subdomains": {
+      "source": "Cert Spotter",
+      "total": 2,
+      "cut_short": false,
+      "checked": [
+        {
+          "name": "mail.samskrtam.ru",
+          "cname": [],
+          "addresses": [
+            "193.232.229.95"
+          ]
+        },
+        {
+          "name": "www.samskrtam.ru",
+          "cname": [],
+          "addresses": [
+            "193.232.229.95"
+          ]
+        }
+      ],
+      "dangling_ns": [],
+      "cloud": [],
+      "takeover": []
+    }
+  },
+  "notes": [
+    "Главная страница не открылась, причина: сервер оборвал соединение, сайт недоступен или закрыт для вашей сети. Скрипты и виджеты не проверены, оценки не выше B, проверка 152-ФЗ неполная. Попробуйте режим --browser: он открывает сайт в браузере."
+  ]
+}
