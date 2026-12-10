@@ -13,7 +13,7 @@ use App\Models\SrsCard;
 final class CardFace
 {
     /** @var list<string> */
-    private const PROMPT_KEYS = ['devanagari', 'iast', 'cyrillic', 'front', 'lemma'];
+    private const PROMPT_KEYS = ['devanagari', 'iast', 'cyrillic', 'front', 'lemma', 'surface'];
 
     /** @var list<string> */
     private const ANSWER_KEYS = [
@@ -23,6 +23,12 @@ final class CardFace
         'meaning',
         'back',
         'gloss',
+        // H8792 — a reading-pack card (cohort «Старт чтения» / a course pack) carries the
+        // tapped FORM as `surface` and the Russian gloss as `gloss_ru`, so before this it
+        // had neither a prompt nor an answer on the review face: the one-week recall loop
+        // rendered an empty card. Both keys are the pack's own field names, not a new shape.
+        'gloss_ru',
+        'gloss_en',
     ];
 
     public static function prompt(SrsCard $card): string
