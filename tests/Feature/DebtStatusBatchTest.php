@@ -121,6 +121,18 @@ class DebtStatusBatchTest extends TestCase
     }
 
     /** @test */
+    public function it_can_roll_back_to_the_active_status(): void
+    {
+        [$user, $course] = $this->pair('Покинул', 5);
+        $this->writeCsv("{$user->id},{$course->id},Записался,\n");
+
+        $this->assertSame(0, $this->runBatch(true));
+
+        // Откат: человек снова в выборке должников, блок выхода снят.
+        $this->assertSame(['status' => 'Записался', 'left' => null], $this->pivot($user->id, $course->id));
+    }
+
+    /** @test */
     public function it_is_idempotent_and_skips_pairs_without_a_pivot_row(): void
     {
         [$user, $course] = $this->pair('Приостановка', 4);
