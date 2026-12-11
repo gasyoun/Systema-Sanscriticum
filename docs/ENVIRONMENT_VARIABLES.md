@@ -235,6 +235,12 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `DB_PORT` | optional | `'3306'` | config/database.php:51<br>config/database.php:75<br>config/database.php:90 |
 | `DB_SOCKET` | optional | `''` | config/database.php:55 |
 | `DB_USERNAME` | optional | `'forge'` | config/database.php:53<br>config/database.php:77<br>config/database.php:92 |
+| `DEBTS_DM_WAVE_COHORT` | optional | `storage_path('app/debts-dm-wave/cohort.csv')` | config/debts_dm.php:29 |
+| `DEBTS_DM_WAVE_ENABLED` | feature-flag | `false` | config/debts_dm.php:23 |
+| `DEBTS_DM_WAVE_LINK` | optional | `'https://samskrte.ru/dvaram'` | config/debts_dm.php:33 |
+| `DEBTS_DM_WAVE_PER_RUN` | optional | `10` | config/debts_dm.php:26 |
+| `DEBTS_DM_WAVE_STATE` | optional | `storage_path('app/debts-dm-wave/state.json')` | config/debts_dm.php:30 |
+| `DEBTS_DM_WAVE_TEMPLATE` | optional | `"Намасте, {name}!\n\nВ личном кабинете висит неоплаченный блок {blo…` | config/debts_dm.php:40 |
 | `DEBT_PAY_PER_BLOCK` | optional | `false` | config/features.php:1462 |
 | `DEBT_STRICT_BLOCK_COVERAGE` | optional | `false` | config/features.php:2176 |
 | `DESIGN_COVER_DISK` | optional | `'public'` | config/design_assets.php:97 |

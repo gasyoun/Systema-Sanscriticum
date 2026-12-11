@@ -226,6 +226,17 @@ trait SchedulesSupportAndPayments
             ->onFailure(fn () => ScheduleFailureSignal::report('debts:remind'))
             ->name('remind-debtors');
 
+        // Волна напоминаний должникам из личного аккаунта (кабинет-ссылка).
+        // Ежечасно с потолком per_run = 10 → темп 10 сообщений в час. Гейт
+        // DEBTS_DM_WAVE_ENABLED внутри команды, когорта — только утверждённый
+        // файл: планировщик не умеет «выбрать» лишних должников сам.
+        $schedule->command('debts:dm-wave --apply')
+            ->hourly()
+            ->withoutOverlapping(20)
+            ->onOneServer()
+            ->onFailure(fn () => ScheduleFailureSignal::report('debts:dm-wave'))
+            ->name('debts-dm-wave');
+
         // Уведомление о недоборе группы за N дней до плановой даты старта
         // (recruitment_notify_lead_days, дефолт 2) — тот же утренний слот (H162).
         $schedule->command('groups:notify-forming-shortfall')
