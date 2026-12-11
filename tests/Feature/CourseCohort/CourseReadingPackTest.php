@@ -231,7 +231,7 @@ class CourseReadingPackTest extends TestCase
     }
 
     /** @test */
-    public function course_pack_page_is_render_only_no_srs_button_and_no_lookup_telemetry(): void
+    public function course_pack_page_offers_the_save_half_but_no_lookup_telemetry(): void
     {
         $user = $this->entitledUser('nalopakhyana', 'nalopakhyana');
 
@@ -240,11 +240,14 @@ class CourseReadingPackTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        // H2168's fence: reading-pack RENDER only — the tap-token/SRS half belongs to
-        // a later handoff, so no button, no POST target, no telemetry hook.
-        $this->assertStringNotContainsString('в колоду', $html);
+        // H2168's fence was "reading-pack RENDER only". H8792 opens exactly ONE half of
+        // it — the tap-token SAVE — because the one-week recall pilot cannot run without
+        // a saved word; the form posts to the course's own route, never the cohort one.
+        $this->assertStringContainsString('в колоду', $html);
+        $this->assertStringContainsString('/dvaram/reading/kurs/nalopakhyana/nala-1/srs', $html);
+
+        // The other half stays shut: no lookup telemetry hook anywhere on a course page.
         $this->assertStringNotContainsString('data-lookup-track', $html);
-        $this->assertStringNotContainsString('/srs', $html);
 
         // H965's advisory difficulty block and its cross-corpus "graded reading"
         // list stay on the public demo: the list's own caption says only the text
