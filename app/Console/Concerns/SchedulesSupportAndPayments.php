@@ -227,15 +227,22 @@ trait SchedulesSupportAndPayments
             ->name('remind-debtors');
 
         // Волна напоминаний должникам из личного аккаунта (кабинет-ссылка).
-        // Ежечасно с потолком per_run = 10 → темп 10 сообщений в час. Гейт
-        // DEBTS_DM_WAVE_ENABLED внутри команды, когорта — только утверждённый
-        // файл: планировщик не умеет «выбрать» лишних должников сам.
-        $schedule->command('debts:dm-wave --apply')
-            ->hourly()
-            ->withoutOverlapping(20)
-            ->onOneServer()
-            ->onFailure(fn () => ScheduleFailureSignal::report('debts:dm-wave'))
-            ->name('debts-dm-wave');
+        // Ежечасно с потолком per_run = 10 → темп 10 сообщений в час. Когорта —
+        // только утверждённый файл: планировщик не умеет «выбрать» лишних
+        // должников сам.
+        //
+        // Регистрируем ТОЛЬКО при включённом флаге. Иначе команда с --apply
+        // отказывалась бы (exit 1) на каждом часовом прогоне, пока волна
+        // выключена, и onFailure каждые 60 минут звал бы админов на ложную
+        // тревогу. Выключенная волна — это не сбой, это выключенная волна.
+        if ((bool) config('debts_dm.enabled')) {
+            $schedule->command('debts:dm-wave --apply')
+                ->hourly()
+                ->withoutOverlapping(20)
+                ->onOneServer()
+                ->onFailure(fn () => ScheduleFailureSignal::report('debts:dm-wave'))
+                ->name('debts-dm-wave');
+        }
 
         // Уведомление о недоборе группы за N дней до плановой даты старта
         // (recruitment_notify_lead_days, дефолт 2) — тот же утренний слот (H162).

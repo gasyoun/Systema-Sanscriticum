@@ -12,6 +12,7 @@ use App\Models\Tariff;
 use App\Models\TelegramSupportMessage;
 use App\Models\User;
 use App\Services\Support\SupportReplyService;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery\MockInterface;
 use Tests\TestCase;
@@ -336,5 +337,39 @@ class DebtDmWaveTest extends TestCase
         $this->assertStringContainsString('/checkout/', $this->sent[0]['text']);
         $this->assertStringContainsString('5 000', $this->sent[0]['text']);
         $this->assertStringContainsString('Курс Закрытый', $this->sent[0]['text']);
+    }
+
+    /**
+     * Выключенная волна не должна стоять в расписании: иначе часовой прогон
+     * `--apply` отказывал бы (exit 1) и `onFailure` каждые 60 минут звал бы
+     * админов на ложную тревогу.
+     *
+     * @test
+     */
+    public function it_is_not_scheduled_while_disabled(): void
+    {
+        config(['debts_dm.enabled' => false]);
+
+        $this->assertStringNotContainsString('debts:dm-wave', $this->scheduledCommands());
+    }
+
+    /**
+     * @test
+     */
+    public function it_is_scheduled_once_enabled(): void
+    {
+        config(['debts_dm.enabled' => true]);
+
+        $this->assertStringContainsString('debts:dm-wave', $this->scheduledCommands());
+    }
+
+    /** Все команды, реально стоящие в расписании этого процесса. */
+    private function scheduledCommands(): string
+    {
+        $schedule = app(Schedule::class);
+
+        return collect($schedule->events())
+            ->map(static fn ($event): string => (string) ($event->command ?? ''))
+            ->implode("\n");
     }
 }
