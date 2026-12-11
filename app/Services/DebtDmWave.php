@@ -228,8 +228,8 @@ class DebtDmWave
             $debts = $this->liveDebts($user, $row['cid']);
             if ($debts === []) {
                 $stats['skipped']++;
-                $stats['rows'][] = ['uid' => $row['uid'], 'status' => 'paid'];
-                $state[$row['key']] = ['at' => now()->toIso8601String(), 'message_id' => null, 'status' => 'paid'];
+                $stats['rows'][] = ['uid' => $row['uid'], 'status' => 'no_debt'];
+                $state[$row['key']] = ['at' => now()->toIso8601String(), 'message_id' => null, 'status' => 'no_debt'];
                 $this->persist($state, $statePath);
 
                 continue;

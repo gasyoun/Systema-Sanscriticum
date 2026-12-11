@@ -261,7 +261,7 @@ class DebtDmWaveTest extends TestCase
         $this->artisan('debts:dm-wave --apply')->assertSuccessful();
 
         $state = json_decode((string) file_get_contents($this->state), true);
-        $this->assertSame('paid', $state[$user->id.':'.$this->course->id]['status'] ?? null);
+        $this->assertSame('no_debt', $state[$user->id.':'.$this->course->id]['status'] ?? null);
     }
 
     /** @test */

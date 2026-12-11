@@ -34,9 +34,9 @@ class DebtDmWaveCommand extends Command
         if ($this->option('status')) {
             $state = $wave->state();
             $queued = array_filter($state, static fn ($row): bool => ($row['status'] ?? '') === 'queued');
-            $paid = array_filter($state, static fn ($row): bool => ($row['status'] ?? '') === 'paid');
+            $paid = array_filter($state, static fn ($row): bool => ($row['status'] ?? '') === 'no_debt');
 
-            $this->table(['поставлено', 'оплатил до письма', 'всего строк журнала'], [[
+            $this->table(['поставлено', 'долга нет на момент прогона', 'всего строк журнала'], [[
                 count($queued), count($paid), count($state),
             ]]);
 
