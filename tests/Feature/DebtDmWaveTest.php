@@ -77,6 +77,7 @@ class DebtDmWaveTest extends TestCase
             'debts_dm.per_run' => 10,
             'debts_dm.link' => 'https://example.test/dvaram',
             'debts_dm.template' => '{name}|{course}|{blocks}|{debts}|{amount}|{link}',
+            'debts_dm.closed_template' => '{name}|{blocks}|{debts}|{amount}|{link}',
         ]);
     }
 
@@ -276,5 +277,64 @@ class DebtDmWaveTest extends TestCase
 
         $state = json_decode((string) file_get_contents($this->state), true);
         $this->assertCount(1, (array) $state);
+    }
+
+    /**
+     * Завершённый курс: кабинет долга не видит (нет текущего блока), поэтому
+     * mode=checkout берёт админский расчёт и публичные ссылки на тарифы.
+     *
+     * @test
+     */
+    public function it_sends_checkout_links_for_a_finished_course(): void
+    {
+        $closed = Course::factory()->create([
+            'is_active' => true,
+            'slug' => 'wave-closed',
+            'title' => 'Курс Закрытый',
+        ]);
+        CourseBlock::factory()->for($closed)->withDates(now()->subDays(120), now()->subDays(90))->create(['number' => 1]);
+        CourseBlock::factory()->for($closed)->withDates(now()->subDays(60), now()->subDays(30))->create(['number' => 2]);
+        Tariff::create([
+            'course_id' => $closed->id,
+            'title' => 'Блок 2',
+            'type' => 'block',
+            'tariff' => 'block_2',
+            'block_number' => 2,
+            'price' => 5000,
+            'is_active' => true,
+        ]);
+
+        $user = User::factory()->create(['name' => 'Ушедший Студент']);
+        $group = Group::create(['name' => 'Волна З '.fake()->unique()->numberBetween(1, 99999)]);
+        $closed->groups()->attach($group->id);
+        $user->groups()->attach($group->id);
+        Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $closed->id,
+            'amount' => 5000,
+            'tariff' => 'block_1',
+            'start_block' => 1,
+            'end_block' => 1,
+            'status' => 'paid',
+            'is_conditional' => false,
+        ]);
+
+        // Кабинетный режим на этом же человеке ничего не найдёт — в этом и причина режима.
+        file_put_contents($this->cohort, "uid,cid,mode\n{$user->id},{$closed->id},cabinet\n");
+        $this->fakeQueue(0);
+        $this->artisan('debts:dm-wave --apply')->assertSuccessful();
+        $this->assertCount(0, $this->sent);
+
+        @unlink($this->state);
+
+        // Режим checkout — админский долг + ссылка на тариф.
+        file_put_contents($this->cohort, "uid,cid,mode\n{$user->id},{$closed->id},checkout\n");
+        $this->fakeQueue(1);
+        $this->artisan('debts:dm-wave --apply')->assertSuccessful();
+
+        $this->assertCount(1, $this->sent);
+        $this->assertStringContainsString('/checkout/', $this->sent[0]['text']);
+        $this->assertStringContainsString('5 000', $this->sent[0]['text']);
+        $this->assertStringContainsString('Курс Закрытый', $this->sent[0]['text']);
     }
 }

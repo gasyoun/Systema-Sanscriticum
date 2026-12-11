@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Filament\Pages\Debtors;
 use App\Models\Course;
+use App\Models\Tariff;
 use App\Models\User;
 use App\Services\Support\SupportReplyService;
 use App\Support\MessagePlaceholders;
@@ -59,7 +61,11 @@ class DebtDmWave
      * Строка без валидного uid игнорируется — это дешевле, чем падать на
      * хвостовой пустой строке.
      *
-     * @return list<array{key:string, uid:int, cid:int|null}>
+     * Необязательная колонка mode: `cabinet` (по умолчанию) — долг на идущем
+     * курсе, ссылка в кабинет; `checkout` — долг на завершённом курсе, кабинет
+     * его не покажет, поэтому ссылки ведут прямо на оплату блока по тарифу.
+     *
+     * @return list<array{key:string, uid:int, cid:int|null, mode:string}>
      */
     public function cohort(?string $path = null): array
     {
@@ -83,6 +89,7 @@ class DebtDmWave
         $cols = array_map(static fn ($h): string => mb_strtolower(trim((string) $h)), $header);
         $uidIdx = array_search('uid', $cols, true);
         $cidIdx = array_search('cid', $cols, true);
+        $modeIdx = array_search('mode', $cols, true);
 
         if ($uidIdx === false) {
             fclose($fh);
@@ -103,7 +110,11 @@ class DebtDmWave
                     $cid = (int) $rawCid;
                 }
             }
-            $rows[] = ['key' => $uid.':'.($cid ?? '*'), 'uid' => $uid, 'cid' => $cid];
+            $mode = 'cabinet';
+            if ($modeIdx !== false && strtolower(trim((string) ($line[$modeIdx] ?? ''))) === 'checkout') {
+                $mode = 'checkout';
+            }
+            $rows[] = ['key' => $uid.':'.($cid ?? '*'), 'uid' => $uid, 'cid' => $cid, 'mode' => $mode];
         }
         fclose($fh);
 
@@ -194,6 +205,150 @@ class DebtDmWave
     }
 
     /**
+     * Долги по завершённым курсам: админский расчёт (`DebtorsReport`), потому
+     * что кабинет такие курсы не показывает — у них нет текущего блока, и
+     * `StudentDebtsService` честно возвращает пусто. Ссылка на блок берётся из
+     * активного тарифа: публичный `/checkout/{tariff}` работает без входа.
+     *
+     * Блок без активного тарифа НЕ выдумываем: возвращаем missing, строка
+     * уходит в журнал как `no_tariff`, человеку ничего не уходит.
+     *
+     * @return array{items: list<array{cid:int, course:string, block:int, price:float, url:string}>, missing: list<int>}
+     */
+    public function checkoutItems(User $user, ?int $courseId): array
+    {
+        $report = app(DebtorsReport::class)->forYears([]);
+        $rows = $report->query()->where('id', $user->id)->get();
+
+        $items = [];
+        $missing = [];
+
+        foreach ($rows as $row) {
+            $cid = (int) $row->course_id;
+            if ($courseId !== null && $cid !== $courseId) {
+                continue;
+            }
+
+            $blocks = Debtors::debtBlocks((int) $user->id, $cid, (int) $row->ref_block_number, []);
+            if ($blocks === []) {
+                continue;
+            }
+
+            $course = Course::find($cid);
+
+            foreach ($blocks as $block) {
+                $tariff = Tariff::query()
+                    ->where('course_id', $cid)
+                    ->where('block_number', (int) $block)
+                    ->where('is_active', true)
+                    ->orderBy('price')
+                    ->first();
+
+                if ($tariff === null) {
+                    $missing[] = (int) $block;
+
+                    continue;
+                }
+
+                $items[] = [
+                    'cid' => $cid,
+                    'course' => $course?->title ?? 'курс',
+                    'block' => (int) $block,
+                    'price' => (float) $tariff->price,
+                    'url' => url('/checkout/'.$tariff->id),
+                ];
+            }
+        }
+
+        return ['items' => $items, 'missing' => $missing];
+    }
+
+    /**
+     * Текст для завершённого курса. До трёх блоков перечисляем каждый со своей
+     * ссылкой; больше — сумма и первый блок, остальное в переписке: десять
+     * ссылок в одном сообщении читаются как спам.
+     *
+     * @param  list<array{cid:int, course:string, block:int, price:float, url:string}>  $items
+     */
+    public function renderCheckout(User $user, array $items): string
+    {
+        $total = array_sum(array_map(static fn (array $i): float => $i['price'], $items));
+        $shown = count($items) <= 3 ? $items : [$items[0]];
+
+        $debts = implode("\n", array_map(
+            static fn (array $i): string => '«'.$i['course'].'», блок №'.$i['block']
+                .' — '.number_format($i['price'], 0, '.', ' ').' ₽: '.$i['url'],
+            $shown,
+        ));
+
+        $replacements = MessagePlaceholders::forUser($user, null, null);
+        $replacements['{debts}'] = $debts;
+        $replacements['{amount}'] = number_format($total, 0, '.', ' ').' ₽';
+        $replacements['{blocks}'] = (string) count($items);
+        $replacements['{link}'] = $items[0]['url'];
+
+        return MessagePlaceholders::render((string) config('debts_dm.closed_template'), $replacements);
+    }
+
+    /**
+     * Что именно уйдёт человеку: текст, блоки, сумма — или причина, почему
+     * ничего не уйдёт (`no_debt` / `no_tariff`).
+     *
+     * @param  array{key:string, uid:int, cid:int|null, mode:string}  $row
+     * @return array{status:string, text?:string, blocks?:string, amount?:string}
+     */
+    private function prepare(User $user, array $row): array
+    {
+        if (($row['mode'] ?? 'cabinet') === 'checkout') {
+            $res = $this->checkoutItems($user, $row['cid']);
+
+            if ($res['missing'] !== []) {
+                return ['status' => 'no_tariff'];
+            }
+            if ($res['items'] === []) {
+                return ['status' => 'no_debt'];
+            }
+
+            $total = array_sum(array_map(static fn (array $i): float => $i['price'], $res['items']));
+
+            return [
+                'status' => 'ready',
+                'text' => $this->renderCheckout($user, $res['items']),
+                'blocks' => implode(',', array_map(static fn (array $i): string => (string) $i['block'], $res['items'])),
+                'amount' => number_format($total, 0, '.', ' '),
+            ];
+        }
+
+        $debts = $this->liveDebts($user, $row['cid']);
+        if ($debts === []) {
+            return ['status' => 'no_debt'];
+        }
+
+        $total = 0.0;
+        $approximate = false;
+        foreach ($debts as $d) {
+            if ($d->debt_amount !== null) {
+                $total += (float) $d->debt_amount;
+            }
+            if ($d->debt_amount_approximate ?? false) {
+                $approximate = true;
+            }
+        }
+
+        return [
+            'status' => 'ready',
+            'text' => $this->render($user, $debts),
+            'blocks' => implode(', ', array_map(
+                static fn (object $d): string => (string) ($d->debt_label ?: '—'),
+                $debts,
+            )),
+            'amount' => $total > 0
+                ? ($approximate ? '≈ ' : '').number_format($total, 0, '.', ' ')
+                : '—',
+        ];
+    }
+
+    /**
      * Один прогон: не больше $limit постановок в очередь.
      *
      * @return array{queued:int, skipped:int, rows:list<array<string, mixed>>}
@@ -225,34 +380,23 @@ class DebtDmWave
                 continue;
             }
 
-            $debts = $this->liveDebts($user, $row['cid']);
-            if ($debts === []) {
+            $prepared = $this->prepare($user, $row);
+            if ($prepared['status'] !== 'ready') {
                 $stats['skipped']++;
-                $stats['rows'][] = ['uid' => $row['uid'], 'status' => 'no_debt'];
-                $state[$row['key']] = ['at' => now()->toIso8601String(), 'message_id' => null, 'status' => 'no_debt'];
+                $stats['rows'][] = ['uid' => $row['uid'], 'status' => $prepared['status']];
+                $state[$row['key']] = [
+                    'at' => now()->toIso8601String(),
+                    'message_id' => null,
+                    'status' => $prepared['status'],
+                ];
                 $this->persist($state, $statePath);
 
                 continue;
             }
 
-            $text = $this->render($user, $debts);
-            $blocksLabel = implode(', ', array_map(
-                static fn (object $d): string => (string) ($d->debt_label ?: '—'),
-                $debts,
-            ));
-            $total = 0.0;
-            $approximate = false;
-            foreach ($debts as $d) {
-                if ($d->debt_amount !== null) {
-                    $total += (float) $d->debt_amount;
-                }
-                if ($d->debt_amount_approximate ?? false) {
-                    $approximate = true;
-                }
-            }
-            $amountLabel = $total > 0
-                ? ($approximate ? '≈ ' : '').number_format($total, 0, '.', ' ')
-                : '—';
+            $text = $prepared['text'];
+            $blocksLabel = $prepared['blocks'];
+            $amountLabel = $prepared['amount'];
 
             if (! $apply) {
                 $attempted++;

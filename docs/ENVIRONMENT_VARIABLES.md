@@ -235,6 +235,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `DB_PORT` | optional | `'3306'` | config/database.php:51<br>config/database.php:75<br>config/database.php:90 |
 | `DB_SOCKET` | optional | `''` | config/database.php:55 |
 | `DB_USERNAME` | optional | `'forge'` | config/database.php:53<br>config/database.php:77<br>config/database.php:92 |
+| `DEBTS_DM_WAVE_CLOSED_TEMPLATE` | optional | `"Намасте, {name}!\n\nПо завершённому курсу осталось не оплачено: {a…` | config/debts_dm.php:56 |
 | `DEBTS_DM_WAVE_COHORT` | optional | `storage_path('app/debts-dm-wave/cohort.csv')` | config/debts_dm.php:29 |
 | `DEBTS_DM_WAVE_ENABLED` | feature-flag | `false` | config/debts_dm.php:23 |
 | `DEBTS_DM_WAVE_LINK` | optional | `'https://samskrte.ru/dvaram'` | config/debts_dm.php:33 |
