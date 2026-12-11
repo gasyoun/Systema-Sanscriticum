@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\CourseBlock;
 use App\Models\Group;
 use App\Models\Payment;
+use App\Models\Tariff;
 use App\Models\TelegramSupportMessage;
 use App\Models\User;
 use App\Services\Support\SupportReplyService;
@@ -42,13 +43,26 @@ class DebtDmWaveTest extends TestCase
     {
         parent::setUp();
 
-        $this->course = Course::factory()->create(['is_active' => true, 'slug' => 'wave-course']);
+        $this->course = Course::factory()->create([
+            'is_active' => true,
+            'slug' => 'wave-course',
+            'title' => 'Курс А',
+        ]);
 
         // Блок 1 прошёл и оплачен, блок 2 идёт и не оплачен → долг = блок 2.
         CourseBlock::factory()->for($this->course)
             ->withDates(now()->subDays(60), now()->subDays(30))
             ->create(['number' => 1]);
         CourseBlock::factory()->for($this->course)->current()->create(['number' => 2]);
+        Tariff::create([
+            'course_id' => $this->course->id,
+            'title' => 'Блок 2',
+            'type' => 'block',
+            'tariff' => 'block_2',
+            'block_number' => 2,
+            'price' => 5000,
+            'is_active' => true,
+        ]);
 
         $this->cohort = storage_path('app/testing/wave-cohort.csv');
         $this->state = storage_path('app/testing/wave-state.json');
@@ -62,7 +76,7 @@ class DebtDmWaveTest extends TestCase
             'debts_dm.state_path' => $this->state,
             'debts_dm.per_run' => 10,
             'debts_dm.link' => 'https://example.test/dvaram',
-            'debts_dm.template' => '{name}|{course}|{blocks}|{amount}|{link}',
+            'debts_dm.template' => '{name}|{course}|{blocks}|{debts}|{amount}|{link}',
         ]);
     }
 
@@ -101,26 +115,35 @@ class DebtDmWaveTest extends TestCase
         return $user;
     }
 
-    /** @param list<array{0:int,1:int}> $rows */
+    /** @param list<array{0:int,1:int|null}> $rows */
     private function writeCohort(array $rows): void
     {
         $csv = "uid,cid\n";
         foreach ($rows as [$uid, $cid]) {
-            $csv .= $uid.','.$cid."\n";
+            $csv .= $uid.','.($cid ?? '')."\n";
         }
         file_put_contents($this->cohort, $csv);
     }
 
-    /** Мок транспорта: считает постановки и возвращает pending-строку. */
+    /** @var list<array{uid:int, text:string}> */
+    private array $sent = [];
+
+    /** Мок транспорта: считает постановки, запоминает текст, отдаёт pending-строку. */
     private function fakeQueue(int $times = 1): void
     {
+        $this->sent = [];
+
         $this->mock(SupportReplyService::class, function (MockInterface $mock) use ($times): void {
             $message = new TelegramSupportMessage;
             $message->id = 4242;
 
             $mock->shouldReceive('queueAutomatedDm')
                 ->times($times)
-                ->andReturn($message);
+                ->andReturnUsing(function (User $user, string $text) use ($message): TelegramSupportMessage {
+                    $this->sent[] = ['uid' => $user->id, 'text' => $text];
+
+                    return $message;
+                });
         });
     }
 
@@ -170,6 +193,59 @@ class DebtDmWaveTest extends TestCase
         $this->assertIsArray($state);
         $this->assertSame('queued', $state[$user->id.':'.$this->course->id]['status'] ?? null);
         $this->assertSame(4242, $state[$user->id.':'.$this->course->id]['message_id'] ?? null);
+
+        // Текст персонализирован: название курса и сумма долга на месте.
+        $this->assertCount(1, $this->sent);
+        $this->assertStringContainsString('Курс А', $this->sent[0]['text']);
+        $this->assertStringContainsString('5 000', $this->sent[0]['text']);
+    }
+
+    /** @test */
+    public function it_sends_one_message_per_student_with_all_courses(): void
+    {
+        $user = $this->makeDebtor();
+
+        // Второй курс того же студента: блок 1 оплачен, блок 2 идёт без оплаты.
+        $second = Course::factory()->create([
+            'is_active' => true,
+            'slug' => 'wave-course-b',
+            'title' => 'Курс Б',
+        ]);
+        CourseBlock::factory()->for($second)->withDates(now()->subDays(60), now()->subDays(30))->create(['number' => 1]);
+        CourseBlock::factory()->for($second)->current()->create(['number' => 2]);
+        Tariff::create([
+            'course_id' => $second->id,
+            'title' => 'Блок 2',
+            'type' => 'block',
+            'tariff' => 'block_2',
+            'block_number' => 2,
+            'price' => 5000,
+            'is_active' => true,
+        ]);
+        $group = Group::create(['name' => 'Волна Б '.fake()->unique()->numberBetween(1, 99999)]);
+        $second->groups()->attach($group->id);
+        $user->groups()->attach($group->id);
+        Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $second->id,
+            'amount' => 5000,
+            'tariff' => 'block_1',
+            'start_block' => 1,
+            'end_block' => 1,
+            'status' => 'paid',
+            'is_conditional' => false,
+        ]);
+
+        // Когорта без cid = «все курсы этого студента».
+        $this->writeCohort([[$user->id, null]]);
+        $this->fakeQueue(1);
+
+        $this->artisan('debts:dm-wave --apply')->assertSuccessful();
+
+        $this->assertCount(1, $this->sent, 'два долга — одно сообщение, не два');
+        $this->assertStringContainsString('Курс А', $this->sent[0]['text']);
+        $this->assertStringContainsString('Курс Б', $this->sent[0]['text']);
+        $this->assertStringContainsString('10 000', $this->sent[0]['text']);
     }
 
     /** @test */

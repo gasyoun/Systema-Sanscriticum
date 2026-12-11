@@ -111,38 +111,83 @@ class DebtDmWave
     }
 
     /**
-     * Живой долг по паре. null — долга больше нет (оплатил / снят статусом).
+     * Живые долги студента (по строке на курс). Пустой массив — долга больше
+     * нет (оплатил / снят статусом).
+     *
      * Опора — StudentDebtsService::forUser, тот же расчёт, что видит студент в
-     * кабинете, а не снапшот недельной давности.
+     * кабинете, а не снапшот недельной давности. $courseId = null означает
+     * «все курсы»: человек с двумя долгами получает ОДНО сообщение с общей
+     * суммой, а не два подряд — иначе волна читается как спам.
+     *
+     * @return list<object>
      */
-    public function liveDebt(User $user, ?int $courseId): ?object
+    public function liveDebts(User $user, ?int $courseId): array
     {
+        $debts = [];
+
         foreach ($this->debts->forUser($user) as $debt) {
             if ($courseId !== null && (int) $debt->course_id !== $courseId) {
                 continue;
             }
-            if (! empty($debt->debt_block_numbers)) {
-                return $debt;
+            if (empty($debt->debt_block_numbers)) {
+                continue;
+            }
+            $debts[] = $debt;
+        }
+
+        return $debts;
+    }
+
+    /**
+     * Персональный текст по живым строкам долга.
+     *
+     * {debts} — строка вида ««Курс А» — блоки №5–7», по одной на курс.
+     * {amount} — сумма по всем перечисленным курсам; «≈», если хотя бы один
+     * блок посчитан по средней цене (точного тарифа нет).
+     * {course} и {blocks} остаются для одно-курсовых шаблонов.
+     *
+     * @param  list<object>  $debts
+     */
+    public function render(User $user, array $debts): string
+    {
+        if ($debts === []) {
+            return '';
+        }
+
+        $lines = [];
+        $total = 0.0;
+        $approximate = false;
+        $firstCourse = null;
+        $firstBlock = null;
+
+        foreach ($debts as $debt) {
+            $course = $debt->course instanceof Course ? $debt->course : Course::find($debt->course_id);
+            if ($firstCourse === null) {
+                $firstCourse = $course;
+            }
+
+            $blocks = array_values((array) $debt->debt_block_numbers);
+            if ($firstBlock === null && $blocks !== []) {
+                $firstBlock = (int) $blocks[0];
+            }
+
+            $label = (string) ($debt->debt_label ?: '—');
+            $lines[] = '«'.($course?->title ?? 'курс').'» — блоки '.$label;
+
+            if ($debt->debt_amount !== null) {
+                $total += (float) $debt->debt_amount;
+            }
+            if ($debt->debt_amount_approximate ?? false) {
+                $approximate = true;
             }
         }
 
-        return null;
-    }
-
-    /** Персональный текст по живой строке долга. */
-    public function render(User $user, object $debt): string
-    {
-        $course = $debt->course instanceof Course ? $debt->course : Course::find($debt->course_id);
-        $blocks = array_values((array) $debt->debt_block_numbers);
-        $first = $blocks === [] ? null : (int) $blocks[0];
-
-        $replacements = MessagePlaceholders::forUser($user, $course, $first);
-        $amount = $debt->debt_amount !== null ? (float) $debt->debt_amount : null;
-
-        $replacements['{blocks}'] = (string) ($debt->debt_label ?: '—');
-        $replacements['{amount}'] = $amount === null
-            ? 'по тарифу блока'
-            : (($debt->debt_amount_approximate ?? false) ? '≈ ' : '').number_format($amount, 0, '.', ' ').' ₽';
+        $replacements = MessagePlaceholders::forUser($user, $firstCourse, $firstBlock);
+        $replacements['{debts}'] = implode("\n", array_map(static fn (string $l): string => '• '.$l, $lines));
+        $replacements['{blocks}'] = (string) ($debts[0]->debt_label ?: '—');
+        $replacements['{amount}'] = $total > 0
+            ? ($approximate ? '≈ ' : '').number_format($total, 0, '.', ' ').' ₽'
+            : 'по тарифу блока';
         $replacements['{link}'] = (string) config('debts_dm.link');
 
         return MessagePlaceholders::render((string) config('debts_dm.template'), $replacements);
@@ -180,8 +225,8 @@ class DebtDmWave
                 continue;
             }
 
-            $debt = $this->liveDebt($user, $row['cid']);
-            if ($debt === null) {
+            $debts = $this->liveDebts($user, $row['cid']);
+            if ($debts === []) {
                 $stats['skipped']++;
                 $stats['rows'][] = ['uid' => $row['uid'], 'status' => 'paid'];
                 $state[$row['key']] = ['at' => now()->toIso8601String(), 'message_id' => null, 'status' => 'paid'];
@@ -190,15 +235,32 @@ class DebtDmWave
                 continue;
             }
 
-            $text = $this->render($user, $debt);
+            $text = $this->render($user, $debts);
+            $blocksLabel = implode(', ', array_map(
+                static fn (object $d): string => (string) ($d->debt_label ?: '—'),
+                $debts,
+            ));
+            $total = 0.0;
+            $approximate = false;
+            foreach ($debts as $d) {
+                if ($d->debt_amount !== null) {
+                    $total += (float) $d->debt_amount;
+                }
+                if ($d->debt_amount_approximate ?? false) {
+                    $approximate = true;
+                }
+            }
+            $amountLabel = $total > 0
+                ? ($approximate ? '≈ ' : '').number_format($total, 0, '.', ' ')
+                : '—';
 
             if (! $apply) {
                 $attempted++;
                 $stats['rows'][] = [
                     'uid' => $row['uid'],
                     'status' => 'would_send',
-                    'blocks' => (string) ($debt->debt_label ?: '—'),
-                    'amount' => $debt->debt_amount !== null ? (string) number_format((float) $debt->debt_amount, 0, '.', ' ') : '—',
+                    'blocks' => $blocksLabel,
+                    'amount' => $amountLabel,
                     'text' => $text,
                 ];
 
@@ -223,8 +285,8 @@ class DebtDmWave
             $stats['rows'][] = [
                 'uid' => $row['uid'],
                 'status' => 'queued',
-                'blocks' => (string) ($debt->debt_label ?: '—'),
-                'amount' => $debt->debt_amount !== null ? (string) number_format((float) $debt->debt_amount, 0, '.', ' ') : '—',
+                'blocks' => $blocksLabel,
+                'amount' => $amountLabel,
             ];
         }
 
