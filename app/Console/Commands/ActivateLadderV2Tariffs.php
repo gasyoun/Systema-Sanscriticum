@@ -21,6 +21,12 @@ class ActivateLadderV2Tariffs extends Command
 
     public function handle(LadderV2 $ladder): int
     {
+        if (config('features.membership_three_tier_offer')) {
+            $this->info('Трёхуровневое предложение активно: пересчёт лестницы пропущен.');
+
+            return self::SUCCESS;
+        }
+
         if (! $ladder->active()) {
             $this->info('Лестница v2 ещё не активна — ничего не меняем.');
 
