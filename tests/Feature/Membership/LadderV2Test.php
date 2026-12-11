@@ -100,4 +100,23 @@ class LadderV2Test extends TestCase
         $this->artisan(ActivateLadderV2Tariffs::class, ['--apply' => true])->assertSuccessful();
         $this->assertTrue($tariff->fresh()->is_active);
     }
+
+    public function test_tariff_activation_cannot_reopen_basic_during_three_tier_offer(): void
+    {
+        config([
+            'membership.ladder_v2.override' => true,
+            'features.membership_three_tier_offer' => true,
+            'features.membership_three_tier_sales' => false,
+        ]);
+
+        $tariff = Tariff::factory()->create([
+            'membership_tier' => MembershipTier::Basic->value,
+            'membership_months' => 1,
+            'is_active' => false,
+        ]);
+
+        $this->artisan(ActivateLadderV2Tariffs::class, ['--apply' => true])->assertSuccessful();
+
+        $this->assertFalse($tariff->fresh()->is_active);
+    }
 }
