@@ -24,7 +24,8 @@ class DebtDmWaveCommand extends Command
     protected $signature = 'debts:dm-wave
         {--apply : поставить сообщения в очередь (без флага — только показать)}
         {--limit=0 : сколько пар за прогон (0 — из конфига)}
-        {--cohort= : путь к утверждённому CSV (uid,cid)}
+        {--cohort= : путь к утверждённому CSV (uid,cid,mode)}
+        {--show-text : в сухом прогоне напечатать текст каждого сообщения}
         {--status : только состояние прогона}';
 
     protected $description = 'Волна напоминаний должникам из личного аккаунта: кабинет-ссылка, только утверждённая когорта, 10/час.';
@@ -87,6 +88,17 @@ class DebtDmWaveCommand extends Command
         ));
 
         if (! $apply) {
+            if ((bool) $this->option('show-text')) {
+                foreach ($stats['rows'] as $row) {
+                    if (($row['status'] ?? '') !== 'would_send') {
+                        continue;
+                    }
+                    $this->newLine();
+                    $this->line('— uid '.$row['uid'].' —');
+                    $this->line((string) ($row['text'] ?? ''));
+                }
+            }
+
             $this->line('Это был сухой прогон. Ничего не отправлено и не поставлено в очередь.');
         }
 
