@@ -192,6 +192,14 @@
                     <div class="text-4xl font-bold text-gray-900 mb-2">{{ $promptText }}</div>
                 @endif
 
+                {{-- H8792 — recall context: the ORIGINAL sentence with the target marked,
+                     so a returning learner recognises where the word was met. --}}
+                @if(!empty($contextHtml))
+                    <div class="mx-auto mt-3 max-w-2xl text-lg leading-relaxed text-gray-600" data-recall-context>
+                        {!! $contextHtml !!}
+                    </div>
+                @endif
+
                 @if($audioUrl)
                     <div class="mt-6 flex justify-center">
                         <audio controls preload="metadata" class="w-full max-w-md"
