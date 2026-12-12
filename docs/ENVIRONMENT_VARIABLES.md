@@ -235,6 +235,13 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `DB_PORT` | optional | `'3306'` | config/database.php:51<br>config/database.php:75<br>config/database.php:90 |
 | `DB_SOCKET` | optional | `''` | config/database.php:55 |
 | `DB_USERNAME` | optional | `'forge'` | config/database.php:53<br>config/database.php:77<br>config/database.php:92 |
+| `DEBTS_DM_WAVE_CLOSED_TEMPLATE` | optional | `"Намасте!\n\nПо завершённому курсу осталось не оплачено: {amount} (…` | config/debts_dm.php:56 |
+| `DEBTS_DM_WAVE_COHORT` | optional | `storage_path('app/debts-dm-wave/cohort.csv')` | config/debts_dm.php:29 |
+| `DEBTS_DM_WAVE_ENABLED` | feature-flag | `false` | config/debts_dm.php:23 |
+| `DEBTS_DM_WAVE_LINK` | optional | `'https://samskrte.ru/dvaram'` | config/debts_dm.php:33 |
+| `DEBTS_DM_WAVE_PER_RUN` | optional | `10` | config/debts_dm.php:26 |
+| `DEBTS_DM_WAVE_STATE` | optional | `storage_path('app/debts-dm-wave/state.json')` | config/debts_dm.php:30 |
+| `DEBTS_DM_WAVE_TEMPLATE` | optional | `"Намасте!\n\nВ личном кабинете не оплачено:\n{debts}\nИтого — {amou…` | config/debts_dm.php:44 |
 | `DEBT_PAY_PER_BLOCK` | optional | `false` | config/features.php:1462 |
 | `DEBT_STRICT_BLOCK_COVERAGE` | optional | `false` | config/features.php:2176 |
 | `DESIGN_COVER_DISK` | optional | `'public'` | config/design_assets.php:97 |
@@ -288,10 +295,10 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `FILESYSTEM_DISK` | optional | `'local'` | config/filesystems.php:16 |
 | `FLAGSHIP_CTA_AB` | optional | `false` | config/features.php:1878 |
 | `FLAGSHIP_EXPERIMENT_STARTED_AT` | optional | `''` | config/flagship_experiments.php:28 |
-| `FREE_TIER_COHORT_FILE` | optional | `'membership/free_tier_cohort.txt'` | config/membership.php:314 |
-| `FREE_TIER_DAEMON_APPLY` | optional | `false` | config/membership.php:292 |
-| `FREE_TIER_GRANT_DAYS` | optional | `30` | config/membership.php:262 |
-| `FREE_TIER_GRANT_REASON` | optional | `'free_tier_monthly'` | config/membership.php:270 |
+| `FREE_TIER_COHORT_FILE` | optional | `'membership/free_tier_cohort.txt'` | config/membership.php:332 |
+| `FREE_TIER_DAEMON_APPLY` | optional | `false` | config/membership.php:310 |
+| `FREE_TIER_GRANT_DAYS` | optional | `30` | config/membership.php:280 |
+| `FREE_TIER_GRANT_REASON` | optional | `'free_tier_monthly'` | config/membership.php:288 |
 | `FULL_COURSE_BLOCK_CREDIT` | optional | `false` | config/features.php:21 |
 | `GAMES_SKILL_DRILLS` | optional | `false` | config/features.php:1496 |
 | `GASUNS_PAY_ENABLED` | feature-flag | `false` | config/services.php:809 |
