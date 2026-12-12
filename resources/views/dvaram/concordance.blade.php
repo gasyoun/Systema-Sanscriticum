@@ -13,6 +13,8 @@
             <p class="text-xs text-gray-500 mt-1">
                 Тренажёры корпуса DCS (глагол, имя, пассаж):
                 <a href="{{ route('student.visualdcs.hub') }}" class="text-indigo-600 hover:underline font-medium">открыть VisualDCS →</a>
+                &nbsp;·&nbsp; По урокам, с гидами-разборами:
+                <a href="{{ route('student.buhler') }}" class="text-indigo-600 hover:underline font-medium">Бюлер по урокам →</a>
             </p>
         </div>
     </div>
