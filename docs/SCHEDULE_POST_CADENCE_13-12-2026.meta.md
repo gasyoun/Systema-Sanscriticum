@@ -15,6 +15,7 @@ _Created: 13-12-2026 · Last updated: 13-12-2026_
 Потребители: [app/Services/Schedule/SchedulePostSender.php](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Services/Schedule/SchedulePostSender.php) (выбор варианта + `schedule_posts.full_sent_at`), [app/Services/Schedule/FullSchedulePost.php](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Services/Schedule/FullSchedulePost.php) (`telegramHtml($futureLimit)`, `NEXT_LESSONS`), [app/Console/Commands/PostCourseSchedule.php](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Console/Commands/PostCourseSchedule.php) (ручной полный / `--due` auto), [app/Services/Telegram/ScheduleConfirmService.php](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Services/Telegram/ScheduleConfirmService.php) (черновик и публикация — один вариант). Не меняет витрины (`/raspisanie`, виджет, страница курса) и `text()`.
 
 История ревизий: 13-12-2026 H8890 — создание (правило, точки кода, миграция
-`full_sent_at`, тесты 47/47).
+`full_sent_at`, тесты 47/47); 13-12-2026 H8897 — годовое обновление только для
+идущей группы (`hasFutureLessons()`), тесты 48/48.
 
 _к.ф.н. М.Ю. Гасунс_

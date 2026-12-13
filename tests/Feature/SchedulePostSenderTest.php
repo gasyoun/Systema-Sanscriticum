@@ -215,6 +215,43 @@ class SchedulePostSenderTest extends TestCase
         Queue::assertPushed(SendZapisiBotMessageJob::class, 3);
     }
 
+    /**
+     * H8897 (MG 13-12-2026): годовое обновление — «только если группа ещё
+     * продолжается, зомби воскрешать не надо». Закончившийся поток не получает
+     * полный пост даже когда календарь говорит «пора» и даже когда полного у
+     * него не было ни разу.
+     *
+     * @test
+     */
+    public function finished_group_never_gets_the_annual_full_post(): void
+    {
+        config(['features.schedule_full_post' => true]);
+        Queue::fake();
+        $this->travelTo(Carbon::parse('2028-06-01 09:00'));
+
+        $group = Group::factory()->create(['telegram_chat_id' => '-100555']);
+        foreach (['2027-03-06', '2027-03-13'] as $start) {
+            Schedule::create(['title' => 'Курс X гр.9', 'start' => Carbon::parse($start.' 11:00'), 'group_id' => $group->id]);
+        }
+
+        // Полного не было вовсе: идущей группе это дало бы MODE_FULL.
+        $this->assertSame(SchedulePostSender::MODE_NEXT4, SchedulePostSender::modeForGroup($group));
+
+        $sent = app(SchedulePostSender::class)->sendForGroup($group);
+        $this->assertNotNull($sent);
+        $this->assertStringContainsString('Прошло занятий: 2', (string) $sent);
+        // Годовой счётчик не сброшен — значит ушёл короткий вариант, не полный.
+        $this->assertNull(SchedulePost::query()->where('group_id', $group->id)->first()?->full_sent_at);
+
+        // Даже с давно истёкшим годовым счётчиком закончившаяся группа остаётся
+        // на коротком варианте.
+        SchedulePost::query()->where('group_id', $group->id)->update([
+            'full_sent_at' => Carbon::parse('2027-01-01 09:00'),
+        ]);
+
+        $this->assertSame(SchedulePostSender::MODE_NEXT4, SchedulePostSender::modeForGroup($group));
+    }
+
     /** @test */
     public function explicit_next4_mode_never_sends_the_full_tail(): void
     {

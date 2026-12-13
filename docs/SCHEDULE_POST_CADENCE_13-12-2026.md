@@ -16,15 +16,18 @@ _Created: 13-12-2026 · Last updated: 13-12-2026_
 |---|---|
 | Первый пост группы (полного ещё не было) | полный: ритм, «Прошло занятий: N · последнее: …», все будущие занятия |
 | Изменение расписания, с прошлого полного прошло меньше 365 дней | **следующие 4 занятия** (+ та же строка-статус) |
-| Изменение расписания, прошло 365 дней и больше | полный пост (годовое обновление) |
+| Изменение расписания, прошло 365 дней и больше **и группа ещё идёт** | полный пост (годовое обновление) |
+| Закончившаяся группа (нет будущих занятий) | **никогда** полный пост — зомби не воскрешаем (H8897, MG 13-12-2026) |
 | Ручной прогон `courses:post-schedule {courseId}` | полный пост — явное действие человека, сбрасывает годовой счётчик |
 
 Счётчик — на группу (поток), не на курс: у курса с двумя группами у каждой
-свой чат и свой годовой отсчёт.
+свой чат и свой годовой отсчёт. Годовое обновление — привилегия идущего
+потока: у закончившейся группы будущих занятий нет, и полный пост поднял бы
+мёртвую ветку в чате (MG 13-12-2026: «зомби воскрешать не надо»).
 
 ## Где живёт
 
-- [FullSchedulePost](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Services/Schedule/FullSchedulePost.php) — `telegramHtml(?int $futureLimit)`; короткий вариант = `FullSchedulePost::NEXT_LESSONS` (4). Нумерация занятий остаётся абсолютной, прошедшее по-прежнему сворачивается в строку-статус.
+- [FullSchedulePost](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Services/Schedule/FullSchedulePost.php) — `telegramHtml(?int $futureLimit)`; короткий вариант = `FullSchedulePost::NEXT_LESSONS` (4); `hasFutureLessons()` отвечает, идёт ли поток. Нумерация занятий остаётся абсолютной, прошедшее по-прежнему сворачивается в строку-статус.
 - [SchedulePostSender](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Services/Schedule/SchedulePostSender.php) — `modeForGroup()` выбирает вариант (`MODE_FULL` / `MODE_NEXT4`), `FULL_POST_INTERVAL_DAYS = 365`; отметка `schedule_posts.full_sent_at` — якорь годового счётчика. `text_hash`/`sent_at` остаются памятью последнего отправленного варианта: неизменённый текст не уходит повторно на вторые сутки.
 - [PostCourseSchedule](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Console/Commands/PostCourseSchedule.php) — ручной вызов курса полный, `--due`-свип в auto-режиме.
 - [ScheduleConfirmService](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Services/Telegram/ScheduleConfirmService.php) — пилот подтверждения преподавателем показывает в личке и публикует в группу ОДИН И ТОТ ЖЕ вариант; хэш версии считается по полному тексту, чтобы смена варианта не выглядела новой версией расписания.
@@ -45,6 +48,6 @@ php -d memory_limit=-1 vendor/bin/phpunit --filter \
   'FullSchedulePostTest|SchedulePostSenderTest|PostCourseScheduleCommandTest|ScheduleConfirmTest'
 ```
 
-13-12-2026: 47 тестов, 204 assertions — зелёные. Pint чист.
+13-12-2026: 48 тестов, 209 assertions — зелёные. Pint чист.
 
 _к.ф.н. М.Ю. Гасунс_

@@ -300,7 +300,7 @@ final class ScheduleConfirmService
             return null;
         }
 
-        $mode ??= SchedulePostSender::modeForGroup($group);
+        $mode ??= SchedulePostSender::modeForGroup($group, $post);
         $html = $mode === SchedulePostSender::MODE_FULL
             ? $post->telegramHtml()
             : $post->telegramHtml(FullSchedulePost::NEXT_LESSONS);

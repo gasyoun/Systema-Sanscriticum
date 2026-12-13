@@ -233,6 +233,24 @@ final class FullSchedulePost
         return $topic === '' ? null : $topic;
     }
 
+    /**
+     * Есть ли в посте хоть одно непрошедшее занятие (H8897).
+     *
+     * «Прошло» — та же семантика, что у строк: эффективный конец
+     * (end ?? start + DEFAULT_DURATION_HOURS) уже позади. Обзорное считается
+     * наравне с занятиями: пока оно впереди, поток ещё идёт.
+     */
+    public function hasFutureLessons(): bool
+    {
+        foreach ($this->lessons as $lesson) {
+            if (! $lesson['is_past']) {
+                return true;
+            }
+        }
+
+        return $this->overview !== null && ! $this->overview['is_past'];
+    }
+
     /** Строка-статус над списком: сколько прошло и каким было последнее. */
     private function statusLine(): ?string
     {

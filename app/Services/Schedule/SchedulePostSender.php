@@ -59,12 +59,12 @@ final class SchedulePostSender
             return null;
         }
 
-        $mode = $mode ?? self::modeForGroup($group);
-
         $post = FullSchedulePost::forGroup($group, $this->multiGroupCourse($group));
         if ($post === null) {
             return null;
         }
+
+        $mode = $mode ?? self::modeForGroup($group, $post);
 
         $html = $mode === self::MODE_FULL
             ? $post->telegramHtml()
@@ -104,11 +104,27 @@ final class SchedulePostSender
     /**
      * Какой вариант поста отправит auto-путь: полный, когда годовой счётчик
      * группы истёк (или полного ещё не было), иначе — следующие 4 занятия.
+     *
+     * H8897 (MG 13-12-2026): «только если группа ещё продолжается, зомби
+     * воскрешать не надо» — закончившейся группе полный пост не положен
+     * никогда, даже если календарь говорит «пора»: годовой вариант остаётся
+     * привилегией идущего потока.
+     *
+     * $post — уже построенный пост группы (переиспользуется, чтобы не читать
+     * расписание второй раз); без него пост строится здесь.
+     *
      * Один источник правды для отправителя и пилота подтверждения, чтобы
      * черновик преподавателю и пост в чат были одним и тем же текстом.
      */
-    public static function modeForGroup(Group $group): string
+    public static function modeForGroup(Group $group, ?FullSchedulePost $post = null): string
     {
+        $post ??= FullSchedulePost::forGroup($group);
+
+        // Нет будущих занятий — поток закончился: короткий вариант, не полотно.
+        if ($post === null || ! $post->hasFutureLessons()) {
+            return self::MODE_NEXT4;
+        }
+
         $last = SchedulePost::query()->where('group_id', $group->id)->first();
 
         if ($last?->full_sent_at === null) {
