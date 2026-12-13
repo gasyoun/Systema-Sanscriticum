@@ -266,13 +266,25 @@ final class FullSchedulePost
     }
 
     /**
+     * Сколько будущих занятий несёт короткий вариант поста — «при изменении
+     * давать следующие 4, не полное» (MG 13-12-2026).
+     */
+    public const NEXT_LESSONS = 4;
+
+    /**
      * Telegram HTML — правка MG (08-09-2026): жирным только МЕТКА («1-е
      * занятие:», «Обзорное занятие (не в счет N):»), дата в строке — обычным.
      * Заголовок и ритм без жирного. Пустая строка после каждого 4-го.
+     *
+     * $futureLimit — короткий вариант: в список попадают только первые N
+     * будущих занятий (H8890, MG 13-12-2026: полное расписание — не чаще раза
+     * в год, при изменении в чат идёт блок из следующих четырёх). Нумерация
+     * занятий остаётся абсолютной, строка «Прошло занятий: N · последнее: …»
+     * не меняется — пост по-прежнему читается как расписание, а не как обрывок.
      */
-    public function telegramHtml(): string
+    public function telegramHtml(?int $futureLimit = null): string
     {
-        return implode("\n", $this->telegramLines());
+        return implode("\n", $this->telegramLines($futureLimit));
     }
 
     /**
@@ -402,9 +414,11 @@ final class FullSchedulePost
      * жирным помечается только метка занятия/обзорного, дата обычным;
      * '' = пустая строка-разделитель.
      *
+     * $futureLimit — не пускать в список больше N будущих занятий (H8890).
+     *
      * @return list<string>
      */
-    private function telegramLines(): array
+    private function telegramLines(?int $futureLimit = null): array
     {
         $bold = fn (string $line): string => '<b>'.htmlspecialchars($line, ENT_QUOTES, 'UTF-8').'</b>';
         $plain = fn (string $line): string => htmlspecialchars($line, ENT_QUOTES, 'UTF-8');
@@ -432,6 +446,9 @@ final class FullSchedulePost
         }
 
         $future = array_values(array_filter($this->lessons, fn (array $lesson): bool => ! $lesson['is_past']));
+        if ($futureLimit !== null && $futureLimit > 0) {
+            $future = array_slice($future, 0, $futureLimit);
+        }
         foreach ($future as $i => $lesson) {
             $lines[] = $bold($lesson['label']).': '.$plain($lesson['date']);
 
