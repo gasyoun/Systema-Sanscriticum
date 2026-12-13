@@ -648,6 +648,11 @@ Eloquent `encrypted`-cast (`MarketingSetting::$casts`). Так как у MAX с�
   `zoom:sync-attendance --days=2` как страховка и показ посещаемости в админке.
 - **Docs and runbooks.** Удерживать README как публичную карту, `.ai_state.md` как
   рабочий журнал, а `AGENTS.md` как инструкции для следующих агентов.
+- **Мини-приложение в Telegram / VK / MAX.** Кабинет и витрина внутри мессенджеров:
+  вход по подписи запуска платформы, авто-привязка `users.telegram_id` / `vk_id` /
+  `max_user_id`, нижние вкладки поверх существующего кабинета, оплата — на сайте
+  во внешнем браузере. Код за флагом `MINIAPP_ENABLED` (по умолчанию OFF).
+  План: [`.agents/plans/items/2026-12-13-mini-app-tg-vk-max/PLAN.md`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/.agents/plans/items/2026-12-13-mini-app-tg-vk-max/PLAN.md).
 
 ### Later
 

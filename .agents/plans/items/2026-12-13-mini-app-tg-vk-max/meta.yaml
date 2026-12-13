@@ -1,0 +1,31 @@
+slug: mini-app-tg-vk-max
+title: "Мини-приложение самскрте для Telegram, VK и MAX (сайт + кабинет)"
+status: active            # draft → active после «делай» (13-12-2026)
+created: 2026-12-13
+updated: 2026-12-13
+owner: MG
+repo: gasyoun/Systema-Sanscriticum
+kind: product
+platforms: [telegram, vk, max, web]
+entry_url: "https://samskrte.ru/app"
+decisions:
+  D1_scope: catalog+cabinet          # подтверждено «исполняй» (рекомендация)
+  D2_entry: passwordless-for-linked  # подтверждено «исполняй»
+  D3_payments: web-checkout          # подтверждено «исполняй»
+  D4_order: tg-vk-max                # подтверждено «исполняй»
+  D5_shell: chrome-in-layouts        # подтверждено «исполняй»
+  D6_binding: empty-field-only       # подтверждено «исполняй»
+artifacts:
+  brief: artifacts/brief.md
+  architecture: artifacts/architecture.md
+  data: artifacts/data.md
+  structure: artifacts/structure.md
+  risks: artifacts/risks.md
+  deploy: artifacts/deploy.md
+waves:
+  W0: { owner: human,  status: pending, note: "VK-приложение, кнопки ботов, модерация MAX" }
+  W1: { owner: agent,  status: done,    delivers: "auth bridge + тесты (30/30)" }
+  W2: { owner: agent,  status: done,    delivers: "каркас кабинета/витрины + мост платформы" }
+  W3: { owner: agent,  status: pending, delivers: "кнопки на сайте + цели каталога (отдельный PR)" }
+  W4: { owner: human,  status: pending, delivers: "по-платформенный пилот" }
+  W5: { owner: agent,  status: pending, delivers: "docs + release" }
