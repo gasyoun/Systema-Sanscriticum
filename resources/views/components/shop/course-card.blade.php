@@ -15,6 +15,8 @@
     $cadenceSlot = $cadence?->slotLabel();
     $cadenceNext = $cadence?->nextLabel();
     $cadenceProgress = $cadence?->progressLabel();
+    // Плашка фазы: «Начало» / «Конец» — тоже из календаря, не из ручного enum.
+    $cadencePhase = $cadence?->phase();
     // H3115: несколько потоков — на карточке общий остаток молчит (он ничей),
     // вместо него короткое «2 потока»; поштучно они названы на странице курса.
     $cadenceStreamCount = $cadence?->hasMultipleStreams() ? $cadence->streams()->count() : 0;
@@ -102,6 +104,24 @@
                 <span class="inline-flex items-center gap-1.5 bg-indigo-500/90 text-white text-[10px] font-black uppercase px-2.5 py-1.5 rounded-md tracking-wider">
                     <i class="fas fa-play-circle text-[9px]"></i>
                     В записи
+                </span>
+            @endif
+
+            {{-- Фаза потока из календаря: «Начало» — прошло не больше четырёх
+                 занятий, «Конец» — осталось меньше четырёх. Нет расписания или
+                 потоков несколько — плашки нет: число было бы выдуманным. --}}
+            @if($cadencePhase)
+                <span @class([
+                    'inline-flex items-center gap-1.5 text-white text-[10px] font-black uppercase px-2.5 py-1.5 rounded-md tracking-wider',
+                    'bg-sky-500/90 shadow-[0_4px_12px_rgba(14,165,233,0.45)]' => $cadencePhase === 'starting',
+                    'bg-brand shadow-[0_4px_12px_rgba(232,92,36,0.5)]' => $cadencePhase === 'ending',
+                ]) data-testid="course-card-phase">
+                    <i @class([
+                        'fas text-[9px]',
+                        'fa-flag' => $cadencePhase === 'starting',
+                        'fa-flag-checkered' => $cadencePhase === 'ending',
+                    ])></i>
+                    {{ $cadencePhase === 'starting' ? 'Начало' : 'Конец' }}
                 </span>
             @endif
 
