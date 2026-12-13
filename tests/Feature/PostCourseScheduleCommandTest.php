@@ -78,4 +78,41 @@ class PostCourseScheduleCommandTest extends TestCase
             ->expectsOutputToContain('--due')
             ->assertFailed();
     }
+
+    /**
+     * H8890 (MG 13-12-2026): ручной вызов курса — явное действие человека,
+     * он остаётся ПОЛНЫМ и сбрасывает годовой счётчик; свип после изменения
+     * расписания шлёт только следующие 4 занятия.
+     *
+     * @test
+     */
+    public function manual_run_is_full_while_sweep_after_a_change_is_next_four(): void
+    {
+        config(['features.schedule_full_post' => true]);
+        Queue::fake();
+        $this->travelTo(Carbon::parse('2026-12-13 09:00'));
+
+        $course = Course::factory()->create();
+        $group = Group::factory()->create(['telegram_chat_id' => '-1002']);
+        $course->groups()->attach($group->id);
+
+        $starts = ['2026-12-19', '2026-12-26', '2027-01-02', '2027-01-09', '2027-01-16', '2027-01-23'];
+        foreach ($starts as $start) {
+            Schedule::create(['title' => 'Грамматика по Кочергиной гр.64', 'start' => Carbon::parse($start.' 11:00'), 'group_id' => $group->id]);
+        }
+
+        // Ручной прогон курса — полный пост.
+        $this->artisan('courses:post-schedule', ['courseId' => $course->id])->assertSuccessful();
+        Queue::assertPushed(SendZapisiBotMessageJob::class, fn (SendZapisiBotMessageJob $job): bool => str_contains($job->text, '6-е занятие'));
+
+        // Изменение расписания → свип → короткий вариант (следующие 4).
+        Schedule::where('group_id', $group->id)->orderBy('start')->first()
+            ->update(['start' => Carbon::parse('2026-12-20 11:00')]);
+
+        $this->artisan('courses:post-schedule', ['--due' => true])->assertSuccessful();
+
+        Queue::assertPushed(SendZapisiBotMessageJob::class, function (SendZapisiBotMessageJob $job): bool {
+            return str_contains($job->text, '4-е занятие') && ! str_contains($job->text, '5-е занятие');
+        });
+    }
 }

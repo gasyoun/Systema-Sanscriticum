@@ -364,4 +364,62 @@ class FullSchedulePostTest extends TestCase
         $this->assertStringContainsString('3-е занятие: 15 марта 2027 (понедельник), 11:00', $text);
         $this->assertStringNotContainsString('Курс X гр.1 (#', $text);
     }
+
+    /** @test */
+    public function telegram_html_can_carry_only_the_next_four_lessons(): void
+    {
+        // H8890 (MG 13-12-2026): при изменении расписания в чат идёт блок из
+        // следующих 4 занятий, а не весь хвост. Нумерация остаётся абсолютной,
+        // строка-статус о прошедшем — на месте.
+        $this->travelTo(Carbon::parse('2026-12-13 09:00'));
+
+        $group = Group::factory()->create(['name' => 'Грамматика по Кочергиной гр.64']);
+
+        $starts = [
+            '2026-11-14', '2026-11-21', '2026-11-28', '2026-12-05', '2026-12-12', // прошли
+            '2026-12-19', '2026-12-26', '2027-01-02', '2027-01-09', '2027-01-16', // следующие
+        ];
+        foreach ($starts as $start) {
+            Schedule::create(['title' => 'Грамматика по Кочергиной гр.64', 'start' => Carbon::parse($start.' 11:00'), 'group_id' => $group->id]);
+        }
+
+        $post = FullSchedulePost::forGroup($group);
+        $this->assertNotNull($post);
+
+        $html = $post->telegramHtml(FullSchedulePost::NEXT_LESSONS);
+
+        $this->assertStringContainsString('Прошло занятий: 5', $html);
+        $this->assertStringContainsString('<b>6-е занятие</b>: 19 декабря 2026 (суббота), 11:00', $html);
+        $this->assertStringContainsString('<b>9-е занятие</b>: 9 января 2027 (суббота), 11:00', $html);
+        // Пятое будущее занятие в короткий вариант не попадает.
+        $this->assertStringNotContainsString('10-е занятие', $html);
+
+        // Без лимита тот же пост несёт весь хвост — полный вариант не сломан.
+        $this->assertStringContainsString('10-е занятие', $post->telegramHtml());
+    }
+
+    /** @test */
+    public function next_four_variant_is_shorter_than_sixteen_lessons_series(): void
+    {
+        // Смысл варианта — влезть в одно сообщение: полный пост грамматики
+        // (50+ будущих) длиннее короткого на порядок.
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
+
+        $group = Group::factory()->create();
+        for ($i = 0; $i < 20; $i++) {
+            Schedule::create([
+                'title' => 'Курс X гр.1',
+                'start' => Carbon::parse('2026-03-07 11:00')->addWeeks($i),
+                'group_id' => $group->id,
+            ]);
+        }
+
+        $post = FullSchedulePost::forGroup($group);
+        $this->assertNotNull($post);
+
+        $this->assertLessThan(
+            mb_strlen($post->telegramHtml()),
+            mb_strlen($post->telegramHtml(FullSchedulePost::NEXT_LESSONS)),
+        );
+    }
 }

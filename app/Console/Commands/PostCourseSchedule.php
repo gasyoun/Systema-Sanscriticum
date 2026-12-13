@@ -12,11 +12,17 @@ use Illuminate\Console\Command;
 /**
  * H4328: полный пост расписания курса в чаты обучения групп.
  *
- *   courses:post-schedule {courseId} {--force} {--dry}  — курс вручную
+ *   courses:post-schedule {courseId} {--force} {--dry}  — курс вручную (ПОЛНЫЙ пост)
  *   courses:post-schedule --due {--dry}                 — ежедневный свип:
  *     группы с расписанием, менявшимся за последние 24 ч (любой путь —
  *     перенос mover'ом, ручная правка даты, перегенерация, удаление),
  *     отправка ТОЛЬКО при смене текста (hash в schedule_posts).
+ *
+ * H8890 (MG 13-12-2026): «Не повторять каждую неделю. Полное — только раз в
+ * год. Если что-то меняется — давать следующие 4, не полное. Во всех группах.»
+ * Поэтому свип идёт в auto-режиме (полный пост — не чаще раза в 365 дней на
+ * группу, иначе только следующие 4 занятия), а ручной вызов курса остаётся
+ * полным: это явное действие человека, и оно сбрасывает годовой счётчик.
  *
  * Гейт features.schedule_full_post (default OFF).
  */
@@ -60,7 +66,7 @@ class PostCourseSchedule extends Command
             return self::FAILURE;
         }
 
-        $result = $sender->sendForCourse($course, (bool) $this->option('force'));
+        $result = $sender->sendForCourse($course, (bool) $this->option('force'), SchedulePostSender::MODE_FULL);
         $this->info("Отправлено постов: {$result['sent']} (пропущено: {$result['skipped']}).");
 
         return self::SUCCESS;
