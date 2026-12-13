@@ -138,7 +138,16 @@ CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
 #  • Файлы, уже совпадающие с origin/$BRANCH (ручной partial hotfix = будущий
 #    commit): сбрасываем к HEAD, pull подтянет их из origin. Реальный
 #    расходящийся hotfix — по-прежнему fail.
-ALLOWED_DIRTY_RE='^public/docs/[^/]+\.pdf$'
+#
+#  H8904 (13-12-2026): `php artisan filament:assets` (§2) перегенёрирует
+#  ОПУБЛИКОВАННЫЕ ассеты пакетов, а `public/js/awcodes/tiptap-editor/components/
+#  tiptap.js` лежит в git — то есть каждая успешная выкатка САМА оставляет этот
+#  tracked-файл грязным, и следующее preflight считает его настоящим hotfix'ом:
+#  breaker триплет через 30 минут после каждого деплоя (пойман 13-12-2026 —
+#  прод стоял на 1d87fe796 с 12-12, шесть тиков подряд). Это не hotfix, а
+#  build-артефакт, поэтому путь в allowlist; содержимое переживает выкатку
+#  (стэш/pop), как и прод-локальные PDF.
+ALLOWED_DIRTY_RE='^(public/docs/[^/]+\.pdf|public/js/awcodes/tiptap-editor/components/tiptap\.js)$'
 DIRTY_FILES=$(git status --porcelain --untracked-files=no | sed 's/^...//')
 STASHED=0
 if [ -z "$ROLLBACK_TO" ] && [ -n "$DIRTY_FILES" ]; then
@@ -166,8 +175,20 @@ EOF
 $REAL_DIRTY
 — сначала разобраться с локальными изменениями (git status)"
   fi
-  # Перечитать после auto-discard: остались только PDF (или пусто).
+  # Перечитать после auto-discard: остались только allowlist-пути (или пусто).
   DIRTY_FILES=$(git status --porcelain --untracked-files=no | sed 's/^...//')
+
+  # H8904: опубликованные JS-ассеты пакетов (§2 `filament:assets` их
+  # перегенёрирует из vendor) в стэш не идут — только сбрасываются к HEAD.
+  # Иначе `git stash pop` конфликтует на каждом обновлении пакета, чей ассет
+  # лежит в git, и деплой падает на ровном месте.
+  ASSET_JS='public/js/awcodes/tiptap-editor/components/tiptap.js'
+  if printf '%s\n' "$DIRTY_FILES" | grep -qxF "$ASSET_JS"; then
+    say "Сбрасываю build-артефакт к HEAD (перегенерируется после pull): $ASSET_JS"
+    git checkout HEAD -- "$ASSET_JS"
+    DIRTY_FILES=$(printf '%s\n' "$DIRTY_FILES" | grep -vxF "$ASSET_JS")
+  fi
+
   if [ -n "$DIRTY_FILES" ]; then
     if echo "$DIRTY_FILES" | grep -qvE "$ALLOWED_DIRTY_RE"; then
       fail "Рабочее дерево грязное (не только public/docs/*.pdf) — сначала разобраться с локальными изменениями (git status)"
