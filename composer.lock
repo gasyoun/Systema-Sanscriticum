@@ -1956,20 +1956,20 @@
         },
         {
             "name": "awcodes/filament-curator",
-            "version": "v3.7.10",
+            "version": "v3.7.15",
             "source": {
                 "type": "git",
                 "url": "https://github.com/awcodes/filament-curator.git",
-                "reference": "66345615cff455f96e34859c2a38d76d3c936e65"
+                "reference": "cd29f3832dcc95cbe04ee51d44db98cebe43b829"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/awcodes/filament-curator/zipball/66345615cff455f96e34859c2a38d76d3c936e65",
-                "reference": "66345615cff455f96e34859c2a38d76d3c936e65",
+                "url": "https://api.github.com/repos/awcodes/filament-curator/zipball/cd29f3832dcc95cbe04ee51d44db98cebe43b829",
+                "reference": "cd29f3832dcc95cbe04ee51d44db98cebe43b829",
                 "shasum": ""
             },
             "require": {
-                "enshrined/svg-sanitize": "^0.22",
+                "enshrined/svg-sanitize": "^0.22|^1.0",
                 "intervention/image": "^2.7.2",
                 "league/glide-symfony": "^2.0.1",
                 "php": "^8.1",
@@ -2026,7 +2026,7 @@
             ],
             "support": {
                 "issues": "https://github.com/awcodes/filament-curator/issues",
-                "source": "https://github.com/awcodes/filament-curator/tree/v3.7.10"
+                "source": "https://github.com/awcodes/filament-curator/tree/v3.7.15"
             },
             "funding": [
                 {
@@ -2034,7 +2034,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-07-25T15:46:57+00:00"
+            "time": "2026-11-18T18:15:41+00:00"
         },
         {
             "name": "awcodes/filament-tiptap-editor",
@@ -2116,8 +2116,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-11T20:43:30+00:00",
-            "published-time": "2026-12-11T20:44:20+00:00"
+            "time": "2026-12-11T20:43:30+00:00"
         },
         {
             "name": "bacon/bacon-qr-code",
@@ -7301,20 +7300,20 @@
         },
         {
             "name": "league/glide-symfony",
-            "version": "2.1.0",
+            "version": "v2.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/glide-symfony.git",
-                "reference": "83e12464eef3af91ada98d0f3c595e2ce3fbfddb"
+                "reference": "27dde6d5926cf6afc92bfa56d11f407a20af8016"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/glide-symfony/zipball/83e12464eef3af91ada98d0f3c595e2ce3fbfddb",
-                "reference": "83e12464eef3af91ada98d0f3c595e2ce3fbfddb",
+                "url": "https://api.github.com/repos/thephpleague/glide-symfony/zipball/27dde6d5926cf6afc92bfa56d11f407a20af8016",
+                "reference": "27dde6d5926cf6afc92bfa56d11f407a20af8016",
                 "shasum": ""
             },
             "require": {
-                "league/glide": "^2.0|^3.0",
+                "league/glide": "^2.0|^3.0|^4.0",
                 "php": "^8.1",
                 "symfony/http-foundation": "^5|^6|^7|^8"
             },
@@ -7337,15 +7336,20 @@
                     "name": "Jonathan Reinink",
                     "email": "jonathan@reinink.ca",
                     "homepage": "http://reinink.ca"
+                },
+                {
+                    "name": "Robin Chalas",
+                    "email": "robin@baksla.sh",
+                    "homepage": "https://baksla.sh"
                 }
             ],
             "description": "Glide adapter for Symfony",
             "homepage": "http://glide.thephpleague.com",
             "support": {
                 "issues": "https://github.com/thephpleague/glide-symfony/issues",
-                "source": "https://github.com/thephpleague/glide-symfony/tree/2.1.0"
+                "source": "https://github.com/thephpleague/glide-symfony/tree/v2.2.0"
             },
-            "time": "2026-04-10T16:45:03+00:00"
+            "time": "2026-10-13T21:31:59+00:00"
         },
         {
             "name": "league/mime-type-detection",
@@ -11895,8 +11899,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2022-12-17T21:53:22+00:00",
-            "published-time": "2022-12-17T21:54:17+00:00"
+            "time": "2022-12-17T21:53:22+00:00"
         },
         {
             "name": "socialiteproviders/manager",
@@ -12412,8 +12415,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-09-28T07:16:50+00:00",
-            "published-time": "2026-09-28T07:17:01+00:00"
+            "time": "2026-09-28T07:16:50+00:00"
         },
         {
             "name": "spatie/laravel-signal-aware-command",
@@ -12553,8 +12555,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-04-27T14:27:52+00:00",
-            "published-time": "2026-04-27T14:28:22+00:00"
+            "time": "2026-04-27T14:27:52+00:00"
         },
         {
             "name": "spatie/temporary-directory",
@@ -13580,22 +13581,23 @@
         },
         {
             "name": "symfony/http-foundation",
-            "version": "v7.4.25",
+            "version": "v7.4.26",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/http-foundation.git",
-                "reference": "1ebfef402856383ce114ff009d4fc961bf290743"
+                "reference": "dc2cb5091f5320c224aa08f84fe09c43bc350c6a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/http-foundation/zipball/1ebfef402856383ce114ff009d4fc961bf290743",
-                "reference": "1ebfef402856383ce114ff009d4fc961bf290743",
+                "url": "https://api.github.com/repos/symfony/http-foundation/zipball/dc2cb5091f5320c224aa08f84fe09c43bc350c6a",
+                "reference": "dc2cb5091f5320c224aa08f84fe09c43bc350c6a",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.2",
                 "symfony/deprecation-contracts": "^2.5|^3",
-                "symfony/polyfill-mbstring": "^1.1"
+                "symfony/polyfill-mbstring": "^1.1",
+                "symfony/polyfill-php83": "^1.30"
             },
             "conflict": {
                 "doctrine/dbal": "<3.6",
@@ -13638,7 +13640,7 @@
             "description": "Defines an object-oriented layer for the HTTP specification",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/http-foundation/tree/v7.4.25"
+                "source": "https://github.com/symfony/http-foundation/tree/v7.4.26"
             },
             "funding": [
                 {
@@ -13658,7 +13660,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-27T13:27:53+00:00"
+            "time": "2026-12-09T21:52:28+00:00"
         },
         {
             "name": "symfony/http-kernel",
@@ -13938,16 +13940,16 @@
         },
         {
             "name": "symfony/mime",
-            "version": "v7.4.24",
+            "version": "v7.4.26",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/mime.git",
-                "reference": "de952f839520f9945b337eeab67e49c68b24ea6b"
+                "reference": "cc64e91dd05703483057b8d7e7d95c209d538065"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/mime/zipball/de952f839520f9945b337eeab67e49c68b24ea6b",
-                "reference": "de952f839520f9945b337eeab67e49c68b24ea6b",
+                "url": "https://api.github.com/repos/symfony/mime/zipball/cc64e91dd05703483057b8d7e7d95c209d538065",
+                "reference": "cc64e91dd05703483057b8d7e7d95c209d538065",
                 "shasum": ""
             },
             "require": {
@@ -14003,7 +14005,7 @@
                 "mime-type"
             ],
             "support": {
-                "source": "https://github.com/symfony/mime/tree/v7.4.24"
+                "source": "https://github.com/symfony/mime/tree/v7.4.26"
             },
             "funding": [
                 {
@@ -14023,7 +14025,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T16:26:23+00:00"
+            "time": "2026-12-10T08:56:23+00:00"
         },
         {
             "name": "symfony/polyfill-ctype",
@@ -14529,8 +14531,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-09-25T15:50:05+00:00",
-            "published-time": "2026-09-30T10:23:35+00:00"
+            "time": "2026-09-25T15:50:05+00:00"
         },
         {
             "name": "symfony/polyfill-php83",
@@ -15155,8 +15156,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-08T08:52:26+00:00",
-            "published-time": "2026-12-10T12:09:45+00:00"
+            "time": "2026-12-08T08:52:26+00:00"
         },
         {
             "name": "symfony/routing",
@@ -16033,8 +16033,7 @@
                     "type": "open_collective"
                 }
             ],
-            "time": "2026-10-19T10:48:00+00:00",
-            "published-time": "2026-10-19T11:01:15+00:00"
+            "time": "2026-10-19T10:48:00+00:00"
         },
         {
             "name": "vlucas/phpdotenv",
@@ -16798,8 +16797,7 @@
                 "issues": "https://github.com/laravel/pint/issues",
                 "source": "https://github.com/laravel/pint"
             },
-            "time": "2026-11-11T16:45:13+00:00",
-            "published-time": "2026-11-11T16:45:39+00:00"
+            "time": "2026-11-11T16:45:13+00:00"
         },
         {
             "name": "laravel/sail",
@@ -19313,5 +19311,5 @@
         "ext-pcntl": "8.3.0",
         "ext-posix": "8.3.0"
     },
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
