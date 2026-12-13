@@ -131,7 +131,7 @@ class SplitUploadToYandex
 
         $targetDiskName = (string) config('backup.backup.split_upload.disk');
         $maxPartMb = (int) config('backup.backup.split_upload.max_part_mb', 700);
-        $keepDays = (int) config('backup.backup.split_upload.keep_parts_days', 16);
+        $keepDays = (int) config('backup.backup.split_upload.keep_parts_days', 10);
         $this->verifyEnabled = (bool) config('backup.backup.split_upload.verify', true);
 
         if ($targetDiskName === '' || $targetDiskName === 'local' || $maxPartMb < 1) {
@@ -227,12 +227,27 @@ class SplitUploadToYandex
             }
 
             $dir = ltrim((string) pathinfo($newest->path(), PATHINFO_DIRNAME), '/');
+            $dir = $dir === '.' ? '' : $dir;
+            $stem = (string) preg_replace('/\.zip$/', '', basename($newest->path()));
             $this->resumePendingGroups(
                 Storage::disk('local'),
                 Storage::disk($targetDiskName),
-                $dir === '.' ? '' : $dir,
+                $dir,
                 '',
                 (int) config('backup.backup.split_upload.max_part_mb', 700) * 1024 * 1024,
+            );
+
+            // Ретеншн здесь, а не только в upload(): там чистка стоит ПОСЛЕ
+            // PUT-цикла и недостижима при раннем выходе «группа уже уехала»
+            // или обрыве прогона по бюджету/таймауту. Докатка идёт ежечасно
+            // своим таймером (systema-yandex-resume), поэтому чистка в ней
+            // делает ретеншн самовосстанавливающимся: прод 08-12-2026 держал
+            // группы 02-11 и 15-11 (≈9,7 ГБ) при keep_parts_days=16.
+            $this->pruneOldGroups(
+                Storage::disk($targetDiskName),
+                $dir,
+                $stem,
+                (int) config('backup.backup.split_upload.keep_parts_days', 10),
             );
         } catch (Throwable $e) {
             Log::error('split-upload: докатка не удалась, local-копия в безопасности', [
