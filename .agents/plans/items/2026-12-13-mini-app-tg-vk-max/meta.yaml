@@ -24,8 +24,8 @@ artifacts:
   deploy: artifacts/deploy.md
 waves:
   W0: { owner: human,  status: pending, note: "VK-приложение, кнопки ботов, модерация MAX" }
-  W1: { owner: agent,  status: done,    delivers: "auth bridge + тесты (30/30)" }
+  W1: { owner: agent,  status: done,    delivers: "auth bridge + тесты (34/34)" }
   W2: { owner: agent,  status: done,    delivers: "каркас кабинета/витрины + мост платформы" }
-  W3: { owner: agent,  status: pending, delivers: "кнопки на сайте + цели каталога (отдельный PR)" }
+  W3: { owner: agent,  status: done,    delivers: "кнопки в шапке витрины + цель miniapp_login + /checkout во внешний браузер" }
   W4: { owner: human,  status: pending, delivers: "по-платформенный пилот" }
   W5: { owner: agent,  status: pending, delivers: "docs + release" }
