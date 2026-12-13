@@ -24,6 +24,7 @@ class SchedulePostSenderTest extends TestCase
     public function flag_off_means_nothing_is_sent(): void
     {
         Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
 
         $group = Group::factory()->create(['telegram_chat_id' => '-100123']);
         Schedule::create(['title' => 'A', 'start' => Carbon::parse('2026-03-07 11:00'), 'group_id' => $group->id]);
@@ -39,6 +40,7 @@ class SchedulePostSenderTest extends TestCase
     {
         config(['features.schedule_full_post' => true]);
         Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
 
         $group = Group::factory()->create(['telegram_chat_id' => '-100123']);
         Schedule::create(['title' => 'A', 'start' => Carbon::parse('2026-03-07 11:00'), 'group_id' => $group->id]);
@@ -71,6 +73,7 @@ class SchedulePostSenderTest extends TestCase
     {
         config(['features.schedule_full_post' => true]);
         Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
 
         $group = Group::factory()->create(['telegram_chat_id' => null]);
         Schedule::create(['title' => 'A', 'start' => Carbon::parse('2026-03-07 11:00'), 'group_id' => $group->id]);
@@ -84,6 +87,7 @@ class SchedulePostSenderTest extends TestCase
     {
         config(['features.schedule_full_post' => true]);
         Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
 
         $changed = Group::factory()->create(['telegram_chat_id' => '-1001']);
         $old = Group::factory()->create(['telegram_chat_id' => '-1002']);
@@ -135,6 +139,8 @@ class SchedulePostSenderTest extends TestCase
         $g2 = Group::factory()->create(['telegram_chat_id' => null]);
         $course->groups()->attach([$g1->id, $g2->id]);
 
+        $this->travelTo(Carbon::parse('2026-03-01 09:00')); // H8903: занятия ещё впереди
+
         Schedule::create(['title' => 'A', 'start' => Carbon::parse('2026-03-07 11:00'), 'group_id' => $g1->id]);
 
         $result = app(SchedulePostSender::class)->sendForCourse($course);
@@ -156,6 +162,7 @@ class SchedulePostSenderTest extends TestCase
         Queue::fake();
 
         $group = Group::factory()->create(['telegram_chat_id' => '-1009990000001']);
+        $this->travelTo(Carbon::parse('2026-03-01 09:00')); // H8903: группа ещё идёт
         Schedule::create(['title' => 'A', 'start' => Carbon::parse('2026-03-07 11:00'), 'group_id' => $group->id]);
 
         app(SchedulePostSender::class)->sendForGroup($group);
@@ -237,19 +244,59 @@ class SchedulePostSenderTest extends TestCase
         // Полного не было вовсе: идущей группе это дало бы MODE_FULL.
         $this->assertSame(SchedulePostSender::MODE_NEXT4, SchedulePostSender::modeForGroup($group));
 
+        // H8903 (MG 13-12-2026): «если курс закончился, он закончился» — в чат
+        // закончившегося потока не уходит НИЧЕГО, даже короткий вариант.
         $sent = app(SchedulePostSender::class)->sendForGroup($group);
-        $this->assertNotNull($sent);
-        $this->assertStringContainsString('Прошло занятий: 2', (string) $sent);
-        // Годовой счётчик не сброшен — значит ушёл короткий вариант, не полный.
-        $this->assertNull(SchedulePost::query()->where('group_id', $group->id)->first()?->full_sent_at);
+        $this->assertNull($sent);
+        Queue::assertNothingPushed();
+        $this->assertDatabaseCount('schedule_posts', 0);
 
         // Даже с давно истёкшим годовым счётчиком закончившаяся группа остаётся
         // на коротком варианте.
-        SchedulePost::query()->where('group_id', $group->id)->update([
+        SchedulePost::query()->create([
+            'group_id' => $group->id,
+            'text_hash' => 'stale',
+            'sent_at' => Carbon::parse('2027-01-01 09:00'),
             'full_sent_at' => Carbon::parse('2027-01-01 09:00'),
         ]);
 
         $this->assertSame(SchedulePostSender::MODE_NEXT4, SchedulePostSender::modeForGroup($group));
+        $this->assertNull(app(SchedulePostSender::class)->sendForGroup($group, force: true));
+        Queue::assertNothingPushed();
+    }
+
+    /**
+     * H8903: чат переживает поток. Если у продолжения (другая группа того же
+     * курса) ТОТ ЖЕ чат обучения, пост в этот чат приходит от ЖИВОЙ группы и
+     * несёт её занятия — а от закончившейся не приходит ничего.
+     *
+     * @test
+     */
+    public function shared_chat_is_fed_by_the_live_stream_not_the_finished_one(): void
+    {
+        config(['features.schedule_full_post' => true]);
+        Queue::fake();
+        $this->travelTo(Carbon::parse('2028-06-01 09:00'));
+
+        $chat = '-100777000';
+        $finished = Group::factory()->create(['telegram_chat_id' => $chat]);
+        $live = Group::factory()->create(['telegram_chat_id' => $chat]);
+
+        Schedule::create(['title' => 'Курс X гр.1', 'start' => Carbon::parse('2027-03-06 11:00'), 'group_id' => $finished->id]);
+        Schedule::create(['title' => 'Курс X гр.2', 'start' => Carbon::parse('2028-06-10 11:00'), 'group_id' => $live->id]);
+
+        $sender = app(SchedulePostSender::class);
+
+        $this->assertNull($sender->sendForGroup($finished));
+        $this->assertNotNull($sender->sendForGroup($live));
+
+        Queue::assertPushed(SendZapisiBotMessageJob::class, 1);
+        Queue::assertPushed(
+            SendZapisiBotMessageJob::class,
+            fn (SendZapisiBotMessageJob $job): bool => $job->chatId === $chat
+                && str_contains($job->text, '10 июня 2028')
+                && ! str_contains($job->text, '6 марта 2027'),
+        );
     }
 
     /** @test */
