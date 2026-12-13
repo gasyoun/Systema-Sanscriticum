@@ -50,25 +50,36 @@
         try { return new URL(href, location.origin).host !== location.host; } catch (e) { return true; }
     }
 
+    // Оплата — всегда в системном браузере (решение D3): /checkout/* выходим
+    // из WebView даже на свой же хост.
+    function isCheckout(href) {
+        try { return new URL(href, location.origin).pathname.indexOf('/checkout') === 0; }
+        catch (e) { return href.indexOf('/checkout') === 0; }
+    }
+
     // Внешние ссылки (оплата, документы, почта) — в системный браузер мессенджера,
     // никогда не внутрь WebView. Внутренние переходы не трогаем.
     document.addEventListener('click', function (e) {
         var a = e.target && e.target.closest ? e.target.closest('a') : null;
         if (!a) return;
         var href = a.getAttribute('href') || '';
-        if (!isExternal(href) && !a.hasAttribute('data-mini-external') && a.target !== '_blank') return;
+        var mustExit = isExternal(href) || isCheckout(href)
+            || a.hasAttribute('data-mini-external') || a.target === '_blank';
+        if (!mustExit) return;
         e.preventDefault();
+        var target = href;
+        try { target = new URL(href, location.origin).href; } catch (err) { /* leave as-is */ }
         var opened = false;
         try {
             if (platform === 'tg' && window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openLink) {
-                window.Telegram.WebApp.openLink(href, { try_instant_view: false }); opened = true;
+                window.Telegram.WebApp.openLink(target, { try_instant_view: false }); opened = true;
             } else if (platform === 'vk' && window.vkBridge) {
-                window.vkBridge.send('VKWebAppOpenLink', { url: href }); opened = true;
+                window.vkBridge.send('VKWebAppOpenLink', { url: target }); opened = true;
             } else if (platform === 'max' && window.WebApp && typeof window.WebApp.openLink === 'function') {
-                window.WebApp.openLink(href); opened = true;
+                window.WebApp.openLink(target); opened = true;
             }
         } catch (err) { opened = false; }
-        if (!opened) window.open(href, '_blank');
+        if (!opened) window.open(target, '_blank');
     }, true);
 
     function initTg() {

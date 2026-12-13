@@ -101,6 +101,9 @@
                 {{-- H7590 — глобальный поиск (клиентский индекс + /poisk/{q}) --}}
                 @include('partials.global-search', ['variant' => 'dark'])
 
+                {{-- Мини-приложение: кнопки «Кабинет в мессенджере» (флаг + конфиг) --}}
+                @include('miniapp.partials.site-links')
+
                 {{-- Контакты для темной шапки магазина --}}
 @include('partials.contacts-bar', ['variant' => 'dark'])
 
