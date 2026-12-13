@@ -21,6 +21,7 @@ class PostCourseScheduleCommandTest extends TestCase
     public function flag_off_short_circuits_everything(): void
     {
         Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
 
         $group = Group::factory()->create(['telegram_chat_id' => '-1001']);
         Schedule::create(['title' => 'A', 'start' => Carbon::parse('2026-03-07 11:00'), 'group_id' => $group->id]);
@@ -37,6 +38,7 @@ class PostCourseScheduleCommandTest extends TestCase
     {
         config(['features.schedule_full_post' => true]);
         Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
 
         $course = Course::factory()->create();
         $group = Group::factory()->create();
@@ -56,6 +58,7 @@ class PostCourseScheduleCommandTest extends TestCase
     {
         config(['features.schedule_full_post' => true]);
         Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
 
         $group = Group::factory()->create(['telegram_chat_id' => '-1001']);
         Schedule::create(['title' => 'A', 'start' => Carbon::parse('2026-03-07 11:00'), 'group_id' => $group->id]);
