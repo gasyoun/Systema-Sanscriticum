@@ -942,6 +942,15 @@ return [
     'telegram_cabinet_login' => (bool) env('TELEGRAM_CABINET_LOGIN', false),
 
     /*
+     | Мини-приложение «самскрте» в Telegram/VK/MAX (13-12-2026). Общий
+     | рубильник контура /app: OFF → все маршруты /app отдают 404, каркас
+     | кабинета не показывается — сайт и кабинет не меняются ни на байт.
+     | Включение: MINIAPP_ENABLED=true + config:cache. Платформы включаются
+     | по отдельности (config/miniapp.php: MINIAPP_TG / MINIAPP_VK / MINIAPP_MAX).
+     */
+    'mini_app' => (bool) env('MINIAPP_ENABLED', false),
+
+    /*
      | Под-режим «Telegram-входа» для тех, кто не может даже открыть сайт:
      | непривязанный студент присылает боту email заказа → матч по нормализо-
      | ванному email СРЕДИ ОПЛАЧИВАВШИХ (кабинетная аудитория), staff (admin/

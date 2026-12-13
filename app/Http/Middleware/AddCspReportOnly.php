@@ -25,7 +25,9 @@ class AddCspReportOnly
 
         $response->headers->set(
             'Content-Security-Policy-Report-Only',
-            "default-src 'self'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self' https://samskrtam.ru; report-uri /csp-report"
+            // Мини-приложение: telegram-web-app.js (TG), vk-bridge (unpkg, VK) и
+            // frame-ancestors для iframe VK-десктопа (vk.com/vk.ru) и MAX (max.ru).
+            "default-src 'self'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline' https://telegram.org https://unpkg.com; style-src 'self' 'unsafe-inline'; frame-ancestors 'self' https://samskrtam.ru https://vk.com https://vk.ru https://max.ru; report-uri /csp-report"
         );
 
         return $response;

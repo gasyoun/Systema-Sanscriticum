@@ -13,6 +13,7 @@ use App\Http\Middleware\ImpersonationGuard;
 use App\Http\Middleware\PreventRequestsDuringMaintenance;
 use App\Http\Middleware\RedirectIfAuthenticated;
 use App\Http\Middleware\RedirectToCanonicalCourseSlug;
+use App\Http\Middleware\ResolveMiniPlatform;
 use App\Http\Middleware\StudentMaintenance;
 use App\Http\Middleware\ThrottleLivewireUpdates;
 use App\Http\Middleware\TrackUserActivity;
@@ -97,6 +98,8 @@ class Kernel extends HttpKernel
             CaptureReferral::class,
             CapturePartnerReferral::class,
             CaptureAttribution::class,
+            // Мини-приложение: платформа запуска из сессии → MiniContext во view.
+            ResolveMiniPlatform::class,
             // H4663 (аудит периметра 14-09, п.7): CSP-Report-Only — наблюдение
             // без блокировки; ужесточение после разбора репортов (GTD H4663).
             AddCspReportOnly::class,
