@@ -11,6 +11,7 @@ use App\Models\ScheduleConfirmation;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\Schedule\FullSchedulePost;
+use App\Services\Schedule\SchedulePostSender;
 use App\Support\TelegramSendGuard;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
@@ -149,17 +150,19 @@ final class ScheduleConfirmService
      * @return bool отправлен ли новый черновик (false — нет расписания / нет
      *              лички / та же версия уже отправлялась при force=false)
      */
-    public function draft(Group $group, bool $force = false): bool
+    public function draft(Group $group, bool $force = false, ?string $mode = null): bool
     {
         if (! self::pilotGroup($group)) {
             return false;
         }
 
-        $html = $this->scheduleHtml($group);
-        if ($html === null) {
+        $rendered = $this->renderPost($group, $mode);
+        if ($rendered === null) {
             return false;
         }
-        $hash = hash('sha256', $html);
+
+        $html = $rendered['html'];
+        $hash = $rendered['hash'];
 
         if (! $force) {
             $latest = ScheduleConfirmation::query()->where('group_id', $group->id)->latest('id')->first();
@@ -205,8 +208,8 @@ final class ScheduleConfirmService
             return;
         }
 
-        $html = $this->scheduleHtml($group);
-        $hash = $html !== null ? hash('sha256', $html) : '';
+        $rendered = $this->renderPost($group);
+        $hash = $rendered['hash'] ?? '';
 
         ScheduleConfirmation::query()->create([
             'group_id' => $group->id,
@@ -227,8 +230,8 @@ final class ScheduleConfirmService
         }
 
         $groupChat = (string) ($group->telegram_chat_id ?? '');
-        if ($groupChat !== '' && $html !== null) {
-            SendZapisiBotMessageJob::dispatch($groupChat, $html, kind: 'schedule_post');
+        if ($groupChat !== '' && $rendered !== null) {
+            SendZapisiBotMessageJob::dispatch($groupChat, $rendered['html'], kind: 'schedule_post');
         }
 
         Log::info('ScheduleConfirm: confirmed', ['group_id' => $group->id, 'hash' => $hash]);
@@ -245,8 +248,8 @@ final class ScheduleConfirmService
             return;
         }
 
-        $html = $this->scheduleHtml($group);
-        $hash = $html !== null ? hash('sha256', $html) : '';
+        $rendered = $this->renderPost($group);
+        $hash = $rendered['hash'] ?? '';
         $dm = $this->teacherDmChatId($group);
 
         // Сохраняем draft_chat_id и здесь: после «Изменить» преподаватель правит
@@ -274,12 +277,35 @@ final class ScheduleConfirmService
         Log::info('ScheduleConfirm: declined', ['group_id' => $group->id, 'hash' => $hash]);
     }
 
-    /** Полный HTML поста расписания группы; null — занятий нет. */
-    public function scheduleHtml(Group $group): ?string
+    /** HTML поста расписания группы в нужном варианте; null — занятий нет. */
+    public function scheduleHtml(Group $group, ?string $mode = null): ?string
+    {
+        return $this->renderPost($group, $mode)['html'] ?? null;
+    }
+
+    /**
+     * Текст поста и ХЭШ ВЕРСИИ расписания (H8890).
+     *
+     * $mode — вариант поста (полный / следующие 4), null — auto по годовому
+     * счётчику группы. Хэш всегда считается по ПОЛНОМУ тексту: он удостоверяет
+     * версию расписания, а не выбранный вариант поста, иначе смена варианта
+     * выглядела бы как новая версия и заново спрашивала подтверждение.
+     *
+     * @return array{html: string, hash: string}|null
+     */
+    private function renderPost(Group $group, ?string $mode = null): ?array
     {
         $post = FullSchedulePost::forGroup($group);
+        if ($post === null) {
+            return null;
+        }
 
-        return $post?->telegramHtml();
+        $mode ??= SchedulePostSender::modeForGroup($group);
+        $html = $mode === SchedulePostSender::MODE_FULL
+            ? $post->telegramHtml()
+            : $post->telegramHtml(FullSchedulePost::NEXT_LESSONS);
+
+        return ['html' => $html, 'hash' => hash('sha256', $post->telegramHtml())];
     }
 
     private function draftText(string $html): string
