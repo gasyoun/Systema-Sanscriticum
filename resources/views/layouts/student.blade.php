@@ -96,7 +96,7 @@
 </head>
 
 {{-- x-data определяет, открыто ли меню при загрузке (на ПК открыто, на мобилке закрыто) --}}
-<body class="h-full flex overflow-hidden bg-[#F4F1EA]" x-data="{ sidebarOpen: window.innerWidth >= 1024 }">
+<body class="h-full flex overflow-hidden bg-[#F4F1EA]{{ ($miniContext ?? null) ? ' mini-mode' : '' }}" x-data="{ sidebarOpen: window.innerWidth >= 1024 }">
 
     {{-- H4118: глобальные Livewire-индикаторы загрузки/оффлайна (кабинет, не Filament) --}}
     <div class="lw-loading" wire:loading></div>
@@ -452,5 +452,8 @@
     </script>
     {{-- 152-ФЗ: баннер cookie — без него здесь нельзя дать/отозвать согласие на аналитику. --}}
     @include('partials.cookie-consent')
+
+    {{-- Каркас мини-приложения (только при запуске из мессенджера) --}}
+    @include('miniapp.partials.chrome')
 </body>
 </html>

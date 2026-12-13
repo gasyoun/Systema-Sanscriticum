@@ -41,7 +41,7 @@
     @stack('head')
 </head>
 
-<body class="bg-[#0A0D14] text-slate-200 antialiased min-h-screen flex flex-col">
+<body class="bg-[#0A0D14] text-slate-200 antialiased min-h-screen flex flex-col{{ ($miniContext ?? null) ? ' mini-mode' : '' }}">
 
     {{-- ═══════════════ ШАПКА ═══════════════ --}}
     <header class="sticky top-0 w-full z-40 bg-[#0A0D14]/90 backdrop-blur-md border-b border-[#1F2636]">
@@ -276,5 +276,8 @@
     @unless(config('features.mini_course_quick_enroll') && (request()->routeIs('mini-course.*') || request()->is('k/'.config('mini_courses.slug'))))
         @include('partials.newsletter-subscribe-popup')
     @endunless
+
+    {{-- Каркас мини-приложения (только при запуске из мессенджера) --}}
+    @include('miniapp.partials.chrome')
 </body>
 </html>
