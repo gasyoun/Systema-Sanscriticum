@@ -23,7 +23,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `APP_DEBUG` | optional | `false` | config/app.php:56 |
 | `APP_ENV` | optional | `'production'` | config/app.php:43<br>config/server_guards.php:35 |
 | `APP_KEY` | required | `—` | config/app.php:136 |
-| `APP_NAME` | optional | `'Laravel'` | config/app.php:30<br>config/backup.php:21<br>config/backup.php:175<br>config/cache.php:109<br>config/database.php:133<br>config/horizon.php:72<br>config/session.php:131 |
+| `APP_NAME` | optional | `'Laravel'` | config/app.php:30<br>config/backup.php:21<br>config/backup.php:178<br>config/cache.php:109<br>config/database.php:133<br>config/horizon.php:72<br>config/session.php:131 |
 | `APP_URL` | optional | `'http://localhost'` | config/app.php:69<br>config/filesystems.php:42<br>config/money_sli.php:27 |
 | `ASSET_URL` | required | `—` | config/app.php:71 |
 | `ATTENDANCE_CHRONIC_THRESHOLD` | optional | `3` | config/attendance.php:16 |
@@ -49,14 +49,14 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `B2B_GROUP_PENDING_ACCESS` | optional | `false` | config/features.php:1707 |
 | `B2B_GROUP_SELF_PAY` | optional | `false` | config/features.php:1700 |
 | `B2B_PAYER_REMINDERS` | optional | `false` | config/features.php:1693 |
-| `BACKUP_ARCHIVE_PASSWORD` | secret | `—` | config/backup.php:125 |
-| `BACKUP_CLEANUP_MB` | optional | `1000` | config/backup.php:207 |
-| `BACKUP_KEEP_PARTS_DAYS` | optional | `16` | config/backup.php:105 |
-| `BACKUP_MAX_AGE_DAYS` | optional | `8` | config/backup.php:189 |
-| `BACKUP_MAX_STORAGE_MB` | optional | `15000` | config/backup.php:190 |
-| `BACKUP_RESUME_BUDGET_SECONDS` | optional | `900` | config/backup.php:121 |
+| `BACKUP_ARCHIVE_PASSWORD` | secret | `—` | config/backup.php:128 |
+| `BACKUP_CLEANUP_MB` | optional | `1000` | config/backup.php:210 |
+| `BACKUP_KEEP_PARTS_DAYS` | optional | `10` | config/backup.php:108 |
+| `BACKUP_MAX_AGE_DAYS` | optional | `8` | config/backup.php:192 |
+| `BACKUP_MAX_STORAGE_MB` | optional | `15000` | config/backup.php:193 |
+| `BACKUP_RESUME_BUDGET_SECONDS` | optional | `900` | config/backup.php:124 |
 | `BACKUP_SPLIT_PART_MB` | optional | `20` | config/backup.php:103 |
-| `BACKUP_VERIFY_PARTS` | optional | `true` | config/backup.php:109 |
+| `BACKUP_VERIFY_PARTS` | optional | `true` | config/backup.php:112 |
 | `BANK_CLAIM_ENABLED` | feature-flag | `false` | config/services.php:781 |
 | `BANK_RECIPIENT_BANK_NAME` | optional | `''` | config/services.php:793 |
 | `BANK_RECIPIENT_BIC` | optional | `''` | config/services.php:792 |
@@ -479,7 +479,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `MAIL_BOUNCE_SCAN_ENABLED` | feature-flag | `false` | config/mail.php:149 |
 | `MAIL_EHLO_DOMAIN` | required | `—` | config/mail.php:46 |
 | `MAIL_ENCRYPTION` | optional | `'tls'` | config/mail.php:42 |
-| `MAIL_FROM_ADDRESS` | optional | `'robot@tvoy-sayt.ru'` | config/backup.php:154<br>config/mail.php:111 |
+| `MAIL_FROM_ADDRESS` | optional | `'robot@tvoy-sayt.ru'` | config/backup.php:157<br>config/mail.php:111 |
 | `MAIL_FROM_NAME` | optional | `'Общество ревнителей санскрита'` | config/mail.php:112 |
 | `MAIL_HOST` | optional | `'smtp.mailgun.org'` | config/mail.php:40 |
 | `MAIL_LOG_CHANNEL` | required | `—` | config/mail.php:75 |
