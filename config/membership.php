@@ -98,6 +98,12 @@ return [
         'maximum_tooling' => 'club',
         'grammar_concordance' => 'club',
         'metodichki' => 'club',
+        // H8849: lesson-first конкорданс и гиды Бюлера (письменные материалы
+        // поурочного курса). Минимальный тир — Клуб: входит в клуб 2000 ₽/мес
+        // (решения D7/D8 раунда 08-12-2026), отдельного чекаута нет, цены
+        // и тиры выше не меняются. Публично остаются первые 5 уроков на
+        // SanskritGrammar (фаза 2); уроки 6–48 — только здесь.
+        'lesson_first_concordance' => 'club',
         // Открытые уроки (гостевые места на чужие живые занятия): минимальный
         // тир — Standard/2000; месячная квота — в membership.open_lessons.
         'open_lessons' => 'club',
@@ -194,6 +200,17 @@ return [
          | в Filament («120» вместо «12») — платёж на 10 лет клуба.
          */
         'max_term_months' => (int) env('CLUB_MAX_TERM_MONTHS', 12),
+    ],
+
+    /*
+     | H8849 — lesson-first материалы Бюлера. Гиды-разборы лежат файлом рядом
+     | с остальным клубным контентом в resources/data; путь переопределяется
+     | (относительный к resources/ или абсолютный) для деплоя/тестов. Пустые
+     | items — гидов ещё нет (доставит фаза 2, экспорт из SanskritGrammar),
+     | страница показывает это честно, ничего не выдумывая.
+     */
+    'lesson_first' => [
+        'guides_path' => env('LESSON_FIRST_GUIDES_PATH', 'data/lesson_first_guides.json'),
     ],
 
     'open_lessons' => [
