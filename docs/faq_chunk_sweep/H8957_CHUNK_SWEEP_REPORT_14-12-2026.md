@@ -33,12 +33,12 @@ _Dr. Mārcis Gasūns_
 ## Negative-class verdicts (measured, not assumed)
 
 1. **h2-merge did NOT collapse on hit-rate under the prefix-grading contract — it collapsed on bytes.** Predicted "3 giant chunks" realized exactly (82→3 chunks); hit metrics saturate trivially instead, and the practical verdict is economic: 76 990 bytes @K=6 = **7.5× the h3 baseline**. A single ~29 KB division is not a promptable chunk. The handoff's grading design (section-prefix match) was necessary and worked — it just measures section-level recall, not chunk-level precision, at that granularity.
-2. **para same-section duplicates did not waste hit-slots at K ≤ 20** — para-400 holds 101 chunks (19 packets beyond the 82 sections) yet top1/top3/top5 ≥ h3. The duplicate cost shows only in bytes@K=20 relative to chunk size, and there para variants still win (packets are smaller): para-400 22 558 vs h3 29 214.
+2. **para same-section duplicates did not waste hit-slots at K ≤ 20** — para-400 holds 101 chunks (19 packets beyond the 82 sections) yet top1/top3/top5 ≥ h3. The duplicate cost shows only in bytes@K=20 relative to chunk size, and there para variants still win (packets are smaller): para-400 22 558 vs h3 29 215.
 
 ## Category D/F score floors (precision ≥ 95 %, coverage ≥ 30 %)
 
-- **Category D (payment): unreachable on every fine-grained variant** — best precision 0.875 at coverage 0.471; the score bands of correct and incorrect top-1 intersect. This independently reproduces the known H3766 B5 finding and does not change with granularity (identical numbers for h3/para-1600).
-- **Category F (materials): reachable** at threshold ≈ 15.8–16.1 (h3 15.8, para-400 16.1, para-800 16.0) with coverage 41.2 % — granularity moves the threshold by ≤ 0.3.
+- **Category D (payment): unreachable on every fine-grained variant** — best precision 0.875 at coverage 0.471; the score bands of correct and incorrect top-1 intersect. This independently reproduces the known H3766 B5 finding and does not change with granularity (identical precision/coverage for h3/para-1600; D thresholds differ by ≤ 0.06).
+- **Category F (materials): reachable** at threshold ≈ 15.8–16.1 (h3 15.8, para-400 16.1, para-800 16.0) with coverage 41.2 % — granularity moves the threshold by ≈ 0.3.
 - h2-merge floors (D 2.7 / F 3.5 at coverage 1.000) are degenerate for the same saturation reason and must not be used as live thresholds.
 
 ## Knee
