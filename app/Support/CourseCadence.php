@@ -52,6 +52,12 @@ final class CourseCadence
      */
     private const SLOT_MAJORITY = 0.5;
 
+    /**
+     * Порог плашки фазы курса: «Начало» — прошло не больше стольких занятий,
+     * «Конец» — осталось меньше стольких. Запрос владельца 13-12-2026 — четыре.
+     */
+    private const PHASE_EDGE_LESSONS = 4;
+
     /** @param  Collection<int, Schedule>  $sessions */
     private function __construct(
         private readonly Collection $sessions,
@@ -169,6 +175,52 @@ final class CourseCadence
     public function remaining(): int
     {
         return $this->total() - $this->past();
+    }
+
+    /**
+     * Фаза курса для плашки на витрине: `starting` — прошло не больше четырёх
+     * занятий, `ending` — осталось меньше четырёх. `null` — курс ещё не начался,
+     * уже кончился, идёт в нескольких потоках (общий остаток там ничей, см.
+     * streams()) или вообще не привязан к календарю: плашки нет.
+     *
+     * У коротких курсов (до семи занятий) обе границы срабатывают сразу.
+     * Тогда плашка называет ту половину, в которой курс реально находится:
+     * прошло не меньше, чем осталось, — это уже `ending`.
+     */
+    public function phase(): ?string
+    {
+        if (! $this->hasCalendar() || $this->hasMultipleStreams()) {
+            return null;
+        }
+
+        $past = $this->past();
+        $remaining = $this->remaining();
+
+        // До старта «начало» ещё не наступило, после финала «конец» уже
+        // случился (для него есть isFinished()). Плашка молчит в обоих краях.
+        if ($past === 0 || $remaining === 0) {
+            return null;
+        }
+
+        $starting = $past <= self::PHASE_EDGE_LESSONS;
+        $ending = $remaining < self::PHASE_EDGE_LESSONS;
+
+        return match (true) {
+            $starting && $ending => $past >= $remaining ? 'ending' : 'starting',
+            $ending => 'ending',
+            $starting => 'starting',
+            default => null,
+        };
+    }
+
+    /** Текст плашки фазы: «Начало» / «Конец». Нет фазы — null. */
+    public function phaseLabel(): ?string
+    {
+        return match ($this->phase()) {
+            'starting' => 'Начало',
+            'ending' => 'Конец',
+            default => null,
+        };
     }
 
     /** @param  Collection<int, Schedule>  $sessions */
