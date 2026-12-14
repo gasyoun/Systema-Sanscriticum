@@ -20,10 +20,6 @@ use App\Models\User;
  * ни расчёт цены не меняются: источником остаются `membership.tiers.*` и
  * `membership.terms.*` как раньше.
  *
- * Тиры из `membership.offer_2026_12.coming_soon_tiers` (сейчас `top`,
- * «Арий») на витрине неактивны с плашкой «Скоро», а guardCheckout() отвечает
- * на их строку 409. Уже купленные права тира это не затрагивает.
- *
  * Цена и тир НИКОГДА не берутся из запроса клиента. Чекаут приходит только с
  * `tariff_id`; тир — из строки тарифа (`tariffs.membership_tier`), цена —
  * из строки тарифа и серверного расчёта. guardCheckout() ниже — серверный
@@ -42,10 +38,6 @@ final class ThreeTierOffer
     /** Продаваемые тиры предложения. Остальные (basic/standard/professional) —
      *  отдельные архивные продукты, их продажа этим флагом не управляется. */
     public const SOLD_TIERS = ['club', 'top'];
-
-    /** Тиры со статусом «Скоро» по умолчанию (переопределяется в
-     *  config/membership.php → offer_2026_12.coming_soon_tiers). */
-    public const COMING_SOON_TIERS = ['top'];
 
     /** Сроки предложения, месяцев. */
     public const TERMS = [1, 3, 12];
@@ -81,17 +73,6 @@ final class ThreeTierOffer
     public function isSoldTier(MembershipTier $tier): bool
     {
         return in_array($tier->value, self::SOLD_TIERS, true);
-    }
-
-    /**
-     * Тир, продажа которого ещё не открыта: на витрине карточка
-     * неактивна и несёт плашку «Скоро», чекаут отвечает 409.
-     */
-    public function isComingSoon(MembershipTier $tier): bool
-    {
-        $tiers = (array) config('membership.offer_2026_12.coming_soon_tiers', self::COMING_SOON_TIERS);
-
-        return in_array($tier->value, $tiers, true);
     }
 
     /**
@@ -144,7 +125,6 @@ final class ThreeTierOffer
      * PaymentController::createPayment() до любого расчёта/списания.
      *
      * Флаг OFF → no-op (поведение байт-в-байт прежнее). Флаг ON → отказ:
-     *  - тариф тира со статусом «Скоро» (продажа ещё не открыта);
      *  - подписочный тариф продаваемого тира с неутверждённым сроком;
      *  - цена строки не равна утверждённой сетке.
      *  Легаси-ключи без тира (club_Nm) и архивные тиры не трогаем: их
@@ -160,10 +140,6 @@ final class ThreeTierOffer
 
         if (! $tier instanceof MembershipTier || ! $this->isSoldTier($tier)) {
             return;
-        }
-
-        if ($this->isComingSoon($tier)) {
-            abort(409, 'Тариф «'.$this->label($tier).'» ещё не продаётся — скоро.');
         }
 
         if (! $this->salesEnabled()) {
@@ -192,7 +168,7 @@ final class ThreeTierOffer
      * Три карточки витрины: подпись, тир, сроки с ценами и тарифом для CTA.
      *
      * @param  array<int, Tariff>  $tariffsByMonths
-     * @return array<int, array{tier: string, label: string, coming_soon: bool, terms: array<int, array{months: int, price: int, tariff: ?Tariff}>}>
+     * @return array<int, array{tier: string, label: string, terms: array<int, array{months: int, price: int, tariff: ?Tariff}>}>
      */
     public function cards(array $tariffsByMonthsByTier): array
     {
@@ -200,7 +176,6 @@ final class ThreeTierOffer
 
         foreach (self::SOLD_TIERS as $code) {
             $tier = MembershipTier::from($code);
-            $comingSoon = $this->isComingSoon($tier);
             $terms = [];
 
             foreach (self::TERMS as $months) {
@@ -213,15 +188,13 @@ final class ThreeTierOffer
                 $terms[] = [
                     'months' => $months,
                     'price' => $price,
-                    // «Скоро» — чекаут-ссылки нет ни на одном сроке.
-                    'tariff' => $comingSoon ? null : ($tariffsByMonthsByTier[$code][$months] ?? null),
+                    'tariff' => $tariffsByMonthsByTier[$code][$months] ?? null,
                 ];
             }
 
             $cards[] = [
                 'tier' => $code,
                 'label' => $this->label($tier),
-                'coming_soon' => $comingSoon,
                 'terms' => $terms,
             ];
         }
