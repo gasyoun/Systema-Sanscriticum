@@ -9,7 +9,7 @@ namespace App\Support\BuhlerPages;
  *
  * Содержание сверено с SanskritGrammar: `LessonConcordance/topics.yml`
  * (темы, локусы, корпусные числа) и `BuhlerLeitfaden_1923/claims.yml`
- * (вердикты HB-43…HB-45, HB-234…HB-245).
+ * (вердикты HB-43…HB-45, HB-234…HB-245 — все 15 клеймов урока).
  */
 final class LessonXxx
 {
@@ -108,7 +108,9 @@ final class LessonXxx
     {
         return [
             ['HB-234', 'TRUE', 'Инфинитив образуется суффиксом <em>tum</em>, перед которым гласные, допускающие подъём, переходят в guṇa.'],
+            ['HB-235', 'TRUE', 'Почти все односложные корни на гласный, кроме <em>ū / ṝ</em>, принимают <em>tum</em> напрямую; конечные дифтонги <em>e / ai / o</em> → <em>ā</em>: <em>pātum, gātum, dhātum</em>.'],
             ['HB-236', 'TRUE', 'Конечный <em>d</em> → <em>t</em>, <em>m</em> → <em>n</em>: <em>ad → attum</em>, <em>vid → vettum</em>, <em>gam → gantum</em>.'],
+            ['HB-238', 'TRUE', 'Корни на <em>ū, ḍī, śī</em>, большинство согласных, X класс и каузативы принимают <em>i</em>: <em>bhavitum, ḍayitum, vanditum, kathayitum</em>.'],
             ['HB-237', 'TRUE', '<em>dṛś</em> и <em>sṛj</em> перед согласным суффиксом берут <em>r</em> вместо guṇa; <em>kṛṣ / tṛṣ / spṛś</em> могут следовать.'],
             ['HB-239', 'TRUE', 'У <em>gāh / mṛj / sah / guh</em> <em>i</em> вставляется по желанию — veṭ-двойники.'],
             ['HB-240', 'TRUE', 'У корней на <em>ṝ</em> вставляется <em>i</em> или <em>ī</em>; <em>grah</em> всегда с <em>ī</em>.'],

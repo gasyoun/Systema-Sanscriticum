@@ -104,6 +104,30 @@ class BuhlerLessonPagesSeederTest extends TestCase
     }
 
     /** @test */
+    public function all_source_claims_for_both_lessons_are_present(): void
+    {
+        // 22 клейма из BuhlerLeitfaden_1923/claims.yml для уроков XXX/XXXI.
+        // HB-235 и HB-238 долгое время отсутствовали: правила были в прозе,
+        // но ссылок на проверенные утверждения студент не видел. Список
+        // фиксируем явно, чтобы потеря ID ловилась тестом, а не ревью.
+        $expected = [
+            'HB-43', 'HB-44', 'HB-45', 'HB-46',
+            'HB-234', 'HB-235', 'HB-236', 'HB-237', 'HB-238', 'HB-239',
+            'HB-240', 'HB-241', 'HB-242', 'HB-243', 'HB-244', 'HB-245',
+            'HB-246', 'HB-247', 'HB-248', 'HB-249', 'HB-250', 'HB-251',
+        ];
+
+        $html = implode("\n", array_map(
+            fn (array $page): string => $page['html'],
+            BuhlerLessonPages::pages(),
+        ));
+
+        foreach ($expected as $id) {
+            $this->assertStringContainsString($id, $html, $id.' missing from the student pages');
+        }
+    }
+
+    /** @test */
     public function lesson_xxxi_has_no_overstated_block_but_keeps_its_gaps(): void
     {
         $course = $this->seedCourse();
