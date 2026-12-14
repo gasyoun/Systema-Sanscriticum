@@ -186,7 +186,11 @@ $REAL_DIRTY
   if printf '%s\n' "$DIRTY_FILES" | grep -qxF "$ASSET_JS"; then
     say "Сбрасываю build-артефакт к HEAD (перегенерируется после pull): $ASSET_JS"
     git checkout HEAD -- "$ASSET_JS"
-    DIRTY_FILES=$(printf '%s\n' "$DIRTY_FILES" | grep -vxF "$ASSET_JS")
+    # grep -v возвращает 1, когда отфильтровал ВСЕ строки. Это нормальный
+    # случай: артефакт был единственной грязью. Без `|| true` set -e
+    # (вместе с pipefail) убивал деплой ЗДЕСЬ, до git pull — и обёртка
+    # писала [blocked-preflight] при здоровом сайте (два fuse 14-12-2026).
+    DIRTY_FILES=$(printf '%s\n' "$DIRTY_FILES" | grep -vxF "$ASSET_JS" || true)
   fi
 
   if [ -n "$DIRTY_FILES" ]; then
