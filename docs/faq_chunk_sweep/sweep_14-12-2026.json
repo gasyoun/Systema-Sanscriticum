@@ -1,0 +1,223 @@
+{
+    "handoff": "H8957",
+    "generated_at": "2026-12-14T10:33:12+03:00",
+    "fixture": {
+        "path": "tests/fixtures/faq_rag_eval.json",
+        "items": 130,
+        "graded": 100,
+        "refusal": 30
+    },
+    "corpus_path": "resources/knowledge/faq.md",
+    "params": {
+        "depth": 20,
+        "prompt_k": [
+            20,
+            6
+        ],
+        "para_sizes": [
+            400,
+            800,
+            1600
+        ],
+        "floor_categories": [
+            "D",
+            "F"
+        ],
+        "floor_precision": 0.95,
+        "floor_min_coverage": 0.3,
+        "knee_tolerance": 0.02,
+        "heading_weight": 5,
+        "bm25": {
+            "k1": 1.5,
+            "b": 0.75
+        }
+    },
+    "knee": {
+        "variant": "para-400",
+        "rule": "lowest prompt_bytes @K=6 among non-saturated variants with top5 within 2pp of best (0.910); variants with chunks < depth are saturated (top-N trivially 1.0) and excluded; tie-break bytes @K=20",
+        "top5": 0.9,
+        "best_top5": 0.91
+    },
+    "variants": [
+        {
+            "name": "h3",
+            "path": "resources/knowledge/faq.md",
+            "temp": false,
+            "chunks": 82,
+            "bytes": 87259,
+            "saturated": false,
+            "metrics": {
+                "graded": 100,
+                "top1": 0.64,
+                "top3": 0.84,
+                "top5": 0.9,
+                "recall5": 0.9,
+                "mrr": 0.755952741702742,
+                "prompt_bytes": {
+                    "20": 29214.8,
+                    "6": 10249.77
+                },
+                "floors": {
+                    "D": {
+                        "reached": false,
+                        "threshold": 12.65543149700698,
+                        "precision": 0.875,
+                        "coverage": 0.47058823529411764,
+                        "base_top1": 0.5882352941176471
+                    },
+                    "F": {
+                        "reached": true,
+                        "threshold": 15.794762497256352,
+                        "precision": 1,
+                        "coverage": 0.4117647058823529,
+                        "base_top1": 0.6470588235294118
+                    }
+                }
+            }
+        },
+        {
+            "name": "h2-merge",
+            "path": "h2-merge.md",
+            "temp": true,
+            "chunks": 3,
+            "bytes": 81923,
+            "saturated": true,
+            "metrics": {
+                "graded": 100,
+                "top1": 1,
+                "top3": 1,
+                "top5": 1,
+                "recall5": 1,
+                "mrr": 1,
+                "prompt_bytes": {
+                    "20": 76989.86,
+                    "6": 76989.86
+                },
+                "floors": {
+                    "D": {
+                        "reached": true,
+                        "threshold": 2.6582897280687705,
+                        "precision": 1,
+                        "coverage": 1,
+                        "base_top1": 1
+                    },
+                    "F": {
+                        "reached": true,
+                        "threshold": 3.4792565384328737,
+                        "precision": 1,
+                        "coverage": 1,
+                        "base_top1": 1
+                    }
+                }
+            }
+        },
+        {
+            "name": "para-400",
+            "path": "para-400.md",
+            "temp": true,
+            "chunks": 101,
+            "bytes": 93130,
+            "saturated": false,
+            "metrics": {
+                "graded": 100,
+                "top1": 0.66,
+                "top3": 0.84,
+                "top5": 0.9,
+                "recall5": 0.9,
+                "mrr": 0.7665900488400493,
+                "prompt_bytes": {
+                    "20": 22558.06,
+                    "6": 7855.41
+                },
+                "floors": {
+                    "D": {
+                        "reached": false,
+                        "threshold": 12.350314868257573,
+                        "precision": 0.875,
+                        "coverage": 0.47058823529411764,
+                        "base_top1": 0.6470588235294118
+                    },
+                    "F": {
+                        "reached": true,
+                        "threshold": 16.103951382879234,
+                        "precision": 1,
+                        "coverage": 0.4117647058823529,
+                        "base_top1": 0.7647058823529411
+                    }
+                }
+            }
+        },
+        {
+            "name": "para-800",
+            "path": "para-800.md",
+            "temp": true,
+            "chunks": 94,
+            "bytes": 92442,
+            "saturated": false,
+            "metrics": {
+                "graded": 100,
+                "top1": 0.67,
+                "top3": 0.84,
+                "top5": 0.91,
+                "recall5": 0.91,
+                "mrr": 0.7713965756465759,
+                "prompt_bytes": {
+                    "20": 24280.91,
+                    "6": 8584.34
+                },
+                "floors": {
+                    "D": {
+                        "reached": false,
+                        "threshold": 12.367159877092156,
+                        "precision": 0.875,
+                        "coverage": 0.47058823529411764,
+                        "base_top1": 0.7058823529411765
+                    },
+                    "F": {
+                        "reached": true,
+                        "threshold": 16.00210292314807,
+                        "precision": 1,
+                        "coverage": 0.4117647058823529,
+                        "base_top1": 0.7058823529411765
+                    }
+                }
+            }
+        },
+        {
+            "name": "para-1600",
+            "path": "para-1600.md",
+            "temp": true,
+            "chunks": 84,
+            "bytes": 91460,
+            "saturated": false,
+            "metrics": {
+                "graded": 100,
+                "top1": 0.64,
+                "top3": 0.84,
+                "top5": 0.89,
+                "recall5": 0.89,
+                "mrr": 0.7559286824286826,
+                "prompt_bytes": {
+                    "20": 28386.12,
+                    "6": 9982.21
+                },
+                "floors": {
+                    "D": {
+                        "reached": false,
+                        "threshold": 12.596488094983277,
+                        "precision": 0.875,
+                        "coverage": 0.47058823529411764,
+                        "base_top1": 0.5882352941176471
+                    },
+                    "F": {
+                        "reached": true,
+                        "threshold": 15.842485410505901,
+                        "precision": 1,
+                        "coverage": 0.4117647058823529,
+                        "base_top1": 0.6470588235294118
+                    }
+                }
+            }
+        }
+    ]
+}
