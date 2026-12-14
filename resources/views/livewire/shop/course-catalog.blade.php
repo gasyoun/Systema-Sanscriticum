@@ -382,6 +382,7 @@
                                 :eager="$loop->index < 4"
                                 :waitlist="$waitlistByCourse[$course->id] ?? null"
                                 :votedWaitlistIds="$votedWaitlistIds"
+                                :votedWaitlistPrefs="$votedWaitlistPrefs"
                                 wire:key="course-{{ $course->id }}" />
                         @endforeach
                     </div>
