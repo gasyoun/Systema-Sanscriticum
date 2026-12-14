@@ -11,6 +11,7 @@ use App\Models\TelegramSupportContact;
 use App\Models\User;
 use App\Services\AttributionService;
 use App\Services\Checkout\AlreadyPaidBlockGuard;
+use App\Services\Checkout\BuhlerBlockClubGate;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\CuratorNotifier;
 use App\Services\Membership\ThreeTierOffer;
@@ -104,6 +105,10 @@ class PaymentController extends Controller
         // сертификат с одноразовым кодом (см. GiftCertificateService).
         // Флаг OFF → параметр игнорируется, поведение байт-в-байт прежнее.
         $isGift = (bool) config('features.gift_certificates') && $request->boolean('gift');
+
+        // 14-12-2026: авторитетный отказ до создания Payment и запроса в банк.
+        // Форма могла быть открыта до включения гейта или до оплаты «Шикши».
+        app(BuhlerBlockClubGate::class)->guard(auth()->user(), $tariff, $isGift);
 
         // 20-10-2026: группа, выбранная в личке (ссылка бота). Поле клиентское —
         // подпись и принадлежность курсу тарифа проверяются здесь авторитетно;

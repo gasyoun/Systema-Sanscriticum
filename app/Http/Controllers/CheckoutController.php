@@ -11,6 +11,7 @@ use App\Models\Tariff;
 use App\Services\Activity\FunnelTelemetry;
 use App\Services\Activity\StorefrontAnalytics;
 use App\Services\Checkout\AlreadyPaidBlockGuard;
+use App\Services\Checkout\BuhlerBlockClubGate;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\CuratorNotifier;
 use App\Services\Membership\LongCourseTermCatalog;
@@ -96,6 +97,9 @@ class CheckoutController extends Controller
         // H3334 — режим «подарить»: нейтральная плашка и скрытое поле gift=1.
         // Флаг OFF → isGift всегда false, страница байт-в-байт прежняя.
         $isGift = (bool) config('features.gift_certificates') && $request->boolean('gift');
+
+        // 14-12-2026: блок 13+ Бюлера без «Шикши» до 19.12 не продаём.
+        app(BuhlerBlockClubGate::class)->guard(Auth::user(), $tariff, $isGift);
 
         $state = $this->computeState($tariff, $prana);
 
