@@ -128,12 +128,12 @@ final class ThreeTierOfferTest extends MembershipTestCase
     {
         $this->enableOffer();
 
-        $tariff = $this->clubTariff(12, MembershipTier::Top);
+        $tariff = $this->clubTariff(12, MembershipTier::Club);
 
         // Клиентские ?price=/?amount= не участвуют в расчёте: сумма — из строки тарифа.
         $response = $this->get(route('checkout.show', $tariff).'?price=1&amount=1&membership_tier=club');
         $response->assertOk();
-        $this->assertSame(60000.0, (float) $response->viewData('finalPrice'));
+        $this->assertSame(24000.0, (float) $response->viewData('finalPrice'));
     }
 
     public function test_storefront_renders_three_plans_with_six_prices_when_offer_is_on(): void
@@ -154,6 +154,43 @@ final class ThreeTierOfferTest extends MembershipTestCase
             ->assertSee('Арий')
             ->assertSee('6 000')
             ->assertSee('60 000');
+    }
+
+    public function test_coming_soon_tier_is_inactive_on_the_storefront(): void
+    {
+        $this->enableOffer();
+        $clubMonthly = $this->clubTariff(1, MembershipTier::Club);
+        $topMonthly = $this->clubTariff(1, MembershipTier::Top);
+
+        $this->get('/klub')
+            ->assertOk()
+            ->assertSee('Скоро')
+            ->assertSee('kl-card--soon', false)
+            ->assertSee(route('checkout.show', $clubMonthly), false)
+            ->assertDontSee(route('checkout.show', $topMonthly), false);
+    }
+
+    public function test_checkout_refuses_a_coming_soon_tier(): void
+    {
+        $this->enableOffer();
+
+        $topMonthly = $this->clubTariff(1, MembershipTier::Top);
+        $clubMonthly = $this->clubTariff(1, MembershipTier::Club);
+
+        $this->get(route('checkout.show', $topMonthly))->assertStatus(409);
+        $this->get(route('checkout.show', $clubMonthly))->assertOk();
+    }
+
+    public function test_coming_soon_tier_keeps_rights_already_bought(): void
+    {
+        $this->enableOffer();
+
+        $buyer = User::factory()->create();
+        $this->payClub($buyer, 1, MembershipTier::Top);
+
+        $this->actingAs($buyer->fresh())
+            ->get('/dvaram/concordance')
+            ->assertOk();
     }
 
     public function test_cancellation_ends_at_term_end_and_preserves_purchased_access(): void
@@ -296,14 +333,16 @@ final class ThreeTierOfferTest extends MembershipTestCase
             $this->assertSame('membership', $attribution['utm_term'], $token);
         }
 
-        // Витрина, на которую они ведут, — трёхплановая, с CTA на Шикшу и Арий.
+        // Витрина, на которую они ведут, — трёхплановая: Шикша продаётся,
+        // Арий ждёт запуска (неактивная карточка с плашкой «Скоро»).
         $this->get('/klub')
             ->assertOk()
             ->assertSee('Чандала')
             ->assertSee('Шикша')
             ->assertSee('Арий')
+            ->assertSee('Скоро')
             ->assertSee(route('checkout.show', $clubMonthly), false)
-            ->assertSee(route('checkout.show', $topMonthly), false);
+            ->assertDontSee(route('checkout.show', $topMonthly), false);
     }
 
     public function test_upgrade_page_and_cabinet_use_approved_names_when_offer_is_on(): void

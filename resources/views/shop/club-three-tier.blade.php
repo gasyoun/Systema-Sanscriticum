@@ -9,7 +9,9 @@
 
     Цены на карточке — утверждённая сетка за 1/3/12 мес из ThreeTierOffer
     ($cards); CTA ведёт на чекаут только для активной строки тарифа, иначе
-    плашка «Появится к запуску». Переключатель срока — ванильный JS, без
+    плашка «Появится к запуску». Тиры из offer_2026_12.coming_soon_tiers
+    («Арий») рисуются неактивной карточкой с плашкой «Скоро» и без чекаута.
+    Переключатель срока — ванильный JS, без
     Alpine: страница работает и при отключённом JS (видна месячная цена).
 --}}
 @extends('layouts.shop')
@@ -162,6 +164,35 @@
         box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 2px 5px rgba(0,0,0,.45), 0 0 12px rgba(233,196,125,.26);
     }
 
+    /* ── карточка «Скоро»: неактивна, без покупки ── */
+    .kl-chip--soon{
+        position:absolute;top:-12px;right:18px;white-space:nowrap;z-index:3;
+        padding:6px 12px;border-radius:4px;border:1px solid rgba(255,255,255,.18);
+        background:rgba(243,238,230,.10);color:rgba(243,238,230,.75);
+    }
+    .kl-card--soon{
+        border:1px dashed rgba(255,255,255,.12);
+        background-color:var(--kl-card);
+        box-shadow:none;
+    }
+    .kl-card--soon::after{
+        background:linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.04) 50%, rgba(255,255,255,.14));
+    }
+    .kl-card--soon:hover,.kl-card--soon:focus-within{
+        --kl-hot:0;
+        background-color:var(--kl-card);
+        box-shadow:none;
+    }
+    .kl-card--soon .kl-name,
+    .kl-card--soon .kl-price b,
+    .kl-card--soon .kl-tier,
+    .kl-card--soon .kl-note,
+    .kl-card--soon .kl-list li,
+    .kl-card--soon .kl-sublabel{color:rgba(243,238,230,.38)}
+    .kl-card--soon .kl-mark{color:rgba(243,238,230,.28)}
+    .kl-card--soon .kl-term{cursor:default;opacity:.5}
+    .kl-card--soon .kl-term:hover{color:var(--kl-ink-45)}
+
     /* ── таблица ── */
     .kl-section-head{text-align:center;margin-bottom:26px}
     .kl-h2{margin:0 0 8px;font-size:clamp(23px,3vw,32px);font-weight:900;letter-spacing:-.02em;color:#fff}
@@ -235,20 +266,24 @@
             @foreach($cards as $card)
                 @php
                     $highlight = $card['tier'] === 'club';
+                    $comingSoon = (bool) ($card['coming_soon'] ?? false);
                     $options = collect($card['terms'])->map(fn (array $term) => [
                         'months' => $term['months'],
                         'label' => match ($term['months']) { 3 => '3 мес', 12 => '12 мес', default => '1 мес' },
                         'price' => number_format($term['price'], 0, '.', ' '),
                         'suffix' => match ($term['months']) { 3 => '₽/квартал', 12 => '₽/год', default => '₽/мес' },
-                        'url' => ($salesEnabled ?? true) && $term['tariff']
+                        'url' => ! $comingSoon && ($salesEnabled ?? true) && $term['tariff']
                             ? route('checkout.show', $term['tariff'])
                             : null,
                     ])->values();
                     $first = $options->first();
                 @endphp
-                <article class="kl-card {{ $highlight ? 'kl-card--feat' : '' }}">
+                <article class="kl-card {{ $highlight ? 'kl-card--feat' : '' }} {{ $comingSoon ? 'kl-card--soon' : '' }}">
                     @if($highlight)
                         <span class="kl-chip kl-chip--feat">Выбор большинства</span>
+                    @endif
+                    @if($comingSoon)
+                        <span class="kl-chip kl-chip--soon">Скоро</span>
                     @endif
                     <p class="kl-tier">{{ $card['tier'] === 'club' ? 'Club' : 'Top' }}</p>
                     <h2 class="kl-name">{{ $card['label'] }}</h2>
@@ -261,11 +296,12 @@
                     <div class="kl-term-switch">
                         @foreach($options as $idx => $opt)
                             <button type="button"
-                                    class="kl-term {{ $idx === 0 ? 'is-on' : '' }}"
+                                    class="kl-term {{ ! $comingSoon && $idx === 0 ? 'is-on' : '' }}"
                                     data-idx="{{ $idx }}"
                                     data-price="{{ $opt['price'] }}"
                                     data-suffix="{{ $opt['suffix'] }}"
-                                    data-url="{{ $opt['url'] ?? '' }}">{{ $opt['label'] }}</button>
+                                    data-url="{{ $opt['url'] ?? '' }}"
+                                    @if($comingSoon) disabled aria-disabled="true" @endif>{{ $opt['label'] }}</button>
                         @endforeach
                     </div>
 
@@ -293,7 +329,9 @@
                     </ul>
 
                     <div class="kl-cta">
-                        @if($first['url'] ?? null)
+                        @if($comingSoon)
+                            <span class="kl-btn kl-btn--off">Скоро</span>
+                        @elseif($first['url'] ?? null)
                             <a class="kl-btn kl-btn--primary kl-buy" href="{{ $first['url'] }}">Оплатить</a>
                             <span class="kl-btn kl-btn--off kl-soon" hidden>Появится к запуску</span>
                         @else
@@ -442,7 +480,7 @@
         if (!fine || still) return;
 
         var MAX_X = 8, MAX_Y = 10, PAD = 14;
-        var cards = Array.prototype.slice.call(document.querySelectorAll('.kl-card'));
+        var cards = Array.prototype.slice.call(document.querySelectorAll('.kl-card:not(.kl-card--soon)'));
         if (!cards.length) return;
         var active = null, raf = 0;
 
