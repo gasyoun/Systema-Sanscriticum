@@ -89,8 +89,8 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `BROADCAST_DRIVER` | optional | `'null'` | config/broadcasting.php:18 |
 | `CABINET_EMAIL_VERIFICATION_ENABLED` | feature-flag | `false` | config/features.php:975 |
 | `CABINET_HYBRID` | optional | `false` | config/features.php:1188 |
-| `CABINET_OFFER_ATTRIBUTION` | optional | `false` | config/features.php:2393 |
-| `CABINET_OFFER_ATTRIBUTION_WINDOW_DAYS` | optional | `7` | config/features.php:2399 |
+| `CABINET_OFFER_ATTRIBUTION` | optional | `false` | config/features.php:2394 |
+| `CABINET_OFFER_ATTRIBUTION_WINDOW_DAYS` | optional | `7` | config/features.php:2400 |
 | `CABINET_PROBE_CHECK_DEPLOY_DRIFT` | optional | `true` | config/cabinet_probe.php:174 |
 | `CABINET_PROBE_CHECK_GUARDS` | optional | `true` | config/cabinet_probe.php:82 |
 | `CABINET_PROBE_CHECK_HOMEWORK_UPLOAD` | optional | `true` | config/cabinet_probe.php:120 |
@@ -137,7 +137,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `CHECKOUT_LEGACY_PENDING_DAYS` | optional | `30` | config/checkout.php:31 |
 | `CHECKOUT_NEAR_DUPLICATE_EMAIL_GUARD` | optional | `false` | config/features.php:1928 |
 | `CHECKOUT_PAYPAL_WEBHOOK_AMOUNT_TOLERANCE` | optional | `1.00` | config/checkout.php:52 |
-| `CHECKOUT_PD_CONSENT_ENFORCE` | optional | `false` | config/features.php:2207 |
+| `CHECKOUT_PD_CONSENT_ENFORCE` | optional | `false` | config/features.php:2208 |
 | `CHECKOUT_PROMO_RESERVATIONS` | optional | `true` | config/features.php:800 |
 | `CHECKOUT_PROMO_SURVIVES_SESSION` | optional | `true` | config/features.php:886 |
 | `CHECKOUT_REFERRAL_CREDIT_LOCK` | optional | `true` | config/features.php:843 |
@@ -146,7 +146,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `CHECKOUT_STALE_ORDER_EXPIRY` | optional | `true` | config/features.php:869 |
 | `CHECKOUT_STALE_PENDING_MINUTES` | optional | `180` | config/checkout.php:19 |
 | `CHECKOUT_WEBHOOK_AMOUNT_TOLERANCE` | optional | `1.00` | config/checkout.php:41 |
-| `CLAIM_TRUST_POLICY_ENABLED` | feature-flag | `false` | config/features.php:2364 |
+| `CLAIM_TRUST_POLICY_ENABLED` | feature-flag | `false` | config/features.php:2365 |
 | `CLASS_LINK_AUTOPOST` | optional | `false` | config/features.php:140 |
 | `CLIP_MARKETING_ENABLED` | feature-flag | `false` | config/features.php:1124 |
 | `CLUB_COURSE_SLUG` | optional | `'club'` | config/membership.php:175 |
@@ -187,7 +187,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `CORS_ALLOWED_ORIGINS` | optional | `''` | config/cors.php:28 |
 | `COURSE_ACCESS_WINDOWS` | optional | `false` | config/features.php:1038 |
 | `COURSE_FAVORITES` | optional | `false` | config/features.php:1317 |
-| `COURSE_INTEREST_FORM` | optional | `false` | config/features.php:2028 |
+| `COURSE_INTEREST_FORM` | optional | `false` | config/features.php:2029 |
 | `COURSE_LIBRARY` | optional | `false` | config/features.php:1618 |
 | `COURSE_RECORDINGS_SALES` | optional | `false` | config/features.php:596 |
 | `CRM_COCKPIT` | optional | `false` | config/features.php:104 |
@@ -219,7 +219,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `CRM_TRIAL_WIDGET_PUBLIC` | optional | `false` | config/features.php:1257 |
 | `CROSS_COURSE_CATALOGUE_DAYS` | optional | `21` | config/cross_course_access.php:28 |
 | `CROSS_COURSE_CATALOGUE_LIMIT` | optional | `12` | config/cross_course_access.php:31 |
-| `CROSS_COURSE_GUEST_SEATS` | optional | `false` | config/features.php:2414 |
+| `CROSS_COURSE_GUEST_SEATS` | optional | `false` | config/features.php:2415 |
 | `CROSS_COURSE_MAX_GUESTS` | optional | `3` | config/cross_course_access.php:25 |
 | `CROSS_COURSE_PER_COURSE_LIMIT` | optional | `1` | config/cross_course_access.php:21 |
 | `CROSS_COURSE_REQUIRE_PURCHASE` | optional | `true` | config/cross_course_access.php:44 |
@@ -243,7 +243,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `DEBTS_DM_WAVE_STATE` | optional | `storage_path('app/debts-dm-wave/state.json')` | config/debts_dm.php:30 |
 | `DEBTS_DM_WAVE_TEMPLATE` | optional | `"Намасте!\n\nВ личном кабинете не оплачено:\n{debts}\nИтого — {amou…` | config/debts_dm.php:44 |
 | `DEBT_PAY_PER_BLOCK` | optional | `false` | config/features.php:1462 |
-| `DEBT_STRICT_BLOCK_COVERAGE` | optional | `false` | config/features.php:2176 |
+| `DEBT_STRICT_BLOCK_COVERAGE` | optional | `false` | config/features.php:2177 |
 | `DESIGN_COVER_DISK` | optional | `'public'` | config/design_assets.php:97 |
 | `DESIGN_IMAGE_DISK` | optional | `'public'` | config/design_assets.php:34 |
 | `DESIGN_IMPORT_COPY_TOLERANCE` | optional | `0.0` | config/design_assets.php:99 |
@@ -286,7 +286,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `ECON_USN_PCT` | optional | `6.0` | config/economics.php:16 |
 | `EGRESS_PING_PROXY` | optional | `''` | config/egress.php:52 |
 | `EMAIL_CAMPAIGNS` | optional | `false` | config/features.php:1090 |
-| `ENROLL_PILOT_TELEGRAM_IDS` | optional | `''` | config/features.php:2352 |
+| `ENROLL_PILOT_TELEGRAM_IDS` | optional | `''` | config/features.php:2353 |
 | `EXCHANGERATE_HOST_KEY` | required | `—` | config/services.php:97 |
 | `EXIT_SURVEY_AUTO_TRIGGER` | optional | `false` | config/features.php:1980 |
 | `FAQ_HYBRID_RETRIEVAL` | optional | `false` | config/features.php:232 |
@@ -320,7 +320,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `GRAMMAR_LAB_SEMANTIC` | optional | `false` | config/features.php:1782 |
 | `GRAMMAR_LAB_SUBSCRIPTION_COURSE_SLUG` | optional | `''` | config/grammar_lab.php:53 |
 | `GRANT_ACCESS_FAIL_CLOSED` | optional | `false` | config/features.php:985 |
-| `GRANT_CHOSEN_GROUP` | optional | `false` | config/features.php:2333 |
+| `GRANT_CHOSEN_GROUP` | optional | `false` | config/features.php:2334 |
 | `GUARD_PACK_LOAD1_PER_CORE_CRITICAL` | optional | `2.0` | config/guard_pack.php:26 |
 | `GUARD_PACK_MEM_AVAILABLE_RATIO_CRITICAL` | optional | `0.15` | config/guard_pack.php:28 |
 | `GUARD_PACK_QUEUE_OLDEST_MAX_MINUTES` | optional | `30` | config/guard_pack.php:33 |
@@ -330,11 +330,11 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `HEARTBEAT_CRON` | optional | `'*/5 * * * *'` | config/heartbeat.php:50 |
 | `HEARTBEAT_PING_URL` | optional | `''` | config/heartbeat.php:43 |
 | `HEARTBEAT_TIMEOUT` | optional | `10` | config/heartbeat.php:54 |
-| `HERMES_ACCESS_DIAGNOSTICS` | optional | `false` | config/features.php:2271 |
-| `HERMES_FAQ_RAG` | optional | `false` | config/features.php:2255 |
-| `HERMES_HUMAN_SEND` | optional | `false` | config/features.php:2242 |
-| `HERMES_PAYMENT_RECONCILER` | optional | `false` | config/features.php:2284 |
-| `HERMES_SCHEDULE_KEEPER` | optional | `false` | config/features.php:2228 |
+| `HERMES_ACCESS_DIAGNOSTICS` | optional | `false` | config/features.php:2272 |
+| `HERMES_FAQ_RAG` | optional | `false` | config/features.php:2256 |
+| `HERMES_HUMAN_SEND` | optional | `false` | config/features.php:2243 |
+| `HERMES_PAYMENT_RECONCILER` | optional | `false` | config/features.php:2285 |
+| `HERMES_SCHEDULE_KEEPER` | optional | `false` | config/features.php:2229 |
 | `HINDI_ATTACHMENT_DRILLS` | optional | `false` | config/features.php:1824 |
 | `HINDI_DICTIONARY_DRILLS` | optional | `false` | config/features.php:1850 |
 | `HINDI_MY_SRS_DECK` | optional | `false` | config/features.php:1833 |
@@ -364,7 +364,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `HOMEWORK_AUTO_OPEN_SCOPE` | optional | `'all'` | config/homework.php:190 |
 | `HOMEWORK_AUTO_OPEN_WITHOUT_TEXTBOOK_LESSON` | optional | `true` | config/homework.php:242 |
 | `HOMEWORK_FEEDBACK_MAX_FILE_KB` | optional | `40960` | config/homework.php:42 |
-| `HOMEWORK_FRAME_GATE` | optional | `false` | config/features.php:2454 |
+| `HOMEWORK_FRAME_GATE` | optional | `false` | config/features.php:2455 |
 | `HOMEWORK_MAX_FILES` | optional | `10` | config/homework.php:31 |
 | `HOMEWORK_MAX_FILE_KB` | optional | `30720` | config/homework.php:35 |
 | `HOMEWORK_PDF_JPEG_QUALITY` | optional | `82` | config/homework.php:82 |
@@ -440,7 +440,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `LESSON_AI_DAILY_LIMIT` | optional | `20` | config/knowledge.php:118 |
 | `LESSON_AI_ENABLED` | feature-flag | `false` | config/features.php:320 |
 | `LESSON_AI_PART_CHARS` | optional | `12000` | config/knowledge.php:123 |
-| `LESSON_BANNERS` | optional | `false` | config/features.php:2038 |
+| `LESSON_BANNERS` | optional | `false` | config/features.php:2039 |
 | `LESSON_BANNERS_FONTS_DIR` | optional | `storage_path('app/lesson-banner-fonts')` | config/lesson_banners.php:46 |
 | `LESSON_BANNERS_IMAGE_DISK` | optional | `'public'` | config/lesson_banners.php:27 |
 | `LESSON_BANNERS_JPEG_QUALITY` | optional | `90` | config/lesson_banners.php:38 |
@@ -472,7 +472,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `LOG_PAPERTRAIL_HANDLER` | optional | `SyslogUdpHandler::class` | config/logging.php:99 |
 | `LOG_SLACK_WEBHOOK_URL` | required | `—` | config/logging.php:89 |
 | `LOG_STDERR_FORMATTER` | required | `—` | config/logging.php:112 |
-| `LONG_COURSE_TERM_TARIFFS_ENABLED` | feature-flag | `false` | config/features.php:2423 |
+| `LONG_COURSE_TERM_TARIFFS_ENABLED` | feature-flag | `false` | config/features.php:2424 |
 | `LYW_ENABLED` | feature-flag | `false` | config/lyw.php:29 |
 | `LYW_PACKS_PATH` | optional | `base_path('resources/data/lesson_packs')` | config/lyw.php:77 |
 | `MAILGUN_DOMAIN` | required | `—` | config/services.php:20 |
@@ -569,24 +569,24 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `MG_DECIDE_POLL_MAX_LIFETIME_SECONDS` | optional | `3600` | config/mg_decide.php:31 |
 | `MG_DECIDE_POLL_RETRY_SECONDS` | optional | `10` | config/mg_decide.php:30 |
 | `MG_DECIDE_POLL_TIMEOUT_SECONDS` | optional | `50` | config/mg_decide.php:29 |
-| `MIC_SHADOW_CLASSIFY` | optional | `false` | config/features.php:2006 |
+| `MIC_SHADOW_CLASSIFY` | optional | `false` | config/features.php:2007 |
 | `MINI_COURSE_DRIP_DAYS` | optional | `3` | config/mini_courses.php:11 |
 | `MINI_COURSE_GRAMMAR_COURSE_ID` | optional | `450` | config/mini_courses.php:17 |
-| `MINI_COURSE_QUICK_ENROLL` | optional | `false` | config/features.php:2296 |
+| `MINI_COURSE_QUICK_ENROLL` | optional | `false` | config/features.php:2297 |
 | `MINI_COURSE_SLUG` | optional | `'podgotovitelnaya-gruppa-sanskrita'` | config/mini_courses.php:14 |
 | `MINI_COURSE_TRIAL_COURSE_ID` | optional | `451` | config/mini_courses.php:20 |
-| `MONEY_BANK_STATEMENT_CREDITS` | optional | `false` | config/features.php:2121 |
-| `MONEY_DAILY_RECONCILIATION` | optional | `false` | config/features.php:2094 |
-| `MONEY_LEDGER_CORE` | optional | `false` | config/features.php:2072 |
+| `MONEY_BANK_STATEMENT_CREDITS` | optional | `false` | config/features.php:2122 |
+| `MONEY_DAILY_RECONCILIATION` | optional | `false` | config/features.php:2095 |
+| `MONEY_LEDGER_CORE` | optional | `false` | config/features.php:2073 |
 | `MONEY_MUTATION_BREAKER` | optional | `false` | config/features.php:1019 |
-| `MONEY_PAYOUT_PACKAGES` | optional | `false` | config/features.php:2108 |
+| `MONEY_PAYOUT_PACKAGES` | optional | `false` | config/features.php:2109 |
 | `MONEY_RECON_ACQUIRING_MAX_FEE_BPS` | optional | `350` | config/money_recon.php:45 |
 | `MONEY_RECON_AGGREGATE_TOLERANCE_KOPECKS` | optional | `0` | config/money_recon.php:41 |
 | `MONEY_RECON_BANK_STATEMENT_DIR` | optional | `''` | config/money_recon.php:25 |
 | `MONEY_RECON_PAYOUT_PACKAGES_TABLE` | optional | `'teacher_payout_packages'` | config/money_recon.php:49 |
 | `MONEY_RECON_PING_URL` | optional | `''` | config/money_recon.php:21 |
 | `MONEY_RECON_SETTLEMENT_LAG_DAYS` | optional | `1` | config/money_recon.php:38 |
-| `MONEY_REFUND_ACCESS_RULES` | optional | `false` | config/features.php:2084 |
+| `MONEY_REFUND_ACCESS_RULES` | optional | `false` | config/features.php:2085 |
 | `MONEY_SLI_ATTEMPTS` | optional | `3` | config/money_sli.php:35 |
 | `MONEY_SLI_ATTEMPT_PAUSE_SECONDS` | optional | `2` | config/money_sli.php:36 |
 | `MONEY_SLI_DAILY_PING_URL` | optional | `''` | config/money_sli.php:54 |
@@ -603,7 +603,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `MONEY_SLI_WEBHOOK_PRIVATE_KEY` | secret | `''` | config/money_sli.php:23 |
 | `MONEY_SLI_WEBHOOK_SUCCESS_RATE_FLOOR` | optional | `0.5` | config/money_sli.php:77 |
 | `MONEY_SLI_WEBHOOK_URL` | required | `—` | config/money_sli.php:27 |
-| `MONEY_TOCHKA_TEACHER_TRANSFERS` | optional | `false` | config/features.php:2128 |
+| `MONEY_TOCHKA_TEACHER_TRANSFERS` | optional | `false` | config/features.php:2129 |
 | `MYSQL_ATTR_SSL_CA` | required | `—` | config/database.php:67 |
 | `N8N_API_BASE_URL` | optional | `'https://context-ai.ru'` | config/recording_gap.php:83 |
 | `N8N_API_KEY` | secret | `''` | config/recording_gap.php:86 |
@@ -652,22 +652,22 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `OPENROUTER_TOPUP_ROUND_TO` | optional | `10` | config/openrouter.php:26 |
 | `OPEN_LESSON_CARDS_ENABLED` | feature-flag | `false` | config/features.php:1289 |
 | `OPEN_LESSON_CARDS_TEST_CHAT_IDS` | optional | `''` | config/open_lesson_cards.php:17 |
-| `PAID_CHAT_JOIN_REQUEST` | optional | `false` | config/features.php:2343 |
+| `PAID_CHAT_JOIN_REQUEST` | optional | `false` | config/features.php:2344 |
 | `PAPERTRAIL_PORT` | required | `—` | config/logging.php:102<br>config/logging.php:103 |
 | `PAPERTRAIL_URL` | required | `—` | config/logging.php:101<br>config/logging.php:103 |
 | `PARTNER_BOT_SECRET` | secret | `''` | config/partner.php:33 |
 | `PARTNER_PROGRAM_ENABLED` | feature-flag | `false` | config/partner.php:24 |
 | `PARTNER_REWARD_AMOUNT` | optional | `1000` | config/partner.php:29 |
 | `PASSWORD_AUDIT_LOG_CHANNEL` | secret | `'stack'` | config/services.php:824 |
-| `PAYMENT_BLOCK_HALF_SPLIT` | optional | `false` | config/features.php:2165 |
-| `PAYMENT_FIX_WAVE1` | optional | `false` | config/features.php:2063 |
+| `PAYMENT_BLOCK_HALF_SPLIT` | optional | `false` | config/features.php:2166 |
+| `PAYMENT_FIX_WAVE1` | optional | `false` | config/features.php:2064 |
 | `PAYMENT_RECOVERY_CTA` | optional | `false` | config/features.php:1434 |
 | `PAYPAL_API_BASE_URL` | required | `—` | config/services.php:773 |
 | `PAYPAL_API_MODE` | optional | `'sandbox'` | config/services.php:767 |
 | `PAYPAL_CLAIM_ENABLED` | feature-flag | `false` | config/services.php:731 |
 | `PAYPAL_CLIENT_ID` | required | `—` | config/services.php:768 |
 | `PAYPAL_CLIENT_SECRET` | secret | `—` | config/services.php:769 |
-| `PAYPAL_EUR_CEIL_ENABLED` | feature-flag | `false` | config/features.php:2431 |
+| `PAYPAL_EUR_CEIL_ENABLED` | feature-flag | `false` | config/features.php:2432 |
 | `PAYPAL_FIXED_PRICE_LIST_ENABLED` | feature-flag | `false` | config/features.php:1967 |
 | `PAYPAL_FIXED_PRICE_MARKUP` | optional | `0.08` | config/services.php:761 |
 | `PAYPAL_ME_LINK` | required | `—` | config/services.php:732 |
@@ -677,9 +677,9 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `PAYPAL_TRUST_EXISTING_STUDENTS` | optional | `true` | config/services.php:739 |
 | `PAYPAL_TRUST_MIN_ACCOUNT_AGE_HOURS` | optional | `168` | config/services.php:747 |
 | `PAYPAL_WEBHOOK_ID` | required | `—` | config/services.php:770 |
-| `PD_CONSENT_ENFORCE` | optional | `false` | config/features.php:2197 |
+| `PD_CONSENT_ENFORCE` | optional | `false` | config/features.php:2198 |
 | `POSTMARK_TOKEN` | secret | `—` | config/services.php:27 |
-| `PQC_FINANCIAL_SHA256_ENABLED` | feature-flag | `false` | config/features.php:2443 |
+| `PQC_FINANCIAL_SHA256_ENABLED` | feature-flag | `false` | config/features.php:2444 |
 | `PRANA_DAILY_P2P_LIMIT` | optional | `30` | config/prana.php:12 |
 | `PRANA_DAILY_P2P_PER_USER` | optional | `10` | config/prana.php:13 |
 | `PRANA_DECAY_ENABLED` | feature-flag | `false` | config/prana.php:18 |
@@ -689,7 +689,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `PRANA_DECAY_PERCENT` | optional | `10` | config/prana.php:20 |
 | `PRANA_SRS_REVIEW_DAILY_CAP` | optional | `120` | config/prana.php:51 |
 | `PRIVACY_IP_RETENTION_DAYS` | optional | `180` | config/privacy.php:17 |
-| `PRIVACY_PRUNE` | optional | `false` | config/features.php:2216 |
+| `PRIVACY_PRUNE` | optional | `false` | config/features.php:2217 |
 | `PRIVATE_ARCHIVE_DRUZHININ_AYURVEDA` | optional | `false` | config/membership.php:159 |
 | `PRIVATE_ARCHIVE_DRUZHININ_ELIGIBILITY_SLUGS` | optional | `'povtornaia-aiurveda'` | config/membership.php:161 |
 | `PRIVATE_ARCHIVE_DRUZHININ_OFFER_SLUG` | optional | `'povtornaia-aiurveda-v-zapisi'` | config/membership.php:160 |
@@ -755,7 +755,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `REFERRAL_CREDIT_AMOUNT` | optional | `500` | config/referral.php:19 |
 | `REFERRAL_LOYALTY_CTA` | optional | `false` | config/features.php:1938 |
 | `REFERRAL_REFERRED_CREDIT_AMOUNT` | optional | `0` | config/referral.php:22 |
-| `REINVITE_48H` | optional | `true` | config/features.php:2018 |
+| `REINVITE_48H` | optional | `true` | config/features.php:2019 |
 | `REMINDER_SUGGESTION_CONFIDENCE_THRESHOLD` | optional | `0.5` | config/reminders.php:17 |
 | `REMINDER_SUGGESTION_EXPIRY_DAYS` | optional | `14` | config/reminders.php:11 |
 | `REVENUE_RECOGNITION_STAMPED_BLOCK_RUN_GUARD` | optional | `false` | config/revenue.php:48 |
@@ -800,14 +800,14 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `SAFE_WITHDRAWAL_STAFF_QUITS` | optional | `''` | config/safe_withdrawal.php:49 |
 | `SAFE_WITHDRAWAL_TOCHKA_EXCLUDED_TAILS` | optional | `'877617'` | config/safe_withdrawal.php:59 |
 | `SAFE_WITHDRAWAL_USN_RATE` | optional | `0.06` | config/safe_withdrawal.php:65 |
-| `SALARY_RETURNS_STUDENT_REFUNDS_ONLY` | optional | `false` | config/features.php:2188 |
+| `SALARY_RETURNS_STUDENT_REFUNDS_ONLY` | optional | `false` | config/features.php:2189 |
 | `SAMUDRA_INTERNAL_URL` | optional | `'http://127.0.0.1:8000'` | config/services.php:830 |
 | `SAMUDRA_PROXY_SECRET` | secret | `''` | config/services.php:831 |
 | `SAMUDRA_PROXY_TIMEOUT` | optional | `15` | config/services.php:832 |
 | `SANCTUM_STATEFUL_DOMAINS` | optional | `sprintf( '%s%s', 'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000…` | config/sanctum.php:21 |
 | `SANCTUM_TOKEN_EXPIRATION` | secret | `60 * 24 * 90` | config/sanctum.php:58 |
 | `SANCTUM_TOKEN_PREFIX` | secret | `''` | config/sanctum.php:73 |
-| `SCHEDULE_FULL_POST_ENABLED` | feature-flag | `false` | config/features.php:1989 |
+| `SCHEDULE_FULL_POST_ENABLED` | feature-flag | `false` | config/features.php:1990 |
 | `SCHOOL_ROLE_QUOTA_ENABLED` | feature-flag | `false` | config/school_role_quota.php:29 |
 | `SEASON1_NOTIFY_ENABLED` | feature-flag | `false` | config/season.php:11 |
 | `SENTINEL_BREAKER_BIN` | optional | `'/usr/local/lib/sentinel-breaker/sentinel_breaker.py'` | config/services.php:341 |
@@ -864,7 +864,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `STUDENT_AGENT_ENABLED` | feature-flag | `false` | config/features.php:1914 |
 | `STUDENT_TELEGRAM_BOT_TOKEN` | secret | `—` | config/services.php:160 |
 | `STUDENT_TELEGRAM_BOT_USERNAME` | required | `—` | config/services.php:161 |
-| `STUDENT_TESTIMONIALS` | optional | `false` | config/features.php:2153 |
+| `STUDENT_TESTIMONIALS` | optional | `false` | config/features.php:2154 |
 | `SUBHASHITA_COHORT_ENABLED` | feature-flag | `false` | config/cohort_courses.php:40 |
 | `SUBHASHITA_COURSE_SLUG` | optional | `'subhashita'` | config/cohort_courses.php:39 |
 | `SUBHASHITA_SRS` | optional | `false` | config/features.php:632 |
@@ -892,7 +892,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `SUPPORT_DM_LLM_DRAFTS_LIVE` | optional | `false` | config/features.php:368 |
 | `SUPPORT_DM_LLM_DRAFTS_LOCAL` | optional | `false` | config/features.php:381 |
 | `SUPPORT_DRAFT_QUEUE` | optional | `false` | config/features.php:514 |
-| `SUPPORT_ENROLL_PAY_LINK` | optional | `false` | config/features.php:2306 |
+| `SUPPORT_ENROLL_PAY_LINK` | optional | `false` | config/features.php:2307 |
 | `SUPPORT_FACT_LIVE_TYPES` | optional | `'zoom,schedule,recording'` | config/support.php:100 |
 | `SUPPORT_FAQ_RAG_ANSWER_MAX_CHARS` | optional | `12000` | config/support.php:194 |
 | `SUPPORT_FAQ_RAG_ANSWER_TOP_K` | optional | `6` | config/support.php:186 |
@@ -925,8 +925,8 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `SUPPORT_LEAD_CAPTURE` | optional | `false` | config/features.php:772 |
 | `SUPPORT_LLM_REPLIES_MIN_SCORE` | optional | `8.0` | config/support.php:288 |
 | `SUPPORT_OBSERVABILITY` | optional | `false` | config/features.php:729 |
-| `SUPPORT_PAY_CLARIFY` | optional | `false` | config/features.php:2315 |
-| `SUPPORT_PAY_DIALOG_LLM` | optional | `'off'` | config/features.php:2323<br>config/features.php:2324 |
+| `SUPPORT_PAY_CLARIFY` | optional | `false` | config/features.php:2316 |
+| `SUPPORT_PAY_DIALOG_LLM` | optional | `'off'` | config/features.php:2324<br>config/features.php:2325 |
 | `SUPPORT_PAY_LLM_HISTORY` | optional | `20` | config/support.php:325 |
 | `SUPPORT_PAY_LLM_MIN_CONFIDENCE` | optional | `0.7` | config/support.php:323 |
 | `SUPPORT_PAY_LLM_TIMEOUT` | optional | `60` | config/support.php:324 |
@@ -950,7 +950,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `SUPPORT_TECH_ASSIGNEE_USER_ID` | required | `—` | config/services.php:320<br>config/services.php:321<br>config/support_tech.php:10<br>config/support_tech.php:11 |
 | `SUPPORT_TECH_KEYWORDS` | required | `—` | config/support_tech.php:36 |
 | `SUPPORT_TEMPLATE_DRAFTS` | optional | `true` | config/features.php:210 |
-| `SUPPORT_TOPIC_SYNCED_RULES` | optional | `false` | config/features.php:2380 |
+| `SUPPORT_TOPIC_SYNCED_RULES` | optional | `false` | config/features.php:2381 |
 | `SUPPORT_UNIFIED_REPLY` | optional | `false` | config/features.php:57 |
 | `SUPPORT_UNLINKED_DM_THREADS` | optional | `false` | config/features.php:522 |
 | `SUPPORT_VISITOR_GEO` | optional | `false` | config/features.php:585 |
@@ -964,14 +964,14 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `SURVEYS_ENABLED` | feature-flag | `false` | config/surveys.php:12 |
 | `SURVEY_REWARD_PRANA_RUBLES` | optional | `500` | config/surveys.php:14 |
 | `SYSTEMA_SCHEDULE_MAX_SECONDS` | optional | `900` | config/schedule_guard.php:24 |
-| `TEACHER_DIRECT_RECEIPT_REVENUE_PARITY` | optional | `false` | config/features.php:2144 |
+| `TEACHER_DIRECT_RECEIPT_REVENUE_PARITY` | optional | `false` | config/features.php:2145 |
 | `TEACHER_PAYOUT_YEAR_VIEW` | optional | `false` | config/features.php:931 |
 | `TEACHER_PAYROLL_EVIDENCE_FROM` | optional | `'2026-08-01'` | config/payroll_readiness.php:10 |
 | `TEACHER_PAYROLL_EVIDENCE_HASH_LEDGER` | optional | `storage_path('app/private/payroll/evidence-hash-ledger.json'),` | config/payroll_readiness.php:68 |
 | `TEACHER_PAYROLL_EVIDENCE_MANIFEST` | optional | `storage_path('app/private/payroll/evidence-manifest.json'),` | config/payroll_readiness.php:59 |
 | `TEACHER_PAYROLL_EVIDENCE_MAX_AGE_DAYS` | optional | `7` | config/payroll_readiness.php:11 |
 | `TEACHER_PAYROLL_EXPECTED_COUNT` | optional | `23` | config/payroll_readiness.php:9 |
-| `TEACHER_PAYROLL_READINESS` | optional | `false` | config/features.php:2136 |
+| `TEACHER_PAYROLL_READINESS` | optional | `false` | config/features.php:2137 |
 | `TEACHER_PAYROLL_TARGET_DATE` | optional | `'2026-10-01'` | config/payroll_readiness.php:8 |
 | `TEACHER_PAY_ENABLED` | feature-flag | `false` | config/services.php:801 |
 | `TEACHER_WEEKLY_PAYOUT_CALENDAR` | optional | `false` | config/features.php:922 |
@@ -1152,7 +1152,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `WAITLIST_AUTO_PAYMENT` | optional | `true` | config/features.php:1299 |
 | `WAITLIST_NOTIFY_VOTERS` | optional | `false` | config/features.php:1308 |
 | `WAITLIST_VOTING` | optional | `false` | config/features.php:1274 |
-| `WEEKLY_FINISH_REPORT_ENABLED` | feature-flag | `false` | config/features.php:1993 |
+| `WEEKLY_FINISH_REPORT_ENABLED` | feature-flag | `false` | config/features.php:1994 |
 | `YANDEX_AGENT_ID` | required | `—` | config/services.php:609 |
 | `YANDEX_API_KEY` | secret | `—` | config/services.php:607 |
 | `YANDEX_CLIENT_ID` | required | `—` | config/services.php:720 |

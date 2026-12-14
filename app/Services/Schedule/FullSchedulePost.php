@@ -251,6 +251,39 @@ final class FullSchedulePost
         return $this->overview !== null && ! $this->overview['is_past'];
     }
 
+    /**
+     * Сколько нумерованных занятий ещё впереди (обзорное не в счёт).
+     * Нужен вехе финиша: «ближе к завершению» = осталось не больше 4.
+     */
+    public function remainingLessonCount(): int
+    {
+        return max(0, count($this->lessons) - $this->pastCount);
+    }
+
+    /** Момент первого занятия потока (обзорное тоже считается). */
+    public function firstSessionStart(): ?Carbon
+    {
+        $first = $this->overview !== null ? Carbon::parse($this->overview['start']) : null;
+
+        if ($this->lessons !== []) {
+            $lessonStart = Carbon::parse($this->lessons[0]['start']);
+
+            if ($first === null || $lessonStart->lt($first)) {
+                $first = $lessonStart;
+            }
+        }
+
+        return $first;
+    }
+
+    /** Первое занятие потока уже началось. */
+    public function hasStarted(): bool
+    {
+        $first = $this->firstSessionStart();
+
+        return $first !== null && $first->lte(now());
+    }
+
     /** Строка-статус над списком: сколько прошло и каким было последнее. */
     private function statusLine(): ?string
     {
@@ -295,8 +328,9 @@ final class FullSchedulePost
      * Заголовок и ритм без жирного. Пустая строка после каждого 4-го.
      *
      * $futureLimit — короткий вариант: в список попадают только первые N
-     * будущих занятий (H8890, MG 13-12-2026: полное расписание — не чаще раза
-     * в год, при изменении в чат идёт блок из следующих четырёх). Нумерация
+     * будущих занятий (MG 14-12-2026: полное расписание — только на вехах
+     * старта и финиша, при корректировке в чат идёт блок из следующих
+     * четырёх). Нумерация
      * занятий остаётся абсолютной, строка «Прошло занятий: N · последнее: …»
      * не меняется — пост по-прежнему читается как расписание, а не как обрывок.
      */

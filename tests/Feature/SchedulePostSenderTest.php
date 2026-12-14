@@ -175,62 +175,117 @@ class SchedulePostSenderTest extends TestCase
     }
 
     /**
-     * H8890 (MG 13-12-2026): «Полное — только раз в год. Если что-то
-     * меняется — давать следующие 4». Первый пост группы — полный, каждое
-     * изменение в течение года — короткий вариант, после года — снова полный.
+     * MG 14-12-2026: полное расписание — только 2 раза за курс: веха старта
+     * и веха финиша (осталось ≤ 4 занятия). Между ними — тишина.
      *
      * @test
      */
-    public function full_post_once_a_year_changes_send_only_the_next_four(): void
+    public function full_schedule_is_posted_only_at_start_and_near_finish(): void
     {
         config(['features.schedule_full_post' => true]);
         Queue::fake();
-        $this->travelTo(Carbon::parse('2026-12-13 09:00'));
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
 
-        $group = Group::factory()->create(['telegram_chat_id' => '-100777']);
-        $starts = ['2026-12-19', '2026-12-26', '2027-01-02', '2027-01-09', '2027-01-16', '2027-01-23'];
-        foreach ($starts as $start) {
-            Schedule::create(['title' => 'Грамматика по Кочергиной гр.64', 'start' => Carbon::parse($start.' 11:00'), 'group_id' => $group->id]);
+        $group = Group::factory()->create(['telegram_chat_id' => '-100701']);
+        foreach ([
+            '2026-03-07', '2026-03-14', '2026-03-21', '2026-03-28',
+            '2026-04-04', '2026-04-11', '2026-04-18', '2026-04-25',
+        ] as $start) {
+            Schedule::create(['title' => 'Курс X', 'start' => Carbon::parse($start.' 11:00'), 'group_id' => $group->id]);
         }
 
-        $first = app(SchedulePostSender::class)->sendForGroup($group);
-        $this->assertNotNull($first);
-        $this->assertStringContainsString('<b>6-е занятие</b>', (string) $first); // полный: весь хвост
-        $this->assertNotNull(SchedulePost::query()->where('group_id', $group->id)->first()?->full_sent_at);
+        // До старта меньше недели — стартовый полный пост, один раз.
+        $start = app(SchedulePostSender::class)->sendForGroup($group);
+        $this->assertNotNull($start);
+        $this->assertStringContainsString('<b>8-е занятие</b>', (string) $start);
+        $this->assertNull(app(SchedulePostSender::class)->sendForGroup($group));
+        $row = SchedulePost::query()->where('group_id', $group->id)->first();
+        $this->assertNotNull($row?->start_sent_at);
+        $this->assertNull($row?->end_sent_at);
 
-        // Перенос одного занятия: текст изменился, но полного в этом году уже не будет.
-        Schedule::where('group_id', $group->id)->orderBy('start')->first()
-            ->update(['start' => Carbon::parse('2026-12-20 11:00')]);
+        // Прошло 6 занятий, осталось 2 — финишная веха: второй и последний полный пост.
+        $this->travelTo(Carbon::parse('2026-04-12 09:00'));
+        $finish = app(SchedulePostSender::class)->sendForGroup($group);
+        $this->assertNotNull($finish);
+        $this->assertStringContainsString('<b>7-е занятие</b>', (string) $finish);
+        $this->assertStringContainsString('<b>8-е занятие</b>', (string) $finish);
+        $this->assertNull(app(SchedulePostSender::class)->sendForGroup($group));
 
-        $second = app(SchedulePostSender::class)->sendForGroup($group);
-        $this->assertNotNull($second);
-        $this->assertStringContainsString('<b>1-е занятие</b>: 20 декабря 2026', (string) $second);
-        $this->assertStringContainsString('<b>4-е занятие</b>: 9 января 2027', (string) $second);
-        $this->assertStringNotContainsString('5-е занятие', (string) $second); // только следующие 4
-
-        // Год истёк — свип снова имеет право на полный пост: добавляем шесть
-        // будущих занятий, полный вариант несёт их все, короткий — только четыре.
-        $this->travelTo(Carbon::parse('2027-12-14 09:00'));
-        foreach (['2028-01-01', '2028-01-08', '2028-01-15', '2028-01-22', '2028-01-29', '2028-02-05'] as $start) {
-            Schedule::create(['title' => 'Грамматика по Кочергиной гр.64', 'start' => Carbon::parse($start.' 11:00'), 'group_id' => $group->id]);
-        }
-
-        $annual = app(SchedulePostSender::class)->sendForGroup($group);
-        $this->assertNotNull($annual);
-        $this->assertStringContainsString('12-е занятие', (string) $annual);
-
-        Queue::assertPushed(SendZapisiBotMessageJob::class, 3);
+        $row = SchedulePost::query()->where('group_id', $group->id)->first();
+        $this->assertNotNull($row?->end_sent_at);
+        Queue::assertPushed(SendZapisiBotMessageJob::class, 2);
     }
 
     /**
-     * H8897 (MG 13-12-2026): годовое обновление — «только если группа ещё
-     * продолжается, зомби воскрешать не надо». Закончившийся поток не получает
-     * полный пост даже когда календарь говорит «пора» и даже когда полного у
-     * него не было ни разу.
+     * Далеко до старта расписание не публикуется (в т.ч. при генерации
+     * заранее): первый пост ждёт окно начала курса.
      *
      * @test
      */
-    public function finished_group_never_gets_the_annual_full_post(): void
+    public function course_far_before_start_waits_for_the_start_milestone(): void
+    {
+        config(['features.schedule_full_post' => true]);
+        Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
+
+        $group = Group::factory()->create(['telegram_chat_id' => '-100702']);
+        Schedule::create(['title' => 'Курс X', 'start' => Carbon::parse('2026-06-06 11:00'), 'group_id' => $group->id]);
+
+        $this->assertNull(app(SchedulePostSender::class)->sendForGroup($group));
+        Queue::assertNothingPushed();
+        $this->assertDatabaseCount('schedule_posts', 0);
+
+        $this->travelTo(Carbon::parse('2026-05-31 09:00')); // до старта 6 дней
+        $sent = app(SchedulePostSender::class)->sendForGroup($group);
+        $this->assertNotNull($sent);
+        $this->assertNotNull(SchedulePost::query()->where('group_id', $group->id)->first()?->start_sent_at);
+    }
+
+    /**
+     * Корректировка между вехами — дополнительный короткий пост (следующие 4)
+     * без сброса отметок старта/финиша.
+     *
+     * @test
+     */
+    public function correction_between_milestones_sends_the_next_four_and_keeps_milestones(): void
+    {
+        config(['features.schedule_full_post' => true]);
+        Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
+
+        $group = Group::factory()->create(['telegram_chat_id' => '-100703']);
+        foreach ([
+            '2026-03-07', '2026-03-14', '2026-03-21', '2026-03-28',
+            '2026-04-04', '2026-04-11', '2026-04-18', '2026-04-25',
+        ] as $start) {
+            Schedule::create(['title' => 'Курс X', 'start' => Carbon::parse($start.' 11:00'), 'group_id' => $group->id]);
+        }
+
+        app(SchedulePostSender::class)->sendForGroup($group); // стартовый полный
+
+        // Перенос второго занятия: расписание изменилось между вехами.
+        Schedule::where('group_id', $group->id)->orderBy('start')->skip(1)->first()
+            ->update(['start' => Carbon::parse('2026-03-15 11:00')]);
+
+        $correction = app(SchedulePostSender::class)->sendForGroup($group);
+        $this->assertNotNull($correction);
+        $this->assertStringContainsString('<b>4-е занятие</b>', (string) $correction);
+        $this->assertStringNotContainsString('5-е занятие', (string) $correction);
+        $this->assertNull(app(SchedulePostSender::class)->sendForGroup($group));
+
+        $row = SchedulePost::query()->where('group_id', $group->id)->first();
+        $this->assertNotNull($row?->start_sent_at);
+        $this->assertNull($row?->end_sent_at);
+        Queue::assertPushed(SendZapisiBotMessageJob::class, 2);
+    }
+
+    /**
+     * H8903 (MG 13-12-2026): закончившийся поток не получает пост расписания
+     * вовсе — ни полный, ни короткий.
+     *
+     * @test
+     */
+    public function finished_group_never_gets_a_schedule_post(): void
     {
         config(['features.schedule_full_post' => true]);
         Queue::fake();
@@ -241,7 +296,7 @@ class SchedulePostSenderTest extends TestCase
             Schedule::create(['title' => 'Курс X гр.9', 'start' => Carbon::parse($start.' 11:00'), 'group_id' => $group->id]);
         }
 
-        // Полного не было вовсе: идущей группе это дало бы MODE_FULL.
+        // У закончившегося потока вехи не срабатывают — только короткий вариант.
         $this->assertSame(SchedulePostSender::MODE_NEXT4, SchedulePostSender::modeForGroup($group));
 
         // H8903 (MG 13-12-2026): «если курс закончился, он закончился» — в чат
@@ -251,8 +306,8 @@ class SchedulePostSenderTest extends TestCase
         Queue::assertNothingPushed();
         $this->assertDatabaseCount('schedule_posts', 0);
 
-        // Даже с давно истёкшим годовым счётчиком закончившаяся группа остаётся
-        // на коротком варианте.
+        // Даже с прошлой отправкой в истории закончившаяся группа остаётся
+        // без поста.
         SchedulePost::query()->create([
             'group_id' => $group->id,
             'text_hash' => 'stale',
@@ -276,7 +331,7 @@ class SchedulePostSenderTest extends TestCase
     {
         config(['features.schedule_full_post' => true]);
         Queue::fake();
-        $this->travelTo(Carbon::parse('2028-06-01 09:00'));
+        $this->travelTo(Carbon::parse('2028-06-05 09:00')); // окно старта живого потока
 
         $chat = '-100777000';
         $finished = Group::factory()->create(['telegram_chat_id' => $chat]);
@@ -316,7 +371,9 @@ class SchedulePostSenderTest extends TestCase
         $this->assertNotNull($sent);
         $this->assertStringContainsString('<b>4-е занятие</b>', (string) $sent);
         $this->assertStringNotContainsString('5-е занятие', (string) $sent);
-        // Явный короткий вариант не сбрасывает годовой счётчик полного поста.
-        $this->assertNull(SchedulePost::query()->where('group_id', $group->id)->first()?->full_sent_at);
+        // Явный короткий вариант не закрывает вехи полного поста.
+        $row = SchedulePost::query()->where('group_id', $group->id)->first();
+        $this->assertNull($row?->start_sent_at);
+        $this->assertNull($row?->end_sent_at);
     }
 }
