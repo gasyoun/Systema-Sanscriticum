@@ -478,8 +478,10 @@ final class WaitlistBotService
                 $block .= '   <i>пока нет голосов</i>';
             } else {
                 $block .= $votes->map(function (WaitlistVote $vote): string {
+                    // null — шаг пожелания пропущен («не указано»), а не выбор
+                    // «Любое время» (ключ `any`, появился 14-12-2026).
                     $slot = $vote->slot_preference !== null && isset(WaitlistVote::SLOT_PREFERENCES[$vote->slot_preference])
-                        ? WaitlistVote::SLOT_PREFERENCES[$vote->slot_preference] : 'любое время';
+                        ? WaitlistVote::SLOT_PREFERENCES[$vote->slot_preference] : 'не указано';
 
                     return '   • '.e($vote->user?->name ?? ('user #'.$vote->user_id))
                         .' ('.$slot.') · '.$vote->created_at?->format('d.m.Y');

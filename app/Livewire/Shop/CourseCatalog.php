@@ -294,7 +294,7 @@ class CourseCatalog extends Component
             $waitlistByCourse = $waitlistItems->keyBy('course_id')->all();
 
             // «Я уже голосовал» — карточка в состоянии «Голос учтен» (как на ждуне),
-            // H4206: рядом — моё пожелание времени (id строки → morning|day|evening).
+            // H4206: рядом — моё пожелание времени (id строки → morning|day|evening|any).
             if (Auth::check() && $waitlistItems->isNotEmpty()) {
                 $myVotes = WaitlistVote::query()
                     ->where('user_id', Auth::id())
