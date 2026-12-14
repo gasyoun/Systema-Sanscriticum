@@ -7,7 +7,7 @@ _Dr. Mārcis Gasūns_
 Companion to
 [PLAN_SYSTEMA_CABINET_THREE_TIER_HYGIENE_2026-12.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/PLAN_SYSTEMA_CABINET_THREE_TIER_HYGIENE_2026-12.md).
 
-## W1a — cabinet hygiene (Sonnet 5, medium)
+## W1a — cabinet hygiene (DeepSeek, medium — retiered from Sonnet tier at mint 14-12-2026)
 
 1. S-F1: in the membership-status partial, the Basic («Оптимальный») card's
    «Продлить» button links directly to the Basic checkout route instead of `/klub`.
@@ -24,7 +24,7 @@ Companion to
    asserting the trial count comes from config.
 5. Ship by PR; merge auto-deploys; then read-only prod probes per the verification doc.
 
-## W1b — activation packet (Sonnet 5, medium)
+## W1b — activation packet (DeepSeek, medium — retiered from Sonnet tier at mint 14-12-2026)
 
 1. Probe (read-only, recorded with timestamps): current prod values of
    `kosha_reader` / `games_skill_drills` flags, reader/trainers HTTP status for a
