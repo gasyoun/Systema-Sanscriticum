@@ -94,7 +94,7 @@ final class ProbeBuhlerLessonRenderTest extends TestCase
         $before = $student->fresh()->last_activity_at;
         $viewsBefore = DB::table('lesson_views')->count();
 
-        $output = new BufferedOutput();
+        $output = new BufferedOutput;
         $exitCode = Artisan::call('buhler:probe-lesson', [
             'user_id' => $student->id,
         ], $output);
