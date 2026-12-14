@@ -2453,4 +2453,12 @@ return [
      | Включение: HOMEWORK_FRAME_GATE=true в .env + config:cache.
      */
     'homework_frame_gate' => (bool) env('HOMEWORK_FRAME_GATE', false),
+
+    /*
+     | 14-12-2026: оплата блоков 13+ курса Бюлера для студентки 5837 требует
+     | «Шикши», оплаченной до 19.12.2026. Правило привязано к user id + slug
+     | курса + порогу блока, остальные студенты не затрагиваются. Аварийный OFF —
+     | BUHLER_BLOCK_CLUB_GATE=false.
+     */
+    'buhler_block_club_gate' => (bool) env('BUHLER_BLOCK_CLUB_GATE', true),
 ];

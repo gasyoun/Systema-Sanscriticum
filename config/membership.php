@@ -360,4 +360,15 @@ return [
         // Запасная стадия на случай добавления имени в renewal_stages без текста.
         'default' => "Намасте, {name}!\n\nПодписка {tier} оплачена до {ends_date}. Продлить: {pay_link}\n\nЕсли уже продлили — просто проигнорируйте это сообщение.",
     ],
+
+    /*
+     | 14-12-2026: маржинальность блока 13+ курса Бюлера для id 5837.
+     | Платёж «Шикши» должен быть реально оплачен до deadline; одного активного
+     | периода мало, если он заведён позже срока. Срок — в app.timezone.
+     */
+    'buhler_block_gate' => [
+        'user_ids' => (string) env('BUHLER_BLOCK_GATE_USER_IDS', '5837'),
+        'min_block' => max(1, (int) env('BUHLER_BLOCK_GATE_MIN_BLOCK', 13)),
+        'deadline' => (string) env('BUHLER_BLOCK_GATE_DEADLINE', '2026-12-19 23:59:59'),
+    ],
 ];
