@@ -15,13 +15,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * 14-12-2026: для студентки 5837 блоки 13+ курса Бюлера не продаём без «Шикши»,
- * оплаченной до 19.12.2026. Иначе следующий блок уходит в минус.
+ * 14-12-2026: блоки 13+ курса Бюлера не продаём никому из учеников потока,
+ * пока не оплачена «Шикша» или «Арий» до 19.12.2026. Иначе блок уходит в минус.
  *
- * Правило узкое: user id + slug курса + порог блока. Других студентов и курсов
- * не трогает. Подарки не трогает: даритель доступ к блоку не получает.
+ * Правило привязано к slug курса и порогу блока, а НЕ к одному студенту.
+ * Подарки не трогает: даритель доступ к блоку не получает.
  * Рубль/тир НЕ угадываем — ищем реально оплаченный платёж на клубном курсе
- * с ключом membership_club_Nm / club_Nm и живой период ClubMembership.
+ * с ключом membership_club_Nm / membership_top_Nm / club_Nm и живой период
+ * ClubMembership уровня Club или Top.
  */
 final class BuhlerBlockClubGate
 {
@@ -31,7 +32,7 @@ final class BuhlerBlockClubGate
             return;
         }
 
-        if ($user === null || ! in_array((int) $user->id, $this->userIds(), true)) {
+        if ($user === null) {
             return;
         }
 
@@ -44,12 +45,12 @@ final class BuhlerBlockClubGate
             return;
         }
 
-        if ($this->hasTimelyClub($user)) {
+        if ($this->hasTimelyPaidPlan($user)) {
             return;
         }
 
         throw ValidationException::withMessages([
-            'tariff_id' => 'Сначала оплатите подписку «Шикша» до 19.12.2026 — только после этого открывается оплата блока 13 и следующих блоков Бюлера.',
+            'tariff_id' => 'Сначала оплатите подписку «Шикша» или «Арий» до 19.12.2026 — только после этого открывается оплата блока 13 и следующих блоков Бюлера.',
         ]);
     }
 
@@ -68,7 +69,7 @@ final class BuhlerBlockClubGate
         };
     }
 
-    private function hasTimelyClub(User $user): bool
+    private function hasTimelyPaidPlan(User $user): bool
     {
         $deadline = Carbon::parse(
             (string) config('membership.buhler_block_gate.deadline', '2026-12-19 23:59:59'),
@@ -91,6 +92,7 @@ final class BuhlerBlockClubGate
             ->where('created_at', '<=', $deadline)
             ->where(function ($query): void {
                 $query->where('tariff', 'like', 'membership_club_%m')
+                    ->orWhere('tariff', 'like', 'membership_top_%m')
                     ->orWhere('tariff', 'like', 'club_%m');
             })
             ->pluck('id');
@@ -104,18 +106,9 @@ final class BuhlerBlockClubGate
             ->whereIn('payment_id', $paid->all())
             ->active()
             ->where(function ($query): void {
-                $query->where('tier_code', MembershipTier::Club->value)
+                $query->whereIn('tier_code', [MembershipTier::Club->value, MembershipTier::Top->value])
                     ->orWhereNull('tier_code');
             })
             ->exists();
-    }
-
-    /** @return list<int> */
-    private function userIds(): array
-    {
-        return array_values(array_filter(array_map(
-            'intval',
-            explode(',', (string) config('membership.buhler_block_gate.user_ids', '5837')),
-        )));
     }
 }

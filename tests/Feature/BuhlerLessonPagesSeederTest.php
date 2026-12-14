@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\MembershipTier;
+use App\Models\ClubMembership;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Payment;
@@ -29,6 +31,15 @@ class BuhlerLessonPagesSeederTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('features.club_membership', true);
+        config()->set('features.membership_tiered', true);
+        config()->set('features.membership_three_tier_offer', true);
+    }
+
     private function seedCourse(): Course
     {
         return Course::factory()->create([
@@ -37,6 +48,26 @@ class BuhlerLessonPagesSeederTest extends TestCase
             'is_visible' => true,
             'is_active' => true,
         ]);
+    }
+
+    private function giveMembership(User $student): void
+    {
+        $club = Course::factory()->create(['slug' => 'club']);
+
+        Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $club->id,
+            'amount' => 2000,
+            'tariff' => 'membership_club_1m',
+            'status' => 'paid',
+        ]);
+
+        $this->assertTrue(
+            ClubMembership::query()
+                ->where('user_id', $student->id)
+                ->where('tier_code', MembershipTier::Club)
+                ->exists(),
+        );
     }
 
     /** @test */
@@ -177,6 +208,7 @@ class BuhlerLessonPagesSeederTest extends TestCase
 
         // Гейт урока — платежный, админского обхода у него нет: студент должен
         // реально оплатить блок. Оплачиваем тот блок, в котором лежит урок.
+        // Конспекты XXX/XXXI сверх этого требуют живую «Шикшу» или «Арий».
         $student = User::factory()->create();
         Payment::create([
             'user_id' => $student->id,
@@ -187,6 +219,7 @@ class BuhlerLessonPagesSeederTest extends TestCase
             'start_block' => $lesson->block_number,
             'end_block' => $lesson->block_number,
         ]);
+        $this->giveMembership($student);
 
         $response = $this->actingAs($student)
             ->get(route('student.lesson', ['slug' => $course->slug, 'lessonId' => $lesson->id]));

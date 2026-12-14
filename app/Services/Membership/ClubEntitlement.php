@@ -290,7 +290,27 @@ final class ClubEntitlement
 
     public function coversCourse(?User $user, ?Course $course): bool
     {
+        if (! $course instanceof Course || ! $this->topArchiveAllowsCourse($user, $course)) {
+            return false;
+        }
+
         return $this->courseIsIncluded($course) && $this->allows($user, 'recordings');
+    }
+
+    /**
+     * Арий 5000 ₽/мес открывает не всю полку, а явный список курсов.
+     * Остальные тиры (легаси Club / Standard / Professional) не трогаем.
+     */
+    private function topArchiveAllowsCourse(?User $user, Course $course): bool
+    {
+        if (! $this->hasEntitlingTier($user, MembershipTier::Top)) {
+            return true;
+        }
+
+        /** @var list<string> $slugs */
+        $slugs = array_values(array_filter((array) config('membership.top_archive.course_slugs', [])));
+
+        return in_array((string) $course->slug, $slugs, true);
     }
 
     public function streamsOnlyEnabled(): bool
@@ -394,6 +414,8 @@ final class ClubEntitlement
             $query->whereKeyNot($club->id);
         }
 
-        return $query->get();
+        return $query->get()
+            ->filter(fn (Course $course): bool => $this->topArchiveAllowsCourse($user, $course))
+            ->values();
     }
 }

@@ -362,13 +362,25 @@ return [
     ],
 
     /*
-     | 14-12-2026: маржинальность блока 13+ курса Бюлера для id 5837.
-     | Платёж «Шикши» должен быть реально оплачен до deadline; одного активного
-     | периода мало, если он заведён позже срока. Срок — в app.timezone.
+     | 14-12-2026: маржинальность блока 13+ курса Бюлера для ВСЕХ учеников.
+     | Платёж «Шикши» или «Ария» должен быть реально оплачен до deadline;
+     | одного активного периода мало, если он заведён позже срока.
+     | Срок — в app.timezone.
      */
     'buhler_block_gate' => [
-        'user_ids' => (string) env('BUHLER_BLOCK_GATE_USER_IDS', '5837'),
         'min_block' => max(1, (int) env('BUHLER_BLOCK_GATE_MIN_BLOCK', 13)),
         'deadline' => (string) env('BUHLER_BLOCK_GATE_DEADLINE', '2026-12-19 23:59:59'),
+    ],
+
+    /*
+     | 14-12-2026: «Арий» 5000 ₽/мес НЕ открывает все 52 курса полки.
+     | Архив — только явный ограниченный список флагманов; редактируется
+     | списком slug в MEMBERSHIP_TOP_ARCHIVE_SLUGS. Пустой список = ни одного.
+     */
+    'top_archive' => [
+        'course_slugs' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'MEMBERSHIP_TOP_ARCHIVE_SLUGS',
+            'grammatika-po-kocerginoi-gr61,grammatika-po-biulleru-gr27,start-chteniya'
+        ))))),
     ],
 ];

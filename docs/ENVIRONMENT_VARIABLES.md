@@ -87,10 +87,9 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `BOT_OWNER_ONLY` | optional | `false` | config/features.php:471 |
 | `BOT_OWNER_TELEGRAM_ID` | optional | `''` | config/services.php:172 |
 | `BROADCAST_DRIVER` | optional | `'null'` | config/broadcasting.php:18 |
-| `BUHLER_BLOCK_CLUB_GATE` | optional | `true` | config/features.php:2463 |
+| `BUHLER_BLOCK_CLUB_GATE` | optional | `true` | config/features.php:2462 |
 | `BUHLER_BLOCK_GATE_DEADLINE` | optional | `'2026-12-19 23:59:59'` | config/membership.php:372 |
 | `BUHLER_BLOCK_GATE_MIN_BLOCK` | optional | `13` | config/membership.php:371 |
-| `BUHLER_BLOCK_GATE_USER_IDS` | optional | `'5837'` | config/membership.php:370 |
 | `CABINET_EMAIL_VERIFICATION_ENABLED` | feature-flag | `false` | config/features.php:975 |
 | `CABINET_HYBRID` | optional | `false` | config/features.php:1188 |
 | `CABINET_OFFER_ATTRIBUTION` | optional | `false` | config/features.php:2394 |
@@ -556,6 +555,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `MEMBERSHIP_THREE_TIER_SURFACES` | optional | `false` | config/features.php:1678 |
 | `MEMBERSHIP_TIERED` | optional | `false` | config/features.php:1716 |
 | `MEMBERSHIP_TOP` | optional | `false` | config/features.php:1719 |
+| `MEMBERSHIP_TOP_ARCHIVE_SLUGS` | optional | `'grammatika-po-kocerginoi-gr61,grammatika-po-biulleru-gr27,start-ch…` | config/membership.php:381 |
 | `MEMCACHED_HOST` | optional | `'127.0.0.1'` | config/cache.php:70 |
 | `MEMCACHED_PASSWORD` | secret | `—` | config/cache.php:63 |
 | `MEMCACHED_PERSISTENT_ID` | required | `—` | config/cache.php:60 |
