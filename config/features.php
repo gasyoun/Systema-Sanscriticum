@@ -1983,8 +1983,9 @@ return [
      | H4328 — полный пост расписания курса в чаты обучения (обзорное +
      | занятия 1–N жирным, ритм-строка авто). Гейтит ВСЕ каналы отправки:
      | свип courses:post-schedule --due, кнопку на курсе, авто-пост после
-     | «Сгенерировать поток». ВКЛЮЧАТЬ осознанно: SCHEDULE_FULL_POST_ENABLED=true
-     | + php artisan config:cache.
+     | «Сгенерировать поток». MG 14-12-2026: полное расписание — дважды за курс
+     | (веха старта и веха финиша), корректировка — следующие 4 занятия.
+     | ВКЛЮЧАТЬ осознанно: SCHEDULE_FULL_POST_ENABLED=true + php artisan config:cache.
      */
     'schedule_full_post' => (bool) env('SCHEDULE_FULL_POST_ENABLED', false),
 
