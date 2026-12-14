@@ -6,7 +6,7 @@
      не перезагружается.
      item      — CourseWaitlistItem (votes_count — счётчик студенческих голосов)
      voted     — зритель уже голосовал
-     myPref    — его пожелание времени (morning|day|evening), если голосовал
+     myPref    — его пожелание времени (morning|day|evening|any), если голосовал
      variant   — card (карточка каталога), hero (первый экран курса),
                  inline (строка /online/zhdun)
      application — заявка ближайшего потока (H6559): «Подать заявку», слот не

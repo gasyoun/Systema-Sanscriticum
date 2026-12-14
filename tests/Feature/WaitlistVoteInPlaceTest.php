@@ -164,6 +164,51 @@ class WaitlistVoteInPlaceTest extends TestCase
     }
 
     /**
+     * MG 14-12-2026: «считай любое время как отдельный вариант». В селекте
+     * «Когда удобно?» появился вариант `any` → «Любое время»; это осознанный
+     * выбор, а не отсутствие пожелания (null = пропустил/не указал).
+     */
+    public function test_any_time_is_a_separate_slot_option(): void
+    {
+        $item = $this->item();
+        $user = User::factory()->create();
+
+        // Вариант есть в форме голоса (карточка каталога, страница курса, ждун).
+        $this->get(route('shop.waitlist'))
+            ->assertOk()
+            ->assertSee('<option value="any">Любое время</option>', false);
+
+        $response = $this->actingAs($user)
+            ->postJson(route('shop.waitlist.vote'), [
+                'slug' => 'in-place-zhdun',
+                'slot_preference' => 'any',
+                'regions' => ['card'],
+            ])
+            ->assertOk()
+            ->assertJson(['ok' => true, 'voted' => true]);
+
+        $this->assertDatabaseHas('waitlist_votes', [
+            'course_waitlist_item_id' => $item->getKey(),
+            'user_id' => $user->id,
+            'slot_preference' => 'any',
+        ]);
+        // Кнопка отзыва показывает выбранный вариант — тот же словарь, что в
+        // селекте и у куратора.
+        $this->assertStringContainsString('Голос учтен · Любое время', (string) $response->json('regions.card'));
+
+        // А «пропустил» (null) остаётся отличным от «Любое время»: повторный
+        // голос без пожелания обнуляет выбор.
+        $this->actingAs($user)
+            ->postJson(route('shop.waitlist.vote'), ['slug' => 'in-place-zhdun'])
+            ->assertOk();
+        $this->assertDatabaseHas('waitlist_votes', [
+            'course_waitlist_item_id' => $item->getKey(),
+            'user_id' => $user->id,
+            'slot_preference' => null,
+        ]);
+    }
+
+    /**
      * Рулинг MG 26-10-2026: staff/owner голоса не считаются нигде. Карточка
      * каталога раньше шла через withCount('votes') и показывала голос staff —
      * из-за этого подпись прогресса после голоса расходилась с числом в ответе.

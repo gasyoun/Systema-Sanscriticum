@@ -123,6 +123,10 @@ class WaitlistBotServiceTest extends TestCase
                 && str_contains((string) $request['text'], 'Голос учтён')
                 && str_contains((string) $request['text'], '1 / 8')
                 && str_contains((string) $flat, 'wl:slot:'.$this->item->getKey().':morning')
+                // «Любое время» — отдельный вариант выбора (ключ any), рядом с
+                // утром/днём/вечером и «Пропустить».
+                && str_contains((string) $flat, 'wl:slot:'.$this->item->getKey().':any')
+                && str_contains((string) $flat, 'Любое время')
                 && str_contains((string) $flat, 'wl:skip:'.$this->item->getKey())
                 && str_contains((string) $flat, 'Пропустить');
         });
@@ -284,8 +288,10 @@ class WaitlistBotServiceTest extends TestCase
         Http::fake(['*' => Http::response(['ok' => true], 200)]);
         $anna = User::factory()->create(['name' => 'Анна', 'telegram_id' => 11]);
         $petr = User::factory()->create(['name' => 'Пётр', 'telegram_id' => 12]);
+        $maria = User::factory()->create(['name' => 'Мария', 'telegram_id' => 13]);
         $this->item->castVoteBy($anna, 'evening');
         $this->item->castVoteBy($petr, null);
+        $this->item->castVoteBy($maria, 'any');
 
         $consumed = (new WaitlistBotService)->handleUpdate([
             'message' => ['chat' => ['id' => -100777], 'text' => '/zhdun-stats'],
@@ -294,11 +300,14 @@ class WaitlistBotServiceTest extends TestCase
         $this->assertTrue($consumed);
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
             && str_contains((string) $request['text'], 'Руководство по Бюлеру')
-            && str_contains((string) $request['text'], '2 / 8')
+            && str_contains((string) $request['text'], '3 / 8')
             && str_contains((string) $request['text'], 'Анна')
             && str_contains((string) $request['text'], 'Вечером')
             && str_contains((string) $request['text'], 'Пётр')
-            && str_contains((string) $request['text'], 'любое время'));
+            // Пропущенный шаг — «не указано»; явный выбор «Любое время» (any) —
+            // отдельный вариант, куратор их не путает.
+            && str_contains((string) $request['text'], 'Пётр (не указано)')
+            && str_contains((string) $request['text'], 'Мария (Любое время)'));
     }
 
     public function test_zhdun_stats_allowlisted_extra_chat_sees_breakdown_and_foreign_still_refused(): void

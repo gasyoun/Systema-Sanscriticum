@@ -313,7 +313,7 @@ class ShopController extends Controller
             ->get();
 
         // «Я уже голосовал» — для отметки на кнопках (как в кабинете H3815).
-        // H4206: рядом — моё пожелание времени (id строки → morning|day|evening).
+        // H4206: рядом — моё пожелание времени (id строки → morning|day|evening|any).
         $votedSlugs = [];
         $votedItemPrefs = [];
         if (Auth::check() && $items->isNotEmpty()) {
