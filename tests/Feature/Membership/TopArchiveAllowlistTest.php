@@ -65,4 +65,51 @@ final class TopArchiveAllowlistTest extends MembershipTestCase
 
         $this->assertEmpty(app(ClubEntitlement::class)->shelfFor($user));
     }
+
+    /**
+     * Прод 14-12-2026: в дефолтном списке оказались курсы с club_included=0,
+     * и Арий не открывал ничего. Явный список — источник правды.
+     */
+    public function test_allowlisted_course_opens_even_when_not_on_the_general_shelf(): void
+    {
+        $offShelf = Course::factory()->create([
+            'slug' => 'grammatika-po-biulleru-gr27',
+            'club_included' => false,
+        ]);
+        $user = User::factory()->create();
+        $this->payClub($user, 1, MembershipTier::Top);
+
+        $entitlement = app(ClubEntitlement::class);
+
+        $this->assertTrue($entitlement->coversCourse($user, $offShelf));
+        $this->assertContains($offShelf->id, $entitlement->shelfFor($user)->pluck('id')->all());
+    }
+
+    public function test_off_shelf_course_outside_the_allowlist_stays_closed(): void
+    {
+        $offShelf = Course::factory()->create([
+            'slug' => 'some-off-shelf-course',
+            'club_included' => false,
+        ]);
+        $user = User::factory()->create();
+        $this->payClub($user, 1, MembershipTier::Top);
+
+        $entitlement = app(ClubEntitlement::class);
+
+        $this->assertFalse($entitlement->coversCourse($user, $offShelf));
+        $this->assertNotContains($offShelf->id, $entitlement->shelfFor($user)->pluck('id')->all());
+    }
+
+    /** Клуб не должен получить курс, который открыли только списку Ария. */
+    public function test_an_off_shelf_allowlisted_course_is_not_opened_by_club(): void
+    {
+        $offShelf = Course::factory()->create([
+            'slug' => 'grammatika-po-biulleru-gr27',
+            'club_included' => false,
+        ]);
+        $user = User::factory()->create();
+        $this->payClub($user, 1, MembershipTier::Club);
+
+        $this->assertFalse(app(ClubEntitlement::class)->coversCourse($user, $offShelf));
+    }
 }

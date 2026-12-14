@@ -378,9 +378,12 @@ return [
      | списком slug в MEMBERSHIP_TOP_ARCHIVE_SLUGS. Пустой список = ни одного.
      */
     'top_archive' => [
+        // Арий 5000 ₽/мес открывает НЕ всю полку (52 курса), а явный список.
+        // Дефолт — курсы полки с реальными записями; проверять на проде через
+        // Course::where('club_included', 1) перед изменением.
         'course_slugs' => array_values(array_filter(array_map('trim', explode(',', (string) env(
             'MEMBERSHIP_TOP_ARCHIVE_SLUGS',
-            'grammatika-po-kocerginoi-gr61,grammatika-po-biulleru-gr27,start-chteniya'
+            'osnovy-aiurvedy-ocno,grammatika-po-biulleru-gr27,grammatika-po-kocerginoi-gr51,logika-2024'
         ))))),
     ],
 ];
