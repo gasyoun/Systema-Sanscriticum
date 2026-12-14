@@ -325,8 +325,11 @@ class CourseCadenceTest extends TestCase
     {
         $this->assertSame('ending', CourseCadence::for($this->courseWithPastLessons(13))->phase());
         $this->assertSame('Конец', CourseCadence::for($this->courseWithPastLessons(13))->phaseLabel());
-        // Осталось ровно 4 — это ещё середина, не «Конец».
-        $this->assertNull(CourseCadence::for($this->courseWithPastLessons(12))->phase());
+        // «Осталось 4 и меньше» — граница включительная и на конце (MG 14-12-2026):
+        // четвёртое с конца занятие уже «Конец».
+        $this->assertSame('Конец', CourseCadence::for($this->courseWithPastLessons(12))->phaseLabel());
+        // Осталось 5 — это ещё середина, плашки нет.
+        $this->assertNull(CourseCadence::for($this->courseWithPastLessons(11))->phase());
     }
 
     /** @test */
@@ -385,7 +388,8 @@ class CourseCadenceTest extends TestCase
     /** @test */
     public function catalog_card_has_no_phase_badge_in_the_middle_of_the_course(): void
     {
-        $this->courseWithPastLessons(12);
+        // Осталось 5 занятий — это уже не «Начало» и ещё не «Конец».
+        $this->courseWithPastLessons(11);
 
         $html = $this->get(route('shop.index'))->assertOk()->getContent();
 
