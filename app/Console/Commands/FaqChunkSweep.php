@@ -6,7 +6,6 @@ namespace App\Console\Commands;
 
 use App\Services\Support\Faq\Bm25FaqRetriever;
 use App\Services\Support\Faq\FaqCorpusParser;
-use App\Services\Support\Faq\HybridRetriever;
 use Illuminate\Console\Command;
 
 /**
