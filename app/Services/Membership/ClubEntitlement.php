@@ -290,27 +290,21 @@ final class ClubEntitlement
 
     public function coversCourse(?User $user, ?Course $course): bool
     {
-        if (! $course instanceof Course || ! $this->topArchiveAllowsCourse($user, $course)) {
+        if (! $course instanceof Course) {
             return false;
         }
 
-        return $this->courseIsIncluded($course) && $this->allows($user, 'recordings');
-    }
+        $allowlist = app(TopArchiveAllowlist::class);
 
-    /**
-     * Арий 5000 ₽/мес открывает не всю полку, а явный список курсов.
-     * Остальные тиры (легаси Club / Standard / Professional) не трогаем.
-     */
-    private function topArchiveAllowsCourse(?User $user, Course $course): bool
-    {
-        if (! $this->hasEntitlingTier($user, MembershipTier::Top)) {
-            return true;
+        if (! $allowlist->allows($user, $course)) {
+            return false;
         }
 
-        /** @var list<string> $slugs */
-        $slugs = array_values(array_filter((array) config('membership.top_archive.course_slugs', [])));
-
-        return in_array((string) $course->slug, $slugs, true);
+        // Арий: явный список — источник правды. Курс из списка может не стоять
+        // на полке (club_included=false), иначе конфиг молча не даёт ничего.
+        return $this->allows($user, 'recordings') && (
+            $allowlist->listed($user, $course) || $this->courseIsIncluded($course)
+        );
     }
 
     public function streamsOnlyEnabled(): bool
@@ -406,16 +400,17 @@ final class ClubEntitlement
 
         $query = Course::query()
             ->where('club_included', true)
-            ->where('is_active', true)
-            ->orderBy('title');
+            ->where('is_active', true);
 
         $club = $this->clubCourse();
-        if ($club instanceof Course) {
-            $query->whereKeyNot($club->id);
-        }
 
-        return $query->get()
-            ->filter(fn (Course $course): bool => $this->topArchiveAllowsCourse($user, $course))
+        // Курс-членство — товар, а не содержимое: он не появляется в полке никогда.
+        $shelf = $query->get()
+            ->reject(fn (Course $course): bool => $club instanceof Course && (int) $club->id === (int) $course->id)
             ->values();
+
+        // Арий видит и курс из явного списка, даже если тот не стоит на полке:
+        // coversCourse() такой курс открывает, значит и в списке он нужен.
+        return app(TopArchiveAllowlist::class)->filterShelf($user, $shelf, $club);
     }
 }

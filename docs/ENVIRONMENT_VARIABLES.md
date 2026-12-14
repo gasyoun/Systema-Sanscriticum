@@ -555,7 +555,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `MEMBERSHIP_THREE_TIER_SURFACES` | optional | `false` | config/features.php:1678 |
 | `MEMBERSHIP_TIERED` | optional | `false` | config/features.php:1716 |
 | `MEMBERSHIP_TOP` | optional | `false` | config/features.php:1719 |
-| `MEMBERSHIP_TOP_ARCHIVE_SLUGS` | optional | `'grammatika-po-kocerginoi-gr61,grammatika-po-biulleru-gr27,start-ch…` | config/membership.php:381 |
+| `MEMBERSHIP_TOP_ARCHIVE_SLUGS` | optional | `'osnovy-aiurvedy-ocno,grammatika-po-biulleru-gr27,grammatika-po-koc…` | config/membership.php:384 |
 | `MEMCACHED_HOST` | optional | `'127.0.0.1'` | config/cache.php:70 |
 | `MEMCACHED_PASSWORD` | secret | `—` | config/cache.php:63 |
 | `MEMCACHED_PERSISTENT_ID` | required | `—` | config/cache.php:60 |
