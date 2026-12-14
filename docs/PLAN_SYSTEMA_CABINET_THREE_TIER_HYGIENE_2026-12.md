@@ -37,8 +37,8 @@ and the cabinet-map audit of 01-12-2026 recorded in
 
 | Handoff slug | Model tier | Deliverable |
 |---|---|---|
-| `systema-cabinet-three-tier-hygiene-w1` | Sonnet 5 (`claude-sonnet-5`) | S-F1 direct Basic checkout link + S-H1 config-driven trial count + S-H2 manual §16, with tests |
-| `systema-reader-games-activation-packet` | Sonnet 5 (`claude-sonnet-5`) | S-F2 activation packet document (no prod change; flip stays a human step) |
+| `systema-cabinet-three-tier-hygiene-w1` | DeepSeek (retiered from Sonnet tier 14-12-2026: Claude lanes budget-gated at mint, exit 11) | S-F1 direct Basic checkout link + S-H1 config-driven trial count + S-H2 manual §16, with tests |
+| `systema-reader-games-activation-packet` | DeepSeek (retiered from Sonnet tier 14-12-2026: Claude lanes budget-gated at mint, exit 11) | S-F2 activation packet document (no prod change; flip stays a human step) |
 
 Later waves (not minted by this batch): S-F3/S-F4 flag packets after their gates;
 §16 reader/games training-surface follow-ups only if the activation packet's probes
