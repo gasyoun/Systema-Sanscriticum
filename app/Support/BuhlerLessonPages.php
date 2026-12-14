@@ -30,8 +30,14 @@ use App\Support\BuhlerPages\LessonXxxi;
  */
 final class BuhlerLessonPages
 {
-    /** Слаг курса Бюлера (FlagshipLanding::SMOKE_SLUGS['buhler']). */
-    public const COURSE_SLUG = 'gramatika-po-biulleru-gr27';
+    /**
+     * Слаг курса Бюлера — берём из канонического реестра флагманов, а не
+     * копируем строку руками: в исходной версии здесь было `gramatika...`
+     * (одна m) против настоящего `grammatika...` (две), и сидер молча
+     * пропускал бы все страницы на проде, где курс не находится по такому
+     * слагу. Тест в BuhlerLessonPagesSeederTest фиксирует равенство.
+     */
+    public const COURSE_SLUG = FlagshipLanding::SMOKE_SLUGS['buhler'];
 
     /**
      * Страницы занятий в порядке показа.

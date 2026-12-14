@@ -9,6 +9,7 @@ use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\User;
 use App\Support\BuhlerLessonPages;
+use App\Support\FlagshipLanding;
 use Database\Seeders\BuhlerLessonPagesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -36,6 +37,17 @@ class BuhlerLessonPagesSeederTest extends TestCase
             'is_visible' => true,
             'is_active' => true,
         ]);
+    }
+
+    /** @test */
+    public function course_slug_matches_the_canonical_flagship_slug(): void
+    {
+        // Реальный прод-курс — `grammatika` (две m). Рукописная копия с одной
+        // m прошла все тесты сидера, потому что фикстура брала тот же slug,
+        // а на проде сидер молча не нашёл бы курс. Канонический источник —
+        // FlagshipLanding; равенство фиксируем явно.
+        $this->assertSame(FlagshipLanding::SMOKE_SLUGS['buhler'], BuhlerLessonPages::COURSE_SLUG);
+        $this->assertSame('grammatika-po-biulleru-gr27', BuhlerLessonPages::COURSE_SLUG);
     }
 
     /** @test */
