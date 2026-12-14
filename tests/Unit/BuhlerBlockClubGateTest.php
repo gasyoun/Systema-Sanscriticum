@@ -32,7 +32,6 @@ final class BuhlerBlockClubGateTest extends TestCase
         parent::setUp();
 
         config()->set('features.buhler_block_club_gate', true);
-        config()->set('membership.buhler_block_gate.user_ids', '5837');
         config()->set('membership.buhler_block_gate.min_block', 13);
         config()->set('membership.buhler_block_gate.deadline', '2026-12-19 23:59:59');
 
@@ -54,7 +53,15 @@ final class BuhlerBlockClubGateTest extends TestCase
 
     public function test_it_allows_block_13_after_a_timely_paid_club(): void
     {
-        $this->payClub('2026-12-18 12:00:00');
+        $this->payPlan('2026-12-18 12:00:00');
+
+        $this->gate()->guard($this->student, $this->blockTariff(13));
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_it_allows_block_13_after_a_timely_top_plan(): void
+    {
+        $this->payPlan('2026-12-17 09:00:00', 'membership_top_1m', MembershipTier::Top);
 
         $this->gate()->guard($this->student, $this->blockTariff(13));
         $this->addToAssertionCount(1);
@@ -62,7 +69,7 @@ final class BuhlerBlockClubGateTest extends TestCase
 
     public function test_it_refuses_a_club_paid_after_the_deadline(): void
     {
-        $this->payClub('2026-12-20 12:00:00');
+        $this->payPlan('2026-12-20 12:00:00');
 
         $this->expectException(ValidationException::class);
 
@@ -85,12 +92,13 @@ final class BuhlerBlockClubGateTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    public function test_it_ignores_another_student(): void
+    public function test_it_applies_to_another_student_too(): void
     {
         $other = User::factory()->create();
 
+        $this->expectException(ValidationException::class);
+
         $this->gate()->guard($other, $this->blockTariff(13));
-        $this->addToAssertionCount(1);
     }
 
     public function test_it_ignores_another_course(): void
@@ -129,15 +137,18 @@ final class BuhlerBlockClubGateTest extends TestCase
         return $tariff;
     }
 
-    private function payClub(string $when): void
-    {
+    private function payPlan(
+        string $when,
+        string $key = 'membership_club_1m',
+        MembershipTier $tier = MembershipTier::Club,
+    ): void {
         $paidAt = Carbon::parse($when, 'Europe/Moscow');
 
         $payment = Payment::create([
             'user_id' => $this->student->id,
             'course_id' => $this->club->id,
             'amount' => 2000,
-            'tariff' => 'membership_club_1m',
+            'tariff' => $key,
             'status' => 'paid',
             'created_at' => $paidAt,
             'updated_at' => $paidAt,
@@ -146,7 +157,7 @@ final class BuhlerBlockClubGateTest extends TestCase
         ClubMembership::create([
             'user_id' => $this->student->id,
             'payment_id' => $payment->id,
-            'tier_code' => MembershipTier::Club,
+            'tier_code' => $tier,
             'term_months' => 1,
             'starts_at' => now(),
             'ends_at' => now()->addMonth(),

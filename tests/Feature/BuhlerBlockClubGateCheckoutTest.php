@@ -26,7 +26,6 @@ final class BuhlerBlockClubGateCheckoutTest extends TestCase
         parent::setUp();
 
         config()->set('features.buhler_block_club_gate', true);
-        config()->set('membership.buhler_block_gate.user_ids', '5837');
 
         $this->student = User::factory()->create();
         $this->student->id = 5837;

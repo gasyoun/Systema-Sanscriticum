@@ -45,6 +45,10 @@ final class ThreeTierOfferAccessBoundaryTest extends MembershipTestCase
         config()->set('features.membership_recording_enforce', true);
         config()->set('features.membership_recording_shadow', false);
         config()->set('features.membership_recording_pilot', false);
+        // This suite tests tier boundaries, not the new Арий allowlist. Put its
+        // shelf course in the allowlist so Top keeps the access it had here;
+        // the allowlist itself is pinned in TopArchiveAllowlistTest.
+        config()->set('membership.top_archive.course_slugs', [$this->shelfCourse->slug]);
 
         $this->shelfLesson->update(['youtube_url' => 'https://youtu.be/dQw4w9WgXcQ']);
     }

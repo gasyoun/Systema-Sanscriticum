@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\MembershipTier;
+use App\Models\ClubMembership;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Payment;
@@ -19,6 +21,15 @@ use Tests\TestCase;
 final class ProbeBuhlerLessonRenderTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('features.club_membership', true);
+        config()->set('features.membership_tiered', true);
+        config()->set('features.membership_three_tier_offer', true);
+    }
 
     private function seedCourse(): Course
     {
@@ -46,6 +57,26 @@ final class ProbeBuhlerLessonRenderTest extends TestCase
         return $student;
     }
 
+    private function makeMember(User $student): void
+    {
+        $club = Course::factory()->create(['slug' => 'club']);
+
+        Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $club->id,
+            'amount' => 2000,
+            'tariff' => 'membership_club_1m',
+            'status' => 'paid',
+        ]);
+
+        $this->assertTrue(
+            ClubMembership::query()
+                ->where('user_id', $student->id)
+                ->where('tier_code', MembershipTier::Club)
+                ->exists(),
+        );
+    }
+
     /** @test */
     public function it_reports_marker_presence_without_leaving_writes(): void
     {
@@ -58,6 +89,7 @@ final class ProbeBuhlerLessonRenderTest extends TestCase
             (int) $lessons->min('block_number'),
             (int) $lessons->max('block_number'),
         );
+        $this->makeMember($student);
 
         $before = $student->fresh()->last_activity_at;
         $viewsBefore = DB::table('lesson_views')->count();
@@ -87,6 +119,23 @@ final class ProbeBuhlerLessonRenderTest extends TestCase
         $this->seed(BuhlerLessonPagesSeeder::class);
         $lesson = Lesson::where('course_id', $course->id)->firstOrFail();
         $student = User::factory()->create();
+
+        $this->artisan('buhler:probe-lesson', ['user_id' => $student->id])
+            ->expectsOutputToContain('status=302')
+            ->assertFailed();
+    }
+
+    /** @test */
+    public function a_paid_non_member_fails_the_member_only_probe(): void
+    {
+        $course = $this->seedCourse();
+        $this->seed(BuhlerLessonPagesSeeder::class);
+        $lessons = Lesson::where('course_id', $course->id)->get();
+        $student = $this->pay(
+            $course,
+            (int) $lessons->min('block_number'),
+            (int) $lessons->max('block_number'),
+        );
 
         $this->artisan('buhler:probe-lesson', ['user_id' => $student->id])
             ->expectsOutputToContain('status=302')
