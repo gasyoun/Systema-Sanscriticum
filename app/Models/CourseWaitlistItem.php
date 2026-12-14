@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\InternalAccounts;
+use App\Support\Plural;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -282,6 +283,42 @@ class CourseWaitlistItem extends Model
     public function hasThreshold(): bool
     {
         return $this->votesCount() >= $this->min_payers;
+    }
+
+    /**
+     * Подпись прогресса голосов — ОДИН источник и для Blade, и для JSON-ответа
+     * голосования: блок ждуна перерисовывается на месте, без перезагрузки
+     * страницы (PublicWaitlistController отдаёт готовый фрагмент с этой же
+     * подписью), поэтому правило и словарь живут здесь, а не в Blade и не в JS.
+     *
+     * Поверхности говорят по-разному:
+     *   card     — карточка каталога: «Кворум набран» / «Осталось: N» (≤ 4) / «N из M голосов»
+     *   course   — блок «Сбор голосов» на странице курса: «Кворум набран» / «N из M голосов»
+     *   showcase — витрина /online/zhdun: «Кворум набран» / «Осталось доголосовать: N» (≤ 4) / ''
+     *
+     * $votes — уже посчитанный витринный счётчик (votes_count из withCount по
+     * студенческим голосам); без него считаем сами.
+     */
+    public function progressLabel(string $surface = 'card', ?int $votes = null): string
+    {
+        $votes = $votes ?? (isset($this->votes_count) ? (int) $this->votes_count : $this->votesCount());
+        $min = (int) $this->min_payers;
+
+        if ($votes >= $min) {
+            return 'Кворум набран';
+        }
+
+        $remaining = max(0, $min - $votes);
+
+        if ($surface === 'showcase') {
+            return $remaining <= 4 ? 'Осталось доголосовать: '.$remaining : '';
+        }
+
+        if ($surface === 'card' && $remaining <= 4) {
+            return 'Осталось: '.$remaining;
+        }
+
+        return $votes.' из '.$min.' '.Plural::ru($votes, 'голоса', 'голосов', 'голосов');
     }
 
     public function statusLabel(): string
