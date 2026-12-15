@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -41,7 +42,7 @@ class PlainPendingRecheckTest extends TestCase
         ]);
     }
 
-    private function checkout(User $user, Tariff $tariff): \Illuminate\Testing\TestResponse
+    private function checkout(User $user, Tariff $tariff): TestResponse
     {
         return $this->actingAs($user)
             ->post(route('payment.create'), ['oferta_accepted' => '1', 'pd_consent' => '1', 'tariff_id' => $tariff->id]);

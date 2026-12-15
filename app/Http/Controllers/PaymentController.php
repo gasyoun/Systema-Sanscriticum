@@ -38,6 +38,7 @@ class PaymentController extends Controller
     // заказ на тот же курс (bughunt 15-12-2026 MEDIUM-1, зеркало
     // DebtPaymentController::PENDING_HOLD_MINUTES / PromoCode).
     private const PENDING_HOLD_MINUTES = 30;
+
     public function createPayment(Request $request, PranaService $prana, TochkaPaymentService $tochka)
     {
         // H1396 §2 — a logged-in student whose session lapsed between page load and
