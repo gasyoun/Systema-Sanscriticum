@@ -1,6 +1,6 @@
 # Внешний свидетель SOCKS-канала socks-nl на .91 (H8564)
 
-_Created: 23-11-2026 · Last updated: 23-11-2026_
+_Created: 23-11-2026 · Last updated: 13-12-2026_
 
 _Задача: [H8564](https://github.com/gasyoun/Uprava/blob/main/handoffs/H8564-OxAlpha_Systema-Sanscriticum_socks91-external-watch_23.11.26.md) · инцидент: [#4429](https://github.com/gasyoun/Systema-Sanscriticum/issues/4429) п.2._
 
@@ -99,10 +99,19 @@ _Задача: [H8564](https://github.com/gasyoun/Uprava/blob/main/handoffs/H856
 3. Файлы — `git revert` коммита H8564 и `bash scripts/server_guards_apply.sh`; ключ и пользователь — `userdel -r socks91-witness` (.92), `rm /root/.ssh/id_socks91_witness*` (.91).
 4. Метка и состояние: `/var/lib/systema-guards/socks91_hub.last`, `socks91_watch.last_page` — удаляются без последствий (следующий прогон начнёт с «метки нет», то есть со страницы).
 
+## Третий слой — кто читает штамп свидетеля (13-12-2026)
+
+Ровно тот остаток H4929-класса, который H8564 оставил открытым: свидетель писал штамп, а читателя не было — смерть свидетеля снова была тишиной. Решение (GTD row `ZBS`, Uprava PR [#9263](https://github.com/gasyoun/Uprava/pull/9263)): штамп и бриф свидетеля читает **формен .92** — тот же суточный дайджест, что читает остальные лейны:
+
+- строка `socks91_watch` в [Uprava/hermes/lanes/lanes.tsv](https://github.com/gasyoun/Uprava/blob/main/hermes/lanes/lanes.tsv): `every 5 min`, `max_age_h=1`, digest `brief/socks91_watch_latest.md`, P1; строка в `runbooks.tsv` даёт owner `hermes@92` + runbook `skill:sos`;
+- пульс берётся из probe-контракта H8855 (`hb_mark`-fallback уже эмитит `socks91_watch.probe` на каждом прогоне свидетеля), поэтому «свежий, но UNPARSED» зелёным не рисуется;
+- секция «Свидетель socks91 (.91→.92)» в брифе 03:55 показывает вердикт + хвост брифа свидетеля, а протухший пульс/дайджест красит строку 🔴 с owner/runbook/last-green.
+
+**Честная граница:** это СУТОЧНЫЙ читатель, а не пятиминутный. Смерть свидетеля видна не позже следующего брифа (≤24 ч), а не через 15 минут; отдельный внешний третий слой с пятиминутным тактом не заведён и за покрытие не выдаётся. Штамп и бриф свидетеля продолжают жить на .92 (`/home/hermes/heartbeats/socks91_watch.stamp`, `brief/socks91_watch_latest.md`) — вход для более частого читателя остаётся готовым.
+
 ## Остатки (в GTD, не в этом PR)
 
 - `.91`-стейджинг `/opt/systema-guards/scripts` отставал от `origin/main` (в нём не было строки `sbin/disk_watch.py`), поэтому `server_guards_n8n_verify.sh` на нём видел 1 critical + 1 warning, а после синхронизации манифеста — 1 critical + 2 warning. Дрейф **не мой**: `n8n-backup-run.sh` (critical), `disk_watch.py`, `systema-canary.service` разошлись с репозиторием до H8564. Их и полную синхронизацию стейджинга надо закрыть отдельной строкой.
 - `systema-socks91-watch` в `SENTINELS.md` (строка зарегистрирована, `implemented 44`).
-- Сам свидетель никем не читается по той же логике H4929: его штамп `/home/hermes/heartbeats/socks91_watch.stamp` — готовый вход для будущего третьего слоя; сейчас это честно записано, а не выдано за покрытие.
 
 _к.ф.н. М.Ю. Гасунс_

@@ -1,0 +1,1353 @@
+{
+ "name": "Почтальон — аварии (Error Trigger → TG MG)",
+ "nodes": [
+  {
+   "id": "b1000000-0000-4000-8000-000000000001",
+   "name": "Error Trigger",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "2e90b32b-7ecc-49cc-a2dc-928fb9ef0748",
+   "name": "Авторетри: разбор",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    400,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const item = $input.first().json;\nconst ex = item.execution || {};\nconst wf = item.workflow || {};\nconst msg = String((ex.error && (ex.error.message || '')) || '');\nconst RETRYABLE = /rate limit|429|timeout|timed out|econn|eai_again|socket hang up|enotfound|etimedout|502|503|504|credits/i;\nconst ALLOW = ['1EIqqNzMl5NNIxST', 'ZOOM + АДМИНКА'];\nlet reason = 'ok';\nif (!ALLOW.includes(wf.id) && !ALLOW.includes(wf.name)) reason = 'workflow_not_whitelisted';\nelse if (ex.mode === 'manual') reason = 'manual_mode';\nelse if (!RETRYABLE.test(msg)) reason = 'error_not_retryable';\nreturn [{ json: { ...item, _auto: { execId: ex.id, workflowId: wf.id, workflowName: wf.name, node: ex.lastNodeExecuted, reason } } }];"
+   }
+  },
+  {
+   "id": "b1000000-0000-4000-8000-000000000002",
+   "name": "TG: авария",
+   "webhookId": "a304c759-e81d-42ad-84d5-450316175362",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    1100,
+    300
+   ],
+   "parameters": {
+    "chatId": "427307131",
+    "text": "=🚨 <b>n8n: авария конвейера</b>\n\nWorkflow: {{ $json.workflow ? $json.workflow.name : '—' }}\nExec: {{ $json.execution ? $json.execution.id : '—' }}\nУзел: {{ $json.execution ? $json.execution.lastNodeExecuted : '—' }}\nОшибка: {{ $json.execution && $json.execution.error ? ($json.execution.error.message || JSON.stringify($json.execution.error).slice(0, 300)) : '—' }}\n{{ $json.execution && $json.execution.url ? $json.execution.url : '' }}",
+    "additionalFields": {
+     "appendAttribution": false,
+     "parse_mode": "HTML"
+    }
+   },
+   "credentials": {
+    "telegramApi": {
+     "id": "D9rf7h7dWc3YFk9K",
+     "name": "zapisi-ORSbot"
+    }
+   }
+  },
+  {
+   "id": "02acb590-fda6-4b88-8512-f8719754d085",
+   "name": "Авторетри: разрешён?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    620,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "aefab1b3-a7bb-4f69-b264-6b54d7486808",
+       "leftValue": "={{ $json._auto.reason }}",
+       "rightValue": "ok",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "2d7c3a8a-a378-4160-924d-d04c29925c66",
+   "name": "GET: retryOf",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    840,
+    0
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ \"http://localhost:5678/api/v1/executions/\" + $json._auto.execId }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "options": {}
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "BCO0ZYWrOK0slmR2",
+     "name": "n8n REST — авторетри (X-N8N-API-KEY)"
+    }
+   }
+  },
+  {
+   "id": "60bb0fc4-977f-4615-af1b-26c80a34f872",
+   "name": "Авторетри: фильтр",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1060,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const keep = ($json.retryOf === null || $json.retryOf === undefined);\nif (!keep) return [];\nreturn [{ json: { ...$json, _auto: $('Авторетри: разбор').first().json._auto } }];"
+   }
+  },
+  {
+   "id": "8bdb6204-322b-48bf-9dd4-3a299e6d2255",
+   "name": "Авторетри: пауза",
+   "webhookId": "355719f3-9555-495d-817e-7d2000a7b943",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1280,
+    0
+   ],
+   "parameters": {
+    "amount": 5,
+    "unit": "minutes"
+   }
+  },
+  {
+   "id": "0f7fc8e2-e5c3-40bb-b226-561a85a1fd0e",
+   "name": "POST: авторетри",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1500,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ \"http://localhost:5678/api/v1/executions/\" + $json._auto.execId + \"/retry\" }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "onError": "continueRegularOutput",
+    "alwaysOutputData": true,
+    "options": {}
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "BCO0ZYWrOK0slmR2",
+     "name": "n8n REST — авторетри (X-N8N-API-KEY)"
+    }
+   }
+  },
+  {
+   "id": "d4d8a204-2cc1-46ac-b7ac-2ee29e2a534f",
+   "name": "TG: авторетри",
+   "webhookId": "e2371a8f-2f20-45ad-aae0-b997a6d6e502",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    1720,
+    0
+   ],
+   "parameters": {
+    "chatId": "427307131",
+    "text": "=🔁 <b>Авторетри запущено</b>\nWorkflow: {{ $('Авторетри: разбор').first().json._auto.workflowName }}\nУзел: {{ $('Авторетри: разбор').first().json._auto.node }}\nExec: {{ $('Авторетри: разбор').first().json._auto.execId }} → {{ $json.id ? 'перезапуск с места падения, новый exec ' + $json.id : 'НЕ удался: ' + ($json.error && $json.error.message ? $json.error.message : JSON.stringify($json).slice(0, 120)) }}",
+    "additionalFields": {
+     "appendAttribution": false,
+     "parse_mode": "HTML"
+    }
+   },
+   "credentials": {
+    "telegramApi": {
+     "id": "D9rf7h7dWc3YFk9K",
+     "name": "zapisi-ORSbot"
+    }
+   }
+  },
+  {
+   "id": "h8359-cl-guard",
+   "name": "Дедуп-чистка: страж",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -1120,
+    -1680
+   ],
+   "parameters": {
+    "jsCode": "// H8359 — страж чистки дедуп-строки. Решает, относится ли авария к классу\n// «прогон упал ДО скачивания» (форма инцидента 15-11: exec 15400 записал uuid,\n// упал на HEAD вебхук-токен; ретрай Zoom 15402 проглотился как «дубль»).\n// Любое сомнение (не тот workflow, manual-прогон, узел вне до-скачиваемой\n// области) => skip: строку НЕ трогаем.\nconst item = $input.first().json;\nconst ex = item.execution || {};\nconst wf = item.workflow || {};\nconst WF_ID = '1EIqqNzMl5NNIxST';\nconst PRE_DOWNLOAD = [\"Switch\", \"Respond to Webhook1\", \"Get row(s) in sheet\", \"Settings найдена?\", \"Get row(s) in sheet1\", \"Titles найдены?\", \"Format Title\", \"Encoding Guard (Send a text message1)\", \"Send a text message1\", \"Аккаунт fresh-link\", \"Свежая ссылка (Цыди)\", \"Свежая ссылка (Гасунс)\", \"Неизвестный аккаунт (pass-through)\", \"Диагноз fresh-link\", \"Деградация fresh-link?\", \"TG: fresh-link деградировал\", \"Есть запись?\", \"HEAD вебхук-токен\", \"Вердикт fresh-link\", \"TG: диагноз fresh-link\", \"Стоп: запись не получена\", \"TG: нет Settings-строки\", \"TG: нет Titles-строки\", \"TG: неизвестный Zoom-аккаунт\", \"Code in JavaScript1\", \"Аккаунт известен?\", \"Дедуп: чтение листа\", \"Дедуп: решение\", \"Дедуп: новый uuid?\", \"Дедуп: строка для листа\", \"Дедуп: добавить uuid\"];\nconst node = String(ex.lastNodeExecuted || '');\nlet reason = 'pre_download_error';\nif (wf.id !== WF_ID && wf.name !== 'ZOOM + АДМИНКА') reason = 'not_zoom_wf';\nelse if (ex.mode === 'manual') reason = 'manual_mode';\nelse if (PRE_DOWNLOAD.indexOf(node) === -1) reason = 'not_pre_download_node';\nreturn [{ json: { _h8359: {\n  execId: ex.id,\n  workflowId: wf.id,\n  workflowName: wf.name,\n  node,\n  mode: ex.mode,\n  reason,\n  skip: reason !== 'pre_download_error',\n} } }];"
+   }
+  },
+  {
+   "id": "h8359-cl-if",
+   "name": "Дедуп-чистка: до скачивания?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    -912,
+    -1680
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "h8359-cl-if-cond",
+       "leftValue": "={{ $json._h8359.skip }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "false",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "h8359-cl-get",
+   "name": "Дедуп-чистка: данные упавшего прогона",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    -704,
+    -1680
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ \"http://localhost:5678/api/v1/executions/\" + $('Дедуп-чистка: страж').first().json._h8359.execId + \"?includeData=true\" }}",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "options": {}
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "BCO0ZYWrOK0slmR2",
+     "name": "n8n REST — авторетри (X-N8N-API-KEY)"
+    }
+   }
+  },
+  {
+   "id": "h8359-cl-uuid",
+   "name": "Дедуп-чистка: uuid и стадия",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -496,
+    -1680
+   ],
+   "parameters": {
+    "jsCode": "// H8359 — двойной страж по runData упавшего прогона + извлечение uuid.\n// (a) «Дедуп: добавить uuid» выполнен => строка дописана ЭТИМ прогоном;\n//     чужую строку (например, при ретрае чужого uuid) не трогаем вовсе.\n// (b) каждый выполненный узел входит в до-скачиваемую область (триггер-ноды\n//     ZOOM/Webhook разрешены всегда — они выполняются в любом прогоне);\n//     если что-то после DOWNLOAD уже отработало — uuid остаётся по дизайну.\n// (c) uuid берётся строго из данных вебхук-ноды упавшего прогона.\nconst resp = $input.first().json || {};\nconst data = resp.data || {};\nconst runData = (data.resultData && data.resultData.runData) || {};\nconst ran = Object.keys(runData);\nconst PRE = new Set([\"Switch\", \"Respond to Webhook1\", \"Get row(s) in sheet\", \"Settings найдена?\", \"Get row(s) in sheet1\", \"Titles найдены?\", \"Format Title\", \"Encoding Guard (Send a text message1)\", \"Send a text message1\", \"Аккаунт fresh-link\", \"Свежая ссылка (Цыди)\", \"Свежая ссылка (Гасунс)\", \"Неизвестный аккаунт (pass-through)\", \"Диагноз fresh-link\", \"Деградация fresh-link?\", \"TG: fresh-link деградировал\", \"Есть запись?\", \"HEAD вебхук-токен\", \"Вердикт fresh-link\", \"TG: диагноз fresh-link\", \"Стоп: запись не получена\", \"TG: нет Settings-строки\", \"TG: нет Titles-строки\", \"TG: неизвестный Zoom-аккаунт\", \"Code in JavaScript1\", \"Аккаунт известен?\", \"Дедуп: чтение листа\", \"Дедуп: решение\", \"Дедуп: новый uuid?\", \"Дедуп: строка для листа\", \"Дедуп: добавить uuid\"]);\nconst TRIGGERS = new Set(['ZOOM', 'Webhook']);\nif (ran.indexOf('Дедуп: добавить uuid') === -1) return [];\nif (!ran.every(n => PRE.has(n) || TRIGGERS.has(n))) return [];\nfunction pickUuid(runs) {\n  for (const r of (runs || [])) {\n    const main = r && r.data && r.data.main;\n    if (!Array.isArray(main)) continue;\n    for (const batch of main) {\n      if (!Array.isArray(batch)) continue;\n      for (const it of batch) {\n        const o = it && it.json && it.json.body && it.json.body.payload\n                 && it.json.body.payload.object;\n        if (o && o.uuid) return String(o.uuid);\n      }\n    }\n  }\n  return '';\n}\nconst uuid = pickUuid(runData['ZOOM']) || pickUuid(runData['Webhook']);\nif (!uuid) return [];\nreturn [{ json: {\n  _h8359: $('Дедуп-чистка: страж').first().json._h8359,\n  uuid,\n} }];"
+   }
+  },
+  {
+   "id": "h8359-cl-read",
+   "name": "Дедуп-чистка: чтение листа",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    -288,
+    -1680
+   ],
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "1Z8CndhrmEbgRBiFZvt2Zwr7JM4zFBLqyc9XOVggFiKI",
+     "mode": "list",
+     "cachedResultName": "Automation_DB"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Дедуп",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "LouM7wyF0ciME6q4",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "id": "h8359-cl-row",
+   "name": "Дедуп-чистка: строка uuid",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -80,
+    -1680
+   ],
+   "parameters": {
+    "jsCode": "// H8359 — точное совпадение uuid, максимум ОДНА строка на удаление.\nconst uuid = String($('Дедуп-чистка: uuid и стадия').first().json.uuid || '').trim();\nconst rows = $input.all().map(i => i.json);\nconst hits = rows.filter(r =>\n  String(r.uuid || '').trim() === uuid &&\n  r.row_number !== undefined && r.row_number !== null);\nconsole.log('H8359 cleanup: uuid=' + uuid + ' rows=' + rows.length +\n           ' hits=' + hits.length);\nreturn hits.slice(0, 1).map(h => ({ json: { row_number: h.row_number, uuid } }));"
+   }
+  },
+  {
+   "id": "h8359-cl-del",
+   "name": "Дедуп-чистка: удалить строку",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    128,
+    -1680
+   ],
+   "parameters": {
+    "operation": "delete",
+    "toDelete": "rows",
+    "startIndex": "={{ $json.row_number }}",
+    "numberToDelete": 1,
+    "documentId": {
+     "__rl": true,
+     "value": "1Z8CndhrmEbgRBiFZvt2Zwr7JM4zFBLqyc9XOVggFiKI",
+     "mode": "list",
+     "cachedResultName": "Automation_DB"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Дедуп",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "LouM7wyF0ciME6q4",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "id": "h8359-cl-read2",
+   "name": "Дедуп-чистка: проверка (чтение)",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    336,
+    -1680
+   ],
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "1Z8CndhrmEbgRBiFZvt2Zwr7JM4zFBLqyc9XOVggFiKI",
+     "mode": "list",
+     "cachedResultName": "Automation_DB"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Дедуп",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "LouM7wyF0ciME6q4",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "id": "h8359-cl-verify",
+   "name": "Дедуп-чистка: проверка",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    544,
+    -1680
+   ],
+   "parameters": {
+    "jsCode": "// H8359 — контрольный перечёт листа после удаления: строка с этим uuid должна\n// исчезнуть. Осталась => громкий TG ниже (тихий успех — без TG).\nconst uuid = String($('Дедуп-чистка: uuid и стадия').first().json.uuid || '').trim();\nconst left = $input.all().map(i => i.json)\n  .filter(r => String(r.uuid || '').trim() === uuid);\nconsole.log('H8359 verify: uuid=' + uuid + ' leftover=' + left.length);\nreturn [{ json: {\n  h8359_cleanup: left.length === 0 ? 'cleaned' : 'leftover',\n  uuid,\n  leftover: left.length,\n} }];"
+   }
+  },
+  {
+   "id": "h8359-cl-left-if",
+   "name": "Дедуп-чистка: остаток?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    752,
+    -1680
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "h8359-cl-left-cond",
+       "leftValue": "={{ $json.h8359_cleanup }}",
+       "rightValue": "leftover",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "h8359-cl-tg",
+   "name": "Дедуп-чистка: TG не вычищено",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    960,
+    -1680
+   ],
+   "parameters": {
+    "chatId": "427307131",
+    "text": "=⚠️ <b>H8359: дедуп-строка не вычищена</b>\nuuid: {{ $json.uuid }}\nУпавший прогон: node {{ $('Дедуп-чистка: страж').first().json._h8359.node }}, exec {{ $('Дедуп-чистка: страж').first().json._h8359.execId }}.\nРетрай Zoom может быть проглочен как дубль — проверить лист «Дедуп».",
+    "additionalFields": {
+     "appendAttribution": false,
+     "parse_mode": "HTML"
+    }
+   },
+   "credentials": {
+    "telegramApi": {
+     "id": "D9rf7h7dWc3YFk9K",
+     "name": "zapisi-ORSbot"
+    }
+   },
+   "webhookId": "0a61ff5d-6929-4633-81d0-424bc4aa29d1"
+  },
+  {
+   "id": "e3565f67-faab-479f-bd44-31f9893926dc",
+   "name": "Manual Trigger",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    -880,
+    120
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "62c7a787-ef15-4111-a2d7-c55559423f56",
+   "name": "Manual Trigger (со сбросом состояния)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    -880,
+    300
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "f79b3bed-90e6-47cd-911c-dfee22865479",
+   "name": "Дедуп-шторм: ensure-tab",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    -660,
+    300
+   ],
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "resource": "sheet",
+    "operation": "create",
+    "documentId": {
+     "__rl": true,
+     "value": "1Z8CndhrmEbgRBiFZvt2Zwr7JM4zFBLqyc9XOVggFiKI",
+     "mode": "list",
+     "cachedResultName": "Automation_DB"
+    },
+    "title": "Дедуп-шторм",
+    "headers": "ts,fp,name,node,event,lastAlert,count",
+    "options": {}
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "LouM7wyF0ciME6q4",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "id": "d0eaeeb5-cf29-43ab-8b98-d5839c7ef772",
+   "name": "Дедуп-шторм: тест-очистка",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    -440,
+    300
+   ],
+   "onError": "continueRegularOutput",
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "LouM7wyF0ciME6q4",
+     "name": "Google Sheets account"
+    }
+   },
+   "parameters": {
+    "operation": "delete",
+    "toDelete": "rows",
+    "startIndex": "2",
+    "numberToDelete": 10000,
+    "documentId": {
+     "__rl": true,
+     "value": "1Z8CndhrmEbgRBiFZvt2Zwr7JM4zFBLqyc9XOVggFiKI",
+     "mode": "list",
+     "cachedResultName": "Automation_DB"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Дедуп",
+     "mode": "name"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "d67c34fe-3f5b-4572-ab59-718cc82f2583",
+   "name": "ТЕСТ: шторм ×3",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -220,
+    300
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "// H9034: синтетический шторм — 3 идентичные аварии (одинаковый отпечаток wf+узел+сообщение)\nconst now = Date.now();\nconst msg = 'Синтетическая авария (шторм-тест H9034)';\nconst mk = (i) => ({\n  json: {\n    workflow: { id: 'h9034-test-storm', name: 'ТЕСТ H9034-шторм' },\n    execution: { id: 'test-' + now + '-' + i, url: '', retryOf: null, lastNodeExecuted: 'Тестовый узел', error: { message: msg, stack: 'H9034 synthetic' }, mode: 'test' },\n    error: { message: msg }\n  }\n});\nreturn [mk(1), mk(2), mk(3)];"
+   }
+  },
+  {
+   "id": "d9c1ab86-945c-4aab-b628-1ffbe6d6014f",
+   "name": "Дедуп-шторм: норм",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    0,
+    300
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "// H9034: нормализация аварий. Отпечаток = workflowId | узел | сообщение (до 300 симв.)\nconst items = $input.all();\nreturn items.map(it => {\n  const j = it.json || {};\n  const ex = j.execution || {};\n  const err = ex.error || j.error || {};\n  let msg;\n  try { msg = String(err.message || JSON.stringify(err || {}).slice(0, 300)); } catch (e) { msg = 'no-msg'; }\n  msg = msg.slice(0, 300);\n  const fp = [String((j.workflow || {}).id || 'unknown'), String(ex.lastNodeExecuted || 'unknown'), msg].join('|');\n  return { json: Object.assign({}, j, { _storm: { fp: fp, name: String((j.workflow || {}).name || 'unknown'), node: String(ex.lastNodeExecuted || 'unknown') } }) };\n});"
+   }
+  },
+  {
+   "id": "41800d6d-e395-434d-8aff-d96e901c65d0",
+   "name": "Дедуп-шторм: чтение листа",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    300
+   ],
+   "onError": "continueRegularOutput",
+   "alwaysOutputData": true,
+   "executeOnce": true,
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "1Z8CndhrmEbgRBiFZvt2Zwr7JM4zFBLqyc9XOVggFiKI",
+     "mode": "list",
+     "cachedResultName": "Automation_DB"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Дедуп-шторм",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "LouM7wyF0ciME6q4",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "id": "6cb18b34-b0df-4104-bd66-8113f61d32ef",
+   "name": "Дедуп-шторм: решение",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    440,
+    300
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "// H9034: решение alert/repeat. Состояние = лист «Дедуп-шторм» + уже принятые в ЭТОМ\n// исполнении решения (внутри-исполненческий дедуп: лист ещё не видит аппенды этого прогона).\n// Fail-open: чтение сорвалось → alert.\nconst now = Date.now();\nconst WINDOW = 3600000; // 1 ч\nconst allIn = $input.all();\nconst rows = allIn.filter(it => it.json && it.json.fp !== undefined).map(it => it.json);\nconst storms = $('Дедуп-шторм: норм').all();\nconst seen = {}; // fp -> {lastAlert, repeats}\nconst out = [];\nfor (const sit of storms) {\n  const s = sit.json._storm;\n  let lastAlertPrev = 0;\n  let repeatsPrev = 0;\n  if (seen[s.fp]) {\n    lastAlertPrev = seen[s.fp].lastAlert;\n    repeatsPrev = seen[s.fp].repeats;\n  } else {\n    const own = rows.filter(r => r.fp === s.fp);\n    const alertRows = own.filter(r => String(r.event) === 'alert');\n    lastAlertPrev = alertRows.length ? Math.max.apply(null, alertRows.map(r => Number(r.lastAlert || 0))) : 0;\n    repeatsPrev = own.filter(r => String(r.event) === 'repeat' && Number(r.ts || 0) >= lastAlertPrev).length;\n  }\n  let action = 'alert';\n  let count = 0;\n  if (lastAlertPrev && (now - lastAlertPrev) < WINDOW) {\n    action = 'repeat';\n    count = repeatsPrev + 1;\n  }\n  const lastAlert = (action === 'alert') ? String(now) : String(lastAlertPrev);\n  seen[s.fp] = { lastAlert: (action === 'alert') ? now : lastAlertPrev, repeats: (action === 'repeat') ? count : 0 };\n  out.push({ json: Object.assign({}, sit.json, {\n    _decision: action,\n    ts: String(now), fp: s.fp, name: s.name, node: s.node, event: action,\n    lastAlert: lastAlert, count: String(count)\n  }) });\n}\nreturn out;"
+   }
+  },
+  {
+   "id": "79cb5eeb-f825-4bbb-80db-e0e259dc3c18",
+   "name": "Дедуп-шторм: запись события",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    300
+   ],
+   "onError": "continueErrorOutput",
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "1Z8CndhrmEbgRBiFZvt2Zwr7JM4zFBLqyc9XOVggFiKI",
+     "mode": "list",
+     "cachedResultName": "Automation_DB"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Дедуп-шторм",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "ts": "={{ $json.ts }}",
+      "fp": "={{ $json.fp }}",
+      "name": "={{ $json.name }}",
+      "node": "={{ $json.node }}",
+      "event": "={{ $json.event }}",
+      "lastAlert": "={{ $json.lastAlert }}",
+      "count": "={{ $json.count }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "ts",
+       "displayName": "ts",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "fp",
+       "displayName": "fp",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "name",
+       "displayName": "name",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "node",
+       "displayName": "node",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "event",
+       "displayName": "event",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "lastAlert",
+       "displayName": "lastAlert",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "count",
+       "displayName": "count",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      }
+     ]
+    },
+    "options": {}
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "LouM7wyF0ciME6q4",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "id": "272ea2c6-1758-46f1-a5d2-74ce3d24d133",
+   "name": "Дедуп-шторм: алерт?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    880,
+    300
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "h9034-cond-1",
+       "leftValue": "={{ $json._decision }}",
+       "rightValue": "alert",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "4c93415f-d775-4019-8d2a-5853a3104ca0",
+   "name": "Дедуп-шторм: молчим",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1320,
+    460
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "8f935ec0-90d1-4729-97b5-98e73110d20a",
+   "name": "Дедуп-шторм: час",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    -440,
+    540
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "20 * * * *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "6232723e-0bac-415a-813a-e252be3e8297",
+   "name": "Дедуп-шторм: чтение (сводка)",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    -220,
+    540
+   ],
+   "onError": "continueRegularOutput",
+   "alwaysOutputData": true,
+   "executeOnce": true,
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "1Z8CndhrmEbgRBiFZvt2Zwr7JM4zFBLqyc9XOVggFiKI",
+     "mode": "list",
+     "cachedResultName": "Automation_DB"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Дедуп-шторм",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "LouM7wyF0ciME6q4",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "id": "157636ee-76d0-440c-b8bb-f71ad3a18e8c",
+   "name": "Дедуп-шторм: сводка-решение",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    0,
+    540
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "// H9034: часовая сводка. Строки листа → строки сводки по повторам + план чистки листа.\nconst now = Date.now();\nconst WINDOW = 3600000;\nconst rows = $input.all().filter(it => it.json && it.json.fp !== undefined).map(it => it.json);\nconst perFp = {};\nfor (const r of rows) (perFp[r.fp] = perFp[r.fp] || []).push(r);\nconst lines = [];\nconst del = [];\nfor (const fp of Object.keys(perFp)) {\n  const rs = perFp[fp];\n  const alertRows = rs.filter(r => String(r.event) === 'alert');\n  const lastAlert = alertRows.length ? Math.max.apply(null, alertRows.map(r => Number(r.lastAlert || 0))) : 0;\n  const repeats = rs.filter(r => String(r.event) === 'repeat' && Number(r.ts || 0) >= lastAlert);\n  if (repeats.length) lines.push('+' + repeats.length + ' × ' + (rs[0].name || fp) + ' / ' + (rs[0].node || ''));\n  for (const r of rs) {\n    if (String(r.event) === 'repeat' || (lastAlert && now - lastAlert >= WINDOW)) del.push(Number(r.row_number));\n  }\n}\ndel.sort((a, b) => b - a);\nif (!lines.length && !del.length) return [];\nconst text = lines.length ? ('📊 <b>n8n: повторы аварий за последний час</b>\\n\\n' + lines.map(l => '• ' + l).join('\\n')) : '';\nreturn [{ json: { _digest_text: text, _lines: lines, _del_rows: del } }];"
+   }
+  },
+  {
+   "id": "dcdd96d1-3746-44b6-baae-59aeb905e71a",
+   "name": "Дедуп-шторм: есть сводка?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    220,
+    540
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "h9034-cond-2",
+       "leftValue": "={{ $json._digest_text }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "beffe666-69de-43d2-b7d0-1fb39815092c",
+   "name": "Дедуп-шторм: молчим (сводка)",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    660,
+    700
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "2be5ea69-c8dd-43c7-9ee2-b868ea9f946a",
+   "name": "Дедуп-шторм: чистка-подготовка",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    700
+   ],
+   "parameters": {
+    "mode": "runOnceForAllItems",
+    "jsCode": "// H9034: развёртка плана чистки — по одному item на строку, по убыванию row_number\nconst first = $input.first().json;\nconst rows = (first._del_rows || []).slice().sort((a, b) => b - a);\nreturn rows.map(r => ({ json: { _row_number: r } }));"
+   }
+  },
+  {
+   "id": "9feb4674-8a34-45a1-b850-0bb569f66bf0",
+   "name": "Дедуп-шторм: чистка листа",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    700
+   ],
+   "onError": "continueRegularOutput",
+   "parameters": {
+    "operation": "delete",
+    "toDelete": "rows",
+    "startIndex": "={{ $json.row_number }}",
+    "numberToDelete": 1,
+    "documentId": {
+     "__rl": true,
+     "value": "1Z8CndhrmEbgRBiFZvt2Zwr7JM4zFBLqyc9XOVggFiKI",
+     "mode": "list",
+     "cachedResultName": "Automation_DB"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Дедуп",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "id": "LouM7wyF0ciME6q4",
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "id": "cac105c4-0a7d-4352-ae11-53862d1b56d4",
+   "name": "TG: сводка",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    440,
+    540
+   ],
+   "parameters": {
+    "chatId": "427307131",
+    "text": "={{ $('Дедуп-шторм: сводка-решение').first().json._digest_text }}",
+    "additionalFields": {
+     "appendAttribution": false,
+     "parse_mode": "HTML"
+    }
+   },
+   "credentials": {
+    "telegramApi": {
+     "id": "D9rf7h7dWc3YFk9K",
+     "name": "zapisi-ORSbot"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Error Trigger": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-чистка: страж",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Авторетри: разбор",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Дедуп-шторм: норм",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Авторетри: разбор": {
+   "main": [
+    [
+     {
+      "node": "Авторетри: разрешён?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Авторетри: разрешён?": {
+   "main": [
+    [
+     {
+      "node": "GET: retryOf",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  },
+  "GET: retryOf": {
+   "main": [
+    [
+     {
+      "node": "Авторетри: фильтр",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Авторетри: фильтр": {
+   "main": [
+    [
+     {
+      "node": "Авторетри: пауза",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Авторетри: пауза": {
+   "main": [
+    [
+     {
+      "node": "POST: авторетри",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "POST: авторетри": {
+   "main": [
+    [
+     {
+      "node": "TG: авторетри",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-чистка: страж": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-чистка: до скачивания?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-чистка: до скачивания?": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-чистка: данные упавшего прогона",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  },
+  "Дедуп-чистка: данные упавшего прогона": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-чистка: uuid и стадия",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-чистка: uuid и стадия": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-чистка: чтение листа",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-чистка: чтение листа": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-чистка: строка uuid",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-чистка: строка uuid": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-чистка: удалить строку",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-чистка: удалить строку": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-чистка: проверка (чтение)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-чистка: проверка (чтение)": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-чистка: проверка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-чистка: проверка": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-чистка: остаток?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-чистка: остаток?": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-чистка: TG не вычищено",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    []
+   ]
+  },
+  "Дедуп-чистка: TG не вычищено": {
+   "main": [
+    []
+   ]
+  },
+  "Manual Trigger": {
+   "main": [
+    [
+     {
+      "node": "ТЕСТ: шторм ×3",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Manual Trigger (со сбросом состояния)": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-шторм: ensure-tab",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: ensure-tab": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-шторм: тест-очистка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: тест-очистка": {
+   "main": [
+    [
+     {
+      "node": "ТЕСТ: шторм ×3",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ТЕСТ: шторм ×3": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-шторм: норм",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: норм": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-шторм: чтение листа",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: чтение листа": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-шторм: решение",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: решение": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-шторм: запись события",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: запись события": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-шторм: алерт?",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "TG: авария",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: алерт?": {
+   "main": [
+    [
+     {
+      "node": "TG: авария",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Дедуп-шторм: молчим",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: час": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-шторм: чтение (сводка)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: чтение (сводка)": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-шторм: сводка-решение",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: сводка-решение": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-шторм: есть сводка?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Дедуп-шторм: чистка-подготовка",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: есть сводка?": {
+   "main": [
+    [
+     {
+      "node": "TG: сводка",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Дедуп-шторм: молчим (сводка)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Дедуп-шторм: чистка-подготовка": {
+   "main": [
+    [
+     {
+      "node": "Дедуп-шторм: чистка листа",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

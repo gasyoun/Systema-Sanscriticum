@@ -45,6 +45,7 @@ class TelegramWebhookRegistry
         $token = (string) (config('services.telegram.student_bot_token') ?: config('services.telegram.bot_token'));
         $username = config('services.telegram.student_bot_username') ?: config('services.telegram.bot_username');
         $secret = (string) config('services.telegram.bot_webhook_secret');
+        $fanoutUrl = trim((string) config('services.telegram.cabinet_webhook_url', ''));
 
         return new TelegramBotWebhook(
             key: 'cabinet',
@@ -52,12 +53,17 @@ class TelegramWebhookRegistry
             username: $username ? (string) $username : null,
             token: $token,
             secret: $secret,
-            url: TelegramWebhooks::url('/api/telegram/webhook'),
+            // 10-12-2026: кабинетная полоса идёт через tg-fanout на .91
+            // (Laravel + n8n ТУКАН). Прямой /api/telegram/webhook убил бы
+            // карточку согласия на обработку ПД. Если TELEGRAM_CABINET_WEBHOOK_URL
+            // задан — это и есть эталон реестра, --set его не трогает.
+            url: $fanoutUrl !== '' ? $fanoutUrl : TelegramWebhooks::url('/api/telegram/webhook'),
             // This same bot can be connected to Telegram Business.  These
             // additional update types are routed away from the student flow by
             // TelegramWebhookController before it handles messages/callbacks.
             allowedUpdates: ['message', 'callback_query', 'business_connection', 'business_message', 'edited_business_message', 'deleted_business_messages', 'channel_post'],
             problem: $this->problemFor($token, $secret, 'STUDENT_TELEGRAM_BOT_TOKEN/TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_WEBHOOK_SECRET'),
+            managedExternally: $fanoutUrl !== '',
         );
     }
 

@@ -38,6 +38,13 @@ class CabinetGuestSeatsTest extends TestCase
     {
         parent::setUp();
 
+        // Фиксируем часы: все фикстуры (расписание гостевого занятия, горизонт
+        // каталога, ISO-неделя ротации) обязаны считаться от одного момента.
+        // Иначе результат зависит от РЕАЛЬНОЙ даты запуска: к 12-12-2026 занятие
+        // из setUp попадало в неделю B и сдвигало окно ротации на 4-элементном
+        // пуле (W51 % 4 = 3 → в окне оказывался курс без заголовка из $titles).
+        Carbon::setTestNow('2026-12-07 12:00:00');
+
         config()->set('features.cross_course_guest_seats', true);
 
         $this->ownCourse = Course::factory()->create();

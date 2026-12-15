@@ -137,15 +137,27 @@ class WaitlistGuestVoteAfterLoginTest extends TestCase
         $this->assertSame(0, WaitlistVote::count());
     }
 
-    public function test_logged_in_vote_shows_thanks_after_reload(): void
+    public function test_json_vote_redraws_the_block_and_leaves_no_flash(): void
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)
-            ->postJson(route('shop.waitlist.vote'), ['slug' => 'zhdun-guest'])
+        // Fetch-путь (голос без перезагрузки страницы) отвечает фрагментом
+        // блока ждуна: клиент подменяет только его.
+        $response = $this->actingAs($user)
+            ->postJson(route('shop.waitlist.vote'), ['slug' => 'zhdun-guest', 'regions' => ['showcase']])
             ->assertOk()
             ->assertJson(['ok' => true, 'votes' => 1]);
 
-        $this->actingAs($user)->get(route('shop.waitlist'))->assertSee(self::THANKS);
+        $this->assertStringContainsString('Голос учтен', (string) $response->json('regions.showcase'));
+
+        // Флеша «Спасибо» на fetch-пути быть не должно: страница не
+        // перезагружается, и флеш всплыл бы на следующей, уже не связанной с
+        // голосом загрузке (а цель Метрики стреляет из JS). Проверяем, что
+        // тост не протёк на витрину, а сам голос виден в блоке.
+        $this->actingAs($user)->get(route('shop.waitlist'))
+            ->assertOk()
+            ->assertDontSee(self::THANKS)
+            ->assertDontSee('data-waitlist-voted-toast', false)
+            ->assertSee('Голос учтен');
     }
 }

@@ -144,6 +144,24 @@ class BookClubCheckoutTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'buyer@example.test']);
     }
 
+    public function test_rf_pvz_widget_without_postal_code_succeeds_and_marks_address(): void
+    {
+        $this->enableFlag();
+        $this->fakeTochka();
+
+        // Виджет ПВЗ Яндекс Доставки: индекс не приходит от виджета —
+        // заказ обязан проходить с одним delivery_pvz_id.
+        $this->post(route('book-club.submit'), $this->rfPayload([
+            'postal_code' => '',
+            'delivery_pvz_id' => 'pvz-12345',
+            'address_line' => 'Москва, ул. Тверская, д. 1',
+        ]))->assertRedirect('https://pay.tochka/bookclub');
+
+        $order = BookClubOrder::query()->firstOrFail();
+        $this->assertNull($order->postal_code);
+        $this->assertSame('ПВЗ Яндекс Доставки (№pvz-12345): Москва, ул. Тверская, д. 1', $order->address_line);
+    }
+
     public function test_rf_price_is_300_regardless_of_user_discount_machinery(): void
     {
         $this->enableFlag();

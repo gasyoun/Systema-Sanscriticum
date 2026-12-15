@@ -420,4 +420,23 @@ class OpenLessonCardsTest extends TestCase
             'callback_query' => ['id' => 'x', 'data' => 'wl:page:0'],
         ]));
     }
+
+    public function test_menu_list_covers_the_60_day_horizon(): void
+    {
+        $this->fakeTelegram();
+        // 37 дней от замороженного «сейчас» (14.10) — за прежним 14-дневным окном,
+        // но внутри нового 60-дневного: январские открытые занятия видны в декабре.
+        $this->lesson('2026-11-20 19:00');
+
+        (new ProcessTelegramMagnetUpdate(['message' => [
+            'chat' => ['id' => 1001, 'type' => 'private'],
+            'text' => '🎙 Ближайшие занятия',
+        ]]))->handle();
+
+        $list = $this->sent('sendMessage', '1001')[0];
+        $markup = json_decode((string) $list['reply_markup'], true);
+
+        $this->assertCount(1, $markup['inline_keyboard']);
+        $this->assertStringStartsWith('ol:card:', $markup['inline_keyboard'][0][0]['callback_data']);
+    }
 }

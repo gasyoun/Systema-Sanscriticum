@@ -330,15 +330,12 @@ document.addEventListener('DOMContentLoaded', function () {
                          оплата. Крупный variant того же шаред-партиала, что и в
                          блоке «Сбор голосов» ниже (состояния voted/оплата — те же). --}}
                     @if(isset($waitlistItem) && $waitlistItem)
-                        <div class="w-full max-w-xs" data-testid="course-hero-waitlist">
-                            @include('shop.partials.waitlist-join-actions', [
-                                'item' => $waitlistItem,
-                                'voted' => $waitlistVoted,
-                                'myPref' => $waitlistPref,
-                                'variant' => 'hero',
-                                'application' => $upcomingIntake,
-                            ])
-                        </div>
+                        @include('shop.partials.waitlist-region-hero', [
+                            'item' => $waitlistItem,
+                            'voted' => $waitlistVoted,
+                            'myPref' => $waitlistPref,
+                            'application' => $upcomingIntake,
+                        ])
                     @else
                     <div class="flex flex-wrap gap-3">
                         <a href="#tariffs" class="inline-flex justify-center items-center px-8 py-4 text-sm md:text-base font-bold rounded-xl text-white bg-brand hover:bg-brand-hover transition-all hover:-translate-y-1 shadow-[0_0_20px_rgba(232,92,36,0.3)]">
@@ -895,7 +892,28 @@ document.addEventListener('DOMContentLoaded', function () {
                  x-data="{ tab: '{{ $defaultTab }}' }"
                  x-init="if({{ $fullTariffs->count() }} === 0) tab = 'blocks'">
 
-            <h2 class="text-3xl font-bold text-white mb-8">Выберите вариант участия</h2>
+            {{-- Заголовок и переключатель тарифов — в одну горизонталь: на узких
+                 экранах переключатель уходит под заголовок. --}}
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8"
+                 data-testid="tariffs-heading-row">
+                <h2 class="text-3xl font-bold text-white">Выберите вариант участия</h2>
+
+                @if($fullTariffs->count() > 0 && $blockGroups->count() > 0)
+                    <div class="inline-flex self-start sm:self-auto shrink-0 bg-[#111622] border border-[#1F2636] rounded-xl p-1"
+                         data-testid="tariff-tabs">
+                        <button @click="tab = 'full'"
+                                :class="tab === 'full' ? 'bg-[#1F2636] text-white shadow-md' : 'text-slate-500 hover:text-slate-300'"
+                                class="px-6 py-2.5 text-sm font-bold rounded-lg transition-all duration-200">
+                            Весь курс
+                        </button>
+                        <button @click="tab = 'blocks'"
+                                :class="tab === 'blocks' ? 'bg-[#1F2636] text-white shadow-md' : 'text-slate-500 hover:text-slate-300'"
+                                class="px-6 py-2.5 text-sm font-bold rounded-lg transition-all duration-200">
+                            По блокам
+                        </button>
+                    </div>
+                @endif
+            </div>
 
             {{-- ───── H3807: запись прошедшего потока как вариант покупки ─────
                  У программы одна карточка (рулинг MG 31-08-2026), поэтому
@@ -1073,22 +1091,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             @if($course->tariffs->count() > 0)
 
-                {{-- Переключатель вкладок (если есть оба типа) --}}
-                @if($fullTariffs->count() > 0 && $blockGroups->count() > 0)
-                    <div class="inline-flex bg-[#111622] border border-[#1F2636] rounded-xl p-1 mb-8">
-                        <button @click="tab = 'full'"
-                                :class="tab === 'full' ? 'bg-[#1F2636] text-white shadow-md' : 'text-slate-500 hover:text-slate-300'"
-                                class="px-6 py-2.5 text-sm font-bold rounded-lg transition-all duration-200">
-                            Весь курс
-                        </button>
-                        <button @click="tab = 'blocks'"
-                                :class="tab === 'blocks' ? 'bg-[#1F2636] text-white shadow-md' : 'text-slate-500 hover:text-slate-300'"
-                                class="px-6 py-2.5 text-sm font-bold rounded-lg transition-all duration-200">
-                            По блокам
-                        </button>
-                    </div>
-                @endif
-
                 {{-- ВКЛАДКА 1: ВЕСЬ КУРС --}}
                 <div x-show="tab === 'full'"
                      x-transition:enter="transition ease-out duration-300"
@@ -1121,74 +1123,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     @endif
 
                     @foreach($fullTariffs as $tariff)
-                        @php
-                            $tariffKey = $tariff->type === 'block' ? 'block_' . $tariff->block_number : 'full';
-                            $isPurchased = in_array($tariffKey, $purchasedKeys, true);
-                            $finalPrice = auth()->check() ? $tariff->calculateFinalPriceForUser(auth()->user()) : $tariff->price;
-                            $discount = auth()->check() ? $tariff->discountInfoForUser(auth()->user()) : ['label' => ''];
-                        @endphp
-
-                        <div class="bg-gradient-to-b from-[#1A2235] to-[#111622] rounded-2xl p-6 border {{ $isPurchased ? 'border-emerald-500/50' : 'border-brand/30 hover:border-brand hover:-translate-y-1 hover:shadow-[0_12px_40px_-12px_rgba(232,92,36,0.35)]' }} transition-all duration-300 relative overflow-hidden group">
-
-                            @if($isPurchased)
-                                <div class="absolute top-0 right-0 bg-emerald-500 text-white text-[10px] font-black px-4 py-1.5 rounded-bl-xl tracking-wider">
-                                    <i class="fas fa-check-circle mr-1"></i> КУПЛЕНО
-                                </div>
-                            @else
-                                <div class="absolute top-0 right-0 bg-brand text-white text-[10px] font-black px-4 py-1.5 rounded-bl-xl tracking-wider">
-                                    ВЫГОДНО
-                                </div>
-                            @endif
-
-                            <h4 class="text-xl font-bold text-white mb-2 pr-20">{{ $tariff->title }}</h4>
-
-                            <div class="mb-4">
-    @if($isPurchased)
-        <div class="text-2xl font-black text-emerald-400">Доступ открыт</div>
-        <div class="text-sm text-slate-500 mt-1">
-            Оплачено: {{ number_format($tariff->price, 0, '.', ' ') }} ₽
-        </div>
-    @elseif($finalPrice < $tariff->price)
-        <div class="flex items-end gap-3 mb-1">
-            <div class="text-4xl font-black text-[#38BDF8]">
-                {{ number_format($finalPrice, 0, '.', ' ') }} <span class="text-xl text-[#38BDF8]/70 font-medium">₽</span>
-            </div>
-            @if($discount['label'] !== '')
-                <span class="bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-black uppercase px-2 py-1 rounded mb-1.5 tracking-wider">
-                    Скидка {{ $discount['label'] }}
-                </span>
-            @endif
-        </div>
-        <div class="text-slate-500 line-through text-lg font-medium decoration-slate-600/50">
-            {{ number_format($tariff->price, 0, '.', ' ') }} ₽
-        </div>
-        <div class="text-[11px] text-emerald-400/80 font-bold uppercase tracking-wide mt-1">
-            {{ $tariff->priceReductionNoteForUser(auth()->user()) }}
-        </div>
-    @else
-        <div class="text-4xl font-black text-white">
-            {{ number_format($tariff->price, 0, '.', ' ') }} <span class="text-xl text-slate-500 font-medium">₽</span>
-        </div>
-    @endif
-</div>
-
-                            @if($tariff->description)
-                                <p class="text-sm text-slate-400 mb-6 leading-relaxed">{{ $tariff->description }}</p>
-                            @endif
-
-                            @if($isPurchased)
-                                <a href="{{ route('student.course', $course->slug) }}"
-                                   class="w-full flex justify-center items-center py-4 px-4 bg-emerald-500 text-white text-base font-bold rounded-xl hover:bg-emerald-600 transition-all">
-                                    <i class="fas fa-arrow-right mr-2"></i> Перейти к обучению
-                                </a>
-                            @else
-                                {{-- Бесплатный тариф мини-курса под флагом ведёт на короткую запись (имя + email). --}}
-                                <a href="{{ config('features.mini_course_quick_enroll') && (float) $tariff->price === 0.0 && $course->slug === config('mini_courses.slug') ? route('mini-course.quick') : route('checkout.show', $tariff->id) }}"
-                                   class="w-full flex justify-center items-center py-4 px-4 bg-brand text-white text-base font-bold rounded-xl hover:bg-brand-hover hover:shadow-[0_0_20px_rgba(232,92,36,0.4)] transition-all">
-                                    {{ $sellsRecordings ? 'Купить запись курса' : 'Записаться на курс' }}
-                                </a>
-                            @endif
-                        </div>
+                        @include('shop.partials.full-tariff-card', [
+                            'tariff' => $tariff,
+                            'course' => $course,
+                            'sellsRecordings' => $sellsRecordings,
+                            'purchasedKeys' => $purchasedKeys,
+                        ])
                     @endforeach
                 </div>
 
@@ -1346,6 +1286,43 @@ document.addEventListener('DOMContentLoaded', function () {
                             </div>
                         </div>
                     @endforeach
+
+                    @if($blockGroups->count() > 0)
+                        {{-- «Весь курс» дублируется прямо в сетке блоков: тот же тариф,
+                             что во вкладке «Весь курс», чтобы выгодный вариант не терялся
+                             и заполнял пустое место в последнем ряду. Ширина карточки
+                             подобрана так, чтобы не оставлять дыр в сетке. --}}
+                        @php
+                            $blockCount = $blockGroups->count();
+                            $fullCardSpan = 'md:col-span-1 xl:col-span-1';
+                            if ($fullTariffs->count() === 1) {
+                                $mdSpan = $blockCount % 2 === 1 ? 1 : 2;
+                                $xlSpan = match ($blockCount % 3) {
+                                    0 => 3,
+                                    1 => 2,
+                                    default => 1,
+                                };
+                                $fullCardSpan = match (true) {
+                                    $mdSpan === 1 && $xlSpan === 1 => 'md:col-span-1 xl:col-span-1',
+                                    $mdSpan === 1 && $xlSpan === 2 => 'md:col-span-1 xl:col-span-2',
+                                    $mdSpan === 1 && $xlSpan === 3 => 'md:col-span-1 xl:col-span-3',
+                                    $mdSpan === 2 && $xlSpan === 1 => 'md:col-span-2 xl:col-span-1',
+                                    $mdSpan === 2 && $xlSpan === 2 => 'md:col-span-2 xl:col-span-2',
+                                    default => 'md:col-span-2 xl:col-span-3',
+                                };
+                            }
+                        @endphp
+                        @foreach($fullTariffs as $tariff)
+                            <div class="{{ $fullCardSpan }}" data-testid="tariff-full-in-blocks">
+                                @include('shop.partials.full-tariff-card', [
+                                    'tariff' => $tariff,
+                                    'course' => $course,
+                                    'sellsRecordings' => $sellsRecordings,
+                                    'purchasedKeys' => $purchasedKeys,
+                                ])
+                            </div>
+                        @endforeach
+                    @endif
                 </div>
 
                 {{-- H1291: возражение «цена» — ответ рядом с ценой, микрокопией, не блоком.
@@ -1378,42 +1355,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 @endunless
 
             @elseif(isset($waitlistItem) && $waitlistItem)
-                {{--  — курс в списке ожидания: вместо замка — голосование.
-                     Словарь ждуна, форма шаред-partial (как на карточке каталога). --}}
-                <div class="bg-[#111622] rounded-2xl p-8 border border-[#1F2636] text-center max-w-md mx-auto" data-testid="course-waitlist-box">
-                    <div class="w-16 h-16 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i class="fas fa-bullhorn text-2xl text-amber-400"></i>
-                    </div>
-                    <h4 class="text-lg font-bold text-white mb-2">{{ $waitlistItem->statusLabel() }}</h4>
-                    <p class="text-sm text-slate-400 leading-relaxed mb-4">
-                        Наберётся минимум голосов — откроется оплата; нужное число оплат к сроку — группа стартует.
-                    </p>
-                    <p class="text-sm font-bold mb-1 {{ $waitlistItem->votes_count >= $waitlistItem->min_payers ? 'text-emerald-400' : 'text-white' }}"
-                       data-testid="course-waitlist-progress">
-                        @if($waitlistItem->votes_count >= $waitlistItem->min_payers)
-                            <i class="fas fa-check-circle mr-1"></i>Кворум набран
-                        @else
-                            {{ $waitlistItem->votes_count }} из {{ $waitlistItem->min_payers }} {{ \App\Support\Plural::ru((int) $waitlistItem->votes_count, 'голоса', 'голосов', 'голосов') }}
-                        @endif
-                    </p>
-                    @if($waitlistItem->earliest_start_at)
-                        <p class="text-xs text-slate-500 mb-4">Старт не раньше {{ $waitlistItem->earliest_start_at->format('d.m.Y') }}.</p>
-                    @else
-                        <p class="text-xs text-slate-500 mb-4">Дата уточняется.</p>
-                    @endif
-                    <div class="max-w-xs mx-auto">
-                        @include('shop.partials.waitlist-join-actions', [
-                            'item' => $waitlistItem,
-                            'voted' => $waitlistVoted,
-                            'myPref' => $waitlistPref,
-                            'application' => $upcomingIntake,
-                        ])
-                    </div>
-                    <a href="{{ route('shop.waitlist') }}#wl-{{ $waitlistItem->slug }}"
-                       class="inline-block mt-4 text-xs text-slate-500 hover:text-slate-300 transition-colors">
-                        Список ожидания: что это и какие курсы ещё собираются
-                    </a>
-                </div>
+                {{-- Курс в списке ожидания: вместо замка — голосование.
+                     Блок живёт в партиале (regions.course): после голоса сервер
+                     отдаёт его заново, страница не перезагружается. --}}
+                @include('shop.partials.waitlist-region-course', [
+                    'item' => $waitlistItem,
+                    'voted' => $waitlistVoted,
+                    'myPref' => $waitlistPref,
+                    'application' => $upcomingIntake,
+                ])
             @else
                 <div class="bg-[#111622] rounded-2xl p-8 border border-[#1F2636] text-center max-w-md mx-auto">
                     <div class="w-16 h-16 bg-[#1F2636] rounded-full flex items-center justify-center mx-auto mb-4">

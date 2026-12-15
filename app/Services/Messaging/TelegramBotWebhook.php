@@ -12,6 +12,11 @@ namespace App\Services\Messaging;
  * без секрета опаснее отсутствия регистрации: вебхук выглядит живым, а
  * fail-closed middleware отбивает каждый апдейт 403, и снаружи это неотличимо от
  * молчания.
+ *
+ * $managedExternally — вебхук держит внешний fanout/guard (например,
+ * кабинет-бот samskrtamru_bot через tg-fanout на .91). Такой URL сравнивается и
+ * показывается, но --set его не перезаписывает: иначе он снесёт вторую полосу
+ * (n8n ТУКАН + карточка согласия на ПД).
  */
 final class TelegramBotWebhook
 {
@@ -27,6 +32,7 @@ final class TelegramBotWebhook
         public readonly string $url,
         public readonly array $allowedUpdates,
         public readonly ?string $problem = null,
+        public readonly bool $managedExternally = false,
     ) {}
 
     public function isRegisterable(): bool

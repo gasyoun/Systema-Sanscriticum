@@ -364,7 +364,12 @@
                         @endif
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+                    {{-- Ровно три карточки в ряд на широком экране (рулинг MG
+                         14-12-2026 «по три в ряд, карточки укрупнить»): четвёртая
+                         колонка на 2xl сжимала карточку до ~360px, и обложка 4:3
+                         с плашками читалась как иконка. В контейнере 1600px три
+                         колонки дают ~490px на карточку. --}}
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-7">
                         @foreach($grouped[$key] as $course)
                             <x-shop.course-card
                                 :course="$course"
@@ -377,6 +382,7 @@
                                 :eager="$loop->index < 4"
                                 :waitlist="$waitlistByCourse[$course->id] ?? null"
                                 :votedWaitlistIds="$votedWaitlistIds"
+                                :votedWaitlistPrefs="$votedWaitlistPrefs"
                                 wire:key="course-{{ $course->id }}" />
                         @endforeach
                     </div>

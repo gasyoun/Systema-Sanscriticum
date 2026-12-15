@@ -182,6 +182,54 @@ class SupportReplyService
     }
 
     /**
+     * Pending исходящее «от системы» с собственным маркером источника (via).
+     *
+     * Нужен волне напоминаний должникам (debts:dm-wave): пишет не куратор и не
+     * AI-ассистент, а автоматика по утверждённому списку. responder_type здесь
+     * 'ai' — в этом коде это бакет «автоматическое», а точный источник живёт в
+     * raw_payload.via = $via, по нему и считается кампания.
+     *
+     * Отправки здесь нет и быть не может: запись остаётся pending, её увозит
+     * ближайший заход telegram-support:sync.
+     */
+    public function queueAutomatedDm(
+        User $user,
+        string $text,
+        string $via,
+        ?int $replyToMsgId = null,
+        bool $bypassConsentDailyDedup = false,
+    ): ?TelegramSupportMessage {
+        $thread = $this->conversations->currentFor($user);
+        $chat = $this->resolveTargetChat($user, $thread);
+
+        if (! $chat) {
+            return null;
+        }
+
+        $accountId = $chat->messages()->max('telegram_support_account_id')
+            ?? TelegramSupportAccount::query()->min('id');
+
+        if (! $accountId) {
+            return null;
+        }
+
+        $message = $this->createPendingOutgoing(
+            (int) $accountId,
+            $chat,
+            $text,
+            null,
+            $replyToMsgId,
+            $via,
+            'ai',
+            $bypassConsentDailyDedup,
+        );
+
+        $this->conversations->recordMessage($user, $message, $message->sent_at);
+
+        return $message;
+    }
+
+    /**
      * Pending исходящее в личку БЕЗ привязанного юзера (H3542): приглашение
      * связать Telegram с кабинетом. От queueAiReply отличается тем, что юзера
      * нет — некуда ставить users-запись треда, чат известен напрямую.

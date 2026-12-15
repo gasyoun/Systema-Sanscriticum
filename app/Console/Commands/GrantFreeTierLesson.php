@@ -188,7 +188,7 @@ class GrantFreeTierLesson extends Command
         }
 
         $tokens = [];
-        foreach (preg_split('/\R/', $contents) ?: [] as $line) {
+        foreach (preg_split('/\r\n|\n|\r/', $contents) ?: [] as $line) {
             $line = trim($line);
             if ($line !== '' && ! str_starts_with($line, '#')) {
                 $tokens[] = $line;
@@ -229,7 +229,7 @@ class GrantFreeTierLesson extends Command
 
                 return collect();
             }
-            foreach (preg_split('/\R/', (string) file_get_contents((string) $file)) ?: [] as $line) {
+            foreach (preg_split('/\r\n|\n|\r/', (string) file_get_contents((string) $file)) ?: [] as $line) {
                 $line = trim($line);
                 if ($line !== '' && ! str_starts_with($line, '#')) {
                     $tokens[] = $line;

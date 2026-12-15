@@ -215,7 +215,9 @@
                     <li><span class="kl-mark">✓</span><span>{{ $freeLessonsCount }} открытых вводных урока без ограничений</span></li>
                     <li><span class="kl-mark">✓</span><span>Один доступный урок в месяц из ранее купленного курса</span></li>
                     <li><span class="kl-mark">✓</span><span>Открытые уроки других курсов — 1 место в месяц</span></li>
-                    <li><span class="kl-mark">✓</span><span>3 пробных запроса к ИИ Сократу</span></li>
+                    @if(config('features.lesson_ai'))
+                        <li><span class="kl-mark">✓</span><span>3 пробных запроса к ИИ Сократу</span></li>
+                    @endif
                 </ul>
                 <p class="kl-sublabel">Не входит</p>
                 <ul class="kl-list kl-list--out">
@@ -273,13 +275,17 @@
                             <li><span class="kl-mark">✓</span><span>Поиск по «Конкордансу грамматик» и методички</span></li>
                             <li><span class="kl-mark">✓</span><span>Напоминания, когда и сколько платить</span></li>
                             <li><span class="kl-mark">✓</span><span>Открытые уроки других курсов — 3 места в месяц</span></li>
-                            <li><span class="kl-mark">✓</span><span>Ответы ИИ Сократа по пройденным курсам</span></li>
+                            @if(config('features.lesson_ai'))
+                                <li><span class="kl-mark">✓</span><span>Ответы ИИ Сократа по пройденным курсам</span></li>
+                            @endif
                         @else
                             <li><span class="kl-mark">✓</span><span>Всё, что входит в «Шикшу»</span></li>
                             <li><span class="kl-mark">✓</span><span>Архив записей и библиотека курсов</span></li>
                             <li><span class="kl-mark">✓</span><span>Веб-поиск «Пахтание океана» по параллельным корпусам</span></li>
                             <li><span class="kl-mark">✓</span><span>Открытые уроки других курсов — 6 мест в месяц</span></li>
-                            <li><span class="kl-mark">✓</span><span>Запросы к ИИ Сократу по стенограммам и видео</span></li>
+                            @if(config('features.lesson_ai'))
+                                <li><span class="kl-mark">✓</span><span>Запросы к ИИ Сократу по стенограммам и видео</span></li>
+                            @endif
                         @endif
                     </ul>
                     <ul class="kl-list kl-list--out">
@@ -302,7 +308,9 @@
         <section aria-labelledby="kl-what">
             <div class="kl-section-head">
                 <h2 class="kl-h2" id="kl-what">Что входит</h2>
-                <p class="kl-sub">Пробные запросы к ИИ Сократу — у всех и только один раз; дальше объём доступа зависит от тарифа.</p>
+                @if(config('features.lesson_ai'))
+                    <p class="kl-sub">Пробные запросы к ИИ Сократу — у всех и только один раз; дальше объём доступа зависит от тарифа.</p>
+                @endif
             </div>
 
             @php
@@ -319,6 +327,20 @@
                     ['«Пахтание океана» — поиск по параллельным корпусам', 'dash', 'dash', 'check'],
                     ['Проверка домашних заданий', 'dash', 'dash', 'dash'],
                 ];
+
+                // H8803: строки про ИИ Сократа — только при включённом флаге.
+                if (! config('features.lesson_ai')) {
+                    $aiRows = [
+                        'Пробные запросы к ИИ Сократу — один раз',
+                        'Ответы ИИ Сократа по пройденным курсам',
+                        'Запросы к ИИ Сократу по стенограммам и видео',
+                    ];
+                    $rows = array_values(array_filter(
+                        $rows,
+                        static fn (array $row): bool => ! in_array($row[0], $aiRows, true),
+                    ));
+                }
+
                 $labels = ['Чандала', 'Шикша', 'Арий'];
             @endphp
 

@@ -89,10 +89,12 @@
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
                         <span>Игры и открытые уроки — без ограничений</span>
                     </li>
+                    @if(config('features.lesson_ai'))
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
                         <span>{{ $trialAiRequests }} пробных ИИ-запроса</span>
                     </li>
+                    @endif
                 </ul>
                 <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-2.5">Не входит</p>
                 <ul class="space-y-2.5 mb-7">
@@ -169,10 +171,12 @@
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
                         <span>Библиотека и стандартные упражнения</span>
                     </li>
+                    @if(config('features.lesson_ai'))
                     <li class="flex items-start gap-2.5 text-slate-500 text-sm leading-relaxed">
                         <i class="fas fa-xmark text-rose-400/70 mt-1"></i>
                         <span>ИИ-ответы по грамматикам — не входят</span>
                     </li>
+                    @endif
                 </ul>
                 <div class="mt-auto">
                     @if($basicOptions->count() > 1)
@@ -241,10 +245,12 @@
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
                         <span>Оцифрованные грамматики школы</span>
                     </li>
+                    @if(config('features.lesson_ai'))
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-wand-magic-sparkles text-[#38BDF8] mt-1"></i>
                         <span>Грамотные ответы ИИ по всем пройденным курсам</span>
                     </li>
+                    @endif
                 </ul>
                 <div class="mt-auto">
                     @if($clubOptions->count() > 1)
@@ -298,9 +304,11 @@
         {{-- ═══════════ Что входит ═══════════ --}}
         <div class="mb-16">
             <h2 class="text-3xl font-extrabold text-white text-center mb-3">Что входит</h2>
+            @if(config('features.lesson_ai'))
             <p class="text-slate-500 text-center max-w-2xl mx-auto mb-10">
                 Пробные ИИ-запросы — у всех и только один раз; дальше объём доступа зависит от тарифа.
             </p>
+            @endif
 
             <div class="overflow-x-auto">
                 <table class="w-full text-sm min-w-[560px]">
@@ -321,6 +329,7 @@
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                         </tr>
+                        @if(config('features.lesson_ai'))
                         <tr class="border-b border-white/5">
                             <td class="py-3 pr-4">Пробные ИИ-запросы — один раз</td>
                             <td class="text-center py-3 px-2 text-white font-bold tabular-nums">{{ $trialAiRequests }}</td>
@@ -328,6 +337,7 @@
                             <td class="text-center py-3 px-2 text-white font-bold tabular-nums">{{ $trialAiRequests }}</td>
                             <td class="text-center py-3 px-2 text-white font-bold tabular-nums">{{ $trialAiRequests }}</td>
                         </tr>
+                        @endif
                         <tr class="border-b border-white/5">
                             <td class="py-3 pr-4">Напоминания, когда платить</td>
                             <td class="text-center py-3 px-2"><i class="fas fa-xmark text-rose-400/60"></i></td>
@@ -342,6 +352,7 @@
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                         </tr>
+                        @if(config('features.lesson_ai'))
                         <tr class="border-b border-white/5">
                             <td class="py-3 pr-4">ИИ-ответы на основе оцифрованных грамматик</td>
                             <td class="text-center py-3 px-2"><i class="fas fa-xmark text-rose-400/60"></i></td>
@@ -363,6 +374,7 @@
                             <td class="text-center py-3 px-2 text-slate-600">—</td>
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                         </tr>
+                        @endif
                         <tr>
                             <td class="py-3 pr-4">Проверка домашних заданий</td>
                             <td class="text-center py-3 px-2 text-slate-600">—</td>
