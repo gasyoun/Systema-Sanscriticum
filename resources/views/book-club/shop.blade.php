@@ -148,19 +148,22 @@
                     </div>
                 </div>
 
+                @include('book-club.partials.pvz-widget')
+
                 <div class="grid">
                     <div class="field">
                         <label for="city">Город *</label>
                         <input type="text" id="city" name="city" value="{{ old('city') }}">
                     </div>
                     <div class="field">
-                        <label for="postal_code">Почтовый индекс *</label>
+                        <label for="postal_code">Почтовый индекс</label>
                         <input type="text" id="postal_code" name="postal_code" value="{{ old('postal_code') }}">
+                        <div class="hint">Нужен при домашнем адресе; при выборе ПВЗ на карте — не обязателен.</div>
                     </div>
                 </div>
 
                 <div class="field">
-                    <label for="address_line">Адрес (улица, дом, квартира) *</label>
+                    <label for="address_line">Пункт выдачи или адрес (улица, дом, квартира) *</label>
                     <input type="text" id="address_line" name="address_line" value="{{ old('address_line') }}">
                 </div>
             </div>
@@ -245,6 +248,8 @@
         var totalEl = document.getElementById('total-amount');
         var manualNote = document.getElementById('manual-note');
         var submitBtn = document.getElementById('submit-btn');
+            }
+        });
 
         function fulfillment() {
             var checked = document.querySelector('input[name="fulfillment"]:checked');
@@ -276,6 +281,7 @@
 
             addressWrap.classList.toggle('hidden', pickup);
             if (abroadWrap) { abroadWrap.classList.toggle('hidden', !abroad); }
+            if (window.__pvzSync) { __pvzSync(!pickup && !abroad); }
 
             breakdown.textContent = 'Книга × ' + n + ' — ' + fmt(unit * n) + (delivery > 0 ? ' + доставка ' + fmt(delivery) + ' (' + parcels + ' посыл.)' : ' · самовывоз');
             totalEl.textContent = fmt(total);
