@@ -7,5 +7,8 @@ use Illuminate\Support\Facades\Route;
 // до эфира отдельным одноразовым отправителем). Форма пишет лид через
 // общий LeadController@store (utm_source=zaliznyak_18dec), страница —
 // только представление, логика приёма в контроллере лидов.
-Route::view('/prezentaciya-zaliznyaka-18-12', 'book-club.presentation-registration')
+Route::view('/aaz', 'book-club.presentation-registration')
     ->name('presentation.zaliznyak.show');
+
+// Короткий публичный адрес — /aaz; длинный первый вариант навсегда ведёт туда же.
+Route::redirect('/prezentaciya-zaliznyaka-18-12', '/aaz', 301);

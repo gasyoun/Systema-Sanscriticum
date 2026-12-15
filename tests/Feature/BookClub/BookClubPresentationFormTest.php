@@ -36,6 +36,13 @@ class BookClubPresentationFormTest extends TestCase
         ], $overrides);
     }
 
+    public function test_old_long_url_redirects_permanently_to_short_aaz(): void
+    {
+        $this->get('/prezentaciya-zaliznyaka-18-12')
+            ->assertRedirect('/aaz')
+            ->assertStatus(301);
+    }
+
     public function test_form_page_renders_registration_fields(): void
     {
         $this->get(route('presentation.zaliznyak.show'))
