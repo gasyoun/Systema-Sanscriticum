@@ -12,6 +12,8 @@ _Created: 15-12-2026 · Last updated: 15-12-2026_
 
 ### MEDIUM-1 (residual, narrowed) — plain-путь чекаута: нет recheck свежего pending под локом
 
+**FIXED 15-12-2026** (фикс-лейн по запросу MG): recheck свежего pending (окно 30 мин, скоп `hasOtherPendingOrderForCourse`) внутри транзакции plain-пути + пин-тест `PlainPendingRecheckTest` (red→green, одна команда до/после в теле PR). Promo/gift ветви не затронуты.
+
 - Класс vs instance (§4a): **CLASS** — TOCTOU анти-дубля pending-платежей. Состояние по сайтам класса на `42e1360b`:
   - `DebtPaymentController` — **FIXED** (H7004): проверка продублирована внутри транзакции под `lockForUpdate` на строке юзера ([DebtPaymentController.php:312](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Http/Controllers/DebtPaymentController.php#L309), комментарий «bughunt 04-10-2026 M1» на месте).
   - `PaymentController` promo-путь — **FIXED**: `hasRecentPendingForUser` вызывается внутри транзакции под `lockForUpdate` на строке промокода ([PaymentController.php:302](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Http/Controllers/PaymentController.php#L302), вызовы [:311](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Http/Controllers/PaymentController.php#L311) / [:337](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Http/Controllers/PaymentController.php#L337)).

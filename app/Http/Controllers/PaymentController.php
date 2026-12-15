@@ -34,6 +34,11 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentController extends Controller
 {
+    // Окно свежего pending, в котором plain-путь чекаута блокирует второй
+    // заказ на тот же курс (bughunt 15-12-2026 MEDIUM-1, зеркало
+    // DebtPaymentController::PENDING_HOLD_MINUTES / PromoCode).
+    private const PENDING_HOLD_MINUTES = 30;
+
     public function createPayment(Request $request, PranaService $prana, TochkaPaymentService $tochka)
     {
         // H1396 §2 — a logged-in student whose session lapsed between page load and
@@ -276,6 +281,28 @@ class PaymentController extends Controller
                     throw ValidationException::withMessages([
                         'tariff_id' => 'У вас уже есть незавершённый заказ по этому курсу, использующий бронь/предоплату. Завершите оплату или отмените его, прежде чем оформлять новый.',
                     ]);
+                }
+
+                // Bughunt 15-12-2026 MEDIUM-1 (остаток класса H7004): plain-путь
+                // (без промокода и без депозита) раньше не перепроверял свежий
+                // pending — два параллельных submit'а под локом строки юзера всё
+                // равно создавали ДВЕ живые платёжные ссылки на один курс.
+                // Recheck внутри транзакции, под тем же локом (дефолт
+                // checkout_referral_credit_lock=true); окно — как в
+                // DebtPaymentController. Promo-ветка ниже имеет собственную
+                // проверку со своим сообщением, gift — свою семантику
+                // (чужой получатель), поэтому здесь пропускаем обе.
+                if (! $isGift && ! session()->has('promo_code')) {
+                    $hasFreshPending = Payment::query()
+                        ->hasOtherPendingOrderForCourse($user->id, $courseId)
+                        ->where('created_at', '>=', now()->subMinutes(self::PENDING_HOLD_MINUTES))
+                        ->exists();
+
+                    if ($hasFreshPending) {
+                        throw ValidationException::withMessages([
+                            'tariff_id' => 'У вас уже есть незавершённый заказ по этому курсу. Завершите оплату или подождите несколько минут, прежде чем начинать новый.',
+                        ]);
+                    }
                 }
             }
 
