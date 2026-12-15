@@ -54,6 +54,21 @@ updates:
     cooldown:
       default-days: 7
 
+  # Dependabot alert #46 (CVE-2026-109413, symfony/yaml) sat open from
+  # 2026-10-28 with no PR: composer updates covered only "/" while
+  # tools/message-intent-classifier/php/composer.lock pinned the vulnerable
+  # v7.4.17. Same cadence/cooldown as the root composer entry.
+  - package-ecosystem: composer
+    directory: /tools/message-intent-classifier/php
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Europe/Moscow
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+
   # H2479: root npm Dependabot never opened version-update PRs for the
   # Capacitor wrapper or the lecture-builder sidecar, even though security
   # alerts #18–#27 / #38–#41 already fired on those manifests. Same cadence
