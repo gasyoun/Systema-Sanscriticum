@@ -164,7 +164,7 @@ return [
         // (Telegram → релей → tg-fanout → Laravel + n8n ТУКАН). Пусто — штатный
         // /api/telegram/webhook. Если задан, telegram:webhooks считает его
         // эталоном и --set его не перезаписывает.
-        'cabinet_webhook_url' => env('TELEGRAM_CABINET_WEBHOOK_URL'),
+        'cabinet_webhook_url' => env('TELEGRAM_CABINET_WEBHOOK_URL', ''),
 
         // Секрет подписи легаси бот-вебхука (/api/telegram/webhook). Пусто →
         // проверка отключена (см. App\Http\Middleware\VerifyTelegramBotWebhook).

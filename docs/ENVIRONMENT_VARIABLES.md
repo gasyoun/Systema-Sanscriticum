@@ -1002,7 +1002,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `TELEGRAM_CABINET_EMAIL_LINK` | optional | `false` — вкл. на проде (14-11-2026) | config/features.php:956 |
 | `TELEGRAM_CABINET_LOGIN` | optional | `false` — вкл. на проде (09-10-2026) | config/features.php:942 |
 | `TELEGRAM_CABINET_PROVISION` | optional | `false` — вкл. на проде (09-10-2026) | config/features.php:967 |
-| `TELEGRAM_CABINET_WEBHOOK_URL` | required | `—` | config/services.php:167 |
+| `TELEGRAM_CABINET_WEBHOOK_URL` | optional | `''` | config/services.php:167 |
 | `TELEGRAM_CURATORS_CHAT_ID` | required | `—` | config/services.php:187 |
 | `TELEGRAM_HARVEST_ACCOUNT_NAME` | optional | `'harvester'` | config/services.php:362 |
 | `TELEGRAM_HARVEST_CORPUS_SILENCE_AFTER_HOURS` | optional | `48` | config/services.php:390 |
