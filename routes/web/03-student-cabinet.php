@@ -304,6 +304,10 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
     // lesson_first_concordance); не-клуб видит тизер с CTA, не 403.
     Route::get('/dvaram/lesson-first', LessonFirstController::class)
         ->name('student.lesson-first');
+    // H9063: обратный указатель «тема → уроки» — та же capability (D7),
+    // внутренние ссылки only (D6).
+    Route::get('/dvaram/lesson-first/topics', [LessonFirstController::class, 'topics'])
+        ->name('student.lesson-first-topics');
     Route::get('/dvaram/metodichki', [MetodichkaController::class, 'index'])
         ->name('student.metodichki');
     Route::get('/dvaram/metodichki/{slug}', [MetodichkaController::class, 'show'])
