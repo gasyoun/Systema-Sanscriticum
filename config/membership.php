@@ -97,6 +97,9 @@ return [
         'personalised_exercises' => 'club',
         'maximum_tooling' => 'club',
         'grammar_concordance' => 'club',
+        // H8849: lesson-first разборы Бюлера (поурочный конкорданс + гиды-маршруты)
+        // — клубный сервис; в цену клуба входит без отдельного чекаута (D8).
+        'lesson_first_concordance' => 'club',
         'metodichki' => 'club',
         // Открытые уроки (гостевые места на чужие живые занятия): минимальный
         // тир — Standard/2000; месячная квота — в membership.open_lessons.
