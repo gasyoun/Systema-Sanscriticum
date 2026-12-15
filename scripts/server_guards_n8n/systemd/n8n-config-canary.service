@@ -1,0 +1,18 @@
+[Unit]
+Description=n8n config canary — active-workflow snapshot diff + lint (H9028)
+Documentation=https://github.com/gasyoun/Systema-Sanscriticum/blob/main/scripts/n8n_config_canary.py
+After=docker.service
+
+[Service]
+Type=oneshot
+# One run = export, diff against the golden, lint, and page via backup_alert.py
+# when a critical finding appears. The hard ceiling is the handoff's "≤10 min".
+ExecStart=/opt/n8n/n8n_config_canary.sh
+TimeoutStartSec=600
+# 2 = alert (already delivered/deduplicated by the script) is a RESULT, not a
+# unit failure; 3 = operational error stays a failure.
+SuccessExitStatus=0 2
+Nice=10
+
+[Install]
+WantedBy=multi-user.target
