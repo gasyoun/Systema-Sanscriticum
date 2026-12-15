@@ -9,6 +9,3 @@ use Illuminate\Support\Facades\Route;
 // только представление, логика приёма в контроллере лидов.
 Route::view('/aaz', 'book-club.presentation-registration')
     ->name('presentation.zaliznyak.show');
-
-// Короткий публичный адрес — /aaz; длинный первый вариант навсегда ведёт туда же.
-Route::redirect('/prezentaciya-zaliznyaka-18-12', '/aaz', 301);
