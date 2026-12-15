@@ -12,6 +12,20 @@
 # Therefore: actually complete a SOCKS CONNECT to two independent targets.
 # One bounded self-heal, then alarm through .92 (independent Telegram egress).
 #
+# 15-12-2026 (саморемонт Hermes TG): пробы ловили только СМЕРТЬ канала —
+# канал доказывался ЛЮБОЙ из двух целей. Инциденты 14-12 13:01/17:17 и
+# 15-12 06:37 — другого класса: ssh-процесс жив, канал жив, но отдельные
+# CONNECT на NL-выходе падали по таймауту («channel open failed: connect
+# failed: Connection timed out» — нода 103.112.71.201 периодически тупит),
+# роняя именно Telegram-вызовы hermes, при зелёных пробах на google/zoom.
+# Теперь у раунда есть ОБЯЗАТЕЛЬНАЯ цель REQUIRED_TARGET (api.telegram.org —
+# настоящая нагрузка hermes): раунд зелёный только когда канал жив И
+# обязательная цель отвечает. Шаг саморемонта прежний, теперь явный в логе:
+# 2 подряд неудачные настоящие SOCKS-CONNECT пробы (обе цели, оба раунда)
+# → systemctl restart socks-nl.service + строка SELF-REPAIR в лог + бриф
+# («auto-restarted» при излечении / «CHANNEL DEAD» если рестарт не помог).
+# Page-логика (Вестник/uprava_alert, дедупы, pending_pages) НЕ тронута.
+#
 # H8564 добавляет ГЛАВНОЕ, чего этот скрипт не мог сказать о себе: на каждом
 # УСПЕШНОМ прогоне он пушит метку ОФФ-БОКС на .92 через forced-command ключ
 # (юзер socks91-witness, authorized_keys разрешает ровно `touch` одной метки):
@@ -25,17 +39,23 @@
 # «Отдел заботы», рулинг MG 23-11-2026). Legacy-бот testpodpiska12_bot из этой
 # цепочки убран.
 #
-# Тестовые швы: SOCKS_LIVENESS_PORT, SOCKS_LIVENESS_TARGETS, SOCKS_LIVENESS_NO_HEAL,
-# SOCKS_LIVENESS_LABEL, SOCKS_LIVENESS_NO_PUSH, SOCKS91_WITNESS_KEY/_USER/_HOST.
+# Тестовые швы: SOCKS_LIVENESS_PORT, SOCKS_LIVENESS_TARGETS,
+# SOCKS_LIVENESS_REQUIRED_TARGET, SOCKS_LIVENESS_NO_HEAL, SOCKS_LIVENESS_LABEL,
+# SOCKS_LIVENESS_NO_PUSH, SOCKS91_WITNESS_KEY/_USER/_HOST,
+# SOCKS_LIVENESS_SYSTEMCTL, SOCKS_LIVENESS_RESTART_UNIT, SOCKS_LIVENESS_LOG,
+# SOCKS_LIVENESS_STATE.
 set -uo pipefail
 PORT="${SOCKS_LIVENESS_PORT:-1080}"
 TARGETS="${SOCKS_LIVENESS_TARGETS:-https://www.google.com https://api.zoom.us}"
+REQUIRED_TARGET="${SOCKS_LIVENESS_REQUIRED_TARGET:-https://api.telegram.org}"
 TIMEOUT=8
 NO_HEAL="${SOCKS_LIVENESS_NO_HEAL:-0}"
 NO_PUSH="${SOCKS_LIVENESS_NO_PUSH:-0}"
 LABEL="${SOCKS_LIVENESS_LABEL:-}"
-LOG=/var/log/socks-liveness.log
-STATE=/run/socks-liveness.alarmed
+SYSTEMCTL="${SOCKS_LIVENESS_SYSTEMCTL:-systemctl}"
+RESTART_UNIT="${SOCKS_LIVENESS_RESTART_UNIT:-socks-nl.service}"
+LOG="${SOCKS_LIVENESS_LOG:-/var/log/socks-liveness.log}"
+STATE="${SOCKS_LIVENESS_STATE:-/run/socks-liveness.alarmed}"
 SUPPRESS=1800
 RELAY_HOST=192.168.200.92
 RELAY_SCRIPT=/usr/local/sbin/socks-alarm-relay.sh
@@ -45,13 +65,44 @@ WITNESS_KEY="${SOCKS91_WITNESS_KEY:-/root/.ssh/id_socks91_witness}"
 TS() { date -u "+%Y-%m-%dT%H:%M:%SZ"; }
 log() { printf "%s %s\n" "$(TS)" "$*" >> "$LOG"; }
 
+probe_one() { # $1 = url → HTTP-код (000 = CONNECT через канал не состоялся)
+  local c
+  c=$(curl -sS --socks5-hostname "127.0.0.1:$PORT" -o /dev/null -w "%{http_code}" --max-time "$TIMEOUT" "$1" 2>/dev/null) || c=000
+  case ",$c," in ,000,|,) printf '000' ;; *) printf '%s' "$c" ;; esac
+}
+
+# probe_round — настоящая SOCKS-CONNECT проба: ЛЮБАЯ из $TARGETS доказывает
+# живой канал, и ОБЯЗАТЕЛЬНАЯ $REQUIRED_TARGET доказывает настоящую нагрузку.
+# Результат — в ГЛОБАЛЬНЫЕ переменные (вызов БЕЗ command substitution: в
+# подоболочке $(probe_round) они умерли бы вместе с ней):
+#   PROBE_CODE  — HTTP-код победившей цели или 000;
+#   ROUND_DIAG  — какой компонент упал: channel / required / ok.
+# Возврат: 0 = раунд зелёный, 1 = красный.
+PROBE_CODE=000
+ROUND_DIAG=channel
 probe_round() {
   local u c
+  ROUND_DIAG=channel
+  PROBE_CODE=000
+  c=000
   for u in $TARGETS; do
-    c=$(curl -sS --socks5-hostname "127.0.0.1:$PORT" -o /dev/null -w "%{http_code}" --max-time "$TIMEOUT" "$u" 2>/dev/null) || c=000
-    case ",$c," in ,000,|,) ;; *) echo "$c"; return 0 ;; esac
+    c=$(probe_one "$u")
+    [ "$c" != "000" ] && break
+    c=000
   done
-  echo 000
+  if [ "$c" = "000" ]; then
+    return 1
+  fi
+  if [ -n "$REQUIRED_TARGET" ]; then
+    ROUND_DIAG=required
+    c=$(probe_one "$REQUIRED_TARGET")
+    if [ "$c" = "000" ]; then
+      return 1
+    fi
+  fi
+  ROUND_DIAG=ok
+  PROBE_CODE=$c
+  return 0
 }
 
 # push_heartbeat — метка для внешнего свидетеля .92. Best-effort: провал пуша
@@ -85,8 +136,9 @@ alarm() {
   return "$rc"
 }
 
-code=$(probe_round)
-[ "$code" = 000 ] && { sleep 3; code=$(probe_round); }
+probe_round
+code=$PROBE_CODE
+[ "$code" = 000 ] && { sleep 3; probe_round; code=$PROBE_CODE; }
 if [ "$code" != 000 ]; then
   rm -f "$STATE"
   log "OK socks=127.0.0.1:$PORT code=$code"
@@ -95,10 +147,14 @@ if [ "$code" != 000 ]; then
 fi
 
 log "FAIL socks=127.0.0.1:$PORT (both targets 000 after 2 rounds)"
+[ "$ROUND_DIAG" = required ] && \
+  log "FAIL required-target=$REQUIRED_TARGET 000 while channel targets alive (класс 14-12/15-12: NL-выход тупит на отдельные CONNECT)"
 if [ "$NO_HEAL" != 1 ]; then
-  systemctl restart socks-nl.service >/dev/null 2>&1
+  log "SELF-REPAIR restarting $RESTART_UNIT after 2 consecutive failed SOCKS-CONNECT probes"
+  "$SYSTEMCTL" restart "$RESTART_UNIT" >/dev/null 2>&1
   sleep 5
-  code=$(probe_round)
+  probe_round
+  code=$PROBE_CODE
   if [ "$code" != 000 ]; then
     rm -f "$STATE"
     log "HEALED by one restart code=$code"
