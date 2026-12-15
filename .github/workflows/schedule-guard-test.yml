@@ -25,12 +25,12 @@ name: Schedule guard reproduction test
 
 on:
   push:
-    branches: [master, main]
+    branches: [main, main]
     paths:
       - "scripts/server_guards/sbin/**"
       - "scripts/server_guards_n8n/**"
   pull_request:
-    branches: [master, main]
+    branches: [main, main]
     paths:
       - "scripts/server_guards/sbin/**"
       - "scripts/server_guards_n8n/**"

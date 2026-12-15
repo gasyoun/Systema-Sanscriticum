@@ -2,7 +2,7 @@
 
 _Created: 07-07-2026 · Last updated: 07-07-2026_
 
-> **Recreation note (07-07-2026, Sonnet 5 `claude-sonnet-5`):** originally minted in `Uprava/handoffs/` as part of a 7-item batch; MG closed the PR ([Uprava#13](https://github.com/gasyoun/Uprava/pull/13)) — *"these handoff files belong in Systema-Sanscriticum, not Uprava. Recreating them in the correct repo."* Recreated here verbatim (content unchanged) with only the Start-instruction path updated.
+> **Recreation note (07-07-2026, Sonnet 5 (claude-sonnet-5) `claude-sonnet-5`):** originally minted in `Uprava/handoffs/` as part of a 7-item batch; MG closed the PR ([Uprava#13](https://github.com/gasyoun/Uprava/pull/13)) — *"these handoff files belong in Systema-Sanscriticum, not Uprava. Recreating them in the correct repo."* Recreated here verbatim (content unchanged) with only the Start-instruction path updated.
 
 **Status:** ✅ Done 07-07-2026 — [PR #355](https://github.com/gasyoun/Systema-Sanscriticum/pull/355) merged (`docs/PUBLIC_STORE_UX_AUDIT_2026.md`).
 **Intended executor:** Sonnet (`claude-sonnet-5`)

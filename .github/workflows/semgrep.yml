@@ -9,9 +9,9 @@ name: Semgrep (PHP SAST)
 
 on:
   push:
-    branches: [master, main]
+    branches: [main, main]
   pull_request:
-    branches: [master, main]
+    branches: [main, main]
   workflow_dispatch:
 
 permissions:
