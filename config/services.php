@@ -160,6 +160,12 @@ return [
         'student_bot_token' => env('STUDENT_TELEGRAM_BOT_TOKEN'),
         'student_bot_username' => env('STUDENT_TELEGRAM_BOT_USERNAME'),
 
+        // 10-12-2026: кабинет-бот @samskrtamru_bot идёт через tg-fanout на .91
+        // (Telegram → релей → tg-fanout → Laravel + n8n ТУКАН). Пусто — штатный
+        // /api/telegram/webhook. Если задан, telegram:webhooks считает его
+        // эталоном и --set его не перезаписывает.
+        'cabinet_webhook_url' => env('TELEGRAM_CABINET_WEBHOOK_URL', ''),
+
         // Секрет подписи легаси бот-вебхука (/api/telegram/webhook). Пусто →
         // проверка отключена (см. App\Http\Middleware\VerifyTelegramBotWebhook).
         'bot_webhook_secret' => env('TELEGRAM_BOT_WEBHOOK_SECRET'),

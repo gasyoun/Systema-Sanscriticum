@@ -156,4 +156,23 @@ class SyncTelegramWebhooksTest extends TestCase
 
         Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/botOFF-TOKEN/'));
     }
+
+    /**
+     * 10-12-2026: кабинет-бот намеренно живёт за tg-fanout (n8n ТУКАН +
+     * Laravel). Реестр должен принять этот URL за эталон, а --set — не
+     * перезаписывать его прямым адресом, иначе вторая полоса (согласие на ПД)
+     * умирает.
+     */
+    public function test_external_fanout_url_is_expected_and_not_overwritten(): void
+    {
+        $this->settings();
+        $fanoutUrl = 'https://147.189.174.159:8443/tg91/webhook/c23daadb-9c2a-4046-8dce-2b908df26dab/webhook';
+        config(['services.telegram.cabinet_webhook_url' => $fanoutUrl]);
+        $this->fakeTelegram(['url' => $fanoutUrl]);
+
+        $this->artisan('telegram:webhooks --strict --only=cabinet')->assertSuccessful();
+        $this->artisan('telegram:webhooks --set --only=cabinet')->assertSuccessful();
+
+        Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/setWebhook'));
+    }
 }

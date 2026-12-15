@@ -74,7 +74,7 @@ class SyncTelegramWebhooks extends Command
             try {
                 $client = $telegram->usingCredentials($bot->token, $bot->username ?? '');
 
-                if ($this->option('set') && $bot->isRegisterable()) {
+                if ($this->option('set') && $bot->isRegisterable() && ! $bot->managedExternally) {
                     $client->setWebhook($bot->url, $bot->secret, $bot->allowedUpdates, $certificate);
                 }
 
@@ -118,6 +118,9 @@ class SyncTelegramWebhooks extends Command
 
         if (! $this->option('set')) {
             $this->line('Починить: <info>php artisan telegram:webhooks --set</info>');
+            if (array_filter($bots, fn (TelegramBotWebhook $bot): bool => $bot->managedExternally) !== []) {
+                $this->line('  Внешние fanout-боты держит guard на входном узле; --set их не перезаписывает.');
+            }
         }
 
         return $this->option('strict') ? self::FAILURE : self::SUCCESS;

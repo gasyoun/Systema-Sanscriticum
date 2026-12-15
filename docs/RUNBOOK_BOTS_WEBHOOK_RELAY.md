@@ -1,6 +1,6 @@
 # RUNBOOK — релей вебхуков ботов (103.112.71.201, ssh -R + setWebhook)
 
-_Created: 05-10-2026 · Last updated: 05-10-2026_
+_Created: 05-10-2026 · Last updated: 15-12-2026_
 
 **Аудитория:** ops/агенты. **Симптом-класс:** все 4 бота молчат (@samskrte_bot лидовый,
 @samskrtamru_bot кабинетный, @zapisi_ORSbot записи, @samskrte_ops_bot ops),
@@ -24,6 +24,16 @@ Telegram ──HTTPS──▶ 103.112.71.201 :443  (входной узел, в�
 (ноль обращений `149.154.*`/`91.108.*` в nginx за всю историю — §4.3). Узел
 103.112.71.201 — штатный вход (фиксация LAUNCH_GATE M5), не «потерянный хост».
 
+**Исключение с 10-12-2026 — @samskrtamru_bot:** его вебхук намеренно смотрит
+в tg-fanout на .91 (`https://147.189.174.159:8443/tg91/webhook/c23daadb-…/webhook`),
+потому что один токен кормит две полосы — Laravel и n8n «БОТ ТУКАН USERs»
+(карточка согласия на обработку ПД). В Laravel этот адрес задаётся
+`TELEGRAM_CABINET_WEBHOOK_URL`; `telegram:webhooks` считает его эталоном,
+`--set` его не перезаписывает. Держит адрес guard
+`/opt/n8n/tg-webhook-guard-check.sh` на .91. Не запускать для кабинет-бота
+ручной setWebhook на прямой `/api/telegram/webhook`: вторая полоса (согласие
+на ПД) умрёт.
+
 ## Диагноз
 
 ```bash
@@ -31,6 +41,7 @@ Telegram ──HTTPS──▶ 103.112.71.201 :443  (входной узел, в�
 curl -s "https://api.telegram.org/bot<TOKEN>/getWebhookInfo" | python3 -m json.tool
 # смотрите: last_error_message, last_error_date, pending_update_count
 # норма: error пуст, pending_update_count=0, url=https://103.112.71.201/api/webhooks/...
+# (у @samskrtamru_bot url — tg-fanout на duck, см. исключение выше)
 
 # 2. Туннель жив? (на проде .92):
 systemctl status tg-reverse.service

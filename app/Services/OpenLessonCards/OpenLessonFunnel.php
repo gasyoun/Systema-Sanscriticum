@@ -48,7 +48,7 @@ class OpenLessonFunnel
         // Меню уйдёт третьим сообщением — карточка не должна слать своё раньше.
         BotSubscriber::query()->updateOrCreate(['chat_id' => $chatId], ['menu_sent_at' => now()]);
 
-        $next = $this->occasions->between(now(), now()->addDays((int) config('open_lesson_cards.list_horizon_days', 14))->endOfDay())->first();
+        $next = $this->occasions->between(now(), now()->addDays((int) config('open_lesson_cards.list_horizon_days', 60))->endOfDay())->first();
         if ($next !== null) {
             $this->sender->sendCard($next, $chatId, OpenLessonCardBuilder::STAGE_MANUAL);
         }
@@ -341,7 +341,7 @@ class OpenLessonFunnel
 
         $this->deliverGifts($subscriber->chat_id, '🎉 Готово, спасибо! Ваши подарки:');
 
-        $next = $this->occasions->between(now(), now()->addDays((int) config('open_lesson_cards.list_horizon_days', 14))->endOfDay())->first();
+        $next = $this->occasions->between(now(), now()->addDays((int) config('open_lesson_cards.list_horizon_days', 60))->endOfDay())->first();
         if ($next !== null) {
             $this->send($subscriber->chat_id, 'А ещё приходите на ближайшее открытое занятие — оно бесплатное:');
             $this->sender->sendCard($next, $subscriber->chat_id, OpenLessonCardBuilder::STAGE_MANUAL);
