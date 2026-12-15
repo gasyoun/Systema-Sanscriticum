@@ -120,3 +120,14 @@ systemd/systema-size-sanity.service|/etc/systemd/system/systema-size-sanity.serv
 sbin/socks-liveness-check.sh|/usr/local/sbin/socks-liveness-check.sh|755|warning
 systemd/socks-liveness.service|/etc/systemd/system/socks-liveness.service|644|warning
 systemd/socks-liveness.timer|/etc/systemd/system/socks-liveness.timer|644|warning
+
+# H9028 (15-12-2026) — ночная канарейка конфигов n8n: снимок АКТИВНЫХ воркфлоу,
+# diff против golden-базы + структурный lint; подозрительный diff («UI-автосейв
+# вымыл параметры узла») уходит в TG через backup_alert.py. Логика ОДНА:
+# канонический Python лежит в scripts/n8n_config_canary.py, на .91 рядом с
+# launcher'ом его копия. golden/state/history живут в /opt/n8n/backups/canary/
+# (данные, не конфиг) и в git не попадают.
+sbin/n8n_config_canary.sh|/opt/n8n/n8n_config_canary.sh|755|warning
+../n8n_config_canary.py|/opt/n8n/n8n_config_canary.py|644|warning
+systemd/n8n-config-canary.service|/etc/systemd/system/n8n-config-canary.service|644|warning
+systemd/n8n-config-canary.timer|/etc/systemd/system/n8n-config-canary.timer|644|warning
