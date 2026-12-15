@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "SanskritGrammar LessonConcordance/topics.yml @ origin/main b058e8e — route:/gaps: слои (F4) извлечены дословно; побайтовая сверка полного экспорта 6-48 — фаза 2 (H8849)",
+  "source": "SanskritGrammar LessonConcordance/topics.yml @ origin/main 59083c79 — route:/gaps: слои (F4) извлечены дословно; побайтовая сверка — scripts/export_lesson_first_guides.py --check (Z9V фаза 2, H8849)",
   "hypothesis": "MG 01-10-2026: Bühler carries long exception lists; Zaliznyak-1978 does not; Whitney always does",
   "lessons": {
     "XXX": {
@@ -102,7 +102,7 @@
       ],
       "gaps": [
         "Зализняк-1975 — числительные не его предмет (книга о классах корней и морфонологии): строки нет, якоря ANCHORS по ним отсутствуют",
-        "corpus_layer — корпусных примеров нет (DCS в этой копии отсутствует); глаголы урока живут в лемма-слое"
+        "corpus_layer — числительные урока остаются вне слоя: 6 строк покрывают только глаголы словаря (DCS теперь под рукой, лакуна снята)"
       ]
     }
   }
