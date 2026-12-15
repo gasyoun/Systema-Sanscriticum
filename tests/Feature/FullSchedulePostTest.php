@@ -422,4 +422,30 @@ class FullSchedulePostTest extends TestCase
             mb_strlen($post->telegramHtml(FullSchedulePost::NEXT_LESSONS)),
         );
     }
+
+    /** @test */
+    public function schedule_version_hash_is_stable_when_time_passes(): void
+    {
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
+
+        $group = Group::factory()->create();
+        foreach (['2026-03-07', '2026-03-14', '2026-03-21'] as $start) {
+            Schedule::create([
+                'title' => 'Курс X',
+                'start' => Carbon::parse($start.' 11:00'),
+                'group_id' => $group->id,
+            ]);
+        }
+
+        $before = FullSchedulePost::forGroup($group);
+        $this->assertNotNull($before);
+        $beforeHash = $before->scheduleVersionHash();
+
+        $this->travelTo(Carbon::parse('2026-03-08 09:00'));
+        $after = FullSchedulePost::forGroup($group);
+        $this->assertNotNull($after);
+
+        $this->assertSame($beforeHash, $after->scheduleVersionHash());
+        $this->assertNotSame($before->telegramHtml(), $after->telegramHtml());
+    }
 }
