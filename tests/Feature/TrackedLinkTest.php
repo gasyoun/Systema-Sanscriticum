@@ -156,6 +156,48 @@ class TrackedLinkTest extends TestCase
     }
 
     /** @test */
+    public function zima27_webinar_campaign_keys_route_to_the_registration_landing(): void
+    {
+        $this->get('/ga/zima27-ors-c')->assertRedirect('/webinar-zima-2027');
+
+        $this->assertSame([
+            'utm_source' => 'telegram_samskrte',
+            'utm_medium' => 'owned_channel',
+            'utm_campaign' => 'sanskrit_zero_webinar_jan_2027',
+            'utm_content' => 'z27_c',
+            'utm_term' => 'beginner',
+        ], session(config('tracked_links.session_key')));
+
+        foreach ([
+            'zima27-ors-t' => ['telegram_samskrte', 'owned_channel', 'z27_t'],
+            'zima27-ors-h' => ['telegram_samskrte', 'owned_channel', 'z27_h'],
+            'zima27-mg-c' => ['telegram_marcisgasuns', 'owned_channel', 'z27_c'],
+            'zima27-inst-c' => ['telegram_institutsanskrita', 'owned_channel', 'z27_c'],
+            'zima27-samskrtam-c' => ['samskrtam', 'crosslink', 'z27_c'],
+        ] as $token => [$source, $medium, $content]) {
+            $this->flushSession();
+            $this->get('/ga/'.$token)->assertRedirect('/webinar-zima-2027');
+
+            $attribution = session(config('tracked_links.session_key'));
+            $this->assertSame($source, $attribution['utm_source'], "{$token} source");
+            $this->assertSame($medium, $attribution['utm_medium'], "{$token} medium");
+            $this->assertSame('sanskrit_zero_webinar_jan_2027', $attribution['utm_campaign'], "{$token} campaign");
+            $this->assertSame($content, $attribution['utm_content'], "{$token} content");
+            $this->assertSame('beginner', $attribution['utm_term'], "{$token} term");
+        }
+    }
+
+    /** @test */
+    public function zima27_story_tokens_resolve_through_the_story_campaign(): void
+    {
+        $this->flushSession();
+        $this->get('/ga/zima27-mg-st-c-20270110-01')
+            ->assertRedirect('/webinar-zima-2027');
+
+        $this->assertSame('c_story_20270110_01', session(config('tracked_links.session_key').'.utm_content'));
+    }
+
+    /** @test */
     public function beginner_intro_channel_link_leads_to_the_free_first_step_and_keeps_source(): void
     {
         $this->get('/ga/bi26-ors-c')->assertRedirect('/online/poprobovat');
