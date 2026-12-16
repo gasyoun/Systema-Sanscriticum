@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\ThreeTierOffer;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -164,7 +165,7 @@ final class LessonFirstController extends Controller
      * Та же capability (D7); ссылки из неё — только внутренние, на
      * /dvaram/lesson-first?lesson=X (D6: никаких ссылок на публичные Pages).
      */
-    public function topics(Request $request, ClubEntitlement $entitlement): View
+    public function topics(Request $request, ClubEntitlement $entitlement): View|RedirectResponse
     {
         abort_unless(app(ThreeTierOffer::class)->surfacesVisibleFor($request->user()), 404);
 
