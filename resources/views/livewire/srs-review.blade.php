@@ -128,11 +128,13 @@
     </div>
 
     {{-- ===== PAIRS MODE ===== --}}
-    @if($mode === 'pairs' && ! $isGuest)
+    @if($mode === 'pairs' && ! $isGuest && ! $pairsQueueEmpty)
         @if(count($pairLeft) === 0)
             <div class="text-center py-20 bg-white rounded-[2rem] border border-dashed border-gray-200">
                 <h3 class="text-xl font-bold text-gray-900 mb-2">Недостаточно карточек</h3>
-                <p class="text-gray-500">Для режима «Пары» нужно хотя бы 2 карточки с текстом на обеих сторонах.</p>
+                <p class="text-gray-500">Для режима «Пары» нужны хотя бы две карточки в очереди с текстом на обеих сторонах.</p>
+                <button type="button" wire:click="setMode('classic')"
+                        class="mt-4 font-bold text-brand underline hover:no-underline">Перейти в классику</button>
             </div>
         @else
             <div class="grid grid-cols-2 gap-4">
@@ -330,7 +332,12 @@
             <div class="w-20 h-20 mx-auto bg-green-50 rounded-full flex items-center justify-center mb-4 text-green-400">
                 <i class="fas fa-check text-3xl"></i>
             </div>
-            @if($mode === 'difficult')
+            @if($mode === 'difficult' && $difficultReviewedIds !== [])
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Раунд завершен</h3>
+                <p class="text-gray-500">Вы повторили все сложные карточки.</p>
+                <button type="button" wire:click="setMode('difficult')"
+                        class="mt-4 font-bold text-brand underline hover:no-underline">Повторить раунд</button>
+            @elseif($mode === 'difficult')
                 <h3 class="text-xl font-bold text-gray-900 mb-2">Сложных пока нет</h3>
                 <p class="text-gray-500">Карточки попадают сюда после ошибок (lapses &gt; 0). Повторите колоду в классике.</p>
             @else

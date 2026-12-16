@@ -8,11 +8,11 @@ use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use App\Services\Srs\AnswerMatcher;
 use App\Services\Srs\CardFace;
-use App\Support\RecallContext;
 use App\Services\Srs\DistractorSampler;
 use App\Services\Srs\Rating;
 use App\Services\Srs\ReviewService;
 use App\Services\Srs\SrsMedia;
+use App\Support\RecallContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -75,6 +75,12 @@ class SrsReview extends Component
     public ?int $pairSelectedLeft = null;
 
     public ?string $pairsFeedback = null;
+
+    public bool $pairsQueueEmpty = false;
+
+    /** @var list<int> Cards graded in this difficult round, not lifetime lapses. */
+    #[Locked]
+    public array $difficultReviewedIds = [];
 
     /** Speed: seconds remaining for current card. */
     public int $speedSeconds = 10;
@@ -178,6 +184,7 @@ class SrsReview extends Component
         }
 
         $this->resetCardUi();
+        $this->difficultReviewedIds = [];
         $this->guestGraded = 0;
 
         $segment = self::deckPathSegment($deck);
@@ -209,6 +216,7 @@ class SrsReview extends Component
         }
 
         $this->mode = $mode;
+        $this->difficultReviewedIds = [];
         $this->resetCardUi();
         $this->prepareModeState();
 
@@ -253,6 +261,10 @@ class SrsReview extends Component
         }
 
         $service->grade(auth()->user(), $card, Rating::from($rating));
+        if ($this->mode === 'difficult') {
+            // A grade never clears lifetime lapses. Advance only this round.
+            $this->difficultReviewedIds[] = $card->id;
+        }
         $this->resetCardUi();
         $this->prepareModeState();
     }
@@ -426,7 +438,7 @@ class SrsReview extends Component
     private function queue(ReviewService $service, SrsDeck $deck): Collection
     {
         if ($this->mode === 'difficult') {
-            return $service->queueDifficultFor(auth()->user(), $deck);
+            return $service->queueDifficultFor(auth()->user(), $deck, $this->difficultReviewedIds);
         }
 
         return $service->queueFor(auth()->user(), $deck);
@@ -444,6 +456,7 @@ class SrsReview extends Component
         $this->pairMatched = [];
         $this->pairSelectedLeft = null;
         $this->pairsFeedback = null;
+        $this->pairsQueueEmpty = false;
         $this->speedSeconds = $this->speedLimit;
     }
 
@@ -470,14 +483,13 @@ class SrsReview extends Component
         }
 
         if ($this->mode === 'pairs') {
-            $batch = $this->queue($service, $deck)->take(4);
-            if ($batch->count() < 2) {
-                // Fall back to any cards in deck for a pairs drill.
-                $batch = SrsCard::query()->where('deck_id', $deck->id)->orderBy('id')->limit(4)->get();
-            }
+            // Every match is graded: never pad a short batch with cards
+            // outside the scheduled queue or the student's daily limit.
+            $queue = $this->queue($service, $deck);
+            $this->pairsQueueEmpty = $queue->isEmpty();
             $left = [];
             $right = [];
-            foreach ($batch as $card) {
+            foreach ($queue as $card) {
                 $prompt = CardFace::prompt($card);
                 $answer = CardFace::answer($card);
                 if ($prompt === '' || $answer === '') {
@@ -485,10 +497,19 @@ class SrsReview extends Component
                 }
                 $left[] = ['id' => $card->id, 'text' => $prompt];
                 $right[] = ['id' => $card->id, 'text' => $answer];
+                // Look two cards ahead: split five as 3 + 2, not 4 + 1.
+                if (count($left) === 6) {
+                    break;
+                }
             }
-            shuffle($right);
-            $this->pairLeft = $left;
-            $this->pairRight = $right;
+            if (count($left) < 2) {
+                return;
+            }
+
+            $size = count($left) === 5 ? 3 : 4;
+            $this->pairLeft = array_slice($left, 0, $size);
+            $this->pairRight = array_slice($right, 0, $size);
+            shuffle($this->pairRight);
 
             return;
         }
