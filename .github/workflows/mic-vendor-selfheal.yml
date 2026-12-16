@@ -1,0 +1,91 @@
+# H9086 — mic-vendor self-heal (workflow_dispatch).
+#
+# The required 'Vendored message-intent-classifier drift check (pin)' gate went
+# red on every PR (2026-12-15/16: vendored php/composer.lock drifted from the
+# PINNED_SHA snapshot; GTD row minted 16-12-2026). Only this repo's CI holds
+# MIC_UPSTREAM_TOKEN, so a laptop cannot re-vendor — but CI can. This job
+# checks the upstream tree out AT THE PIN, mirrors it into the vendor dir
+# (minus LOCAL_ONLY metadata and GENERATED twins), regenerates the rules JSON,
+# runs the drift gate itself as proof, and opens a PR. Idempotent: once the
+# snapshot matches the pin, the diff is empty and no PR is opened.
+#
+# This does NOT move PINNED_SHA: it re-syncs the vendored snapshot to the pin,
+# which is what the gate demands. A pin BUMP (new upstream state) stays a
+# deliberate human/lane action.
+name: mic-vendor-selfheal
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  selfheal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Read pinned SHA
+        id: pin
+        run: echo "sha=$(cat tools/message-intent-classifier/PINNED_SHA)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - run: pip install pyyaml
+
+      - name: Checkout upstream at pinned SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: gasyoun/message-intent-classifier
+          ref: ${{ steps.pin.outputs.sha }}
+          token: ${{ secrets.MIC_UPSTREAM_TOKEN }}
+          path: _upstream-mic
+
+      - name: Mirror upstream tree into the vendor dir
+        run: |
+          UP_SHA=$(git -C _upstream-mic rev-parse HEAD)
+          echo "pin=${{ steps.pin.outputs.sha }} upstream_checked_out=$UP_SHA"
+          if [ "$UP_SHA" != "${{ steps.pin.outputs.sha }}" ]; then
+            echo "::error::upstream has no commit at the pin — refusing to self-heal against a foreign tree; bump the pin deliberately instead."
+            exit 1
+          fi
+          mkdir -p /tmp/upstream-copy
+          cp -R _upstream-mic/. /tmp/upstream-copy/
+          rm -rf /tmp/upstream-copy/.git
+          # Make vendored exactly upstream, but keep LOCAL_ONLY metadata
+          # (PINNED_SHA, VENDOR.md) and GENERATED rules/v1/*.json twins in place
+          # — the same carve-out check_mic_vendor_drift.py applies.
+          find tools/message-intent-classifier -type f \
+            ! -name PINNED_SHA ! -name VENDOR.md \
+            ! -path "*/rules/v1/*.json" -print0 | xargs -0 rm -f
+          find tools/message-intent-classifier -type d -empty -delete 2>/dev/null || true
+          mkdir -p tools/message-intent-classifier
+          cp -R /tmp/upstream-copy/. tools/message-intent-classifier/
+
+      - name: Regenerate generated twins
+        run: python tools/gen_mic_rules_json.py
+
+      - name: Prove it against the drift gate itself
+        run: python tools/check_mic_vendor_drift.py --upstream _upstream-mic
+
+      - name: Open PR when there is something to heal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- tools/message-intent-classifier; then
+            echo "vendor dir already matches the pin — nothing to heal"
+            exit 0
+          fi
+          BR="mic-vendor-selfheal/$(date +%Y%m%d-%H%M)"
+          git config user.name "mic-selfheal-bot"
+          git config user.email "mic-selfheal-bot@users.noreply.github.com"
+          git checkout -b "$BR"
+          git add tools/message-intent-classifier
+          git commit -m "mic-vendor: re-sync vendored snapshot to pinned SHA (self-heal, H9086)"
+          git push origin HEAD:refs/heads/"$BR"
+          gh pr create \
+            --head "$BR" \
+            --title "mic-vendor: re-sync vendored snapshot to pinned SHA (self-heal)" \
+            --body "Automated H9086 self-heal: the vendored message-intent-classifier snapshot drifted from PINNED_SHA; this PR re-mirrors the upstream tree at the pin (LOCAL_ONLY metadata + GENERATED twins preserved and regenerated). The drift gate itself ran inside this job and passes on the healed tree. After merge the required pin gate returns green. GTD row: mic-pin drift (16-12-2026)."
