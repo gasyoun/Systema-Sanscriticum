@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Shop;
 
 use App\Models\Course;
+use App\Models\Tariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -54,6 +55,8 @@ class ProofNumbersAndFinalCtaTest extends TestCase
             'cta_subject' => null,
         ]);
 
+        Tariff::factory()->for($course)->create();
+
         $response = $this->get(route('shop.course.show', $course->slug));
 
         $response->assertOk();
@@ -67,6 +70,8 @@ class ProofNumbersAndFinalCtaTest extends TestCase
             'is_visible' => true,
             'cta_subject' => 'философию',
         ]);
+
+        Tariff::factory()->for($course)->create();
 
         $response = $this->get(route('shop.course.show', $course->slug));
 

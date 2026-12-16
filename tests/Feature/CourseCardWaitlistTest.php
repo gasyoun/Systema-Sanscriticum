@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\CourseWaitlistItem;
+use App\Models\Tariff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -279,6 +280,7 @@ class CourseCardWaitlistTest extends TestCase
     public function test_course_hero_keeps_tariff_pair_without_waitlist(): void
     {
         $course = Course::factory()->create();
+        Tariff::factory()->for($course)->create();
 
         $this->get(route('shop.course.show', $course->slug))
             ->assertOk()
