@@ -330,7 +330,12 @@
             <div class="w-20 h-20 mx-auto bg-green-50 rounded-full flex items-center justify-center mb-4 text-green-400">
                 <i class="fas fa-check text-3xl"></i>
             </div>
-            @if($mode === 'difficult')
+            @if($mode === 'difficult' && $difficultReviewedIds !== [])
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Раунд завершен</h3>
+                <p class="text-gray-500">Вы повторили все сложные карточки.</p>
+                <button type="button" wire:click="setMode('difficult')"
+                        class="mt-4 font-bold text-brand underline hover:no-underline">Повторить раунд</button>
+            @elseif($mode === 'difficult')
                 <h3 class="text-xl font-bold text-gray-900 mb-2">Сложных пока нет</h3>
                 <p class="text-gray-500">Карточки попадают сюда после ошибок (lapses &gt; 0). Повторите колоду в классике.</p>
             @else

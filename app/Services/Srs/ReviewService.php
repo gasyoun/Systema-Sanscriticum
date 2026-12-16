@@ -77,18 +77,24 @@ class ReviewService
      * lapses &gt; 0, ordered by most lapses then earliest due. Bypasses the
      * new-per-day gate so a student can drill known-hard items on demand.
      *
+     * @param  list<int>  $reviewedIds  Cards already graded in this round.
      * @return Collection<int, SrsCard>
      */
-    public function queueDifficultFor(User $user, SrsDeck $deck): Collection
+    public function queueDifficultFor(User $user, SrsDeck $deck, array $reviewedIds = []): Collection
     {
         return SrsCard::query()
             ->where('deck_id', $deck->id)
+            ->whereIntegerNotInRaw('id', $reviewedIds)
             ->whereHas('reviewStates', fn ($q) => $q
                 ->where('user_id', $user->id)
                 ->where('lapses', '>', 0))
             ->with(['reviewStates' => fn ($q) => $q->where('user_id', $user->id)])
             ->get()
-            ->sortByDesc(fn (SrsCard $c) => (int) optional($c->reviewStates->first())->lapses)
+            ->sortBy(static function (SrsCard $card): array {
+                $state = $card->reviewStates->first();
+
+                return [-(int) $state?->lapses, $state?->due?->getTimestamp() ?? PHP_INT_MAX, $card->id];
+            })
             ->values();
     }
 

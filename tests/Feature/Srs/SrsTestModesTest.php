@@ -209,6 +209,92 @@ class SrsTestModesTest extends TestCase
         $this->assertSame($cards[0]->id, $queue->first()->id);
     }
 
+    public function test_empty_difficult_queue_is_not_a_completed_round(): void
+    {
+        $deck = $this->makeDeckWithCards(2);
+
+        Livewire::actingAs(User::factory()->create())
+            ->withQueryParams(['mode' => 'difficult'])
+            ->test(SrsReview::class, ['slug' => $deck->slug])
+            ->assertViewHas('remaining', 0)
+            ->assertSee('Сложных пока нет')
+            ->assertDontSee('Повторить раунд');
+    }
+
+    public function test_difficult_round_advances_after_good_and_again_then_can_be_repeated(): void
+    {
+        $user = User::factory()->create();
+        $deck = $this->makeDeckWithCards(3);
+        $cards = $deck->cards()->orderBy('id')->get();
+
+        foreach ([3, 1] as $index => $lapses) {
+            SrsReviewState::create([
+                'user_id' => $user->id,
+                'card_id' => $cards[$index]->id,
+                'stability' => 2.0,
+                'difficulty' => 5.0,
+                'due' => now()->addDay(), // On-demand practice, even before due.
+                'reps' => 5,
+                'lapses' => $lapses,
+                'state' => State::Review->value,
+                'last_review' => now()->subDay(),
+            ]);
+        }
+
+        $round = Livewire::actingAs($user)
+            ->withQueryParams(['mode' => 'difficult'])
+            ->test(SrsReview::class, ['slug' => $deck->slug]);
+
+        $round->assertViewHas('remaining', 2)
+            ->assertSee('देव')
+            ->call('reveal')
+            ->call('grade', Rating::Good->value)
+            ->assertViewHas('remaining', 1)
+            ->assertSee('सत्य')
+            ->call('reveal')
+            ->call('grade', Rating::Again->value)
+            ->assertViewHas('remaining', 0)
+            ->assertSee('Раунд завершен')
+            ->assertDontSee('Сложных пока нет')
+            ->assertSee('Повторить раунд')
+            ->call('grade', Rating::Good->value)
+            ->call('setMode', 'difficult')
+            ->assertRedirect(url('/dvaram/koloda/'.$deck->slug.'?mode=difficult'));
+
+        $this->assertDatabaseCount('srs_review_logs', 2);
+        $this->assertDatabaseHas('srs_review_states', ['card_id' => $cards[0]->id, 'lapses' => 3, 'reps' => 6]);
+        $this->assertDatabaseHas('srs_review_states', ['card_id' => $cards[1]->id, 'lapses' => 2, 'reps' => 6]);
+
+        Livewire::actingAs($user)
+            ->withQueryParams(['mode' => 'difficult'])
+            ->test(SrsReview::class, ['slug' => $deck->slug])
+            ->assertViewHas('remaining', 2)
+            ->assertSee('देव');
+    }
+
+    public function test_difficult_queue_breaks_lapse_ties_by_earliest_due_then_card_id(): void
+    {
+        $user = User::factory()->create();
+        $deck = $this->makeDeckWithCards(3);
+        $cards = $deck->cards()->orderBy('id')->get();
+        $now = now();
+
+        foreach ($cards as $index => $card) {
+            SrsReviewState::create([
+                'user_id' => $user->id,
+                'card_id' => $card->id,
+                'due' => $index === 0 ? $now : $now->copy()->subDay(),
+                'lapses' => 1,
+                'state' => State::Review->value,
+            ]);
+        }
+
+        $this->assertSame(
+            [$cards[1]->id, $cards[2]->id, $cards[0]->id],
+            app(ReviewService::class)->queueDifficultFor($user, $deck)->pluck('id')->all(),
+        );
+    }
+
     public function test_speed_timeout_grades_again(): void
     {
         $user = User::factory()->create();

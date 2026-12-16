@@ -8,11 +8,11 @@ use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use App\Services\Srs\AnswerMatcher;
 use App\Services\Srs\CardFace;
-use App\Support\RecallContext;
 use App\Services\Srs\DistractorSampler;
 use App\Services\Srs\Rating;
 use App\Services\Srs\ReviewService;
 use App\Services\Srs\SrsMedia;
+use App\Support\RecallContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -75,6 +75,10 @@ class SrsReview extends Component
     public ?int $pairSelectedLeft = null;
 
     public ?string $pairsFeedback = null;
+
+    /** @var list<int> Cards graded in this difficult round, not lifetime lapses. */
+    #[Locked]
+    public array $difficultReviewedIds = [];
 
     /** Speed: seconds remaining for current card. */
     public int $speedSeconds = 10;
@@ -178,6 +182,7 @@ class SrsReview extends Component
         }
 
         $this->resetCardUi();
+        $this->difficultReviewedIds = [];
         $this->guestGraded = 0;
 
         $segment = self::deckPathSegment($deck);
@@ -209,6 +214,7 @@ class SrsReview extends Component
         }
 
         $this->mode = $mode;
+        $this->difficultReviewedIds = [];
         $this->resetCardUi();
         $this->prepareModeState();
 
@@ -253,6 +259,10 @@ class SrsReview extends Component
         }
 
         $service->grade(auth()->user(), $card, Rating::from($rating));
+        if ($this->mode === 'difficult') {
+            // A grade never clears lifetime lapses. Advance only this round.
+            $this->difficultReviewedIds[] = $card->id;
+        }
         $this->resetCardUi();
         $this->prepareModeState();
     }
@@ -426,7 +436,7 @@ class SrsReview extends Component
     private function queue(ReviewService $service, SrsDeck $deck): Collection
     {
         if ($this->mode === 'difficult') {
-            return $service->queueDifficultFor(auth()->user(), $deck);
+            return $service->queueDifficultFor(auth()->user(), $deck, $this->difficultReviewedIds);
         }
 
         return $service->queueFor(auth()->user(), $deck);
