@@ -124,6 +124,7 @@
                                 // (Course::catalogBadgeUrl()). Нет курса или обложки —
                                 // баннера нет, строка узнаваема названием.
                                 $itemCoverUrl = $item->course?->catalogBadgeUrl();
+                                $fullCoursePriceLabel = $item->confirmedFullCoursePriceLabel();
                             @endphp
                             <div id="wl-{{ $item->slug }}" class="group flex flex-col rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 transition-all scroll-mt-24 overflow-hidden"
                                  data-waitlist-row="{{ $item->slug }}">
@@ -178,12 +179,18 @@
                                             @endif
                                         </p>
                                     </div>
-                                    @if($item->block_price_rub)
+                                    @if($item->block_price_rub && ! $fullCoursePriceLabel)
                                         <span class="text-xs font-bold text-slate-200 whitespace-nowrap bg-[#1F2636] rounded-lg px-2 py-1">
                                             {{ number_format($item->block_price_rub, 0, ',', ' ') }} ₽
                                         </span>
                                     @endif
                                 </div>
+
+                                @if($fullCoursePriceLabel)
+                                    <p class="text-sm font-bold text-slate-200 mt-3" data-testid="waitlist-full-course-price">
+                                        {{ $fullCoursePriceLabel }}
+                                    </p>
+                                @endif
 
                                 {{-- Прогресс голосов + сердечко + голос/отзыв:
                                      блок целиком перерисовывается с сервера
