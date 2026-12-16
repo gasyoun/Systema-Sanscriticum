@@ -1,15 +1,15 @@
 # Roadmap — Systema-Sanscriticum interconnection, 2026-08
 
-_Created: 26-08-2026 · Last updated: 26-08-2026_
+_Created: 26-08-2026 · Last updated: 16-12-2026_
 
 Index: [PLAN_SYSTEMA_SANSCRITICUM_INTERCONNECTION_2026-08.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/PLAN_SYSTEMA_SANSCRITICUM_INTERCONNECTION_2026-08.md).
 Programme roadmap: [ROADMAP_SPINE_INTERCONNECTION_2026H2.md](https://github.com/gasyoun/Uprava/blob/main/docs/ROADMAP_SPINE_INTERCONNECTION_2026H2.md).
 
-**Every box is unstarted.** A ticked box before a human launches the handoff is a defect.
+> **Truth-pass 16-12-2026.** Local findings and the README wiring section landed. Evidence: [#2153](https://github.com/gasyoun/Systema-Sanscriticum/pull/2153).
 
 ## Wave 1 — Systema-Sanscriticum's wiring change
 
-- [ ] [H3562 (Opus 5)](https://github.com/gasyoun/Uprava/blob/main/handoffs/H3562-Opus_Systema-Sanscriticum_interconnect-systema-engines-corpora-findings_26.08.26.md) · hard
+- [x] H3562 · hard · [delivery #2153](https://github.com/gasyoun/Systema-Sanscriticum/pull/2153)
 
 ## Order and prerequisites
 
