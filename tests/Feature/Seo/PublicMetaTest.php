@@ -240,6 +240,54 @@ class PublicMetaTest extends TestCase
         }
     }
 
+    public function test_sitemap_lists_the_consultation_destination_instead_of_its_redirect_alias(): void
+    {
+        $legacy = 'legacy-intro-sitemap';
+        $listed = 'public-promo-sitemap';
+        $unlisted = 'unlisted-promo-sitemap';
+        $inactive = 'inactive-promo-sitemap';
+        config(['marathon.landing_slug' => $legacy, 'marathon.schedule_id' => null]);
+
+        foreach ([
+            [$legacy, true, true],
+            [$listed, true, true],
+            [$unlisted, true, false],
+            [$inactive, false, true],
+        ] as [$slug, $active, $showInList]) {
+            LandingPage::create([
+                'slug' => $slug,
+                'title' => 'Тестовый лендинг '.$slug,
+                'description' => 'Описание тестового лендинга.',
+                'is_active' => $active,
+                'is_listed' => $showInList,
+            ]);
+        }
+
+        $canonical = route('marathon.show');
+        $this->get('/'.$legacy)->assertStatus(302)->assertRedirect($canonical.'#marathon-form');
+        $this->get($canonical)->assertOk();
+
+        Cache::forget('sitemap.xml');
+        $xml = $this->get(route('sitemap'))->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=utf-8')->getContent();
+        $document = new \DOMDocument;
+        $this->assertTrue($document->loadXML($xml, LIBXML_NONET));
+        $xpath = new \DOMXPath($document);
+        $xpath->registerNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+
+        $locations = [];
+        foreach ($xpath->query('/s:urlset/s:url/s:loc') ?: [] as $location) {
+            $locations[] = $location->textContent;
+        }
+        $counts = array_count_values($locations);
+
+        $this->assertArrayNotHasKey(url('/'.$legacy), $counts);
+        $this->assertSame(1, $counts[$canonical] ?? 0);
+        $this->assertSame(1, $counts[url('/'.$listed)] ?? 0);
+        $this->assertArrayNotHasKey(url('/'.$unlisted), $counts);
+        $this->assertArrayNotHasKey(url('/'.$inactive), $counts);
+    }
+
     public function test_sitemap_has_no_duplicate_locations(): void
     {
         $category = Category::factory()->create(['slug' => 'grammatika']);

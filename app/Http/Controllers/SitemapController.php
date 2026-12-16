@@ -167,7 +167,9 @@ class SitemapController extends Controller
                 ->chunk(500, function ($pages) use (&$urls) {
                     foreach ($pages as $page) {
                         $urls[] = [
-                            'loc' => url('/'.$page->slug),
+                            'loc' => $page->slug === config('marathon.landing_slug')
+                                ? route('marathon.show')
+                                : url('/'.$page->slug),
                             'lastmod' => optional($page->updated_at)->format(DATE_ATOM),
                             'changefreq' => 'weekly',
                             'priority' => '0.8',
