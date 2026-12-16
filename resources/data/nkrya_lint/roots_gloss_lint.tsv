@@ -106,84 +106,84 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 106	tṛ	tṛ	сойти	ok			3	сойти:V:3:59.76			
 107	dīkṣ	dīkṣ	видеть	ok			5	видеть:V:5:1008.12			
 108	tuṣ	tuṣ	довольный	ok			3	довольный:A:3:80.66			
-109	duṣ	duṣ	развращаться	flag	rare		1	развращаться:V:1:0.31	развращённый	3.68	2
+109	duṣ	duṣ	развращаться	flag	rare		1	развращаться:V:1:0.31	злой	84.22	3
 110	jval	jval	пылающий	ok			3	пылать:V:3:19.08			
 111	duh	duh	доиться	flag	rare		1	доиться:V:1:0.38	доить	4.33	2
-112	sah	sah	мочь	flag	unknown			мочь:V:-:-			
-113	hiṃs	hiṃs	вредить	flag	unknown			вредить:V:-:-			
-114	lip	lip	пятнаться	flag	unknown			пятнаться:V:-:-			
+112	sah	sah	мочь	ok			5	мочь:V:5:3029.42			
+113	hiṃs	hiṃs	вредить	flag	soft_rare		2	вредить:V:2:9.06			
+114	lip	lip	пятнаться	flag	rare			пятнаться:V:-:-	пятнать	0.69	1
 115	khyā	khyā	в битве	ok	phrase		3	битва:S:3:33.06			
 116	śuc	śuc	скорбеть	flag	soft_rare		2	скорбеть:V:2:5.71			
-117	vī	vī	птицы	flag	unknown			птица:S:-:-			
-118	1 ci / 2 ci	ci	решить	flag	unknown			решить:V:-:-			
+117	vī	vī	птицы	ok			4	птица:S:4:119.07			
+118	1 ci / 2 ci	ci	решить	ok			4	решить:V:4:334.19			
 119	yāc	yāc	попросить	ok			4	попросить:V:4:110.44			
 120	bhañj	bhañj	разбитый	ok			3	разбить:V:3:69.48			
-121	bhā	bhā	казаться	flag	unknown			казаться:V:-:-			
+121	bhā	bhā	казаться	ok			4	казаться:V:4:717.59			
 122	1 tan / 2 tan	tan	протянуться	flag	soft_rare		2	протянуться:V:2:6.95			
-123	cyu	cyu	отпадать	flag	unknown			отпадать:V:-:-			
-124	añj	añj	мазать	flag	unknown			мазать:V:-:-			
-125	ad	ad	поедать	flag	unknown			поедать:V:-:-			
+123	cyu	cyu	отпадать	flag	soft_rare		2	отпадать:V:2:3.47			
+124	añj	añj	мазать	flag	soft_rare		2	мазать:V:2:4.86			
+125	ad	ad	поедать	flag	soft_rare		2	поедать:V:2:4.24			
 126	tṛp	tṛp	насытиться	flag	soft_rare		2	насытиться:V:2:2.83			
 127	mṛd	mṛd	глины	ok			3	глина:S:3:22.17			
-128	sic	sic	подливать	flag	unknown			подливать:V:-:-			
+128	sic	sic	подливать	flag	soft_rare		2	подливать:V:2:2.91			
 129	1 mā / 2 mā / 3 mā	mā	не	ok							
-130	rud	rud	рыдать	flag	unknown			рыдать:V:-:-			
+130	rud	rud	рыдать	ok			3	рыдать:V:3:18.73			
 131	nam	nam	склоняться	ok			3	склоняться:V:3:12.81			
-132	nind	nind	попрекать	flag	unknown			попрекать:V:-:-			
-133	1 śrī / 2 śrī	śrī	Шри	flag	unknown			шри:S:-:-			
-134	vand	vand	приветствовать	flag	unknown			приветствовать:V:-:-			
-135	mud	mud	радости	flag	unknown			радость:S:-:-			
-136	bhram	bhram	блуждать	flag	unknown			блуждать:V:-:-			
+132	nind	nind	попрекать	flag	soft_rare		2	попрекать:V:2:2.55			
+133	1 śrī / 2 śrī	śrī	Шри	flag	rare		1	шри:S:1:0.18	богатство	58.93	3
+134	vand	vand	приветствовать	ok			3	приветствовать:V:3:29.82			
+135	mud	mud	радости	ok			4	радость:S:4:171.91			
+136	bhram	bhram	блуждать	ok			3	блуждать:V:3:10.48			
 137	1 dhāv / 2 dhāv	dhāv	ринуться	ok			3	ринуться:V:3:10.74			
 138	path / paṭh	paṭh	читать	ok			4	читать:V:4:397.71			
-139	vṛṣ	vṛṣ	окатить	flag	unknown			окатить:V:-:-			
+139	vṛṣ	vṛṣ	окатить	flag	soft_rare		2	окатить:V:2:2.01			
 140	gup	gup	охраняемый	ok			3	охранять:V:3:27.76			
 141	yat	yat	стремиться	ok			3	стремиться:V:3:84.36			
 142	śubh	śubh	блистать	ok			3	блистать:V:3:14.43			
-143	tvar	tvar	поспешно	flag	unknown			поспешно:ADV:-:-			
-144	sru	sru	растекайся вокруг	flag	phrase,unknown			растекаться:V:-:-			
-145	1 śās / 2 śās	śās	править	flag	unknown			править:V:-:-			
+143	tvar	tvar	поспешно	ok			3	поспешно:ADV:3:26.52			
+144	sru	sru	растекайся вокруг	flag	phrase,soft_rare		2	растекаться:V:2:3.56			
+145	1 śās / 2 śās	śās	править	ok			3	править:V:3:28.54			
 146	sū	sū	родить	ok			3	родить:V:3:41.28			
 147	kup	kup	разгневаться	flag	soft_rare		2	разгневаться:V:2:2.03			
-148	gras	gras	поглотить	flag	unknown			поглотить:V:-:-			
-149	śā	śā	острый	flag	unknown			острый:A:-:-			
+148	gras	gras	поглотить	ok			3	поглотить:V:3:13.63			
+149	śā	śā	острый	ok			3	острый:A:3:81.42			
 150	likh	likh	чертить	flag	soft_rare		2	чертить:V:2:6.08			
-151	ruc	ruc	нравиться	flag	unknown			нравиться:V:-:-			
-152	krīḍ	krīḍ	играть	flag	unknown			играть:V:-:-			
-153	cal	cal	последовать	flag	unknown			последовать:V:-:-			
+151	ruc	ruc	нравиться	ok			4	нравиться:V:4:130.73			
+152	krīḍ	krīḍ	играть	ok			4	играть:V:4:293.67			
+153	cal	cal	последовать	ok			3	последовать:V:3:51.99			
 154	ruh	ruh	взойти	ok			3	взойти:V:3:18.68			
 155	śap	śap	проклясть	flag	soft_rare		2	проклясть:V:2:9.19			
 156	math	math	похитить	ok			3	похитить:V:3:15.33			
 157	īkṣ	īkṣ	увидеть	ok			4	увидеть:V:4:448.26			
-158	guh	guh	скрытый	flag	unknown			скрыть:V:-:-			
+158	guh	guh	скрытый	ok			3	скрыть:V:3:48.77			
 159	gad	gad	сказать	ok			5	сказать:V:5:2472.22			
-160	nad	nad	издать	flag	unknown			издать:V:-:-			
-161	bādh	bādh	прогнать	flag	unknown			прогнать:V:-:-			
-162	śri	śri	полагаться	flag	unknown			полагаться:V:-:-			
-163	trā	trā	спасти	flag	unknown			спасти:V:-:-			
-164	krī	krī	купленный	flag	unknown			купить:V:-:-			
+160	nad	nad	издать	ok			3	издать:V:3:44.24			
+161	bādh	bādh	прогнать	ok			3	прогнать:V:3:17.27			
+162	śri	śri	полагаться	ok			3	полагаться:V:3:34.98			
+163	trā	trā	спасти	ok			3	спасти:V:3:85.69			
+164	krī	krī	купленный	ok			4	купить:V:4:173.20			
 165	kṣam	kṣam	простить	ok			4	простить:V:4:109.56			
 166	puṣ	puṣ	процветать	flag	soft_rare		2	процветать:V:2:9.37			
-167	īś	īś	властвовать	flag	unknown			властвовать:V:-:-			
+167	īś	īś	властвовать	flag	soft_rare		2	властвовать:V:2:5.88			
 168	has	has	смеяться	ok			4	смеяться:V:4:146.85			
-170	kram	kram	выйти	flag	unknown			выйти:V:-:-			
+170	kram	kram	выйти	ok			4	выйти:V:4:521.31			
 171	arc	arc	почтить	flag	soft_rare		2	почтить:V:2:5.27			
-172	lih	lih	облизывать	flag	unknown			облизывать:V:-:-			
+172	lih	lih	облизывать	flag	soft_rare		2	облизывать:V:2:2.95			
 173	rāj	rāj	Вирадж	ok	name						
-174	1 gṛ / 2 gṛ / 3 gṛ	gṛ	воспевать	flag	unknown			воспевать:V:-:-			
-175	vyath	vyath	отпрянуть	flag	unknown			отпрянуть:V:-:-			
+174	1 gṛ / 2 gṛ / 3 gṛ	gṛ	воспевать	flag	soft_rare		2	воспевать:V:2:5.61			
+175	vyath	vyath	отпрянуть	flag	soft_rare		2	отпрянуть:V:2:3.57			
 176	ṛdh	ṛdh	процветающее	flag	soft_rare		2	процветать:V:2:9.37			
-177	śram	śram	отдохнуть	flag	unknown			отдохнуть:V:-:-			
-178	khad / khād	khād	грызть	flag	unknown			грызть:V:-:-			
+177	śram	śram	отдохнуть	ok			3	отдохнуть:V:3:41.24			
+178	khad / khād	khād	грызть	ok			3	грызть:V:3:11.51			
 179	svid	svid	же	ok							
 180	prath	prath	прославленный	flag	soft_rare		2	прославить:V:2:9.37			
-181	kṛṣ	kṛṣ	натянуть	flag	unknown			натянуть:V:-:-			
-182	sphur	sphur	столкнуть	flag	unknown			столкнуть:V:-:-			
-183	nṛt	nṛt	плясать	flag	unknown			плясать:V:-:-			
-184	khan	khan	вонзить	flag	unknown			вонзить:V:-:-			
+181	kṛṣ	kṛṣ	натянуть	ok			3	натянуть:V:3:16.78			
+182	sphur	sphur	столкнуть	flag	soft_rare		2	столкнуть:V:2:4.28			
+183	nṛt	nṛt	плясать	ok			3	плясать:V:3:20.66			
+184	khan	khan	вонзить	flag	soft_rare		2	вонзить:V:2:2.25			
 185	iḍ / īḍ	īḍ	достойный призывов	ok	phrase		3	достойный:A:3:63.07 призыв:S:3:28.33			
 186	mil	mil	возвращаться	ok			4	возвращаться:V:4:132.42			
-187	śikṣ	śikṣ	стараться	flag	unknown			стараться:V:-:-			
+187	śikṣ	śikṣ	стараться	ok			4	стараться:V:4:212.96			
 188	majj	majj	погруженный	flag	unknown			погрузить:V:-:-			
 189	dam	dam	смиренный	flag	unknown			смирить:V:-:-			
 190	bhraṃś	bhraṃś	лишаться	flag	soft_rare		2	лишаться:V:2:6.38			
@@ -303,7 +303,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 305	1 ūh / 2 ūh	ūh	соблюдать	flag	unknown			соблюдать:V:-:-			
 306	dabh	dabh	обмануть	flag	unknown			обмануть:V:-:-			
 307	mārg	mārg	искать	flag	unknown			искать:V:-:-			
-309	jyā	jyā	вредить	flag	unknown			вредить:V:-:-			
+309	jyā	jyā	вредить	flag	soft_rare		2	вредить:V:2:9.06			
 310	śliṣ	śliṣ	обнять	flag	unknown			обнять:V:-:-			
 311	kvath	kvath	сваренный	flag	unknown			сварить:V:-:-			
 312	klam	klam	усталые	flag	unknown			усталый:A:-:-			
@@ -351,8 +351,8 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 354	nāth	nāth	нуждаясь в помощи	flag	phrase,unknown		4	нуждаться:V:-:- помощь:S:4:254.27			
 355	spand	spand	деятельность	ok			4	деятельность:S:4:201.28			
 356	ras	ras	подняться	flag	unknown			подняться:V:-:-			
-357	uc	uc	нравиться	flag	unknown			нравиться:V:-:-			
-358	dhūrv	dhūrv	вредящий	flag	unknown			вредить:V:-:-			
+357	uc	uc	нравиться	ok			4	нравиться:V:4:130.73			
+358	dhūrv	dhūrv	вредящий	flag	soft_rare		2	вредить:V:2:9.06			
 360	bhūṣ	bhūṣ	окружать	flag	unknown			окружать:V:-:-			
 361	cak	cak	находишь удовольствие	flag	phrase,unknown			находить:V:-:- удовольствие:S:-:-			
 362	hvṛ	hvṛ	обходящий	flag	unknown			обходить:V:-:-			
@@ -411,7 +411,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 417	sap	sap	упряжка	flag	unknown			упряжка:S:-:-			
 418	sas	sas	спящий	ok			4	спать:V:4:276.10			
 419	śṛdh	śṛdh	дерзкий	flag	unknown			дерзкий:A:-:-			
-420	chand	chand	казаться	flag	unknown			казаться:V:-:-			
+420	chand	chand	казаться	ok			4	казаться:V:4:717.59			
 421	cūṣ	cūṣ	облизываться	flag	unknown			облизываться:V:-:-			
 422	das	das	иссякать	flag	unknown			иссякать:V:-:-			
 423	gur	gur	воспевание	flag	unknown			воспевание:S:-:-			
@@ -419,7 +419,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 425	1 drā / 2 drā	drā	Пусть бегут прочь	flag	phrase,unknown			бежать:V:-:- прочить:V:-:-			
 426	nij	nij	смыть	flag	unknown			смыть:V:-:-			
 427	pluṣ	pluṣ	опалённый	flag	unknown			опалить:V:-:-			
-428	śnath	śnath	столкнуть	flag	unknown			столкнуть:V:-:-			
+428	śnath	śnath	столкнуть	flag	soft_rare		2	столкнуть:V:2:4.28			
 429	cakās	cakās	ехавший	flag	unknown			ехать:V:-:-			
 430	kṣu	kṣu	на которую чихнули	flag	phrase,unknown			который:A:-:- чихнуть:V:-:-			
 431	skambh	skambh	укреплённый	flag	unknown			укрепить:V:-:-			
@@ -442,7 +442,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 450	rah	rah	высказать	flag	unknown			высказать:V:-:-			
 451	ubj	ubj	обуздывать	flag	unknown			обуздывать:V:-:-			
 452	am	am	поклониться	flag	unknown			поклониться:V:-:-			
-453	irajy	irajy	править	flag	unknown			править:V:-:-			
+453	irajy	irajy	править	ok			3	править:V:3:28.54			
 454	kṛp	kṛp	равняться	flag	unknown			равняться:V:-:-			
 455	guñj	guñj	гудеть	flag	unknown			гудеть:V:-:-			
 456	hval	hval	в смятении	flag	phrase,unknown			смятение:S:-:-			
