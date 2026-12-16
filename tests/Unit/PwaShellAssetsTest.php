@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
 
 /**
  * H1488 — PWA shell smoke without booting Laravel.
@@ -53,6 +55,19 @@ class PwaShellAssetsTest extends TestCase
         $swBody = (string) file_get_contents($sw);
         $this->assertStringContainsString('ors-cabinet-shell-v1', $swBody);
         $this->assertStringContainsString('/offline.html', $swBody);
+    }
+
+    public function test_activation_preserves_offline_content_and_isolates_shell_reads(): void
+    {
+        $node = (new ExecutableFinder)->find('node');
+        if ($node === null) {
+            $this->markTestSkipped('Node.js is required for the service worker lifecycle test.');
+        }
+
+        $probe = new Process([$node, '--test', 'tests/js/pwa-shell-cache.test.mjs'], $this->root());
+        $probe->run();
+
+        $this->assertSame(0, $probe->getExitCode(), $probe->getOutput().$probe->getErrorOutput());
     }
 
     /** @test */
