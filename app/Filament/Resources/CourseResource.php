@@ -367,7 +367,7 @@ class CourseResource extends Resource
 
                         Forms\Components\TextInput::make('cta_subject')
                             ->label('Тема для финального CTA (винительный падеж)')
-                            ->helperText('Например «философию», «хинди», «календарь». Пусто — используется «Готовы начать изучать санскрит?».')
+                            ->helperText('Например «философию», «хинди», «календарь». Пусто — используется «Готовы начать?».')
                             ->maxLength(255)
                             ->columnSpanFull(),
                     ])

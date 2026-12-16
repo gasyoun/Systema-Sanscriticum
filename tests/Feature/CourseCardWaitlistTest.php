@@ -206,6 +206,18 @@ class CourseCardWaitlistTest extends TestCase
             ->assertDontSee('В данный момент запись на этот курс не ведется');
     }
 
+    public function test_waitlist_only_course_has_no_purchase_cta(): void
+    {
+        $item = $this->linkedItem();
+
+        $this->get(route('shop.course.show', $item->course->slug))
+            ->assertOk()
+            ->assertSee('Перейти к листу ожидания')
+            ->assertSee('Сейчас оплата не требуется.')
+            ->assertDontSee('Как проходит оплата')
+            ->assertDontSee('Готовы начать изучать санскрит?');
+    }
+
     public function test_course_page_lock_survives_without_waitlist(): void
     {
         $course = Course::factory()->create();
