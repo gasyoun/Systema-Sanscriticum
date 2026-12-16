@@ -152,8 +152,8 @@ class LeadController extends Controller
             $this->attachBinding($lead, $landing, $this->channelFromSocial($validated['social'] ?? null, $landing));
         }
 
-        // Письмо со ссылкой на вебинар уходит НЕ здесь, а когда лид доходит до шага
-        // бота: n8n зовёт /api/webhooks/lead-step (см. LeadStepMailer 'webinar_invite').
+        // Письмо со ссылкой на вебинар уходит отсюда не сразу: его берёт
+        // планировщик webinar:send-invites (в пределах ~5 минут, см. LeadStepMailer).
 
         // Уведомление маркетологам в Telegram (no-op, если чат не настроен).
         app(LeadNotifier::class)->newLead($lead);

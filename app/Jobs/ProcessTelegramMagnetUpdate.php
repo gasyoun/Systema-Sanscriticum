@@ -9,6 +9,7 @@ use App\Models\Lead;
 use App\Models\MarathonEnrollment;
 use App\Services\Leads\LeadMagnetDispatcher;
 use App\Services\Leads\WaitlistWelcome;
+use App\Services\Leads\WebinarInviteWelcome;
 use App\Services\Marathon\MarathonDay1Sender;
 use App\Services\Messaging\DeliveryChannelManager;
 use App\Services\OpenLessonCards\OpenLessonBotService;
@@ -146,6 +147,10 @@ final class ProcessTelegramMagnetUpdate implements ShouldQueue
             // H3339: подписчик статусов (status_block без магнита) первым
             // сообщением получает полный словарь статусов курса.
             WaitlistWelcome::sendIfFreshlyBound($lead->fresh() ?? $lead, 'telegram', (string) $chatId, app(DeliveryChannelManager::class));
+
+            // Заявка на предстоящий вебинар: первой привязкой чата сразу отдаём
+            // дату и ссылку на эфир — до окна магнита бот иначе молчал бы.
+            WebinarInviteWelcome::sendIfFreshlyBound($lead->fresh() ?? $lead, 'telegram', (string) $chatId, app(DeliveryChannelManager::class));
         }
 
         // H1939 residual / product ruling: Day 1 marathon drip immediately after
