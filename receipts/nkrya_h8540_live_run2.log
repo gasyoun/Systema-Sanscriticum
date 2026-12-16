@@ -1,0 +1,99 @@
+  lemmas: 100/1286 rows
+  lemmas: 200/1286 rows
+  lemmas: 300/1286 rows
+  … 20 live lookups, cache saved
+  … 40 live lookups, cache saved
+  lemmas: 400/1286 rows
+  … 60 live lookups, cache saved
+  … 80 live lookups, cache saved
+  … 100 live lookups, cache saved
+  … 120 live lookups, cache saved
+  lemmas: 500/1286 rows
+  … 140 live lookups, cache saved
+  … 160 live lookups, cache saved
+  … 180 live lookups, cache saved
+  lemmas: 600/1286 rows
+  … 200 live lookups, cache saved
+  … 220 live lookups, cache saved
+  … 240 live lookups, cache saved
+  … 260 live lookups, cache saved
+  lemmas: 700/1286 rows
+  … 280 live lookups, cache saved
+  … 300 live lookups, cache saved
+  … 320 live lookups, cache saved
+  lemmas: 800/1286 rows
+  … 340 live lookups, cache saved
+  … 360 live lookups, cache saved
+  lemmas: 900/1286 rows
+  lemmas: 1000/1286 rows
+  lemmas: 1100/1286 rows
+  lemmas: 1200/1286 rows
+  … 380 live lookups, cache saved
+  … 400 live lookups, cache saved
+  roots: 100/570 rows
+  … 420 live lookups, cache saved
+  … 440 live lookups, cache saved
+  … 460 live lookups, cache saved
+  roots: 200/570 rows
+  … 480 live lookups, cache saved
+  … 500 live lookups, cache saved
+  … 520 live lookups, cache saved
+  … 540 live lookups, cache saved
+  roots: 300/570 rows
+  … 560 live lookups, cache saved
+  … 580 live lookups, cache saved
+  … 600 live lookups, cache saved
+  … 620 live lookups, cache saved
+  … 640 live lookups, cache saved
+  roots: 400/570 rows
+  … 660 live lookups, cache saved
+  … 680 live lookups, cache saved
+  … 700 live lookups, cache saved
+  … 720 live lookups, cache saved
+  … 740 live lookups, cache saved
+  roots: 500/570 rows
+  … 760 live lookups, cache saved
+  … 780 live lookups, cache saved
+  … 800 live lookups, cache saved
+lemmas -> resources/data/nkrya_lint/lemmas_gloss_lint.tsv
+roots -> resources/data/nkrya_lint/roots_gloss_lint.tsv
+{
+ "lemmas": {
+  "source_rows": 1286,
+  "flag:inflected": 140,
+  "flag:inflected_ambiguous": 8,
+  "flag:name": 17,
+  "flag:not_russian": 34,
+  "flag:phrase": 46,
+  "flag:rare": 45,
+  "flag:soft_rare": 118,
+  "rows": 1286,
+  "status:empty": 431,
+  "status:flag": 270,
+  "status:not_russian": 34,
+  "status:ok": 551,
+  "synonym_proposals": 14
+ },
+ "roots": {
+  "source_rows": 570,
+  "flag:inflected": 1,
+  "flag:name": 8,
+  "flag:phrase": 57,
+  "flag:rare": 29,
+  "flag:soft_rare": 162,
+  "rows": 570,
+  "status:flag": 190,
+  "status:ok": 380,
+  "synonym_proposals": 19
+ },
+ "_band_queue": {
+  "file": "resources/data/nkrya_lint/band_queue.tsv",
+  "unmeasured_lemmas": 15
+ },
+ "_evidence": {
+  "cached_keys": 1071,
+  "live_lookups": 805,
+  "offline_misses": 0,
+  "http_429_backoffs": 0
+ }
+}
