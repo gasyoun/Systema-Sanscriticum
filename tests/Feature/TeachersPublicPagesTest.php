@@ -102,6 +102,24 @@ class TeachersPublicPagesTest extends TestCase
             ->assertDontSee('window.alert(1)', false);
     }
 
+    public function test_minimal_profile_has_a_meta_description_and_leaves_no_output_buffer_open(): void
+    {
+        Teacher::factory()->create([
+            'name' => 'Иван Толчельников',
+            'page_enabled' => true,
+            'page_slug' => 'minimal-profile',
+            'page_excerpt' => null,
+            'page_html' => null,
+            'page_role' => null,
+        ]);
+
+        $level = ob_get_level();
+        $page = $this->get('/prepodavately/minimal-profile')->assertOk();
+
+        $this->assertSame($level, ob_get_level());
+        $page->assertSee('name="description" content="Иван Толчельников — преподаватель Общества ревнителей санскрита."', false);
+    }
+
     public function test_show_lists_only_visible_courses_of_teacher(): void
     {
         $teacher = Teacher::factory()->create([
