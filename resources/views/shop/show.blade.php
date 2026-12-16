@@ -14,13 +14,15 @@
             : 'Грамматика санскрита с нуля онлайн: программа, преподаватель, стоимость и варианты участия.')
         : trim((string) ($course->meta_description ?? ''));
     if ($courseMetaDescription === '') {
+        $descriptionHtml = (string) ($course->description ?: ($pageContent['description_html'] ?? ''));
+        // Keep neighbouring paragraphs separate in the search snippet.
         $courseMetaDescription = \Illuminate\Support\Str::limit(
-            trim(strip_tags((string) ($course->description ?: ($pageContent['description_html'] ?? '')))),
+            trim(strip_tags(str_ireplace('</p>', ' ', $descriptionHtml))),
             160
         );
     }
     if ($courseMetaDescription === '') {
-        $courseMetaDescription = 'Курс «'.$displayCourseTitle.'» в Обществе ревнителей санскрита: программа, преподаватель, формат и стоимость.';
+        $courseMetaDescription = 'Курс санскрита «'.$displayCourseTitle.'» в Обществе ревнителей санскрита: программа, преподаватель, формат и стоимость.';
     }
 @endphp
 @section('meta_description', $courseMetaDescription)
