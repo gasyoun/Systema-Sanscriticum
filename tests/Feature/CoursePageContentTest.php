@@ -59,6 +59,21 @@ class CoursePageContentTest extends TestCase
             ->assertDontSee('data-testid="course-anons-description"', false);
     }
 
+    public function test_digital_literacy_page_shows_its_own_description(): void
+    {
+        $course = Course::factory()->create([
+            'slug' => 'cifrovaia-gramotnost',
+            'title' => 'Цифровая грамотность',
+            'description' => null,
+        ]);
+
+        $this->get(route('shop.course.show', $course->slug))
+            ->assertOk()
+            ->assertSee('проверим цитаты по оригиналу')
+            ->assertSee('Знание санскрита и программирования не требуется.')
+            ->assertDontSee('Подробное описание курса скоро появится');
+    }
+
     public function test_unlisted_slug_keeps_placeholder(): void
     {
         $course = Course::factory()->create(['description' => null]);
