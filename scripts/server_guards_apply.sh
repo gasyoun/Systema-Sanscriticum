@@ -135,7 +135,7 @@ need() { [ -n "${G[$1]:-}" ] || die "$CONF_FILE: не задан $1"; printf '%s
 # первом же APP_DIR, которого там нет и быть не должно.
 if [ "$PROFILE" = app ]; then
   REQUIRED_KEYS="APP_DIR APP_USER PHP_VERSION PHP_BIN SCHEDULE_MAX_SECONDS
-         HERMES_USER HERMES_REQUIRED_LANES
+         HERMES_USER HERMES_REQUIRED_LANES HERMES_PROXY_URL HERMES_NO_PROXY
          CRON_MEMORY_HIGH CRON_MEMORY_MAX CRON_TASKS_MAX
          SUPERVISOR_MEMORY_HIGH SUPERVISOR_MEMORY_MAX LIMIT_NOFILE
          PHP_CLI_MEMORY_LIMIT FPM_MAX_CHILDREN FPM_MAX_REQUESTS
@@ -260,6 +260,7 @@ elif [ "$PROFILE" = app ]; then
   command -v rsyslogd  >/dev/null 2>&1 || MISSING_PKGS+=(rsyslog)
   command -v sar       >/dev/null 2>&1 || MISSING_PKGS+=(sysstat)
   command -v flock     >/dev/null 2>&1 || MISSING_PKGS+=(util-linux)
+  command -v nft       >/dev/null 2>&1 || MISSING_PKGS+=(nftables)
 else
   # .91: rsyslog не нужен — журнал здесь persistent через journald, а второго
   # получателя логов на этой машине нет. Зато нужны sqlite3 и restic: на них
@@ -503,6 +504,23 @@ else
       systemctl enable --now systema-socks91-watch.timer >/dev/null 2>&1 \
         && ok "systema-socks91-watch.timer включён (свидетель SOCKS .91)" \
         || warn "systema-socks91-watch.timer не включился: systemctl status systema-socks91-watch.timer"
+    fi
+    # 16-12-2026 — агентный egress-fence. Свой oneshot-юнит, а не блок в
+    # nftables.conf: юнит заказан Before=hermes.service/openclaw.service, так что
+    # фенс гарантированно накатан ДО старта агентов, даже если nftables.service
+    # молчал. Перезапуск юнита = идемпотентный nft -f (create-then-delete — тот же
+    # паттерн, что в /etc/nftables.conf); hermes/openclaw при этом НЕ трогаются.
+    if touched 'hermes-agent-egress-fence.service'; then
+      systemctl enable --now hermes-agent-egress-fence.service >/dev/null 2>&1 || true
+      systemctl restart hermes-agent-egress-fence.service \
+        && ok "hermes-agent-egress-fence применён (nft -f agent_egress.nft)" \
+        || warn "hermes-agent-egress-fence не применился: systemctl status hermes-agent-egress-fence"
+    fi
+    # Proxy-drop-in hermes.service меняет env ТОЛЬКО у будущего запуска юнита:
+    # живой процесс уже получил переменные при старте. Рестарт hermes.service —
+    # шаг человека (короткое окно слепоты TG), здесь его НИКОГДА не делать.
+    if touched 'hermes.service.d/proxy.conf'; then
+      warn "proxy.conf hermes.service обновлён — вступит после 'systemctl restart hermes.service' (human-timed, окно секунды)"
     fi
     if touched 'n8n-container-limits.timer'; then
       systemctl enable --now n8n-container-limits.timer >/dev/null 2>&1 && ok "n8n-container-limits.timer включён (H5080-F1)"
