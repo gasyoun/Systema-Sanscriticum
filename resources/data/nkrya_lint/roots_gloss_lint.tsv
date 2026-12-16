@@ -546,26 +546,26 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 585	yas	yas	посвятить	ok			3	посвятить:V:3:73.59			
 586	yeṣ	yeṣ	клокочущий	flag	soft_rare		2	клокотать:V:2:4.20			
 587	śas	śas	наставление	ok			3	наставление:S:3:14.91			
-589	śriṣ	śriṣ	прикрепить	flag	unknown			прикрепить:V:-:-			
-590	śuj	śuj	разбухать	flag	unknown			разбухать:V:-:-			
+589	śriṣ	śriṣ	прикрепить	ok			3	прикрепить:V:3:10.73			
+590	śuj	śuj	разбухать	flag	rare		1	разбухать:V:1:0.74			
 591	bhrī	bhrī	ранить	ok			3	ранить:V:3:37.65			
-592	bhuraj	bhuraj	готовить	flag	unknown			готовить:V:-:-			
+592	bhuraj	bhuraj	готовить	ok			3	готовить:V:3:70.15			
 593	bhyas	bhyas	упражняться	flag	soft_rare		2	упражняться:V:2:5.39			
-594	cand	cand	покорный	flag	unknown			покорный:A:-:-			
+594	cand	cand	покорный	ok			3	покорный:A:3:12.16			
 595	dan	dan	вода	ok			4	вода:S:4:573.16			
 598	hūrch	hūrch	страдать	ok			3	страдать:V:3:71.90			
 599	iradh	iradh	стремятся покорить	ok	phrase		3	стремиться:V:3:84.36 покорить:V:3:11.60			
-600	jri	jri	охват	flag	unknown			охват:S:-:-			
-604	khud	khud	вталкивать	flag	unknown			вталкивать:V:-:-			
+600	jri	jri	охват	flag	soft_rare		2	охват:S:2:3.85			
+604	khud	khud	вталкивать	flag	rare		1	вталкивать:V:1:0.43			
 605	kū	kū	где	ok			5	где:ADV:5:1166.88			
 606	kṣā	kṣā	земля	ok			4	земля:S:4:650.73			
-608	mrad	mrad	смягчить	flag	unknown			смягчить:V:-:-			
-610	mṛc	mṛc	смертельным оружием	flag	phrase,unknown		4	смертельный:A:-:- оружие:S:4:100.87			
-611	mṛkṣ	mṛkṣ	скребница	flag	unknown			скребница:S:-:-			
+608	mrad	mrad	смягчить	flag	soft_rare		2	смягчить:V:2:8.36			
+610	mṛc	mṛc	смертельным оружием	ok	phrase		3	смертельный:A:3:16.87 оружие:S:4:100.87			
+611	mṛkṣ	mṛkṣ	скребница	flag	rare		1	скребница:S:1:0.25	стирать	13.00	3
 612	1 nu / 2 nu	nu	же	ok							
-615	riph	riph	хрипящая	flag	unknown			хрипеть:V:-:-			
-616	sku	sku	делает надрезы	flag	phrase,unknown		4	делать:V:4:766.87 надрез:S:-:-			
+615	riph	riph	хрипящая	flag	soft_rare		2	хрипеть:V:2:7.45			
+616	sku	sku	делает надрезы	flag	phrase,soft_rare		2	делать:V:4:766.87 надрез:S:2:1.02			
 619	svād	svād	становится вкусным	ok	phrase		3	становиться:V:4:247.87 вкусный:A:3:25.11			
 622	u	u	и	ok							
 626	yakṣ	yakṣ	почтить	flag	soft_rare		2	почтить:V:2:5.27			
-628	ścam	ścam	унять	flag	unknown			унять:V:-:-			
+628	ścam	ścam	унять	flag	soft_rare		2	унять:V:2:4.56			

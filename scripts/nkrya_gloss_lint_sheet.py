@@ -49,7 +49,7 @@ SOURCES = {
     "roots": ("Топ-570 корней (колода корней)", "root_iast",
               "database/seeders/data/roots_frequency_ru.tsv"),
 }
-SHEET_ID = "systema-sanscriticum-nkrya-gloss-lint_rare-swaps_23-09-2026"
+SHEET_ID = "systema-sanscriticum-nkrya-gloss-lint_rare-swaps2_16-12-2026"
 MAX_CARDS = 10
 VERIFIER = "Claude Code Opus 5.5 (claude-opus-5-5)"
 NEG_PREFIX = ("не", "бес", "без")
@@ -197,7 +197,7 @@ def row_card(kind, name, r, prop):
         mark_cyrillic("«%s»" % e(new)), e(cur_txt), (", " + c19) if c19 else "",
         e(new_txt), origin)
     ev = ("<p>НКРЯ (ruscorpora.ru API, основной корпус, «портрет слова», частотность, "
-          "23-09-2026). Сейчас: %s. Предложено «%s»: %s.%s</p>"
+          "23-09–16-12-2026). Сейчас: %s. Предложено «%s»: %s.%s</p>"
           "<p>Числа: <a href=\"%sresources/data/nkrya_lint/nkrya_evidence_cache.tsv\">"
           "nkrya_evidence_cache.tsv</a>; строка линта: "
           "<a href=\"%sresources/data/nkrya_lint/%s_gloss_lint.tsv\">%s_gloss_lint.tsv</a>. "
@@ -220,7 +220,7 @@ def row_card(kind, name, r, prop):
                          "resources/data/nkrya_lint/nkrya_evidence_cache.tsv",
                          "resources/data/sa_ru_glossary.json" if kind == "swap"
                          else "resources/data/nkrya_lint/reword_proposals.tsv"],
-             "verified_date": "23-09-2026"}
+             "verified_date": "16-12-2026"}
     return item, stamp
 
 
@@ -247,7 +247,7 @@ def policy_card(negation):
         len(negation), "".join(lines))
     ev = ("<p>Строки линта с флагом <code>rare</code> или <code>soft_rare</code>, у которых "
           "русское слово начинается на «не»/«без»/«бес»: %d. Полосы — НКРЯ, портрет слова, "
-          "23-09-2026, <a href=\"%sresources/data/nkrya_lint/nkrya_evidence_cache.tsv\">"
+          "23-09–16-12-2026, <a href=\"%sresources/data/nkrya_lint/nkrya_evidence_cache.tsv\">"
           "nkrya_evidence_cache.tsv</a>. Проход неполный: измерена только часть слов, "
           "подробности в <a href=\"%s%s\">отчёте</a>. Позиция агента: да — это самый "
           "частый источник редких слов на карточках.</p>") % (len(negation), BLOB, BLOB, REPORT)
@@ -260,7 +260,7 @@ def policy_card(negation):
     stamp = {"verifier": VERIFIER, "method": "corpus_number",
              "sources": ["resources/data/nkrya_lint/lemmas_gloss_lint.tsv",
                          "resources/data/nkrya_lint/nkrya_evidence_cache.tsv"],
-             "verified_date": "23-09-2026"}
+             "verified_date": "16-12-2026"}
     return item, stamp
 
 
@@ -305,7 +305,7 @@ def build(out):
         "footer": "H5285 · nkrya_gloss_lint.py · " + VERIFIER,
         "approve_label": "Заменить", "reject_label": "Оставить",
         "filters": [(n, SOURCES[n][0]) for n in SOURCES],
-        "generated": "23-09-2026",
+        "generated": "16-12-2026",
         "show_ids": True, "note_min_height_px": 88,
         # card ids are the Sanskrit lemma itself (SLP1/IAST); the only opaque ids a card could
         # mention are handoff numbers — none do, and the gate would demand a label if one did
