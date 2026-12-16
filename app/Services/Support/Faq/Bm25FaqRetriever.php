@@ -52,6 +52,10 @@ final class Bm25FaqRetriever
         $topK ??= (int) config('support.faq_rag.top_k', 3);
         $topK = max(1, $topK);
 
+        // Фразовые расширения (повтор→запись, «во сколько»→время/часовой/пояс,
+        // «не получается»→проблема/техподдержка) применяются к исходному тексту
+        // до токенизации: они условны (по фразе), а не основа→основа.
+        $query = $this->ru->expandPhrases($query);
         $queryTokens = $this->ru->expandQuery($this->tokenize($query));
         if ($queryTokens === []) {
             return [];

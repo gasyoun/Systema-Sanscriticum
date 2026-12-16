@@ -21,6 +21,7 @@ use App\Services\CourseMaterialsArchiver;
 use App\Services\HindiAttachmentDrills;
 use App\Services\HindiProgrammePlaylist;
 use App\Services\HindiTranscriptDrills;
+use App\Services\Membership\BuhlerMembersOnlyLessons;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\RecordingAccessPolicy;
 use App\Services\Prana\PranaService;
@@ -65,7 +66,10 @@ trait StudentCourseContentConcerns
         if (! $clubCovers) {
             $lessonsQuery->forUserGroups($user);
         }
-        $lessons = $lessonsQuery->orderBy('sort_order')->orderBy('created_at')->get();
+        $lessons = app(BuhlerMembersOnlyLessons::class)->filter(
+            $lessonsQuery->orderBy('sort_order')->orderBy('created_at')->get(),
+            $user,
+        );
         $unlockedTariffs = $this->getUserUnlockedTariffs($user->id, $course->slug);
         $grantedLessonIds = LessonAccessGrant::userGrantedLessonIds($user, (int) $course->id);
 
@@ -352,6 +356,11 @@ trait StudentCourseContentConcerns
         $course = Course::resolveBySlugOrFail($courseSlug);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
 
+        $membersOnly = app(BuhlerMembersOnlyLessons::class);
+        if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
+            abort(403, $membersOnly->message());
+        }
+
         if (! $lesson->isVisibleToGroupsOf($user)) {
             abort(403, 'Этот урок относится к другой группе курса.');
         }
@@ -506,7 +515,10 @@ trait StudentCourseContentConcerns
 
     private function buildLessonNavigationAndNote($user, Course $course, Lesson $lesson): array
     {
-        $lessons = $course->lessons()->forUserGroups($user)->orderBy('sort_order')->orderBy('created_at')->get();
+        $lessons = app(BuhlerMembersOnlyLessons::class)->filter(
+            $course->lessons()->forUserGroups($user)->orderBy('sort_order')->orderBy('created_at')->get(),
+            $user,
+        );
 
         $currentNote = null;
         // Заметка может быть сохранена ДО отметки «пройдено», поэтому читаем
@@ -567,6 +579,16 @@ trait StudentCourseContentConcerns
 
     private function resolveLessonAccessGate($user, Course $course, Lesson $lesson, string $courseSlug): array
     {
+        // Конспекты XXX/XXXI — отдельный платный материал, купленный блок его
+        // не открывает. Проверка ДО трекинга просмотра и до выдачи контента.
+        $membersOnly = app(BuhlerMembersOnlyLessons::class);
+        if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
+            return [
+                'redirect' => redirect()->route('student.course', $course->slug)
+                    ->with('error', $membersOnly->message()),
+            ];
+        }
+
         // Разовый доступ к конкретному уроку (например, оплаченное пробное занятие) —
         // обход и блок/full гейта, и группового: явный grant на этот урок главнее.
         $hasLessonGrant = LessonAccessGrant::userCanWatch($user, $lesson);

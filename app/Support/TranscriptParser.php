@@ -63,7 +63,7 @@ final class TranscriptParser
     {
         // Ключ кэша включает диск и mtime: при перезаливке файла кэш инвалидируется сам.
         $mtime = Storage::disk($disk)->lastModified($path);
-        $cacheKey = 'transcript_sentences:'.$disk.':'.md5($path).':'.$mtime;
+        $cacheKey = 'transcript_sentences:'.$disk.':'.hash('sha256', $path).':'.$mtime;
 
         return Cache::rememberForever($cacheKey, function () use ($disk, $path): array {
             $data = json_decode(Storage::disk($disk)->get($path), true);

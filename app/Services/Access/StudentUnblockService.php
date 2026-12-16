@@ -52,8 +52,8 @@ class StudentUnblockService
     /**
      * Снимает IP-троттл для всех IP, с которых студент недавно пытался войти.
      * Ключ повторяет сигнатуру Laravel ThrottleRequests для НЕаутентифицированного
-     * запроса: sha1($routeDomain.'|'.$ip); у наших login/reset-маршрутов домена
-     * нет → sha1('|'.$ip), и один ключ на IP покрывает все throttle:5,1-маршруты.
+     * запроса: sha256($routeDomain.'|'.$ip); у наших login/reset-маршрутов домена
+     * нет → sha256('|'.$ip), и один ключ на IP покрывает все throttle:5,1-маршруты.
      * Best-effort: если внутренняя сигнатура Laravel изменится, magic-ссылка всё
      * равно даёт вход независимо от троттла.
      *
@@ -75,7 +75,7 @@ class StudentUnblockService
             ->all();
 
         foreach ($ips as $ip) {
-            RateLimiter::clear(sha1('|'.$ip));
+            RateLimiter::clear(hash('sha256', '|'.$ip));
         }
 
         return $ips;

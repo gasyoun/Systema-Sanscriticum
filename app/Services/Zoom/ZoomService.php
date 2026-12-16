@@ -106,7 +106,7 @@ class ZoomService implements WebinarProvider
     /** Ключ кэша токена — на аккаунт: у доп. аккаунтов свои креды и свои токены. */
     private function tokenCacheKey(): string
     {
-        return self::TOKEN_CACHE_KEY.'.'.substr(sha1(($this->accountId ?? '').'|'.($this->clientId ?? '')), 0, 12);
+        return self::TOKEN_CACHE_KEY.'.'.substr(hash('sha256', ($this->accountId ?? '').'|'.($this->clientId ?? '')), 0, 12);
     }
 
     /**

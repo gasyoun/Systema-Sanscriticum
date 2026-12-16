@@ -45,6 +45,16 @@ enum MembershipTier: string
      */
     public function priceForTerm(int $months): int
     {
+        // H8790: утверждённая сетка трёх планов имеет приоритет, но только при
+        // включённом флаге. OFF → ниже всё как раньше (term_prices/скидки).
+        if ((bool) config('features.membership_three_tier_offer', false)) {
+            $approved = config("membership.offer_2026_12.tiers.{$this->value}.term_prices.{$months}");
+
+            if ($approved !== null) {
+                return (int) $approved;
+            }
+        }
+
         $exact = config("membership.tiers.{$this->value}.term_prices.{$months}");
 
         if ($exact !== null) {

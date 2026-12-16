@@ -189,9 +189,13 @@
             <a href="{{ route('student.open-lessons') }}"
                class="{{ request()->routeIs('student.open-lessons') ? 'bg-[#2C2C32] text-white border-l-2 border-brand' : 'text-gray-400 hover:bg-[#252529] hover:text-white border-l-2 border-transparent' }} flex items-center px-4 py-3 text-sm font-bold rounded-r-xl transition-all">
                 <i class="fas fa-lock-open mr-3 w-5 text-center {{ request()->routeIs('student.open-lessons') ? 'text-brand' : 'text-gray-500' }}"></i>
-                Открытые уроки
+                Записи открытых уроков
             </a>
             @endif
+
+            {{-- H8804 — инструменты подписки (Конкорданс / Методички / Коша):
+                 до этого их не было ни в одной навигации, только по прямому URL. --}}
+            @include('student.partials.nav-club-tools')
 
             <a href="{{ route('student.help') }}"
                class="{{ request()->routeIs('student.help') ? 'bg-[#2C2C32] text-white border-l-2 border-brand' : 'text-gray-400 hover:bg-[#252529] hover:text-white border-l-2 border-transparent' }} flex items-center px-4 py-3 text-sm font-bold rounded-r-xl transition-all">
@@ -247,7 +251,11 @@
             </a>
             @endif
 
-            @if (config('features.grammar_lab'))
+            {{-- H2493: пункт меню отвечает на ТОТ ЖЕ вопрос, что и контроллер
+                 (GrammarLabAccess::canUse), а не на один лишь флаг. Флаг ON, но гранта
+                 или оплаченного курса нет — пункт не рисуем: иначе клик даёт голый 403
+                 «Нет доступа к Лаборатории грамматики» (прод-аудит 01-12-2026). --}}
+            @if (\App\Support\GrammarLabAccess::canUse(auth()->user()))
             <a href="{{ route('student.grammar-lab.index') }}"
                class="{{ request()->routeIs('student.grammar-lab.*') ? 'bg-[#2C2C32] text-white border-l-2 border-brand' : 'text-gray-400 hover:bg-[#252529] hover:text-white border-l-2 border-transparent' }} flex items-center px-4 py-3 text-sm font-bold rounded-r-xl transition-all">
                 <i class="fas fa-book-open mr-3 w-5 text-center {{ request()->routeIs('student.grammar-lab.*') ? 'text-brand' : 'text-gray-500' }}"></i>
@@ -417,6 +425,7 @@
         {{-- Основная рабочая область --}}
         <main class="sa-main flex-1 overflow-y-auto overflow-x-hidden bg-[#F4F1EA] p-4 sm:p-8 relative custom-scrollbar">
             <div class="max-w-7xl mx-auto">
+                @include('student.partials.membership-ladder-banner')
                 @yield('content')
             </div>
         </main>

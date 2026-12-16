@@ -70,12 +70,12 @@ final class MadelineSessionContext
     {
         return self::isDefault()
             ? 'madeline-session'
-            : 'madeline-session-'.md5(self::$overridePath ?? '');
+            : 'madeline-session-'.hash('sha256', self::$overridePath ?? '');
     }
 
     /** Суффикс ключей фаз/cooldown, чтобы таймаут одного аккаунта не глушил другой. */
     public static function phaseSuffix(): string
     {
-        return self::isDefault() ? '' : '-'.md5(self::$overridePath ?? '');
+        return self::isDefault() ? '' : '-'.hash('sha256', self::$overridePath ?? '');
     }
 }

@@ -20,9 +20,12 @@ final class ShellSystemInspector implements SystemInspector
     private const BACKUP_PROBE_TTL_SECONDS = 3600;
 
     /**
-     * H6905: имя синтетического назначения для restic-SFTP ноги. Живёт не в
-     * config/backup.php: restic — не spatie-диск, у него нет каталога архивов,
-     * свежесть берётся из журнала прогонов (см. resticOffsiteDestination()).
+     * H6905: имя синтетического назначения для restic-ноги off-site (не
+     * spatie-диск: свежесть берётся из журнала, см. resticOffsiteDestination).
+     *
+     * Слово `sftp` историческое (до 22-11-2026 нога ходила по SFTP). Метку не
+     * меняю: это ключ в историях пробы и боевых алертах, переименование сбросило
+     * бы их состояние и выдало лавину «новых» находок.
      */
     public const RESTIC_OFFSITE_DISK = 'restic_sftp';
 
@@ -294,10 +297,7 @@ final class ShellSystemInspector implements SystemInspector
             }
         }
 
-        // H6905: restic-SFTP — вторая (и на 17-10-2026 единственная работающая)
-        // off-site нога. Без неё guards 12 суток подряд объявляли «нет ни одного
-        // живого off-site назначения», хотя дамп БД уезжал на другой хост
-        // каждый час: мерилась только spatie-ветка WebDAV.
+        // H6905: restic — вторая off-site нога: spatie-ветка WebDAV её не мерила.
         $restic = $this->resticOffsiteDestination();
         if ($restic !== null) {
             $rows[] = $restic;
@@ -307,26 +307,17 @@ final class ShellSystemInspector implements SystemInspector
     }
 
     /**
-     * Живость restic-SFTP ноги по журналу её собственного прогона.
+     * Живость restic-ноги off-site по журналу её собственного прогона
+     * (`run_complete ... systema=OK ...`, каждые час).
      *
-     * Замер 17-10-2026 (.92): spatie-ветка off-site структурно не доставляет
-     * 4-ГБ недельный архив — аплинк ~130 КБ/с на поток (H3371), часовой бюджет
-     * докатки 900 с при слоте части 420 с даёт ~2 части/час, а окно проверки
-     * VERIFY_PROBE_DELAYS=[0] против лага листинга Яндекса заставляет части
-     * переливаться: группа 2026-10-15-07-11-16 за двое суток набрала 47 частей
-     * из 198, группа 12-10 — ноль, целых зипов на диске нет. В это же время
-     * restic-backup.timer каждый час отгружает дамп БД + .env + storage/app на
-     * ДРУГОЙ хост (sftp:restic-push@192.168.200.91:/systema) и пишет
-     * `run_complete ... systema=OK ... sftp=OK`.
+     * 01-12-2026: нога сменилась — SFTP снят 22-11-2026, restic пишет в
+     * `rclone:gdrive:` и печатает `systema=OK samudra=OK s3=SKIP`, без `sftp=`.
+     * Жёсткий поиск `sftp=OK` перестал находить строки, и guard девять суток
+     * заявлял «нет живого off-site» при исправной доставке. Поэтому маркер
+     * адресуется ЛЕЙНУ, а не транспорту; `s3=SKIP` — не успех.
      *
-     * Поэтому свежесть здесь = время последней УСПЕШНОЙ строки run_complete с
-     * обоими OK. bytes = null осознанно: restic-снапшот атомарен, класс
-     * 11-МиБ обрезков (ради которого стоит BACKUP_MIN_ARCHIVE_MB) к нему
-     * неприменим, и порог размера не должен его красить.
-     *
-     * Журнала нет / в нём нет успешной строки — строку НЕ добавляем: нечем
-     * доказать, значит не заявляем (честный прежний красный, а не зелёный
-     * без данных).
+     * bytes = null: restic-снапшот атомарен, порог размера к нему неприменим.
+     * Нет журнала / нет успешной строки — назначения не заявляем.
      *
      * @return array{disk: string, reachable: bool, newestAt: int, newestBytes: int|null}|null
      */
@@ -338,12 +329,32 @@ final class ShellSystemInspector implements SystemInspector
             return null;
         }
 
+        /** @var array<string, list<string>> $lanes */
+        $lanes = (array) config('server_guards.restic_offsite_lanes', ['systema' => ['systema=OK']]);
+
         $newestAt = null;
         foreach (preg_split('/\r\n|\n|\r/', $log) ?: [] as $line) {
             if (! str_contains($line, 'run_complete')) {
                 continue;
             }
-            if (! str_contains($line, 'systema=OK') || ! str_contains($line, 'sftp=OK')) {
+            // Строка засчитывается, только если КАЖДЫЙ настроенный лейн
+            // подтверждён своим маркером: «дамп уехал, но снапшот папки нет» —
+            // не полная доставка.
+            $legAlive = $lanes !== [];
+            foreach ($lanes as $markers) {
+                $laneAlive = false;
+                foreach ((array) $markers as $marker) {
+                    if (is_string($marker) && $marker !== '' && str_contains($line, $marker)) {
+                        $laneAlive = true;
+                        break;
+                    }
+                }
+                if (! $laneAlive) {
+                    $legAlive = false;
+                    break;
+                }
+            }
+            if (! $legAlive) {
                 continue;
             }
             $stamp = strtok($line, ' ');

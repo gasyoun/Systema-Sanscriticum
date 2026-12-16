@@ -16,6 +16,7 @@ use App\Models\Testimonial;
 use App\Models\WaitlistVote;
 use App\Services\Activity\FunnelTelemetry;
 use App\Services\Activity\StorefrontAnalytics;
+use App\Services\Membership\LongCourseTermCatalog;
 use App\Services\Membership\PrivateArchiveEligibility;
 use App\Services\Schedule\FullSchedulePost;
 use App\Support\CourseCadence;
@@ -312,7 +313,7 @@ class ShopController extends Controller
             ->get();
 
         // «Я уже голосовал» — для отметки на кнопках (как в кабинете H3815).
-        // H4206: рядом — моё пожелание времени (id строки → morning|day|evening).
+        // H4206: рядом — моё пожелание времени (id строки → morning|day|evening|any).
         $votedSlugs = [];
         $votedItemPrefs = [];
         if (Auth::check() && $items->isNotEmpty()) {
@@ -425,9 +426,16 @@ class ShopController extends Controller
             $funnel->emitCoursePageView(Auth::user(), (int) $course->id, $request);
         }
 
+        // ADR-0018 п.4: у курса-членства тарифы — товар витрины /klub, а не
+        // «варианты участия». Иначе после активации basic страница курса стала бы
+        // вторым входом в ту же лестницу с другой копией и старыми титулами.
+        $isMembershipCourse = $course->slug === (string) config('membership.club.course_slug', 'club');
+
         $course->load([
-            'tariffs' => function ($query) {
-                $query->where('is_active', true)->orderBy('price', 'asc');
+            'tariffs' => function ($query) use ($isMembershipCourse) {
+                $query->where('is_active', true)
+                    ->when($isMembershipCourse, fn ($q) => $q->whereNull('membership_tier'))
+                    ->orderBy('price', 'asc');
             },
             'tariffs.block',
             'blocks',
@@ -576,7 +584,11 @@ class ShopController extends Controller
         // описание/буллеты/видео-ссылки/FAQ; null — курсу не заведено.
         $pageContent = CoursePageContent::for($course->slug);
 
-        return view('shop.show', compact('course', 'page', 'purchasedKeys', 'currentBlock', 'currentBlockNumber', 'deposit', 'showTrialCta', 'trialIsRecording', 'scheduleGroups', 'cadence', 'lessonsByBlock', 'flagship', 'ctaAb', 'canonicalUrl', 'recordingOffers', 'fullSchedulePosts', 'waitlistItem', 'waitlistVoted', 'waitlistPref', 'heroSchedule', 'pageContent', 'intake') + [
+        $longCourseTerms = config('features.long_course_term_tariffs', false)
+            ? app(LongCourseTermCatalog::class)->termOptionsForCourse($course, Auth::user())
+            : [];
+
+        return view('shop.show', compact('course', 'page', 'purchasedKeys', 'currentBlock', 'currentBlockNumber', 'deposit', 'showTrialCta', 'trialIsRecording', 'scheduleGroups', 'cadence', 'lessonsByBlock', 'flagship', 'ctaAb', 'canonicalUrl', 'recordingOffers', 'fullSchedulePosts', 'waitlistItem', 'waitlistVoted', 'waitlistPref', 'heroSchedule', 'pageContent', 'intake', 'longCourseTerms') + [
             // H5134 — сердечко на /k/{slug}: отмечен ли этот курс зрителем.
             'favoriteKeys' => CourseFavorite::heartKeysForCurrentViewer(),
         ]);

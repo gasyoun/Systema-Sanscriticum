@@ -1,0 +1,7 @@
+# Filament: адвизори закрыты, гейт `composer audit --locked` снова зелёный
+
+Требуемая проверка `PHP 8.3 — tests` краснела с 28-11-2026 на шаге `composer audit --locked`: в базе адвизоров появились 14 записей на шесть пакетов `filament/*` (среди них GHSA-qv43-q4qj-j3gv, GHSA-qvqf-qc49-v7f8, GHSA-55rq-957v-cqc2), а залоченные `v3.3.54` попадают в диапазоны `>=3.0.0,<3.3.59`. Красный обязательный гейт блокировал слияние любого PR в репозиторий — релизные срезы при этом продолжали уходить пушем из воркtree.
+
+Апдейт точечный: `composer update "filament/*" --with-dependencies --minimal-changes` внутри существующего ограничения `^3.0` — восемь пакетов Filament поднялись `v3.3.54 → v3.3.59` (первая версия вне всех 3.x-диапазонов адвизоров), вместе с ними по обязательному требованию `filament/filament` (`livewire/livewire: ^3.8.12`) — `livewire/livewire v3.8.3 → v3.8.12`. `composer.json` не тронут, изменён только `composer.lock` — 9 пакетов; полный `--with-dependencies` без `--minimal-changes` тянул ещё 16 транзитивных обновлений, от них отказались, чтобы не расширять поверхность правки.
+
+Проверки на локальном PHP 8.3.33: `composer audit --locked` — «No security vulnerability advisories found», `composer check-platform-reqs` — success, `php artisan test --parallel` — 8532 теста, падают те же 12, что и на базовом `v3.3.54` в том же прогоне на macOS (bash 3.2 против `declare -A`, хостовый tmpfs-зонд `/tmp`, 403 на кабинетных маршрутах без `.env`), то есть регрессии от бампа нет; настоящий гейт — зелёная проверка `PHP 8.3 — tests` на ubuntu в PR этой правки.

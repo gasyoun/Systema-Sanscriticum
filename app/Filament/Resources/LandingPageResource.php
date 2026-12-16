@@ -95,7 +95,7 @@ class LandingPageResource extends Resource
 
                 // === Вебинар: письмо лиду + время выдачи лид-магнита ===
                 Section::make('Вебинар (письмо лиду и выдача лид-магнита)')
-                    ->description('Дата/время вебинара управляют и письмом-приглашением (n8n зовёт /api/webhooks/lead-step), и моментом выдачи лид-магнита в боте — он уходит за N минут до старта.')
+                    ->description('Дата/время вебинара управляют и письмом-приглашением (уходит лидам с email само, в пределах ~5 минут после заявки, пока вебинар не начался), и моментом выдачи лид-магнита в боте — он уходит за N минут до старта.')
                     ->collapsed()
                     ->schema([
                         TextInput::make('webinar_url')
@@ -1619,7 +1619,7 @@ class LandingPageResource extends Resource
                     ->boolean()
                     ->state(fn (LandingPage $record): bool => $record->canSendWebinarInvite())
                     ->label('Инвайт готов')
-                    ->tooltip('Заполнена «Ссылка на вебинар» — шаг бота webinar_invite уйдёт лиду'),
+                    ->tooltip('Заполнена «Ссылка на вебинар» — письмо-приглашение уйдёт лидам с email (webinar:send-invites)'),
                 Tables\Columns\IconColumn::make('webinar_recording_ready')
                     ->boolean()
                     ->state(fn (LandingPage $record): bool => $record->canSendWebinarRecording())

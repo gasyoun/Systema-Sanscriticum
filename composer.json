@@ -20,7 +20,7 @@
         "awcodes/filament-tiptap-editor": "^3.5",
         "barryvdh/laravel-dompdf": "^3.1",
         "danog/madelineproto": "^8.7",
-        "enshrined/svg-sanitize": "1.0.0 as 0.22.0",
+        "enshrined/svg-sanitize": "1.1.1 as 0.22.0",
         "filament/filament": "^3.0",
         "firebase/php-jwt": "^7.0",
         "guzzlehttp/guzzle": "^7.2",
@@ -32,7 +32,7 @@
         "laravel/socialite": "^5.11",
         "laravel/tinker": "^3.0",
         "league/flysystem-webdav": "^3.31",
-        "maxmind-db/reader": "1.14.0",
+        "maxmind-db/reader": "1.15.0",
         "mokhosh/filament-kanban": "dev-l13-compatibility as 2.11.0",
         "nelexa/zip": "^4.0",
         "predis/predis": "^3.6",
@@ -84,6 +84,10 @@
         ],
         "post-create-project-cmd": [
             "@php artisan key:generate --ansi"
+        ],
+        "check:legacy-hashes": [
+            "@php scripts/check_legacy_hash_calls.php --selftest",
+            "@php scripts/check_legacy_hash_calls.php"
         ]
     },
     "extra": {

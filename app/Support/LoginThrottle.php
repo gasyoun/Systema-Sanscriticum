@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\RateLimiter;
  * H3314 — per-credential login throttle shared by web and API login.
  *
  * Two counters per attempt, both with the same threshold/decay:
- *  - `login:{sha1(email|ip)}` — Laravel-standard AuthenticatesUsers semantics;
- *  - `login-account:{sha1(email)}` — account-wide counter so a distributed /
+ *  - `login:{sha256(email|ip)}` — Laravel-standard AuthenticatesUsers semantics;
+ *  - `login-account:{sha256(email)}` — account-wide counter so a distributed /
  *    IP-rotating brute force against ONE account is still locked out
  *    (acceptance: "locked after threshold regardless of source IP variation").
  *
@@ -88,11 +88,11 @@ class LoginThrottle
 
     public static function credentialKey(string $email): string
     {
-        return 'login-account:'.sha1(mb_strtolower(trim($email)));
+        return 'login-account:'.hash('sha256', mb_strtolower(trim($email)));
     }
 
     public static function ipKey(string $email, string $ip): string
     {
-        return 'login:'.sha1(mb_strtolower(trim($email)).'|'.$ip);
+        return 'login:'.hash('sha256', mb_strtolower(trim($email)).'|'.$ip);
     }
 }

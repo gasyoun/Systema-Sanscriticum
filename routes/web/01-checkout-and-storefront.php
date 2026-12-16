@@ -13,6 +13,7 @@ use App\Http\Controllers\MarathonController;
 use App\Http\Controllers\MaterialsController;
 use App\Http\Controllers\MembershipCommerceController;
 use App\Http\Controllers\MembershipController;
+use App\Http\Controllers\MembershipUpgradeController;
 use App\Http\Controllers\MiniCourseQuickEnrollController;
 use App\Http\Controllers\PublicSchedulePageController;
 use App\Http\Controllers\PublicWidgetController;
@@ -127,6 +128,12 @@ Route::get('/online/{facets}', [ShopController::class, 'index'])
 // страница не может жить раньше, чем контур H2644 реально выдаёт доступ
 // за оплату. Цены читаются из тарифов курса `club` (Filament), не из Blade.
 Route::get('/klub', [MembershipController::class, 'landing'])->name('membership.landing');
+
+// Страница апгрейда (ADR-0018 п.7): сюда уводит capability-гейт вместо 403 на
+// /library и /skill-drills. Цены и подписи — из тех же строк, что и на /klub.
+Route::get('/klub/upgrade', MembershipUpgradeController::class)
+    ->middleware('auth')
+    ->name('membership.upgrade');
 
 // Подписка «в записи» (H3916): публичный лендинг годовой подписки на архив
 // факультативов. Флаг features.recorded_subscription проверяется в контроллере

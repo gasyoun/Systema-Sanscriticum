@@ -252,6 +252,8 @@ C (warm paper, H1977); D (stepped, H1978) — доставлены, все че�
    (Telegram/VK/MAX) со своим вебхук-секретом.
 2. **Лид-магнит и прогрев.** Заявка с лендинга → доставка магнита через
    `/api/webhooks/{telegram|vk|max}-magnet` → шаги прогрева в n8n (`/api/webhooks/lead-step`).
+   Письмо-приглашение на вебинар от n8n не зависит: его рассылает планировщик
+   `webinar:send-invites` (раз в 5 минут, лидам с email, пока вебинар не начался).
 3. **Тарифы и ценообразование.** Блоки/половины блоков, тарифы `full | block_N | block_N_hH`,
    лояльные тиры (`MarketingSetting`), персональные скидки, депозиты-брони,
    промокоды — единый расчет в `Tariff`.
@@ -310,7 +312,10 @@ production-install выполняет `composer check-platform-reqs --no-dev` н
 php artisan test --parallel   # параллельный прогон (brianium/paratest) — так же гоняет CI
 php artisan test --filter=TestName
 ./vendor/bin/pint            # форматирование PHP
+composer check:legacy-hashes # fail-closed гейт на новые md5()/sha1() в app/ и config/
 ```
+
+Политика гейта и причины исключений — [`docs/LEGACY_HASH_GATE.md`](docs/LEGACY_HASH_GATE.md): новые legacy-хэши в `app/`/`config/` запрещены CI, унаследованные вызовы зафиксированы в allow-list с причиной.
 
 ---
 
@@ -556,7 +561,7 @@ php artisan telegram-support:sync --payload=storage/app/support-sample.json
 | Lead-магнит Telegram (на лендинг) | `POST /api/webhooks/telegram-magnet/{webhookKey}` | header-секрет, бот резолвится по ключу |
 | Lead-магнит VK | `POST /api/webhooks/vk-magnet` | секрет в теле |
 | Lead-магнит MAX | `POST /api/webhooks/max-magnet/{secret}` | секрет в **path** (Max не поддерживает header/body) |
-| Lead-step (цепочки писем) | `POST /api/webhooks/lead-step` | — |
+| Lead-step (письма шагов; приглашение на вебинар уходит и без него — планировщик `webinar:send-invites`) | `POST /api/webhooks/lead-step` | — |
 
 **Чат поддержки** реализован поверх мессенджеров: Telegram/VK-бот → лог
 `ChatMessage` → AI-автоответ с историей → передача куратору («позови куратора») →
@@ -606,7 +611,7 @@ Eloquent `encrypted`-cast (`MarketingSetting::$casts`). Так как у MAX с�
 
 Отгруженные/заархивированные дорожные карты лежат в корне репозитория: [ROADMAP_MEMRISE_SRS_SANSKRIT_HINDI_2026.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/ROADMAP_MEMRISE_SRS_SANSKRIT_HINDI_2026.md) — тренажёр отгружен и переименован в «колоду», текущий план контента — [docs/PLAN_SYSTEMA_KOLODA_CONTENT_PIPELINE_2026H2.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/PLAN_SYSTEMA_KOLODA_CONTENT_PIPELINE_2026H2.md); [PRANA_ROADMAP.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/PRANA_ROADMAP.md) — первоисточник идеи «Праны», заархивирован 01-10-2026 (вердикты wave 2 — [H5576](https://github.com/gasyoun/Uprava/blob/main/handoffs/H5576-OxAlpha_Systema-Sanscriticum_roadmap-verdict-w2-systema-karaoke_01.10.26.md)).
 
-Доменная модель и решения: [`CONTEXT.md`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/CONTEXT.md) (глоссарий) + [`docs/adr/`](https://github.com/gasyoun/Systema-Sanscriticum/tree/main/docs/adr) (ADR-0001…0003: fail-closed default, PAYMENT_FIX_WAVE1 flag, generated teacher_rates canon). Архитектурные/логические находки с чеками: [docs/systema-grill-flaws-2026-11-09.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/systema-grill-flaws-2026-11-09.md).
+Доменная модель и решения: [`CONTEXT.md`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/CONTEXT.md) (глоссарий) + [`docs/adr/`](https://github.com/gasyoun/Systema-Sanscriticum/tree/main/docs/adr) (ADR-0001…0003: fail-closed default, PAYMENT_FIX_WAVE1 flag, generated teacher_rates canon). Архитектурные/логические находки с чеками: [docs/systema-grill-flaws-2026-11-09.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/systema-grill-flaws-2026-11-09.md). Крипто-инвентарь (RSA/ECC/DH, SHA-1/MD5, AES): [docs/PQC_CRYPTO_INVENTORY_2026-12-05.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/PQC_CRYPTO_INVENTORY_2026-12-05.md).
 
 ### Now
 

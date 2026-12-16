@@ -29,6 +29,9 @@ class ClubMembership extends Model
 
     public const SOURCE_PAYMENT = 'payment';
 
+    /** H8790: период оплачен, когда включён трёхплановый контур. */
+    public const SOURCE_OFFER_PAYMENT = 'offer_payment';
+
     public const SOURCE_MANUAL = 'manual';
 
     public const SOURCE_REHEARSAL = 'rehearsal';

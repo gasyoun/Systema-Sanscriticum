@@ -212,6 +212,13 @@ class CourseResource extends Resource
                                     ->onColor('success')
                                     ->inline(false),
 
+                                Forms\Components\Toggle::make('guest_visit_enabled')
+                                    ->label('Разовое бесплатное посещение')
+                                    ->helperText('Студент с другого курса может один раз занять место на живом занятии этого курса. Курс появится у него в блоке «Бесплатное знакомство» в кабинете.')
+                                    ->default(false)
+                                    ->onColor('success')
+                                    ->inline(false),
+
                                 Forms\Components\Toggle::make('is_completed')
                                     ->label('Курс завершён (продаём записи)')
                                     ->helperText('Поток закончился, записи опубликованы, повторного набора нет. Вместе с тарифом-записью и включённым флагом course_recordings_sales переключает лендинг с «Записаться» на «Купить запись».')
@@ -360,7 +367,7 @@ class CourseResource extends Resource
 
                         Forms\Components\TextInput::make('cta_subject')
                             ->label('Тема для финального CTA (винительный падеж)')
-                            ->helperText('Например «философию», «хинди», «календарь». Пусто — используется «Готовы начать изучать санскрит?».')
+                            ->helperText('Например «философию», «хинди», «календарь». Пусто — используется «Готовы начать?».')
                             ->maxLength(255)
                             ->columnSpanFull(),
                     ])
@@ -581,6 +588,14 @@ class CourseResource extends Resource
                     ->label('Активен в ЛК')
                     ->boolean()
                     ->sortable(),
+
+                // Гостевые места (01-12-2026): курс открыт для разового
+                // бесплатного посещения живого занятия студентом с другого курса.
+                Tables\Columns\IconColumn::make('guest_visit_enabled')
+                    ->label('Гостям')
+                    ->boolean()
+                    ->sortable()
+                    ->tooltip('Разовое бесплатное посещение: курс виден в кабинете в блоке «Бесплатное знакомство»'),
 
                 // H5134 — сердечки «Избранное» на курсе (сигнал направлений).
                 Tables\Columns\TextColumn::make('favorites_count')

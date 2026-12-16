@@ -1,6 +1,6 @@
 # Free / Basic / Club membership and the recording gate
 
-_Created: 16-08-2026 · Last updated: 29-08-2026_
+_Created: 16-08-2026 · Last updated: 05-12-2026_
 
 > **H3648 (29-08-2026):** when `MEMBERSHIP_CLUB_STREAMS_ONLY` is on, Club/Top grant **club-stream / club-efir** recordings only. The Club row «purchased recordings» below is the H2744 D10 contract and is superseded. Flag default OFF — merge/deploy is not an enable. Operator note: [MEMBERSHIP_CLUB_STREAMS_ONLY_H3648_2026.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/MEMBERSHIP_CLUB_STREAMS_ONLY_H3648_2026.md).
 
@@ -78,6 +78,46 @@ Rollback is configuration-only: set `MEMBERSHIP_RECORDING_ENFORCE`,
 `MEMBERSHIP_RECORDING_PILOT`, and `MEMBERSHIP_RECORDING_SHADOW` to `false`, then run
 `php artisan config:clear`. No payment, membership period, group, lesson, or course row is
 changed. `membership:recording-rollback --assert-off` verifies the inverse state.
+
+### H8790 three-tier offer: stopping the sale without dropping sold rights
+
+The three-plan offer (Чандала / Шикша / Арий) has THREE independent switches:
+
+| Switch | Default | Owns |
+|---|---|---|
+| `MEMBERSHIP_THREE_TIER_OFFER` | `false` | prices, labels, storefront, access contour |
+| `MEMBERSHIP_THREE_TIER_SALES` | `true` | whether new checkouts/CTAs are open |
+| `MEMBERSHIP_THREE_TIER_SURFACES` | `false` | explicit surface visibility outside the offer flag |
+
+To stop selling while keeping everything already sold:
+
+1. Set `MEMBERSHIP_THREE_TIER_SALES=false`.
+2. Leave `MEMBERSHIP_THREE_TIER_OFFER`, `MEMBERSHIP_THREE_TIER_SURFACES`,
+   `CLUB_MEMBERSHIP`, `MEMBERSHIP_TIERED`, and `MEMBERSHIP_TOP` as they were.
+3. Run `php artisan config:clear`.
+
+The pause hides the offer's checkout links and returns 409 for new Шикша and Арий
+checkout requests. It leaves existing access and separate Standard/Professional sales in
+place. In-flight payments settle normally: the sales guard runs at checkout, before the
+customer goes to the bank.
+
+Never delete membership periods, offer tariffs, or payments to "roll back" the sale. The
+ledger is the proof of what was sold; the switches only control what is offered next.
+Do not infer offer provenance from stored amounts or headline dates: historical 1-month
+Club/Top prices are also ₽2 000/5 000 and real checkouts may include credit or discounts.
+When checkout creates a Шикша or Арий order under the enabled offer, it stores
+`claim_meta.membership_offer = true`. Fulfilment reads that marker and sets the paid period's
+`source` to `offer_payment`. A legacy order without the marker keeps its original rights and
+grace period even if the bank confirms it after rollout. A tiered tariff key by itself does
+not establish which offer was sold. Treat any actual offer order found without the marker as
+a rollout blocker.
+
+Cancelled offer periods: a Шикша/Арий period with `source = offer_payment` cancelled through
+`student.membership.cancel` keeps its named-plan entitlements until `ends_at`, then stops —
+the legacy three-day grace is preserved for every period not carrying that marker
+(flag-off/legacy membership, manually granted periods, and unmarked post-rollout settlements).
+An individually bought course recording is independent of membership and stays playable
+after cancellation.
 
 Stop the affected lane on double-charge risk, a live/schedule/homework/text/communication
 closure, wrong recording access, PII exposure, or an irreversible migration.

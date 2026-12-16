@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Concerns;
 
 use App\Models\Schedule;
+use App\Models\ScheduleAccessGrant;
 use App\Models\ScheduleAttendanceNotice;
 use App\Models\User;
 use App\Services\AttendanceNoticeService;
@@ -27,10 +28,19 @@ trait StudentScheduleConcerns
         // дней в своей зоне («суббота» у калифорнийца = пятница по-московски).
         $userTz = $user->effectiveTimezone();
 
+        // Гостевые места (01-12-2026): занятия ЧУЖИХ курсов, куда студент занял
+        // место. Показываем их в общем календаре — иначе о занятии никак не
+        // узнать: напоминаний гостям не отправляем (решение владельца продукта).
+        $grantedIds = ScheduleAccessGrant::userActiveScheduleIds($user);
+
         $upcomingEvents = Schedule::with(['course', 'group'])
-            ->where(function ($query) use ($groupIds) {
+            ->where(function ($query) use ($groupIds, $grantedIds) {
+                // orWhereIn — ВНУТРИ той же группы условий: снаружи получилось бы
+                // (A AND B) OR C, и гостевое занятие протекло бы мимо фильтра по
+                // времени (показывалось бы даже прошедшим).
                 $query->whereIn('group_id', $groupIds)
-                    ->orWhereNull('group_id');
+                    ->orWhereNull('group_id')
+                    ->orWhereIn('id', $grantedIds);
             })
             ->where(function ($query) {
                 // Карточка живёт, пока занятие не закончилось: по end, а для
@@ -78,6 +88,9 @@ trait StudentScheduleConcerns
             $noticeOptions = app(AttendanceNoticeService::class)->statusOptions();
         }
 
+        // Гостевые места среди показанных занятий — одним запросом, без N+1.
+        $guestSeats = ScheduleAccessGrant::userSeatsFor($user, $upcomingEvents->pluck('id')->all());
+
         return view('student.calendar', compact(
             'groupedEvents',
             'feedUrl',
@@ -85,6 +98,7 @@ trait StudentScheduleConcerns
             'attendanceNoticesEnabled',
             'myNotices',
             'noticeOptions',
+            'guestSeats',
         ))->with('userTz', $userTz);
     }
 

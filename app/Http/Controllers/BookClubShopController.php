@@ -100,8 +100,11 @@ final class BookClubShopController extends Controller
                 'country_code' => ['required', Rule::in(BookClubPricing::countryCodes())],
                 'country_name' => ['nullable', 'required_if:country_code,OTHER', 'string', 'max:255'],
                 'city' => ['required', 'string', 'max:255'],
-                'postal_code' => ['required', 'string', 'max:32'],
+                // ПВЗ Яндекс Доставки (виджет): индекс виджет не отдаёт —
+                // адрес точки уже в address_line, индекс не требуем.
+                'postal_code' => ['nullable', 'required_without:delivery_pvz_id', 'string', 'max:32'],
                 'address_line' => ['required', 'string', 'max:255'],
+                'delivery_pvz_id' => ['nullable', 'string', 'max:64'],
             ];
         }
 
@@ -171,9 +174,17 @@ final class BookClubShopController extends Controller
             }
         }
 
+        // ПВЗ Яндекс Доставки: id точки фиксируем в адресе — оператор по нему
+        // (или по полному адресу) создаёт отправление в кабинете Яндекс Доставки.
+        $addressLine = (string) ($validated['address_line'] ?? '');
+        $pvzId = trim((string) ($validated['delivery_pvz_id'] ?? ''));
+        if ($pvzId !== '' && ! str_starts_with($addressLine, 'ПВЗ Яндекс Доставки')) {
+            $addressLine = 'ПВЗ Яндекс Доставки (№'.$pvzId.'): '.$addressLine;
+        }
+
         // Резерв остатка + денежная пара в одной транзакции. Заказ создаётся в
         // любом случае (5+, «под заказ») — деньги не теряются, Q2/Q13.
-        $order = DB::transaction(function () use ($checkout, $stock, $book, $count, $user, $mode, $validated, $pickup, $isAbroad, $quote, $proofPath, $noteParts, $duplicateCriteria): BookClubOrder {
+        $order = DB::transaction(function () use ($checkout, $stock, $book, $count, $user, $mode, $validated, $pickup, $isAbroad, $quote, $proofPath, $noteParts, $duplicateCriteria, $addressLine): BookClubOrder {
             $stock->reserve($book, $count);
 
             return $checkout->createOrder(
@@ -200,8 +211,8 @@ final class BookClubShopController extends Controller
                     'country_code' => $pickup ? null : $validated['country_code'],
                     'country_name' => $pickup ? null : ($validated['country_name'] ?? null),
                     'city' => $pickup ? null : $validated['city'],
-                    'postal_code' => $pickup ? null : $validated['postal_code'],
-                    'address_line' => $pickup ? null : $validated['address_line'],
+                    'postal_code' => $pickup ? null : ($validated['postal_code'] ?? null),
+                    'address_line' => $pickup ? null : $addressLine,
                     'phone' => $validated['phone'] ?? null,
                     'amount' => $quote['total'],
                     'delivery_amount' => $quote['delivery'],

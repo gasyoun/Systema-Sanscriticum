@@ -7,6 +7,7 @@ namespace App\Services\Ledger;
 use App\Models\MoneyAllocation;
 use App\Models\MoneyMovement;
 use App\Models\MoneyObligation;
+use App\Support\FinancialHash;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Database\Events\TransactionCommitted;
@@ -216,8 +217,10 @@ final class LedgerService
     /**
      * D16: ошибочный прямой платёж преподавателю сторнируется и записывается заново.
      * Доказательство исходного платежа остаётся за сторнированной строкой; повторная
-     * запись получает производный ключ `rerecord:<id>:<sha1>` — ровно один на
-     * сторнированный оригинал, так что одно подтверждение не живёт дважды.
+     * запись получает производный ключ `rerecord:<id>:<sha256:hash>` (при
+     * features.pqc_financial_sha256; иначе legacy `rerecord:<id>:<sha1>`) —
+     * ровно один на сторнированный оригинал. Dual-read проверяет оба вида,
+     * так что одно подтверждение не живёт дважды и после миграции ключа.
      * Студент тот же (доказательство — его платёж); сумма, валюта, курс и преподаватель
      * могут быть исправлены.
      *
@@ -232,6 +235,14 @@ final class LedgerService
             $orig = $this->lockMovement($reversed->id);
             if ($orig->type !== MoneyMovement::DIRECT_TEACHER_RECEIPT || $this->reversalOf($orig) === null) {
                 throw new LedgerInvariantViolation('ledger: only a reversed direct teacher receipt is re-recorded');
+            }
+
+            // Dual-read: старое сторно хранит sha1-ключ, новое — sha256.
+            // Без этой проверки смена формата позволяла бы записать второе
+            // сторно на то же доказательство (уникальный индекс ловит только
+            // точное совпадение ключа).
+            if (MoneyMovement::query()->whereIn('evidence_key', FinancialHash::rerecordCandidates($orig))->exists()) {
+                throw new LedgerInvariantViolation('ledger: evidence already consumed');
             }
 
             return $this->directTeacherReceipt(
@@ -251,7 +262,7 @@ final class LedgerService
 
     public static function rerecordEvidenceKey(MoneyMovement $reversed): string
     {
-        return 'rerecord:'.$reversed->id.':'.sha1((string) $reversed->evidence_key);
+        return FinancialHash::rerecordForWrite($reversed);
     }
 
     /**

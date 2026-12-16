@@ -16,15 +16,18 @@ use Illuminate\Console\Command;
  */
 class RefreshPaypalForeignPrices extends Command
 {
-    protected $signature = 'paypal:refresh-foreign-prices {--dry-run : Compute and print without writing to tariff_foreign_prices}';
+    protected $signature = 'paypal:refresh-foreign-prices
+        {--dry-run : Compute and print without writing to tariff_foreign_prices}
+        {--eur-ceil : Use plain ceil() rounding to whole euros for EUR prices (H8796)}';
 
     protected $description = 'Recompute the published fixed EUR/USD PayPal price per active tariff (H3821)';
 
     public function handle(PaypalForeignPriceService $service): int
     {
         $dryRun = (bool) $this->option('dry-run');
+        $eurCeil = $this->option('eur-ceil') ? true : null;
 
-        $rows = $service->refreshAll($dryRun);
+        $rows = $service->refreshAll($dryRun, eurCeil: $eurCeil);
 
         $this->table(
             ['Tariff ID', 'Course', 'Title', 'RUB', 'Currency', 'FX rate (₽)', 'Price', 'Status'],

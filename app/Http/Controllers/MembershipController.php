@@ -9,9 +9,10 @@ use App\Models\ClubMembership;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Tariff;
-use App\Models\User;
 use App\Services\Membership\ClubMembershipService;
 use App\Services\Membership\LadderV2;
+use App\Services\Membership\MembershipLabels;
+use App\Services\Membership\ThreeTierOffer;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,24 +37,22 @@ final class MembershipController extends Controller
     public function __construct(private readonly ClubMembershipService $service) {}
 
     /**
-     * Лендинг подписки на личный кабинет — ПРЕВЬЮ ДЛЯ СУПЕР-АДМИНА.
+     * Публичный лендинг подписки на личный кабинет (ADR-0018).
      *
-     * Голосовой запуск MG 23-11-2026: контракт страницы — месячная лестница
-     * кабинета (Свободный / Базовый / Клуб / Top «позже») с ИИ-функциями в
-     * тарифах; публичный запуск — после 1 января 2027 (цены факультативов
-     * с января могут пересматриваться). До отдельного флипа страницу видит
-     * только супер-админ, остальные получают 404 — как и до редизайна,
-     * когда снятый с продажи Базовый ронял гейт H2645 для всех.
+     * Контракт страницы — месячная лестница кабинета (Базовый / Оптимальный /
+     * Максимальный / Премиум «позже») с ИИ-функциями в тарифах. С 01-12-2026
+     * страница публична: гейт isSuperAdmin снят, потому что лестница включилась
+     * по дате и без витрины пейволл резал бы людей, которым негде заплатить.
+     * Единственный гейт — features.club_membership (404 до включения контура).
      *
      * Правило цен H2645 сохранено: число на карточке — это строка БД
      * (месячный тариф курса `club`); fallback на membership.tiers.*.monthly_price
-     * допустим только когда строки нет вовсе (превью не должно 404-ить).
+     * допустим только когда строки нет вовсе (страница не должна 404-ить).
      * Чекаут-ссылка — только у активного тарифа; Top сознательно без ссылки:
      * он не продаётся до отдельного go/no-go (config/features.php).
      */
     public function landing(Request $request): View
     {
-        abort_unless($request->user() instanceof User && $request->user()->isSuperAdmin(), 404);
         abort_unless((bool) config('features.club_membership'), 404);
 
         $course = Course::query()
@@ -66,20 +65,53 @@ final class MembershipController extends Controller
             ->where('membership_tier', $tier->value)
             ->first();
 
-        $basicTariff = $monthlyTariff(MembershipTier::Basic);
-        $clubTariff = $monthlyTariff(MembershipTier::Club);
+        $tierTariffs = fn (MembershipTier $tier) => $course->tariffs()
+            ->where('is_active', true)
+            ->whereIn('membership_months', [1, 3, 12])
+            ->where('membership_tier', $tier->value)
+            ->orderBy('membership_months')
+            ->get()
+            ->keyBy('membership_months');
+
+        $basicTariffs = $tierTariffs(MembershipTier::Basic);
+        $clubTariffs = $tierTariffs(MembershipTier::Club);
+        $topTariffs = $tierTariffs(MembershipTier::Top);
+        $basicTariff = $basicTariffs->get(1) ?? $monthlyTariff(MembershipTier::Basic);
+        $clubTariff = $clubTariffs->get(1) ?? $monthlyTariff(MembershipTier::Club);
+        $topTariff = $monthlyTariff(MembershipTier::Top);
+
+        // H8790: утверждённое трёхплановое предложение (Чандала/Шикша/Арий).
+        // Флаг OFF → прежняя 4-карточная страница байт-в-байт.
+        if ((bool) config('features.membership_three_tier_offer', false)) {
+            $offer = app(ThreeTierOffer::class);
+
+            return view('shop.club-three-tier', [
+                'cards' => $offer->cards([
+                    'club' => $clubTariffs->all(),
+                    'top' => $topTariffs->all(),
+                ]),
+                'freeLessonsCount' => Lesson::query()->shownOnMain()->count(),
+                'promisedIntroLessons' => $offer->promisedIntroLessons(),
+                'salesEnabled' => $offer->salesEnabled(),
+            ]);
+        }
 
         return view('shop.club', [
             'basicTariff' => $basicTariff,
             'clubTariff' => $clubTariff,
+            'topTariff' => $topTariff,
+            'basicTariffs' => $basicTariffs,
+            'clubTariffs' => $clubTariffs,
             'basicPrice' => $basicTariff?->price ?? MembershipTier::Basic->monthlyPrice(),
             'clubPrice' => $clubTariff?->price ?? MembershipTier::Club->monthlyPrice(),
-            'topPrice' => MembershipTier::Top->monthlyPrice(),
+            'topPrice' => $topTariff?->price ?? MembershipTier::Top->monthlyPrice(),
             'ladderV2' => app(LadderV2::class)->active(),
             'labels' => collect(MembershipTier::cases())->mapWithKeys(
                 fn (MembershipTier $tier) => [$tier->value => app(LadderV2::class)->labelFor($tier)]
             )->all(),
             'freeLessonsCount' => Lesson::query()->shownOnMain()->count(),
+            // Та же цифра, что списывает «Спроси Сократа» (LessonAiService::trialTotal).
+            'trialAiRequests' => (int) config('lesson_ai.trial_requests', 3),
         ]);
     }
 
@@ -93,7 +125,9 @@ final class MembershipController extends Controller
             return back()->with('error', 'Действующей клубной подписки нет.');
         }
 
-        return back()->with('success', 'Продление отключено. Клуб работает до '
+        // Имя уровня — то же, что в кабинете и на витрине («Максимальный», «Шикша»).
+        return back()->with('success', 'Продление отключено. Подписка '
+            .app(MembershipLabels::class)->quoted($membership->tier_code).' работает до '
             .$membership->ends_at->translatedFormat('d F Y').'.');
     }
 

@@ -218,7 +218,9 @@ class VitrinaWaitlistPageTest extends TestCase
 
         $this->get(route('shop.waitlist'))
             ->assertOk()
-            ->assertSee('Осталось доголосовать: <span data-waitlist-count>3</span>', false);
+            // Подпись прогресса — одна на все поверхности (CourseWaitlistItem::progressLabel),
+            // поэтому в разметке это готовый текст, а не <span data-waitlist-count>.
+            ->assertSee('Осталось доголосовать: 3');
 
         // 8 голосов: порог достигнут — строка уходит с витрины целиком
         // (MG 28-10-2026: «как только порог достигается, снимать»).

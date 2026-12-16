@@ -1,4 +1,4 @@
-_Created: 23-09-2026 · Last updated: 24-09-2026 (H5397: band pass blocked on the Mac keychain — GUI session needed; measured `offline_misses: 865`)_
+_Created: 23-09-2026 · Last updated: 16-12-2026 (sheet-3 vote apply: 3 approve / 7 reject / 0 defer — kosha #797, re-vendor + lint regen; executor OxAlpha GLM 5.3 Flash `zai-coding-plan/glm-5.3-flash`)_
 
 # НКРЯ-линт русских переводов в колодах для начинающих: отчёт первого прохода (H5285)
 
@@ -23,14 +23,15 @@ The source TSVs are **not edited**: both are generated fixtures. Roots come from
 | … of which ambiguous (стоит = стоить/стоять) | 11 | 3 |
 | phrase glosses (no dictionary form to propose) | 18 | 57 |
 | proper names (not judged by frequency) | 11 | 8 |
-| NKRYa band 1 (`rare`) | 2 of the measured | 0 of the measured |
-| NKRYa band 2 (`soft_rare`) | 6 of the measured | 0 of the measured |
-| Russian rows fully measured against NKRYa | 128 of 411 | 46 of 570 |
+| NKRYa band 1 (`rare`) | **45** (all measured) | **29** (all measured) |
+| NKRYa band 2 (`soft_rare`) | 118 | 162 |
+| glossary synonym swaps proposed (`synonym_proposal`) | 14 | 19 |
+| Russian rows fully measured against NKRYa | **821 of 821** (live pass complete 16-12-2026) | **570 of 570** (live pass complete 16-12-2026) |
 
 1. **The biggest defect is not rarity but absence.** 841 of 1 286 start-chteniya SRS rows (65%) have no Russian gloss at all. 34 more carry an English dictionary line in the Russian field (`adravya` «a nothing; a worthless thing; [medic.] …»). A Russian-speaking beginner meets these words in English or not at all.
 2. **Root deck glosses are inflected verb forms from the source sentences.** 382 of 570 root glosses are one word not in dictionary form: `kṛ` «сделал», `bhū` «будет», `vac` «сказал», `gam` «пришел», `dṛś` «увидев». The proposed infinitive sits in `gloss_lemma`. Per Q2 this is mechanical and needs no vote, but it must be applied upstream in the builder, not in the seed.
-3. **Every rare or band-2 word measured so far is a fused не-/без- adjective glossing a Sanskrit a-/an- negation:** `ajara` «нестареющий» (0.35 ipm), `akṣaya` «нетленные» (2.68), `anuttama` «несравненный» (4.40), `apaṇḍita` «невежда» (4.31), `atandrita` «неустанно» (4.94), and `anartha` «не-артха» (a transliteration, absent from NKRYa). The sheet's policy card asks whether such words should get a wording built from frequent words.
-4. **No `rare` row has a more frequent synonym in our own glossary**, so the two row cards are agent rewordings: «вечно молодой» (bands 3 and 4) and «вред» (band 3, 30 ipm).
+3. **The fused не-/без- class is real but not the whole story.** The first rows measured were exactly such adjectives glossing a Sanskrit a-/an- negation: `ajara` «нестареющий» (0.35 ipm), `akṣaya` «нетленные» (2.68), `anuttama` «несравненный» (4.40), `apaṇḍita` «невежда» (4.31), `atandrita` «неустанно» (4.94), and `anartha` «не-артха» (a transliteration, absent from NKRYa). After the complete pass the rare set spans term transliterations, bookish Russian words, and rare verb forms — the sheet-2 policy card carries the full 19-row negation population.
+4. **Now 33 of the 74 `rare` rows have a more frequent synonym in our own glossary** (the partial pass saw none). The remaining 41 get agent rewordings where a frequent equivalent exists ([reword_proposals.tsv](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/data/nkrya_lint/reword_proposals.tsv), 23 entries total); sheet 1's two agent cards («вечно молодой», «вред») are folded into the same file.
 5. **No `c19_only` word yet.** Both rare lemmas measured have modern hits.
 
 ### Precision guards (found on real rows, each now a rule in the lint)
@@ -40,61 +41,48 @@ The source TSVs are **not edited**: both are generated fixtures. Roots come from
 - A fused не- participle is measured by its base verb: «неродившихся» is banded via «родиться», not a pymorphy-invented «неродиться».
 - Ambiguous forms get no proposal: берегу = берег|беречь. They are counted as `inflected_ambiguous` and resolved by the Sanskrit part of speech (verb root vs noun).
 
-## The rate limit (why the band pass is partial)
+## The rate limit
 
-The NKRYa API key is per account and shared by every session using it. Measured 23-09-2026:
+Moved to the [history companion](NKRYA_GLOSS_LINT_HISTORY_23-09-2026.md#the-rate-limit-measured-twice-the-pass-is-no-longer-partial) (16-12-2026). Current rule: ≈3 lookups/min sustained at the client's 12 s interval, the 429 back-off absorbs bursts.
 
-- A short burst of about 5 calls a minute after idle.
-- Then about **1 successful call a minute sustained**, even with no other NKRYa process on the Mac (13:40–14:45Z: 69 raw responses).
-- The 429 body is `{"detail": "Too many requests."}` with no Retry-After.
-- Read it as roughly 60 calls an hour.
+### H8540 completion (16-12-2026): the band pass ran to zero
 
-A full pass over both files needs about 950 lookups (frequency for each content lemma, plus period hits for rare ones), which is about 15 hours. The run is resumable: the evidence cache saves every 20 lookups, and `--offline` harvests the raw cache (`storage/app/nkrya_cache`, gitignored), so a stopped run loses nothing. It continues as a residual handoff.
+The H5397 residual (H8540, OxAlpha GLM 5.3 Flash `zai-coding-plan/glm-5.3-flash`) executed the live pass on the Mac on 16-12-2026: run-2 (nohup-detached, tee-captured, receipt [receipts/nkrya_h8540_live_run2.log on the worktree](https://github.com/gasyoun/Systema-Sanscriticum/tree/main/receipts) at close; the final stdout receipt beside this report) did **805 live lookups** in ~4 h 40 m sustained ≈ 3 lookups/min at the 12 s interval with **0 HTTP 429 back-offs**, lifting the evidence cache from 84 to **1091 keys**. The canonical offline receipt: `cached_keys: 1071, live_lookups: 0, offline_misses: 0, http_429_backoffs: 0` ([receipts/nkrya_h8540_offline_0miss_16-12-2026.txt](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/receipts/nkrya_h8540_offline_0miss_16-12-2026.txt)). Run-1's death the evening before was diagnosed as SIGHUP with its parent session — the Mac never sleeps (pmset log carries 0 Entering Sleep events) — which is why every relaunch is now detached.
 
-One defect found on the way: the client's offline-miss message embeds a hex cache key. A key containing the digits `429` looked like a rate-limit reply and made an «offline» run sleep. The retry test now matches `HTTP 429 ` only.
+New facts the complete pass adds:
 
-## Review sheet
+- **33 `rare` rows do have glossary synonyms** (14 lemmas + 19 roots) — finding 4 was an artifact of the partial pass; they are carded on sheet 2.
+- **21 agent rewordings** landed in [reword_proposals.tsv](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/data/nkrya_lint/reword_proposals.tsv) for band-1 rows without a glossary synonym (гуны→качества, пинд→тело, дротик→копьё, куккуры→собаки, самоистязание→мучение, 8 корневых глоссов…), each banded offline via `--measure` (batches: полоса 2–4 против текущей полосы 1). Pairs where the frequent alternative is itself band 1 (сезам↔кунжут, поглощаться↔впитываться) are honestly skipped as circular.
+- **A skip-class verdict for transliteration terms** (дхарма, шастры, Брахман, сансара, тиртха, варна…): the lint flags them `rare` correctly, but the deck's intent is to teach the term; replacing the translit with a meaning would break that intent. These rows stay flagged, counted (report-only), and carry no proposal — a human ruling is welcome via the sheet's note field.
+- **39 agent rows overflow** sheet 2's 10-card cap (swap-first policy) — carded on the next sheet, counted, not hidden.
 
-[НКРЯ: редкие слова на карточках для начинающих — заменить?](https://gasyoun.github.io/vote/sheets/systema_nkrya_gloss_lint_rare_swaps_23-09-2026.html) has 3 cards. Screening: 477 deterministic (dictionary form), 14 lookup (ambiguous, resolved by Sanskrit part of speech), 6 agent (band 2 notes), 3 human.
+## Review sheet 2 (16-12-2026)
 
-1. `ajara` «нестареющий» → «вечно молодой».
-2. `anartha` «не-артха» → «вред».
-3. Policy: for a-/an- negations, should the agent propose a wording from frequent words?
+[НКРЯ: редкие слова на карточках для начинающих — заменить? (лист 2)](https://gasyoun.github.io/vote/sheets/systema_nkrya_gloss_lint_rare_swaps2_16-12-2026.html) has **10 cards**: 9 glossary synonym swaps (subhashita/hitopadesa rows, the `synonym_proposal` the lint now finds in our own glossary) + 1 policy card (19 fused не-/без- rows — the sheet-1 rule question, now with its full population). Screening: 100 deterministic, 7 lookup, 344 agent (band-2 notes + overflow), 10 human. Evidence gate PASS 10/10; vote-readiness gate YELLOW (remote-only evidence notes; reject-store family unknown — no reject history for this lane, direct check exit 3 documented in [Uprava #9463](https://github.com/gasyoun/Uprava/pull/9463)). Approved wordings go to the upstream feeds (kosha `reading/data/hitopadesa-0.json`), never to the Systema seeds.
 
-Decisions file: `Systema-Sanscriticum/review/systema-sanscriticum-nkrya-gloss-lint_rare-swaps_23-09-2026_decisions.json`.
+**Voted 16-12-2026 (interactive chat, one sitting): 8 approve / 2 reject / 0 defer, no notes** — decisions at [review/systema-sanscriticum-nkrya-gloss-lint_rare-swaps2_16-12-2026_decisions.json](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/review/systema-sanscriticum-nkrya-gloss-lint_rare-swaps2_16-12-2026_decisions.json) ([PR #4905](https://github.com/gasyoun/Systema-Sanscriticum/pull/4905)). The 7 approved swaps went upstream the same day, per the route above: kosha feeds + byte-identical pins + MANIFEST graft ([kosha PR #795](https://github.com/gasyoun/kosha/pull/795); derived `lemmas_for_srs.tsv` updated surgically, 7 rows of 1286), then re-vendored into this repo and the lint TSVs regenerated offline (`offline_misses: 0`; the 7 rows flip `rare` → `ok`, [apply PR](https://github.com/gasyoun/Systema-Sanscriticum/pull/4906)). Rejects stay: mantra «мантры» (термин знаком аудитории), kṛṣ «вспахивая» (literal-этимология).
 
-## Band pass, second attempt — 24-09-2026 (H5397): blocked on the keychain, not on the rate limit
+**Policy verdict — negation rule APPROVED for the next lint pass:** for a-/an- fused negation glosses the agent proposes formulations from frequent words on the next sheet («вечно молодой» style) instead of leaving the fused words flagged-only. Applying the rule is the next pass's job, not the vote-apply's; [reword_proposals.tsv](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/data/nkrya_lint/reword_proposals.tsv) already carries the 21 banded agent proposals, and the regenerated [band_queue.tsv](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/data/nkrya_lint/band_queue.tsv) lists the 14 unmeasured lemmas (translit skip-class + stragglers) as the next drain order.
 
-The residual m1 was minted as H5397 and picked up by an unattended Windows worker. The pass did **not** start: the band lookups need the `ruscorpora-api` token, and no box an agent can drive holds a readable copy of it.
+**Finding for the next pass (full body in [kosha PR #795](https://github.com/gasyoun/kosha/pull/795)):** kosha `lemma_rows()` walks gloss-entry dicts (`{surface, lemma(, root)}`) as if they were chunks and spawns phantom `lemmas_for_srs.tsv` rows keyed by the Russian gloss values — measured 415 rows (~32% of the feed, all `status=empty`) on 16-12-2026. A refreeze after any gloss-slot edit leaks the new gloss into phantom identity and can silently drop a row on a (pack, lemma) key collision; the sheet-2 apply therefore edited the derived pin surgically instead of re-deriving. Fixing the walk removes 415 deck rows — a data-deletion ruling to make explicitly, not a vote-apply side effect.
 
-Measured state on `main` at 2c3f5d94, `python scripts/nkrya_gloss_lint.py lemmas roots --offline`:
+## Review sheet 3 (16-12-2026, H9097): the negation rule applied
 
-| | value |
-|---|---|
-| `cached_keys` | 67 |
-| `live_lookups` | 0 |
-| `offline_misses` | **865** |
-| `http_429_backoffs` | 0 |
+[НКРЯ: редкие слова на карточках для начинающих — заменить? (лист 3)](https://gasyoun.github.io/vote/sheets/systema_nkrya_gloss_lint_rare_swaps3_16-12-2026.html) has **10 cards** — all applications of the rule sheet 2 approved: a-/an- fused negation glosses reformulated from frequent Russian words (band 3–5 measured against band 1–2 current). Completed by H9097 (OxAlpha GLM 5.3 Flash `zai-coding-plan/glm-5.3-flash`) on 16-12-2026:
 
-865 remaining lookups at roughly 60 an hour is about **14.5 hours** — unchanged from the 23-09 estimate, and the acceptance bar (`offline_misses: 0`) is still that one long unattended run away. The lint TSVs regenerated byte-identical, so nothing has drifted since H5285.
+- **15 new wordings** landed in [reword_proposals.tsv](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/data/nkrya_lint/reword_proposals.tsv) (24→39): без недостатков, без страха, без благодарности (×2), не учёный, не выполненное, что невозможно выполнить, нежный голос, такого ещё не было, кого не победить, лучше всех, что не гибнет, не переставая, всегда внимательный (×2) — banded live via `--measure` (**+10 cache keys 1091→1101, 0 HTTP 429s**; receipts [measure](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/receipts/nkrya_h9097_measure_negation_wordings_16-12-2026.log), [run-1 import-fail](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/receipts/nkrya_h9097_drain_run1_importfail_16-12-2026.log) — the `NKRYA_CLIENT_SRC` trap: the var holds the client **directory**, not the .py).
+- **band_queue drained to zero the cheap way**: all 14 queued lemmas were already in the H8540 cache — the drain receipt reads `asked: 14, banded: 14, live_lookups: 0` ([nkrya_h9097_drain_bandqueue_16-12-2026.log](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/receipts/nkrya_h9097_drain_bandqueue_16-12-2026.log)); the queue file is rewritten header-only (nothing unmeasured in the carded sources).
+- **Negation population 19→18**: sheet-2's count included two anartha rows; the H8540 apply flipped one to «вред» (`rare`→`ok`), so 18 rows remain, 15 of them newly worded here (ajara, anartha, gāmin already carried proposals).
+- **Cards**: 10 negation rewordings, lemmas first (ajara, akṣama, akṣaya, ananuṣṭhāna, anartha, anuttama, apaṇḍita, atandrita, durdharṣa, gāmin — hitopadesa-0). Screening: 100 deterministic, 7 lookup, 336 agent, 10 human. Overflow: 8 class rows + the 24 pre-sheet-3 proposals → sheet 4. The script now cards band-2 negation rows that carry a banded proposal (the approved rule's own application) and no longer cuts the policy card — its verdict is recorded in the sheet-2 decisions JSON.
+- **Gates**: evidence gate PASS 10/10; vote-readiness gate YELLOW (reject-store family unknown — the same known-yellow zone as sheet 2, `review_reject_policy.json` still has no row for this family; remote-only evidence notes). Approved wordings go to the upstream feeds (kosha `reading/data/hitopadesa-0.json`), never to the Systema seeds.
 
-What was probed on 24-09-2026, each live, in this order:
+**Voted 16-12-2026 (interactive chat, one sitting): 3 approve / 7 reject / 0 defer, no notes** — decisions at `review/systema-sanscriticum-nkrya-gloss-lint_rare-swaps3_16-12-2026_decisions.json` ([PR #4916](https://github.com/gasyoun/Systema-Sanscriticum/pull/4916)). Approved: ajara «нестареющий» → «вечно молодой», anartha «не-артха» → «вред», gāmin — pure orthography («приносящій» → «приносящий»; the doreformennaja «і» was why NKRYa found nothing). Upstream the same day (sheet-2 route): kosha feed + byte-identical pin + 3 surgical TSV rows + MANIFEST graft ([kosha PR #797](https://github.com/gasyoun/kosha/pull/797); freeze `--check` GOAL OK, phantom-walk tests 6/6), then re-vendored with the **post-#796 870-row feed** and the lint regenerated offline (`cached_keys: 1101, offline_misses: 0`; 3 rows `rare`→`ok`, apply PR #4917). **H9096 vendored-copy-behind caveat CLOSED**: the ~416 phantom `status:empty` lint rows drop out; [band_queue.tsv](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/data/nkrya_lint/band_queue.tsv) gains 12 unmeasured gloss words (тиртх…) — next pass's live drain; `roots_gloss_lint.tsv` byte-identical.
 
-1. Windows box (MSI): `RUSCORPORA_API_TOKEN` unset; `keyring.get_password('ruscorpora-api', 'token')` returns `None`; `storage/app/nkrya_cache` is empty. No token here.
-2. The Mac is up on the tailnet (`macbook-air`, 100.90.97.31) and accepts key-auth ssh as `mac`. Both checkouts are present; `/opt/homebrew/bin/python3.13` is the only python there with `pymorphy3` (system `python3` has none).
-3. The keychain **item exists** — `security find-generic-password -s ruscorpora-api` prints its attributes, created 20260923073914Z, `acct="mac"`.
-4. Reading its **value** over ssh fails: `security … -w` exits **36** (`errSecInteractionNotAllowed`), and `security show-keychain-info` says `User interaction is not allowed`. The login keychain does not open for a non-GUI session.
-5. The usual workaround does not apply either: `launchctl asuser $(id -u) security …` answers `Could not switch to audit session: Operation not permitted` (it needs root), and `sudo -n true` on the Mac needs a password.
+**Voter preference for the next pass:** in 6 of 8 contested cards MG kept the compact/bookish current gloss over the agent's colloquial pair — band-first wording generation should prefer dictionary-close single words over colloquial pairs when the current gloss is already a dictionary word. The 7 rejected proposals stay in [reword_proposals.tsv](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/data/nkrya_lint/reword_proposals.tsv) as proposals; no status column or reject-marking convention exists — verdicts live in the decisions JSON (none invented).
 
-So this is a human-gated step, and the gate is a GUI session — not a missing credential, not the rate limit. A Terminal window opened on the Mac itself inherits the unlocked login keychain and reads the token with no prompt.
+## History (moved 16-12-2026, token-size gate)
 
-[`scripts/nkrya_h5397_mac_launch.sh`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/scripts/nkrya_h5397_mac_launch.sh) does the whole launch in one line: it refuses if a run is already live (`pgrep`), reads the token, fetches `origin`, creates the worktree `Systema-Sanscriticum-h5397-mac` off `origin/main` (the pass writes the tracked evidence cache, so it may not run in the guarded main tree), and `nohup`s the run into `~/nkrya_h5397.log`. On the Mac:
-
-```bash
-bash ~/Documents/GitHub/Systema-Sanscriticum/scripts/nkrya_h5397_mac_launch.sh
-```
-
-Afterwards ssh is fine again — the run survives the launching terminal, and progress is `tail -f ~/nkrya_h5397.log`.
+Sheet-1 section and the 24-09 H5397 keychain attempt moved to [NKRYA_GLOSS_LINT_HISTORY_23-09-2026.md](NKRYA_GLOSS_LINT_HISTORY_23-09-2026.md).
 
 ## Residuals
 
@@ -104,7 +92,7 @@ Afterwards ssh is fine again — the run survives the launching terminal, and pr
 python3 tools/mint_handoff.py --batch /Users/mac/Documents/GitHub/Systema-Sanscriticum/docs/nkrya_gloss_lint_residuals_23-09-2026/mint_spec.tsv --allow-dup
 ```
 
-1. [m1](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/nkrya_gloss_lint_residuals_23-09-2026/m1.md) (🟡2 medium): finish the NKRYa band pass (unattended, ~15 h), then cut the next sheet from new `rare` rows.
+1. [m1](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/nkrya_gloss_lint_residuals_23-09-2026/m1.md) (🟡2 medium): ~~finish the NKRYa band pass (unattended, ~15 h), then cut the next sheet from new `rare` rows~~ **DONE 16-12-2026 by H8540** (misses 0; sheet 2 published; upstream apply of the approved wordings stays with the vote).
 2. [m2](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/nkrya_gloss_lint_residuals_23-09-2026/m2.md) (🟡2 medium): apply the 478 mechanical dictionary-form fixes upstream (WhitneyRoots `ru_root_glosses.tsv`; kosha `reading/data/hitopadesa-0.json`), then rebuild the seeds.
 3. [m3](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/nkrya_gloss_lint_residuals_23-09-2026/m3.md) (🔴3 hard): fill the 841 empty and 34 English-in-Russian glosses of the start-chteniya words.
 4. [m4](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/nkrya_gloss_lint_residuals_23-09-2026/m4.md) (🔴3 hard): step 4 of the handoff, verb government (управление глаголов) in the Кочергина answer keys.

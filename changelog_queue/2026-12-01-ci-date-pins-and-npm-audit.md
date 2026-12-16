@@ -1,0 +1,13 @@
+# CI: календарные подрывы 01-12-2026 и npm-адвизори разобраны — обязательные проверки снова могут быть зелёными
+
+01-12-2026 обязательная проверка `PHP 8.3 — tests` покраснела не из-за кода, а из-за двух ДАТ, заработавших в один день, плюс свежего npm-адвизора в требуемой проверке `Frontend build (Vite + Tailwind)`. Вместе с адвизорами Filament (см. `2026-12-01-filament-audit-unblock.md`) это давало три независимых красных гейта, то есть ни один PR не мог слиться.
+
+**Лесенка подписей.** `LadderV2::active()` включает лестницу с `membership.ladder_v2.start_date = 2026-12-01` (рулинг 27-11-2026), и с этого дня `StudentController::library()` отдаёт 403 студенту без клубного членства. Девять тестов писались под контракт «до лестницы» и в день старта потребовали членство: `HybridPhase1Test`, `HybridPhase2Test` (5), `HybridShellTelemetryBeaconsTest`, `SkillDrillsCabinetFlagOnTest`, `CabinetProbeTest` (healthy-проба `student.library` внезапно давала «сбой»). Сют пинует старт лестницы далеко в будущем (`phpunit.xml`), а включённая лестница на живом маршруте покрыта новым `MembershipLadderLibraryGateTest`: 403 без членства, 200 с активным членством, 200 без членства при выключенной лестнице. Пин сделан именно ДАТОЙ, не `MEMBERSHIP_LADDER_V2_ENABLED`: phpunit отдаёт `"false"` пустой строкой, а `LadderV2` пустую строку читает как «переопределения нет».
+
+**Waiver гардов.** `GUARD_WAIVERS_EXPIRES="2026-11-30"` в `scripts/server_guards.conf` истёк накануне, и fail-closed сработал как задумано: два теста, читавшие дату waiver из живого conf (`test_waiver_downgrades_a_matching_critical_to_info`, `test_a_waiver_that_matches_nothing_asks_to_be_removed`), покраснели ровно в день истечения. Они проверяют МЕХАНИКУ waiver, а не календарь, поэтому теперь строят спек с датой в будущем; само истечение остаётся покрытым `test_an_expired_waiver_stops_working_silently_and_loudly`.
+
+**npm.** `cross-spawn 7.0.6` попал в критичный адвизор GHSA-ghv9-86vm-4v8m, и шаг `npm audit --omit=dev` (blocking) в `Frontend build` валил требуемую проверку. `npm audit fix --package-lock-only` поднимает его до `7.1.2` внутри существующего диапазона `^7.0.1`: один пакет, четыре строки лока, `found 0 vulnerabilities`.
+
+Тот же `cross-spawn` и `glob 14.0.3 → 14.0.7` — в `mobile/package-lock.json` (проверка `Mobile npm security audit`, не требуемая, но красная на каждом PR): два пакета, `found 0 vulnerabilities`.
+
+Тесты: полный сют на PHP 8.3.33 — 8535 тестов, 1 падение `DeployGuardsApplyTest` (macOS-bash 3.2 не знает `declare -A`; на ubuntu-CI тот же тест проходит — в прогоне PR он зелёный); целевой фильтр по затронутым классам — 138 passed.

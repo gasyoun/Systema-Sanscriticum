@@ -120,7 +120,7 @@ class PostMonthlySchedule extends Command
             // отправке того же URL отдает старую копию (имя файла фиксированное
             // на месяц). Хэш содержимого меняет URL при смене картинки → TG
             // перекачивает свежую. VK байты и так качает заново.
-            return Storage::disk('public')->url($path).'?v='.substr(md5($jpeg), 0, 10);
+            return Storage::disk('public')->url($path).'?v='.substr(hash('sha256', $jpeg), 0, 10);
         } catch (\Throwable $e) {
             Log::error('PostMonthlySchedule: не удалось сгенерировать JPG: '.$e->getMessage());
 

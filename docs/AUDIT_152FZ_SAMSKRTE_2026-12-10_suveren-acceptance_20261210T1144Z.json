@@ -1,0 +1,1045 @@
+{
+  "tool": "suveren",
+  "schema_version": "1.11",
+  "tool_version": "3.0.3",
+  "target": "samskrte.ru",
+  "started_at": "2026-12-10T18:43:53.519421+00:00",
+  "finished_at": "2026-12-10T18:44:44.525956+00:00",
+  "score": 96,
+  "grade": "A",
+  "overall_score": 83,
+  "overall_grade": "B",
+  "overall_incomplete": [],
+  "countries": {
+    "RU": 88,
+    "US": 12
+  },
+  "findings": [
+    {
+      "id": "SUV-DEP-TLS",
+      "category": "tls",
+      "title": "SSL-сертификат: Let's Encrypt (США)",
+      "severity": "low",
+      "description": "Сертификат выпустил иностранный удостоверяющий центр. Он может отозвать сертификат или отказать в продлении: в 2022 году так поступали с рядом российских организаций.",
+      "recommendation": "Настройте автоматический выпуск по ACME, чтобы быстро сменить УЦ. Для аудитории в России можно дополнительно выпустить сертификат НУЦ Минцифры.",
+      "services": [
+        "Let's Encrypt"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "category": "zone",
+      "category_title": "Доменная зона",
+      "service": ".ru — Координационный центр доменов .RU/.РФ",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "samskrte.ru",
+      "severity": null,
+      "note": "",
+      "located": null
+    },
+    {
+      "category": "dns",
+      "category_title": "DNS-серверы",
+      "service": "REG.RU",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "NS ns1.reg.ru, NS ns2.reg.ru",
+      "severity": null,
+      "note": "",
+      "located": null
+    },
+    {
+      "category": "hosting",
+      "category_title": "Хостинг сайта",
+      "service": "LLC «Pudlink»",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "IP 193.232.229.92 (AS198070)",
+      "severity": null,
+      "note": "",
+      "located": "RU"
+    },
+    {
+      "category": "tls",
+      "category_title": "SSL-сертификат",
+      "service": "Let's Encrypt",
+      "country": "US",
+      "foreign": true,
+      "evidence": "Let's Encrypt",
+      "severity": "low",
+      "note": "",
+      "located": null
+    },
+    {
+      "category": "analytics",
+      "category_title": "Аналитика и пиксели",
+      "service": "Яндекс Метрика",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "mc.yandex.ru · /geography",
+      "severity": null,
+      "note": "",
+      "located": null
+    },
+    {
+      "category": "analytics",
+      "category_title": "Аналитика и пиксели",
+      "service": "Top.Mail.ru",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "top-fwz1.mail.ru · /philosophy",
+      "severity": null,
+      "note": "",
+      "located": null
+    },
+    {
+      "category": "video",
+      "category_title": "Встроенное видео",
+      "service": "RUTUBE",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "rutube.ru/play/embed · /philosophy",
+      "severity": null,
+      "note": "",
+      "located": null
+    },
+    {
+      "category": "video",
+      "category_title": "Встроенное видео",
+      "service": "VK Видео",
+      "country": "RU",
+      "foreign": false,
+      "evidence": "vk.com/video_ext.php · /hindi",
+      "severity": null,
+      "note": "",
+      "located": null
+    }
+  ],
+  "checks": [
+    {
+      "id": "SUV-ATK-001",
+      "group": "Сценарии атак",
+      "title": "Фишинг от имени компании",
+      "status": "fail",
+      "details": "1) Письмо от имени любого адреса @samskrte.ru не отклоняется почтовыми сервисами (SUV-MAIL-001). 2) Клиенты привыкли вводить данные на сайте: в письме — ссылка на копию сайта и форму с личными данными. 3) Письмо от «вашего» адреса вызывает доверие: данные и деньги уходят злоумышленнику.",
+      "recommendation": "Поставьте DMARC с p=reject, убедившись по отчётам, что настоящая почта проходит: поддельные письма от вашего домена перестанут доходить, и цепочка рвётся.",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-001",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Политика обработки персональных данных",
+      "status": "ok",
+      "details": "Политика опубликована.",
+      "recommendation": "",
+      "link": "https://samskrte.ru/dokumenty/privacy",
+      "law": "152-ФЗ, ст. 18.1",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61801/",
+      "evidence": [
+        {
+          "kind": "url",
+          "what": "Ссылка на политику",
+          "value": "https://samskrte.ru/dokumenty/privacy"
+        },
+        {
+          "kind": "url",
+          "what": "Проверенные страницы",
+          "value": "главная, /geography, /philosophy, /sans, /hanuman, /calendary, /hindi"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-002",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Содержание политики",
+      "status": "ok",
+      "details": "В политике есть все разделы из рекомендаций Роскомнадзора: цели, основания, данные, сроки, уничтожение, права субъекта, меры защиты.",
+      "recommendation": "",
+      "link": null,
+      "law": "152-ФЗ, ст. 18.1",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61801/",
+      "evidence": [
+        {
+          "kind": "url",
+          "what": "Ссылка на политику",
+          "value": "https://samskrte.ru/dokumenty/privacy"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-011",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Политика и реальность",
+      "status": "ok",
+      "details": "Политика не расходится с тем, что видно на сайте: оператор, данные из форм, cookies и сервисы не противоречат ей.",
+      "recommendation": "",
+      "link": null,
+      "law": "152-ФЗ, ст. 18.1",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61801/",
+      "evidence": [
+        {
+          "kind": "url",
+          "what": "Ссылка на политику",
+          "value": "https://samskrte.ru/dokumenty/privacy"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-003",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Согласие на обработку в формах",
+      "status": "ok",
+      "details": "Форм с персональными данными: 3, во всех есть согласие.",
+      "recommendation": "",
+      "link": null,
+      "law": "152-ФЗ, ст. 9",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61801/",
+      "evidence": [
+        {
+          "kind": "html",
+          "what": "Форма на странице главная",
+          "value": "поля: website (text), email (email), pd_consent (checkbox), is_promo_agreed (checkbox); согласие рядом: есть"
+        },
+        {
+          "kind": "html",
+          "what": "Форма на странице главная",
+          "value": "поля: name (text), email (email), phone (tel), scw-consent    (checkbox), text (text); согласие рядом: есть"
+        },
+        {
+          "kind": "html",
+          "what": "Форма на странице /sans",
+          "value": "поля: name (text), contact (text), email (email), social (text), pd_consent (checkbox), is_promo_agreed (checkbox); согласие рядом: есть"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-004",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Отдельное согласие на обработку",
+      "status": "warn",
+      "details": "Согласие, возможно, оформлено не отдельно: на странице входа (/online) согласие дают вместе с другим документом или согласием: «Публичная оферта Согласие на обработку персональных данных Согласие на рекламную рассылку Согласие на использование фото- и видеоматериалов Rukovodstvo Student…».",
+      "recommendation": "С 1 сентября 2025 года согласие на обработку персональных данных оформляется отдельно от других документов, которые посетитель принимает или подписывает (152-ФЗ, ст. 9 ч. 1 в ред. 156-ФЗ). Сделайте отдельный текст согласия и отдельный чекбокс для него, не объединяя его с офертой, пользовательским соглашением или согласием на рассылку.",
+      "link": null,
+      "law": "152-ФЗ, ст. 9 ч. 1",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61801/",
+      "evidence": [
+        {
+          "kind": "html",
+          "what": "Текст (/online)",
+          "value": "Публичная оферта Согласие на обработку персональных данных Согласие на рекламную рассылку Согласие на использование фото- и видеоматериалов Rukovodstvo Student…"
+        },
+        {
+          "kind": "url",
+          "what": "Отдельный документ согласия",
+          "value": "https://samskrte.ru/dokumenty/soglasie-pd"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-005",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Уведомление о cookies",
+      "status": "ok",
+      "details": "Сайт использует Яндекс Метрика, Top.Mail.ru и показывает уведомление о cookies.",
+      "recommendation": "",
+      "link": null,
+      "law": "152-ФЗ, ст. 9",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61801/",
+      "evidence": [
+        {
+          "kind": "url",
+          "what": "Яндекс Метрика",
+          "value": "mc.yandex.ru · /geography"
+        },
+        {
+          "kind": "url",
+          "what": "Top.Mail.ru",
+          "value": "top-fwz1.mail.ru · /philosophy"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-006",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Трансграничная передача данных",
+      "status": "ok",
+      "details": "Скрипты иностранных сервисов, получающие данные посетителей, не найдены.",
+      "recommendation": "",
+      "link": null,
+      "law": "152-ФЗ, ст. 12",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61801/",
+      "evidence": [],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-007",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Хранение данных в России",
+      "status": "ok",
+      "details": "Сервер сайта в России по базе расположения серверов.",
+      "recommendation": "",
+      "link": null,
+      "law": "152-ФЗ, ст. 18 ч. 5",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61801/",
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "Team Cymru (владельцы сетей IP-адресов), запрос от 10.12.2026"
+        },
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "DB-IP, https://db-ip.com, база от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-008",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Защищённое соединение",
+      "status": "ok",
+      "details": "Сайт работает по HTTPS.",
+      "recommendation": "",
+      "link": null,
+      "law": "152-ФЗ, ст. 19",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61801/",
+      "evidence": [
+        {
+          "kind": "url",
+          "what": "Адрес сайта",
+          "value": "https://samskrte.ru/"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-009",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Реестр операторов персональных данных",
+      "status": "ok",
+      "details": "Индивидуальный предприниматель ГАСУНС МАРЦИС (ИНН 540861224623) в реестре: № 77-26-533694 от 09.02.2026.",
+      "recommendation": "",
+      "link": "https://pd.rkn.gov.ru/operators-registry/operators-list/?id=77-26-533694",
+      "law": "152-ФЗ, ст. 22",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61801/",
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "Реестр операторов ПДн Роскомнадзора (pd.rkn.gov.ru), запрос от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-LAW-001",
+      "group": "Другие требования законов",
+      "title": "Вход через иностранные сервисы",
+      "status": "ok",
+      "details": "Входа через Google, Apple и другие иностранные сервисы не найдено (проверено: главная, /online, /geography, /philosophy, /sans, /hanuman и др.). Если вход открывается во всплывающем окне, проверьте его вручную.",
+      "recommendation": "",
+      "link": null,
+      "law": "149-ФЗ, ст. 8 ч. 10",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61798/",
+      "evidence": [],
+      "accepted": null
+    },
+    {
+      "id": "SUV-PD-010",
+      "group": "Персональные данные (152-ФЗ)",
+      "title": "Куда уходят данные посетителя",
+      "status": "ok",
+      "details": "Открыв сайт, браузер посетителя передаёт его IP-адрес, а часто и cookies 4 сторонним сервисам: Россия — RUTUBE, Top.Mail.ru, VK Видео, Яндекс Метрика. Страна — юрисдикция владельца сервиса, а для неизвестных базе — страна сети, где стоит сервер.",
+      "recommendation": "",
+      "link": null,
+      "law": "152-ФЗ, ст. 12",
+      "law_url": "https://www.consultant.ru/document/cons_doc_LAW_61801/",
+      "evidence": [
+        {
+          "kind": "url",
+          "what": "RUTUBE (Россия)",
+          "value": "rutube.ru"
+        },
+        {
+          "kind": "url",
+          "what": "VK Видео (Россия)",
+          "value": "vk.com"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-BLK-001",
+      "group": "Блокировки в России",
+      "title": "Домен в реестре блокировок",
+      "status": "ok",
+      "details": "Домен не заблокирован.",
+      "recommendation": "",
+      "link": "https://antifilter.download/list/",
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "antifilter.download, выгрузка реестра РКН от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-BLK-002",
+      "group": "Блокировки в России",
+      "title": "IP-адреса сайта",
+      "status": "ok",
+      "details": "IP сайта не заблокированы.",
+      "recommendation": "",
+      "link": "https://antifilter.download/list/",
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "antifilter.download, выгрузка реестра РКН от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-BLK-003",
+      "group": "Блокировки в России",
+      "title": "Сторонние сервисы в реестре блокировок",
+      "status": "ok",
+      "details": "Ни один из сторонних доменов, с которых грузится сайт (2), не заблокирован.",
+      "recommendation": "",
+      "link": "https://antifilter.download/list/",
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "antifilter.download, выгрузка реестра РКН от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-001",
+      "group": "Защита почты от подделки",
+      "title": "Можно ли подделать письмо от имени @samskrte.ru",
+      "status": "fail",
+      "details": "Да: у домена нет DMARC-записи, поэтому письмо с адресом отправителя director@samskrte.ru, скорее всего, дойдёт до получателя, и подмену он не заметит. Так рассылают фишинг и поддельные счета от имени компании. Домен не принимает почту, но мошенники всё равно могут писать от его имени.",
+      "recommendation": "Запретите отправку от имени домена: TXT samskrte.ru \"v=spf1 -all\" и TXT _dmarc.samskrte.ru \"v=DMARC1; p=reject\".",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "TXT samskrte.ru",
+          "value": ""
+        },
+        {
+          "kind": "dns",
+          "what": "TXT _dmarc.samskrte.ru",
+          "value": ""
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-002",
+      "group": "Защита почты от подделки",
+      "title": "SPF: кто может отправлять почту",
+      "status": "fail",
+      "details": "SPF-записи нет: домен почту не отправляет, но и не запрещает этого, поэтому письмо от его имени может отправить любой сервер.",
+      "recommendation": "Опубликуйте для samskrte.ru TXT-запись \"v=spf1 -all\": домен не отправляет почту.",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "TXT samskrte.ru",
+          "value": ""
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-003",
+      "group": "Защита почты от подделки",
+      "title": "DMARC: что делать с поддельными письмами",
+      "status": "fail",
+      "details": "DMARC-записи нет: почтовые сервисы не знают, что делать с письмами, которые выдают себя за ваш домен, и пропускают их.",
+      "recommendation": "Добавьте TXT-запись _dmarc.samskrte.ru со значением \"v=DMARC1; p=reject\": домен почту не отправляет, поэтому сразу запретите письма от его имени.",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "TXT _dmarc.samskrte.ru",
+          "value": ""
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-MAIL-007",
+      "group": "Защита почты от подделки",
+      "title": "BIMI: логотип компании в почтовых программах",
+      "status": "ok",
+      "details": "Записи BIMI (default._bimi.samskrte.ru) нет. Это не проблема: BIMI только показывает логотип компании рядом с её письмами в некоторых почтовых программах (Gmail, Apple Mail, Yahoo) и на защиту от подделки не влияет.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "TXT default._bimi.samskrte.ru",
+          "value": ""
+        },
+        {
+          "kind": "dns",
+          "what": "TXT _dmarc.samskrte.ru",
+          "value": ""
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-001",
+      "group": "Безопасность сайта",
+      "title": "Сторонний код на сайте",
+      "status": "ok",
+      "details": "Сторонних скриптов в коде страниц не найдено.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-002",
+      "group": "Безопасность сайта",
+      "title": "Скрипты с брошенных и скомпрометированных доменов",
+      "status": "ok",
+      "details": "Таких скриптов не найдено.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-009",
+      "group": "Безопасность сайта",
+      "title": "Ключи и секреты в коде сайта",
+      "status": "ok",
+      "details": "Секретов и ключей не найдено (проверено источников кода: 10).",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-010",
+      "group": "Безопасность сайта",
+      "title": "Уязвимые версии библиотек",
+      "status": "ok",
+      "details": "Библиотек с явно указанной версией (jQuery, Bootstrap, Vue, React и др.) не найдено.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "база retire.js, встроенная копия от 08.11.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-004",
+      "group": "Безопасность сайта",
+      "title": "Политика безопасности контента (CSP)",
+      "status": "warn",
+      "details": "Заголовка Content-Security-Policy нет: если на сайт внедрят скрипт (через уязвимость или взломанный сторонний сервис), браузер его выполнит. Есть только режим наблюдения (Report-Only), он ничего не блокирует.",
+      "recommendation": "Режим наблюдения уже включён: разберите его отчёты о нарушениях и, когда настоящие скрипты перестанут в них попадать, отправляйте ту же политику в заголовке Content-Security-Policy.",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "header",
+          "what": "Заголовок Content-Security-Policy",
+          "value": ""
+        },
+        {
+          "kind": "header",
+          "what": "Заголовок Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self' https://samskrtam.ru; report-uri /csp-report"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-005",
+      "group": "Безопасность сайта",
+      "title": "Принудительный HTTPS (HSTS)",
+      "status": "ok",
+      "details": "HSTS включён на 365 дн.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "header",
+          "what": "Заголовок Strict-Transport-Security",
+          "value": "max-age=31536000"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-006",
+      "group": "Безопасность сайта",
+      "title": "Защитные заголовки",
+      "status": "ok",
+      "details": "Защита от встраивания и подмены типа файлов есть.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "header",
+          "what": "Заголовок X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "kind": "header",
+          "what": "Заголовок X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-007",
+      "group": "Безопасность сайта",
+      "title": "Флаги cookies",
+      "status": "ok",
+      "details": "Проверено cookies: 2. Сессионных без защитных флагов нет.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "header",
+          "what": "Set-Cookie XSRF-TOKEN",
+          "value": "Secure: есть; HttpOnly: нет; SameSite: lax"
+        },
+        {
+          "kind": "header",
+          "what": "Set-Cookie laravel_session",
+          "value": "Secure: есть; HttpOnly: есть; SameSite: lax"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-015",
+      "group": "Безопасность сайта",
+      "title": "Политика Referrer-Policy",
+      "status": "ok",
+      "details": "Referrer-Policy в заголовке: strict-origin-when-cross-origin: полный адрес страницы другим сайтам не передаётся.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "header",
+          "what": "Заголовок Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-017",
+      "group": "Безопасность сайта",
+      "title": "Ограничение функций браузера (Permissions-Policy)",
+      "status": "ok",
+      "details": "Permissions-Policy задан: браузер знает, какие функции странице и встроенным фреймам разрешены.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "header",
+          "what": "Заголовок Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-014",
+      "group": "Безопасность сайта",
+      "title": "Перенаправление с HTTP на HTTPS",
+      "status": "ok",
+      "details": "http:// перенаправляет на HTTPS.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "url",
+          "what": "http://samskrte.ru/",
+          "value": "перенаправляет на HTTPS"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-008",
+      "group": "Безопасность сайта",
+      "title": "TLS: сертификат и протоколы",
+      "status": "ok",
+      "details": "Сервер samskrte.ru, соединение TLS 1.3. Сертификат действует ещё 69 дн. (до 18.02.2027). TLS 1.0 и 1.1 отключены. Проверка TLS поверхностная: срок, доверие браузеров и отзыв сертификата, версии TLS 1.0/1.1; шифры, длина ключа и уязвимости сервера не проверяются.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "tls",
+          "what": "Сертификат samskrte.ru",
+          "value": "выдан: CN=YE1,O=Let's Encrypt,C=US; действует до 2027-02-18; протокол по умолчанию: TLSv1.3"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-012",
+      "group": "Безопасность сайта",
+      "title": "Ограничение центров сертификации (CAA)",
+      "status": "unknown",
+      "details": "Не проверено: DNS не ответил вовремя на запрос CAA samskrte.ru.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [],
+      "accepted": null
+    },
+    {
+      "id": "SUV-WEB-013",
+      "group": "Безопасность сайта",
+      "title": "Подпись DNS (DNSSEC)",
+      "status": "ok",
+      "details": "Зона samskrte.ru не защищена DNSSEC. Это допустимо, но без подписи ответы DNS о сайте и почте можно подменить по дороге к посетителю, и проверяющий резолвер этого не заметит. Подпись включается у DNS-хостинга, запись DS публикует регистратор; зона .ru DNSSEC поддерживает.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "dns",
+          "what": "DS samskrte.ru",
+          "value": ""
+        },
+        {
+          "kind": "dns",
+          "what": "DNSKEY samskrte.ru",
+          "value": ""
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-SUB-001",
+      "group": "Поддомены",
+      "title": "Поддомены в публичных журналах сертификатов",
+      "status": "ok",
+      "details": "Найдено поддоменов: 2 (источник: crt.sh). Сейчас открываются 2, через CNAME на внешние сервисы указывают 0. Этот список видит любой: проверьте, что среди них нет забытых тестовых и служебных адресов.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "журналы сертификатов, crt.sh, список от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-SUB-002",
+      "group": "Поддомены",
+      "title": "Захват поддоменов",
+      "status": "ok",
+      "details": "Признаков захвата не найдено среди 2 поддоменов.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "«Can I take over XYZ?» (EdOverflow и соавторы), сверено 17.10.2026"
+        },
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "журналы сертификатов, crt.sh, список от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-SUB-003",
+      "group": "Поддомены",
+      "title": "Висящие A-записи на облачные адреса",
+      "status": "ok",
+      "details": "Ни один поддомен не указывает на адреса AWS, Google Cloud, Oracle Cloud и DigitalOcean из их опубликованных списков.",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "AWS, https://ip-ranges.amazonaws.com/ip-ranges.json, список от 10.12.2026"
+        },
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "Google Cloud, https://www.gstatic.com/ipranges/cloud.json, список от 10.12.2026"
+        },
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "Oracle Cloud, https://docs.oracle.com/en-us/iaas/tools/public_ip_ranges.json, список от 10.12.2026"
+        },
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "DigitalOcean, https://digitalocean.com/geo/google.csv, список от 10.12.2026"
+        },
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "журналы сертификатов, crt.sh, список от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    },
+    {
+      "id": "SUV-SUB-004",
+      "group": "Поддомены",
+      "title": "Висящие NS-записи",
+      "status": "ok",
+      "details": "Делегирований на несуществующие NS-домены нет (samskrte.ru и 2 поддомена).",
+      "recommendation": "",
+      "link": null,
+      "law": null,
+      "law_url": null,
+      "evidence": [
+        {
+          "kind": "registry",
+          "what": "Источник",
+          "value": "журналы сертификатов, crt.sh, список от 10.12.2026"
+        }
+      ],
+      "accepted": null
+    }
+  ],
+  "fines": null,
+  "migration": [
+    {
+      "id": "SUV-DEP-TLS",
+      "category": "tls",
+      "services": [
+        "Let's Encrypt"
+      ],
+      "severity": "low",
+      "difficulty": "easy",
+      "cost": "бесплатно (сертификат НУЦ Минцифры) или по тарифу российского УЦ",
+      "alternatives": [
+        "автоматический выпуск по ACME",
+        "сертификат НУЦ Минцифры (дополнительно)"
+      ],
+      "steps": [
+        "Настройте автоматический выпуск и продление сертификата (ACME, например certbot): тогда сменить удостоверяющий центр можно за минуты.",
+        "Держите готовый план смены удостоверяющего центра — замена займёт минуты.",
+        "Для аудитории в России можно дополнительно выпустить сертификат НУЦ Минцифры."
+      ]
+    }
+  ],
+  "facts": {
+    "host": "samskrte.ru",
+    "domain": "samskrte.ru",
+    "ns": [
+      {
+        "host": "ns1.reg.ru",
+        "ip": "176.99.13.11",
+        "asn": "AS197695",
+        "as_name": "«Domain names registrar REG.RU», Ltd",
+        "country": "RU",
+        "located": "RU"
+      },
+      {
+        "host": "ns2.reg.ru",
+        "ip": "176.99.13.12",
+        "asn": "AS197695",
+        "as_name": "«Domain names registrar REG.RU», Ltd",
+        "country": "RU",
+        "located": "RU"
+      }
+    ],
+    "mx": [],
+    "web": [
+      {
+        "ip": "193.232.229.92",
+        "asn": "AS198070",
+        "as_name": "LLC «Pudlink»",
+        "country": "RU",
+        "located": "RU"
+      }
+    ],
+    "registrar": null,
+    "tls_issuer": "Let's Encrypt",
+    "tls_trusted": true,
+    "final_url": "https://samskrte.ru/",
+    "page_status": 200,
+    "rendered": false,
+    "page_problem": null,
+    "home_error": null,
+    "page_unseen": null,
+    "dns_unanswered": [],
+    "extra_pages": [
+      "https://samskrte.ru/geography",
+      "https://samskrte.ru/philosophy",
+      "https://samskrte.ru/sans",
+      "https://samskrte.ru/hanuman",
+      "https://samskrte.ru/calendary",
+      "https://samskrte.ru/hindi"
+    ],
+    "unknown_domains": [],
+    "dataflow": [
+      {
+        "country": "RU",
+        "name": "Россия",
+        "foreign": false,
+        "known_owner": true,
+        "services": [
+          "RUTUBE",
+          "Top.Mail.ru",
+          "VK Видео",
+          "Яндекс Метрика"
+        ]
+      }
+    ],
+    "web_security": {
+      "third_party_scripts": [],
+      "without_sri": [],
+      "headers": {
+        "content-security-policy-report-only": "default-src 'self'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'self' https://samskrtam.ru; report-uri /csp-report",
+        "x-frame-options": "SAMEORIGIN",
+        "x-content-type-options": "nosniff",
+        "strict-transport-security": "max-age=31536000",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()"
+      },
+      "cookies": [
+        {
+          "name": "XSRF-TOKEN",
+          "secure": true,
+          "httponly": false,
+          "samesite": "lax"
+        },
+        {
+          "name": "laravel_session",
+          "secure": true,
+          "httponly": true,
+          "samesite": "lax"
+        }
+      ],
+      "tls": {
+        "version": "TLSv1.3",
+        "expires": "2027-02-18T01:48:39+00:00",
+        "legacy": {
+          "TLS 1.0": false,
+          "TLS 1.1": false
+        }
+      },
+      "abandoned": {},
+      "leaks": [],
+      "libraries": [],
+      "cms": []
+    },
+    "subdomains": {
+      "source": "crt.sh",
+      "total": 2,
+      "cut_short": false,
+      "checked": [
+        {
+          "name": "samudra.samskrte.ru",
+          "cname": [],
+          "addresses": [
+            "193.232.229.92"
+          ]
+        },
+        {
+          "name": "www.samskrte.ru",
+          "cname": [],
+          "addresses": [
+            "193.232.229.92"
+          ]
+        }
+      ],
+      "dangling_ns": [],
+      "cloud": [],
+      "takeover": []
+    }
+  },
+  "notes": [
+    "Не удалось получить регистратора: WHOIS недоступен (сервер не ответил вовремя)",
+    "Проверено страниц: 7 (главная и ещё 6). Скрипты искались в коде страниц: то, что подгружается скриптами, может не попасть в отчёт (режим --browser находит больше)."
+  ]
+}

@@ -75,6 +75,8 @@ final class LessonAiController extends Controller
             return $this->error('asleep', 503, ['hours' => (string) config('knowledge.tunnel_hours', '')] + $this->quota($user));
         }
 
+        // Чем оплачен запрос, знает только контроллер: джоба вернёт его в тот же счётчик.
+        $trial = $this->service->onTrial($user);
         if (! $this->service->takeQuota($user)) {
             return $this->error('limit', 429, $this->quota($user));
         }
@@ -85,6 +87,7 @@ final class LessonAiController extends Controller
             'lesson_id' => $lesson->id,
             'task' => $task,
             'status' => 'pending',
+            'trial' => $trial,
         ], LessonAiJob::TTL);
 
         LessonAiJob::dispatch($token, $lesson->id, $task, $input, $user->id);
@@ -99,13 +102,18 @@ final class LessonAiController extends Controller
     }
 
     /**
-     * Счётчик для панели: сколько запросов осталось на сегодня.
+     * Счётчик для панели: сколько запросов осталось — пробных или на сегодня.
+     * trial=true — студент без подписки, фронт показывает ссылку на /klub.
      *
-     * @return array{left: int, limit: int}
+     * @return array{left: int, limit: int, trial: bool}
      */
     private function quota(User $user): array
     {
-        return ['left' => $this->service->quotaLeft($user), 'limit' => $this->service->dailyLimit()];
+        return [
+            'left' => $this->service->quotaLeft($user),
+            'limit' => $this->service->limitFor($user),
+            'trial' => $this->service->onTrial($user),
+        ];
     }
 
     public function poll(Request $request, string $slug, int $lessonId, string $token): JsonResponse
@@ -159,7 +167,7 @@ final class LessonAiController extends Controller
         if (! is_array($raw)) {
             return null;
         }
-        unset($raw['user_id'], $raw['lesson_id'], $raw['refunded']);
+        unset($raw['user_id'], $raw['lesson_id'], $raw['refunded'], $raw['trial']);
 
         return $raw;
     }

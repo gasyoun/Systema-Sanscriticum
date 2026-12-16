@@ -15,6 +15,7 @@ use App\Models\WaitlistVote;
 use App\Services\Membership\PrivateArchiveEligibility;
 use App\Support\CourseCadence;
 use App\Support\FlagshipExperiments;
+use App\Support\InternalAccounts;
 use App\Support\ShopCatalogUrl;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -273,8 +274,12 @@ class CourseCatalog extends Component
         // прогресс голосов и кнопку «Намерен участвовать» (механика /online/zhdun).
         // Тот же скоуп, что на витрине ждуна (is_listed, без closed/scheduled).
         // Флаг OFF — карточки живут как раньше, лишнего запроса нет.
+        // Голоса студентов, не staff (рулинг MG 26-10-2026): счётчик карточки
+        // обязан совпадать со счётчиком витрины, страницы курса и с числом,
+        // которое вернёт голосование (иначе подпись прогресса «прыгнет»).
         $waitlistByCourse = [];
         $votedWaitlistIds = [];
+        $votedWaitlistPrefs = [];
         if ((bool) config('features.waitlist_voting', false) && $courses->isNotEmpty()) {
             $waitlistItems = CourseWaitlistItem::query()
                 ->where('is_listed', true)
@@ -283,18 +288,23 @@ class CourseCatalog extends Component
                     CourseWaitlistItem::STATUS_CLOSED,
                     CourseWaitlistItem::STATUS_SCHEDULED,
                 ])
-                ->withCount('votes')
+                ->withCount(['votes as votes_count' => fn ($q) => $q->whereNotIn('user_id', InternalAccounts::ids())])
                 ->get();
 
             $waitlistByCourse = $waitlistItems->keyBy('course_id')->all();
 
-            // «Я уже голосовал» — карточка в состоянии «Голос учтен» (как на ждуне).
+            // «Я уже голосовал» — карточка в состоянии «Голос учтен» (как на ждуне),
+            // H4206: рядом — моё пожелание времени (id строки → morning|day|evening|any).
             if (Auth::check() && $waitlistItems->isNotEmpty()) {
-                $votedWaitlistIds = WaitlistVote::query()
+                $myVotes = WaitlistVote::query()
                     ->where('user_id', Auth::id())
                     ->whereIn('course_waitlist_item_id', $waitlistItems->modelKeys())
-                    ->pluck('course_waitlist_item_id')
-                    ->all();
+                    ->get(['course_waitlist_item_id', 'slot_preference']);
+
+                foreach ($myVotes as $myVote) {
+                    $votedWaitlistIds[] = (int) $myVote->course_waitlist_item_id;
+                    $votedWaitlistPrefs[(int) $myVote->course_waitlist_item_id] = $myVote->slot_preference;
+                }
             }
         }
 
@@ -308,6 +318,7 @@ class CourseCatalog extends Component
             'nextStepByCourse' => $nextStepByCourse,
             'waitlistByCourse' => $waitlistByCourse,
             'votedWaitlistIds' => $votedWaitlistIds,
+            'votedWaitlistPrefs' => $votedWaitlistPrefs,
         ]);
     }
 }

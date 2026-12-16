@@ -348,6 +348,41 @@ document.addEventListener('alpine:init', () => {
                      бейдже справа) раздвигал бы колонку шире вьюпорта. --}}
                 <div class="md:col-span-7 min-w-0 space-y-6 mb-10 md:mb-0">
 
+                    @if(! empty($termOptions))
+                        <div class="bg-white p-6 sm:p-7 rounded-3xl shadow-sm shadow-gray-100/60 border border-gray-100"
+                             data-testid="checkout-term-selector">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <h4 class="text-base font-extrabold text-gray-900">Срок оплаты</h4>
+                                <span class="text-xs font-semibold text-gray-500">
+                                    {{ collect($termOptions)->firstWhere('active', true)['blocks_label'] ?? '' }}
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                @foreach($termOptions as $opt)
+                                    <a href="{{ $opt['checkout_url'] }}"
+                                       class="rounded-2xl border px-4 py-3 transition-all {{ $opt['active'] ? 'border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600' : 'border-gray-200 bg-gray-50/50 hover:border-indigo-300' }}">
+                                        <div class="text-xs font-extrabold uppercase tracking-wider {{ $opt['active'] ? 'text-indigo-700' : 'text-gray-500' }}">
+                                            {{ $opt['label'] }}
+                                        </div>
+                                        <div class="mt-1 flex items-baseline gap-1.5">
+                                            <span class="text-base font-black text-gray-900 tabular-nums">{{ $opt['final_price_formatted'] }} ₽</span>
+                                            @if($opt['has_discount'])
+                                                <span class="text-xs text-gray-400 line-through tabular-nums">{{ $opt['base_price_formatted'] }} ₽</span>
+                                            @endif
+                                        </div>
+                                    </a>
+                                @endforeach
+                            </div>
+                            @if(! empty($termContext['hint']))
+                                <p class="mt-3 text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-xl px-3.5 py-2.5 leading-relaxed"
+                                   data-testid="checkout-term-discount-hint">
+                                    {{ $termContext['hint'] }}. Сейчас применяется полная цена без скидки.
+                                    <a href="{{ route('membership.landing') }}" class="font-bold underline hover:text-amber-950">Выбрать подписку</a>
+                                </p>
+                            @endif
+                        </div>
+                    @endif
+
                     <form action="{{ route('payment.create') }}" method="POST" id="checkout-form" class="space-y-6">
                         @csrf
                         <input type="hidden" name="tariff_id" value="{{ $tariff->id }}">
@@ -730,6 +765,17 @@ document.addEventListener('alpine:init', () => {
                                             <p class="text-xs text-indigo-200 mt-0.5 leading-relaxed">Применена к вашему аккаунту</p>
                                         </div>
                                     </div>
+                                @elseif(!empty($membershipTermDiscount) && empty($appliedPromo))
+                                    <div class="mb-6 bg-white/5 border border-white/10 p-4 rounded-2xl flex items-center gap-4 backdrop-blur-sm"
+                                         data-testid="checkout-membership-term-discount">
+                                        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 shadow-lg shadow-emerald-900/30">
+                                            <i class="fas fa-award text-sm"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-sm font-extrabold text-white">Скидка по подписке «{{ $membershipTermDiscount['tier_label'] }}»: −{{ $membershipTermDiscount['percent'] }}%</p>
+                                            <p class="text-xs text-indigo-200 mt-0.5 leading-relaxed">Применена автоматически</p>
+                                        </div>
+                                    </div>
                                 @elseif(!empty($isLoyal) && $isLoyal && empty($appliedPromo))
                                     <div class="mb-6 bg-white/5 border border-white/10 p-4 rounded-2xl flex items-center gap-4 backdrop-blur-sm">
                                         <div class="bg-gradient-to-br from-brand to-brand-hover text-white rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 shadow-lg shadow-orange-900/30">
@@ -753,6 +799,8 @@ document.addEventListener('alpine:init', () => {
                                         <span class="flex items-center gap-1.5">
                                             @if(!empty($isPersonal))
                                                 <i class="fas fa-user-tag text-[10px]"></i> Персональная скидка
+                                            @elseif(!empty($membershipTermDiscount))
+                                                <i class="fas fa-award text-[10px]"></i> Скидка по подписке
                                             @else
                                                 <i class="fas fa-crown text-[10px]"></i> Скидка для своих
                                             @endif

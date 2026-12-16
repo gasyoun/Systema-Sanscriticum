@@ -53,11 +53,14 @@
             </button>
         </template>
 
-        {{-- Счётчик дневного лимита: тратит только запрос к модели --}}
+        {{-- Счётчик лимита: тратит только запрос к модели. У студента без подписки
+             счётчик пробный — те же «осталось / всего», но без сброса в полночь --}}
         <span x-show="quotaLimit !== null" x-cloak data-testid="lesson-ai-quota"
               class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-extrabold tabular-nums"
-              :class="quotaLeft === 0 ? 'bg-red-50 border-red-100 text-red-600' : (quotaLeft <= 3 ? 'bg-yellow-50 border-yellow-200 text-yellow-700' : 'bg-white border-gray-200 text-gray-500')"
-              :title="'Запросов к Сократу на сегодня: осталось ' + quotaLeft + ' из ' + quotaLimit + '. Обновляется в полночь; готовые пересказы и неудачные запросы не считаются.'">
+              :class="quotaLeft === 0 ? 'bg-red-50 border-red-100 text-red-600' : (quotaLeft <= (trial ? 1 : 3) ? 'bg-yellow-50 border-yellow-200 text-yellow-700' : 'bg-white border-gray-200 text-gray-500')"
+              :title="trial
+                  ? 'Пробные запросы к Сократу: осталось ' + quotaLeft + ' из ' + quotaLimit + '. Выдаются один раз; готовые пересказы и неудачные запросы не считаются.'
+                  : 'Запросов к Сократу на сегодня: осталось ' + quotaLeft + ' из ' + quotaLimit + '. Обновляется в полночь; готовые пересказы и неудачные запросы не считаются.'">
             <i class="fas fa-bolt text-[10px]"></i>
             <span x-text="quotaLeft + ' / ' + quotaLimit"></span>
         </span>
@@ -127,8 +130,18 @@
             </template>
 
             <p x-show="quotaLimit !== null" class="mt-2 px-1 text-xs text-gray-500">
-                Запросов на сегодня: осталось <b class="text-gray-800" x-text="quotaLeft"></b> из <span x-text="quotaLimit"></span>.
-                Готовые пересказы не считаются.
+                <template x-if="trial">
+                    <span>
+                        Пробные запросы: осталось <b class="text-gray-800" x-text="quotaLeft"></b> из <span x-text="quotaLimit"></span> —
+                        выдаются один раз.<template x-if="upgradeUrl"> <a :href="upgradeUrl" data-testid="lesson-ai-upgrade" class="font-bold text-gray-800 hover:text-brand underline underline-offset-2">Оформить подписку</a></template>
+                    </span>
+                </template>
+                <template x-if="!trial">
+                    <span>
+                        Запросов на сегодня: осталось <b class="text-gray-800" x-text="quotaLeft"></b> из <span x-text="quotaLimit"></span>.
+                        Готовые пересказы не считаются.
+                    </span>
+                </template>
             </p>
 
             <div class="mt-3 flex items-start gap-3 rounded-2xl bg-gray-50 p-3">
@@ -154,7 +167,10 @@
                 <p class="text-[13px] text-red-800 leading-relaxed" x-text="errorText" data-testid="lesson-ai-error"></p>
             </div>
             <div class="mt-3 flex gap-2">
-                <button type="button" @click="retry()" class="flex-1 py-3 rounded-2xl bg-brand hover:bg-brand-hover text-white text-sm font-extrabold transition-colors">Повторить</button>
+                {{-- Пробные исчерпаны — «Повторить» бессмыслен, ведём на витрину подписки --}}
+                <button type="button" x-show="!trialUsedUp" @click="retry()" class="flex-1 py-3 rounded-2xl bg-brand hover:bg-brand-hover text-white text-sm font-extrabold transition-colors">Повторить</button>
+                <a x-show="trialUsedUp && upgradeUrl" x-cloak :href="upgradeUrl" data-testid="lesson-ai-upgrade"
+                   class="flex-1 py-3 rounded-2xl bg-brand hover:bg-brand-hover text-white text-sm font-extrabold transition-colors text-center">Выбрать подписку</a>
                 <button type="button" @click="cancel()" class="flex-1 py-3 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-extrabold transition-colors">К списку</button>
             </div>
         </div>

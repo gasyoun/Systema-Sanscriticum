@@ -190,7 +190,7 @@ final class HindiTranscriptDrills
         }
 
         $mtime = Storage::disk('public')->lastModified($path);
-        $cacheKey = 'hindi_transcript_drills:v6:'.md5($path).':'.$mtime;
+        $cacheKey = 'hindi_transcript_drills:v6:'.hash('sha256', $path).':'.$mtime;
 
         return Cache::rememberForever($cacheKey, function () use ($path): array {
             $raw = Storage::disk('public')->get($path);

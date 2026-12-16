@@ -126,7 +126,7 @@ final class StopGroupIntentService
             return null;
         }
 
-        $group = Group::query()->where('telegram_chat_id', $chatId)->first();
+        $group = app(TelegramGroupResolver::class)->resolve(['chat' => ['id' => $chatId]], $actor);
         if ($group === null) {
             return null;
         }

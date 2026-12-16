@@ -136,4 +136,21 @@ class ShopVisualPolishTest extends TestCase
             ->assertSee('data-analytics="editorial-entrances"', false)
             ->assertSee('Грамматика');
     }
+
+    /**
+     * Рулинг MG 14-12-2026: «по три карточки в ряд, сами карточки укрупнить».
+     * Четвёртая колонка на 2xl сжимала карточку до ~360px — тест держит ширину
+     * сетки, чтобы она молча не вернулась к четырём.
+     *
+     * @test
+     */
+    public function catalog_grid_is_three_cards_wide(): void
+    {
+        Course::factory()->live()->create(['title' => 'Трёхколоночный курс']);
+
+        $html = Livewire::test(CourseCatalog::class)->html();
+
+        $this->assertStringContainsString('xl:grid-cols-3', $html);
+        $this->assertStringNotContainsString('2xl:grid-cols-4', $html);
+    }
 }

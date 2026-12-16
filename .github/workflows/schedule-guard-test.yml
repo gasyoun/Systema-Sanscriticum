@@ -115,3 +115,21 @@ jobs:
       # regression to `head -1` fails it by construction.
       - name: Run test_n8n_verify_offsite_parser.sh
         run: bash scripts/server_guards_n8n/sbin/test_n8n_verify_offsite_parser.sh
+
+  socks-liveness-selfrepair-test:
+    name: socks-liveness self-repair (required-target probe, restart on 2 failed probes)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # 15-12-2026: the probe proved the channel with ANY of the two targets,
+      # so the Hermes Telegram wedge class (14-12 13:01/17:17, 15-12 06:37:
+      # ssh alive, per-connection CONNECT timeouts at the NL exit) never
+      # tripped it — the restart self-heal existed but never engaged (no FAIL
+      # rows those days). The test runs the REAL script in a sandbox (fake
+      # curl/ssh on PATH, systemctl stub seam): healthy -> no restart;
+      # wedge -> exactly one socks-nl restart + SELF-REPAIR log line +
+      # HEALED + auto-restarted brief; NO_HEAL negative control; restart
+      # doesn't help -> CHANNEL DEAD brief untouched.
+      - name: Run test_socks_liveness_selfrepair.sh
+        run: bash scripts/server_guards_n8n/sbin/test_socks_liveness_selfrepair.sh

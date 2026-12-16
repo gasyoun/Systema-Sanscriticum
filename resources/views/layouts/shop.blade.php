@@ -271,6 +271,11 @@
 
     @livewireScripts
 
+    {{-- Голосование ждуна без перезагрузки страницы: делегированный submit для
+         форм [data-waitlist-submit] на всех витринных страницах (каталог,
+         страница курса, /online/zhdun, страница преподавателя). --}}
+    @include('shop.partials.waitlist-vote-script')
+
     @include('partials.cookie-consent')
     {{-- На пути записи в мини-курс попап рассылки не конкурирует с записью. --}}
     @unless(config('features.mini_course_quick_enroll') && (request()->routeIs('mini-course.*') || request()->is('k/'.config('mini_courses.slug'))))

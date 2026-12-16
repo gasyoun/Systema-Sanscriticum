@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Actions\Waitlist\OpenWaitlistPayment;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PublicWaitlistResource;
+use App\Models\CourseFavorite;
 use App\Models\CourseWaitlistItem;
 use App\Models\User;
 use App\Models\WaitlistVote;
 use App\Support\InternalAccounts;
+use App\Support\UpcomingIntake;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,13 +45,29 @@ class PublicWaitlistController extends Controller
     }
 
     /**
+     * Блоки, которые клиент умеет перерисовать на месте после голоса
+     * (см. shop.partials.waitlist-vote-script): имя региона → шаблон.
+     * Регион — это ровно тот кусок страницы, который меняется от голоса
+     * (прогресс + кнопки), и ничего вокруг: полная перезагрузка не нужна.
+     */
+    public const REGIONS = [
+        'card' => 'shop.partials.waitlist-region-card',
+        'course' => 'shop.partials.waitlist-region-course',
+        'hero' => 'shop.partials.waitlist-region-hero',
+        'showcase' => 'shop.partials.waitlist-region-showcase',
+    ];
+
+    /**
      * Голос из кабинета (только зарегистрированные; идемпотентный — повторный
      * клик не дублирует). Флаг waitlist_voting ON, иначе 404. Прогресс наружу.
      *
-     * Два режима: fetch с Accept: application/json (кнопки на /online/zhdun)
-     * и обычная веб-форма POST (карточка каталога и страница курса) —
-     * тогда не JSON, а редирект: гость → /login (голос ждёт в сессии),
-     * успех → назад, карточка перерисуется в «Голос учтен».
+     * Два режима: fetch с Accept: application/json (кнопки на всех трёх
+     * поверхностях — /online/zhdun, карточка каталога, страница курса) и
+     * обычная веб-форма POST как запасной путь без JS — тогда не JSON, а
+     * редирект: гость → /login (голос ждёт в сессии), успех → назад.
+     *
+     * JSON-ответ несёт готовые фрагменты блоков (regions), поэтому страница
+     * не перезагружается: подменяется только блок ждуна этого курса.
      */
     public function vote(Request $request): JsonResponse|RedirectResponse
     {
@@ -61,6 +79,9 @@ class PublicWaitlistController extends Controller
             'slug' => ['required', 'string', 'max:180'],
             // H4206: пожелание времени слота; повторный голос обновляет его.
             'slot_preference' => ['nullable', 'string', 'in:'.implode(',', array_keys(WaitlistVote::SLOT_PREFERENCES))],
+            // Какие блоки страница собирается подменить (её DOM знает точнее нас).
+            'regions' => ['nullable', 'array'],
+            'regions.*' => ['string', 'in:'.implode(',', array_keys(self::REGIONS))],
         ]);
 
         // Только зарегистрированные в кабинете (MG 31-08-2026). Гость — 401.
@@ -107,25 +128,20 @@ class PublicWaitlistController extends Controller
             app(OpenWaitlistPayment::class)->handle($item);
         }
 
-        // Страница перезагрузится после ответа — там покажем «Спасибо, ваш голос учтён!».
-        if ($request->hasSession()) {
-            $request->session()->flash(self::VOTED_FLASH_KEY, true);
-            // H6521: веб-воронка Ждуна — waitlist_join стреляет flash-маркером
-            // на перезагрузке /online/zhdun (канал shop-metrika). JSON-ответу
-            // (fetch) флеш не мешает; wl:* из бота сюда не входит.
-            $request->session()->flash('metrika_goal', 'waitlist_join');
-        }
-
+        // Без JS страница перезагрузится после ответа — там покажем «Спасибо,
+        // ваш голос учтён!» и флеш-маркер цели Метрики (H6521). JSON-путь
+        // (fetch) НЕ флешит: страница не перезагружается, флеш всплыл бы на
+        // следующей чужой загрузке — цель стреляет из JS тем же reachGoal.
         if (! $request->expectsJson()) {
+            if ($request->hasSession()) {
+                $request->session()->flash(self::VOTED_FLASH_KEY, true);
+                $request->session()->flash('metrika_goal', 'waitlist_join');
+            }
+
             return back();
         }
 
-        return response()->json([
-            'ok' => true,
-            'votes' => $item->votesCount(),
-            'min_payers' => $item->min_payers,
-            'threshold_met' => $item->hasThreshold(),
-        ]);
+        return response()->json($this->votePayload($request, $item, true, $data['slot_preference'] ?? null));
     }
 
     /**
@@ -173,12 +189,70 @@ class PublicWaitlistController extends Controller
             return back();
         }
 
-        return response()->json([
+        return response()->json($this->votePayload($request, $item, false, null));
+    }
+
+    /**
+     * Тело JSON-ответа голосования: счётчики для совместимости (их читает
+     * виджет в кабинете) + готовые фрагменты блоков, которые страница
+     * подменит на месте.
+     *
+     * Фрагменты считает сервер, а не JS: разметка и словарь (включая подпись
+     * прогресса, CourseWaitlistItem::progressLabel) остаются в Blade, клиент
+     * лишь заменяет блоки ждуна этого курса — и ничего вокруг.
+     *
+     * @return array<string, mixed>
+     */
+    private function votePayload(Request $request, CourseWaitlistItem $item, bool $voted, ?string $pref): array
+    {
+        $votes = $item->votesCount();
+
+        return [
             'ok' => true,
-            'votes' => $item->votesCount(),
+            'voted' => $voted,
+            'votes' => $votes,
             'min_payers' => $item->min_payers,
-            'threshold_met' => $item->hasThreshold(),
-        ]);
+            'threshold_met' => $votes >= (int) $item->min_payers,
+            'regions' => $this->regionFragments($request, $item, $voted, $pref),
+        ];
+    }
+
+    /**
+     * Свежие фрагменты блоков ждуна — только те, что есть на странице
+     * (клиент присылает их имена из data-waitlist-region). Пусто — не отдаём
+     * ничего: подменять нечего, а чужие блоки страницы не наше дело.
+     *
+     * @return array<string, string>
+     */
+    private function regionFragments(Request $request, CourseWaitlistItem $item, bool $voted, ?string $pref): array
+    {
+        $wanted = array_values(array_unique(array_intersect(
+            (array) $request->input('regions', []),
+            array_keys(self::REGIONS),
+        )));
+
+        if ($wanted === []) {
+            return [];
+        }
+
+        $item->loadMissing('course:id,slug');
+        $intake = $item->course?->slug !== null ? UpcomingIntake::for((string) $item->course->slug) : null;
+        $heartKey = $item->course_id ? 'c:'.$item->course_id : 'w:'.$item->slug;
+
+        $data = [
+            'item' => $item,
+            'voted' => $voted,
+            'myPref' => $pref,
+            'application' => $intake !== null && (bool) $intake['upcoming'],
+            'favorited' => in_array($heartKey, CourseFavorite::heartKeysForCurrentViewer(), true),
+        ];
+
+        $fragments = [];
+        foreach ($wanted as $region) {
+            $fragments[$region] = view(self::REGIONS[$region], $data)->render();
+        }
+
+        return $fragments;
     }
 
     /** @return array<int, array<string, mixed>> */

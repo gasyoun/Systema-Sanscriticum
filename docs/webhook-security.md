@@ -7,6 +7,8 @@ _Created: 07-07-2026 · Last updated: 05-10-2026_
 тестом. Составлено в ходе security-прохода (roadmap A.3); **гэпов не найдено** —
 документ фиксирует текущую (корректную) посту́ру, чтобы ее не пере-выводить.
 
+> Инвентарь асимметричных примитивов и устаревших хэшей: [PQC_CRYPTO_INVENTORY_2026-12-05.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/PQC_CRYPTO_INVENTORY_2026-12-05.md). Это read-only снимок: RS256-строка ниже отражена там как RSA→ML-DSA (ожидание поддержки Точки и php-jwt), SHA-1/MD5 — отдельным списком.
+
 > **Fail-closed is the rule.** Telegram- and VK-bot webhooks have been fail-closed
 > since 02-07-2026
 > ([`VerifyTelegramBotWebhook`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Http/Middleware/VerifyTelegramBotWebhook.php),

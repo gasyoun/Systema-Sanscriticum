@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Services\HomeworkImagePdfService;
 use App\Services\HomeworkService;
 use App\Services\Payments\B2bGroupEntitlement;
+use App\Support\HomeworkFrameGate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -40,7 +41,12 @@ class HomeworkController extends Controller
         $totalMaxKb = (int) config('homework.total_max_kb', 92160);
         $extensions = implode(',', (array) config('homework.allowed_extensions', []));
 
-        $validated = $request->validate([
+        // Z8N: каркасный гейт включается только для сдачи (не черновика) и
+        // только когда флаг включён, а задание называет сандхи.
+        $frameGate = HomeworkFrameGate::appliesTo($lesson)
+            && $request->input('action') === 'submit';
+
+        $rules = [
             'action' => ['required', 'in:draft,submit'],
             'body' => ['nullable', 'string', 'max:10000'],
             'files' => [
@@ -68,7 +74,12 @@ class HomeworkController extends Controller
                 },
             ],
             'files.*' => ['file', 'max:'.$maxFileKb, 'mimes:'.$extensions],
-        ]);
+        ];
+        if ($frameGate) {
+            $rules = array_merge($rules, HomeworkFrameGate::rules());
+        }
+
+        $validated = $request->validate($rules);
 
         $finalize = $validated['action'] === 'submit';
 
@@ -146,7 +157,19 @@ class HomeworkController extends Controller
         $wasAlreadySubmitted = $existing
             && $existing->status === HomeworkSubmission::STATUS_SUBMITTED;
 
-        $this->service->recordSubmission($user, $lesson, $validated['body'] ?? null, $files, $finalize);
+        $body = $validated['body'] ?? null;
+        if ($frameGate) {
+            $block = HomeworkFrameGate::block([
+                'split' => (string) $validated['split'],
+                'rule' => (string) $validated['rule'],
+                'check' => (string) $validated['check'],
+            ]);
+            $body = $body === null || trim($body) === ''
+                ? $block
+                : trim($body)."\n\n".$block;
+        }
+
+        $this->service->recordSubmission($user, $lesson, $body, $files, $finalize);
 
         if (! $finalize) {
             $success = 'Черновик сохранён.';

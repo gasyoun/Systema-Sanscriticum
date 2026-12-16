@@ -16,6 +16,7 @@ use App\Services\CuratorNotifier;
 use App\Services\GiftCertificateService;
 use App\Services\GrammarLab\GrammarLabEntitlementService;
 use App\Services\Membership\ClubMembershipService;
+use App\Services\Membership\ThreeTierOffer;
 use App\Services\Messaging\DeliveryChannelManager;
 use App\Services\Prana\PranaService;
 use App\Services\PromiseAutoFulfiller;
@@ -811,6 +812,23 @@ class Payment extends Model
     // ==========================================
     protected static function booted()
     {
+        // H8790: durable checkout-origin marker for the three-tier offer.
+        // Written when the order is created, so a pre-rollout pending payment
+        // settling after activation keeps the legacy product it was sold.
+        static::creating(function (Payment $payment): void {
+            if (! app(ThreeTierOffer::class)->enabled()) {
+                return;
+            }
+
+            if (preg_match('/^membership_(club|top)_\d+m$/', (string) $payment->tariff) !== 1) {
+                return;
+            }
+
+            $meta = is_array($payment->claim_meta) ? $payment->claim_meta : [];
+            $meta['membership_offer'] = true;
+            $payment->claim_meta = $meta;
+        });
+
         // 0. Инвариант прямого платежа: teacher_personal обязан называть
         // преподавателя-получателя; для кассы школы поле-получатель чистим.
         // Совпадение валюты (foreign_currency == payout_currency преподавателя)

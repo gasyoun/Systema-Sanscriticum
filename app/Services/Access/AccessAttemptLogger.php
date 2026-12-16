@@ -98,7 +98,7 @@ class AccessAttemptLogger
 
     private function maybeAlert(AccessAttempt $attempt): void
     {
-        $dedupeKey = 'access-alert:'.md5(($attempt->email ?? '').'|'.($attempt->ip ?? ''));
+        $dedupeKey = 'access-alert:'.hash('sha256', ($attempt->email ?? '').'|'.($attempt->ip ?? ''));
         if (! Cache::add($dedupeKey, true, self::ALERT_DEDUPE_TTL)) {
             return; // уже слали недавно — молчим
         }

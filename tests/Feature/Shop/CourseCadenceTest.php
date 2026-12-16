@@ -82,6 +82,30 @@ class CourseCadenceTest extends TestCase
     }
 
     /** @test */
+    public function an_overview_does_not_create_a_recurring_slot(): void
+    {
+        $course = Course::factory()->create(['format' => 'enrolling', 'is_visible' => true]);
+        Schedule::create([
+            'title' => 'Вводный вебинар',
+            'course_id' => $course->id,
+            'start' => Carbon::parse('2026-08-22 19:00:00'),
+            'end' => Carbon::parse('2026-08-22 21:00:00'),
+            'is_overview' => true,
+        ]);
+
+        $cadence = CourseCadence::for($course);
+        $this->assertNull($cadence->slotLabel());
+        $this->assertSame(0, $cadence->total());
+        $this->assertFalse($cadence->hasStarted());
+        $this->assertNull($cadence->hours());
+
+        $this->get(route('shop.course.show', $course->slug))
+            ->assertOk()
+            ->assertSee('Обзорное занятие —')
+            ->assertDontSee('по субботам в 19:00');
+    }
+
+    /** @test */
     public function progress_counts_what_is_left_not_what_was_promised(): void
     {
         $cadence = CourseCadence::for($this->gitaCourse());
@@ -276,5 +300,123 @@ class CourseCadenceTest extends TestCase
         // Каденция стоит ровно два запроса на весь каталог (course_group +
         // schedules), а не по два на карточку.
         $this->assertLessThan(40, $queries, "каталог сделал {$queries} запросов — похоже на N+1");
+    }
+
+    /**
+     * Курс из $total занятий, из которых прошло ровно $past. «Сейчас» ставится
+     * в 13:00 того дня, когда занятие №$past уже закончилось (12:30), а
+     * следующее ещё через неделю.
+     */
+    private function courseWithPastLessons(int $past, int $total = 16): Course
+    {
+        $course = Course::factory()->create([
+            'slug' => 'phase-'.$past.'-of-'.$total.'-'.substr(md5(uniqid('', true)), 0, 6),
+            'format' => 'live',
+            'is_visible' => true,
+            'lessons_count' => $total,
+        ]);
+        Tariff::factory()->for($course)->create(['title' => 'Полный курс', 'price' => 19200]);
+
+        $first = Carbon::parse('2026-05-19 11:00');
+
+        for ($i = 1; $i <= $total; $i++) {
+            $start = $first->copy()->addWeeks($i - 1);
+            Schedule::create([
+                'title' => 'Занятие '.$i,
+                'course_id' => $course->id,
+                'start' => $start,
+                'end' => $start->copy()->addMinutes(90),
+            ]);
+        }
+
+        Carbon::setTestNow($past === 0
+            ? $first->copy()->subDay()
+            : $first->copy()->addWeeks($past - 1)->setTime(13, 0));
+
+        return $course;
+    }
+
+    /** @test */
+    public function phase_badge_names_the_first_lessons(): void
+    {
+        $this->assertSame('starting', CourseCadence::for($this->courseWithPastLessons(1))->phase());
+        // Четвёртое занятие — ещё «Начало»: граница включительная.
+        $this->assertSame('Начало', CourseCadence::for($this->courseWithPastLessons(4))->phaseLabel());
+    }
+
+    /** @test */
+    public function phase_badge_names_the_last_lessons(): void
+    {
+        $this->assertSame('ending', CourseCadence::for($this->courseWithPastLessons(13))->phase());
+        $this->assertSame('Конец', CourseCadence::for($this->courseWithPastLessons(13))->phaseLabel());
+        // «Осталось 4 и меньше» — граница включительная и на конце (MG 14-12-2026):
+        // четвёртое с конца занятие уже «Конец».
+        $this->assertSame('Конец', CourseCadence::for($this->courseWithPastLessons(12))->phaseLabel());
+        // Осталось 5 — это ещё середина, плашки нет.
+        $this->assertNull(CourseCadence::for($this->courseWithPastLessons(11))->phase());
+    }
+
+    /** @test */
+    public function phase_badge_stays_silent_before_the_start_and_after_the_finish(): void
+    {
+        $this->assertNull(CourseCadence::for($this->courseWithPastLessons(0))->phase());
+        $this->assertNull(CourseCadence::for($this->courseWithPastLessons(16))->phase());
+        $this->assertNull(
+            CourseCadence::for(Course::factory()->create(['format' => 'live']))->phase(),
+            'без расписания фаза была бы выдуманной'
+        );
+    }
+
+    /** @test */
+    public function a_short_course_names_the_half_it_is_already_in(): void
+    {
+        // 5 занятий: прошло 1 — «Начало», прошло 3 — уже «Конец».
+        $this->assertSame('starting', CourseCadence::for($this->courseWithPastLessons(1, 5))->phase());
+        $this->assertSame('ending', CourseCadence::for($this->courseWithPastLessons(3, 5))->phase());
+    }
+
+    /** @test */
+    public function phase_badge_is_silent_when_the_course_runs_in_several_streams(): void
+    {
+        $course = Course::factory()->create(['format' => 'live', 'is_visible' => true]);
+
+        foreach ([1, 2] as $number) {
+            $group = Group::create(['name' => 'Поток '.$number]);
+            $course->groups()->attach($group);
+
+            foreach (range(1, 3) as $i) {
+                Schedule::create([
+                    'title' => 'Поток '.$number.' занятие '.$i,
+                    'group_id' => $group->id,
+                    'start' => Carbon::parse('2026-05-19 11:00')->addWeeks($i - 1),
+                    'end' => Carbon::parse('2026-05-19 12:30')->addWeeks($i - 1),
+                ]);
+            }
+        }
+
+        $this->assertTrue(CourseCadence::for($course)->hasMultipleStreams());
+        $this->assertNull(CourseCadence::for($course)->phase());
+    }
+
+    /** @test */
+    public function catalog_card_shows_the_phase_badge_from_the_calendar(): void
+    {
+        $this->courseWithPastLessons(13);
+
+        $html = $this->get(route('shop.index'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="course-card-phase"', $html);
+        $this->assertStringContainsString('Конец', $html);
+    }
+
+    /** @test */
+    public function catalog_card_has_no_phase_badge_in_the_middle_of_the_course(): void
+    {
+        // Осталось 5 занятий — это уже не «Начало» и ещё не «Конец».
+        $this->courseWithPastLessons(11);
+
+        $html = $this->get(route('shop.index'))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-testid="course-card-phase"', $html);
     }
 }

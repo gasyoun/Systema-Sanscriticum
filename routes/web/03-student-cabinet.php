@@ -11,20 +11,26 @@ use App\Http\Controllers\CourseStageQuizController;
 use App\Http\Controllers\DebtPaymentController;
 use App\Http\Controllers\DevanagariBoardController;
 use App\Http\Controllers\GatedAssetController;
+use App\Http\Controllers\GrammarConcordanceController;
 use App\Http\Controllers\GrammarLabController;
 use App\Http\Controllers\GrammarLabPilotController;
 use App\Http\Controllers\HomeworkController;
+use App\Http\Controllers\KoshaDictionaryController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LessonAiController;
+use App\Http\Controllers\LessonFirstController;
 use App\Http\Controllers\MembershipController;
+use App\Http\Controllers\MetodichkaController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PranaShopController;
 use App\Http\Controllers\PranaTransferController;
 use App\Http\Controllers\PrivacySettingsController;
 use App\Http\Controllers\ReadingPackController;
 use App\Http\Controllers\Rq4StudyController;
+use App\Http\Controllers\SamudraController;
 use App\Http\Controllers\SrsController;
 use App\Http\Controllers\Student\AccessSelfServiceController;
+use App\Http\Controllers\Student\GuestSeatController;
 use App\Http\Controllers\Student\HindiDictionaryDrillsController;
 use App\Http\Controllers\Student\HindiMySrsDeckController;
 use App\Http\Controllers\Student\HindiProgrammePlaylistController;
@@ -68,6 +74,18 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
     Route::delete('/calendar/{schedule}/notice', [AttendanceNoticeController::class, 'destroy'])
         ->whereNumber('schedule')
         ->name('student.calendar.notice.destroy');
+
+    // Гостевые места на живые занятия чужих курсов (01-12-2026): «одно
+    // бесплатное занятие на курс». Контроллер 404, пока
+    // features.cross_course_guest_seats OFF. Троттлинг — от перебора занятий.
+    Route::post('/guest-seats/{schedule}', [GuestSeatController::class, 'store'])
+        ->whereNumber('schedule')
+        ->middleware('throttle:6,1')
+        ->name('student.guest-seat.store');
+    Route::delete('/guest-seats/{schedule}', [GuestSeatController::class, 'destroy'])
+        ->whereNumber('schedule')
+        ->middleware('throttle:6,1')
+        ->name('student.guest-seat.destroy');
     Route::get('/dvaram', [StudentController::class, 'dashboard'])->name('student.dashboard');
 
     Route::get('/dvaram/proverka', [CabinetMasteryController::class, 'show'])
@@ -194,6 +212,15 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
         ->name('student.reading.pack')
         ->where('slug', '[a-z0-9\-]+');
 
+    // H8792 — «в колоду» on a COURSE pack (the one-week Nala recall pilot). Same gate
+    // as the course reader itself (per-course switch + a real paid payment), same
+    // private deck and dedupe key as the cohort save below; deliberately NOT behind
+    // config('srs.enabled') for the same H2106 reason.
+    Route::post('/dvaram/reading/kurs/{course}/{slug}/srs', [ReadingPackController::class, 'courseSrsAdd'])
+        ->name('student.reading.course.srs.add')
+        ->where('course', '[a-z0-9_\-]+')
+        ->where('slug', '[a-z0-9\-]+');
+
     // H2111 — «в колоду» from the tap-token panel. Same gate as the reader (flag +
     // entitlement, checked per request inside the controller), deliberately NOT behind
     // config('srs.enabled'): collecting a card must not require flipping the global SRS
@@ -267,6 +294,26 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
         ->where('surface', 'verb|nominal|passage')
         ->where('id', '.+')
         ->name('student.visualdcs.progress');
+
+    Route::match(['GET', 'POST', 'HEAD'], '/dvaram/samudra/{path?}', SamudraController::class)
+        ->where('path', '.*')
+        ->name('student.samudra');
+    Route::get('/dvaram/concordance', GrammarConcordanceController::class)
+        ->name('student.concordance');
+    // H8849: lesson-first разборы Бюлера — клубный сервис (гид по capability
+    // lesson_first_concordance); не-клуб видит тизер с CTA, не 403.
+    Route::get('/dvaram/lesson-first', LessonFirstController::class)
+        ->name('student.lesson-first');
+    // H9063: обратный указатель «тема → уроки» — та же capability (D7),
+    // внутренние ссылки only (D6).
+    Route::get('/dvaram/lesson-first/topics', [LessonFirstController::class, 'topics'])
+        ->name('student.lesson-first-topics');
+    Route::get('/dvaram/metodichki', [MetodichkaController::class, 'index'])
+        ->name('student.metodichki');
+    Route::get('/dvaram/metodichki/{slug}', [MetodichkaController::class, 'show'])
+        ->name('student.metodichki.show');
+    Route::get('/dvaram/kosha', KoshaDictionaryController::class)
+        ->name('student.kosha');
 
     // H987 — RQ4 user study (on-ramp-first vs Талмуд-first). За фича-флагом
     // features.rq4_study, ВЫКЛ по умолчанию (404 пока не включен).

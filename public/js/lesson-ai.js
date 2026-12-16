@@ -18,6 +18,7 @@ window.lessonAi = function (config) {
         'short-question': 'Сформулируйте вопрос чуть подробнее.',
         'not-found': 'В стенограмме занятия не нашлось ничего похожего на этот вопрос. Попробуйте другие слова.',
         'limit': 'На сегодня запросы к Сократу закончились — завтра лимит обновится. Готовые пересказы занятий открываются без лимита.',
+        'limit-trial': 'Пробные запросы к Сократу закончились — дальше помощник работает по подписке. Готовые пересказы занятий открываются бесплатно.',
         'offline': 'Сервер Сократа сейчас не отвечает. Попробуйте через несколько минут.',
         'bad-answer': 'Сократ ответил в неожиданном формате — попробуйте ещё раз.',
         'empty': 'Нечего отправлять — текст пустой.',
@@ -46,6 +47,9 @@ window.lessonAi = function (config) {
         hasTranscript: !!config.hasTranscript,
         quotaLeft: typeof config.quotaLeft === 'number' ? config.quotaLeft : null,
         quotaLimit: typeof config.quotaLimit === 'number' ? config.quotaLimit : null,
+        // trial — студент без подписки: лимит пробный, один раз за аккаунт.
+        trial: !!config.trial,
+        upgradeUrl: config.upgradeUrl || '',
         state: 'idle', // idle | loading | done | error
         task: null,
         title: '',
@@ -206,16 +210,22 @@ window.lessonAi = function (config) {
             this.state = 'idle';
         },
 
+        get trialUsedUp() {
+            return this.trial && this.quotaLeft === 0;
+        },
+
         handle(task, data) {
-            // Счётчик дневного лимита приходит в каждом ответе сервера.
+            // Счётчик лимита приходит в каждом ответе сервера: дневного или пробного.
             if (data && typeof data.left === 'number') this.quotaLeft = data.left;
             if (data && typeof data.limit === 'number') this.quotaLimit = data.limit;
+            if (data && typeof data.trial === 'boolean') this.trial = data.trial;
             if (!data || data.status === 'error') {
                 var code = data ? data.error : 'provider';
                 if (code === 'asleep') {
                     return this.fail(task, null, 'Сервер Сократа работает ' + this.hours(data.hours) + ' по Москве. Загляните в это время — готовые пересказы открываются круглосуточно.');
                 }
                 if (code === 'session') return this.fail(task, null, 'Сессия устарела — обновите страницу.');
+                if (code === 'limit' && this.trial) return this.fail(task, 'limit-trial');
                 return this.fail(task, code);
             }
             if (data.status !== 'done') return;

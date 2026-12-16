@@ -92,6 +92,22 @@ class PublicMetaTest extends TestCase
         );
     }
 
+    public function test_digital_literacy_uses_its_announcement_for_meta_when_db_copy_is_empty(): void
+    {
+        Course::factory()->create([
+            'slug' => 'cifrovaia-gramotnost',
+            'title' => 'Цифровая грамотность',
+            'description' => null,
+            'meta_description' => null,
+        ]);
+
+        $this->get('/k/cifrovaia-gramotnost')
+            ->assertOk()
+            ->assertSee('name="description" content="Практический онлайн-курс для тех, кто никогда не пользовался ИИ', false)
+            ->assertSee('работе с текстами. Начнём с одной')
+            ->assertDontSee('Курс санскрита «Цифровая грамотность»');
+    }
+
     public function test_deck_page_gets_per_deck_meta(): void
     {
         $this->makeDeck('sanskrit-core', 'Санскрит — ядро');

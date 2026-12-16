@@ -151,7 +151,9 @@ final class ClubMembershipService
             'ends_at' => $endsAt,
             'grace_until' => $endsAt->copy()->addDays($graceDays),
             'grace_days' => $graceDays,
-            'source' => ClubMembership::SOURCE_PAYMENT,
+            'source' => ($payment->claim_meta['membership_offer'] ?? false) === true
+                ? ClubMembership::SOURCE_OFFER_PAYMENT
+                : ClubMembership::SOURCE_PAYMENT,
         ]);
     }
 

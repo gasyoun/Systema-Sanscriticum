@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Models\Course;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Membership\ClubEntitlement;
 
 /**
  * H2482 — VisualDCS entitlement over existing course/tariff payments.
@@ -37,6 +38,10 @@ final class VisualDcsEntitlement
 
         if (! $user) {
             return self::PREVIEW;
+        }
+
+        if (app(ClubEntitlement::class)->allows($user, 'grammar_concordance')) {
+            return self::FULL;
         }
 
         $slugs = self::configuredSlugs();

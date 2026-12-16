@@ -9,14 +9,14 @@ use App\Models\User;
 use App\Support\Roles;
 
 /**
- * Лендинг подписки на личный кабинет (голосовой запуск MG 23-11-2026).
+ * Публичная витрина подписки на личный кабинет (ADR-0018).
  *
- * Контракт: страница — ПРЕВЬЮ ДЛЯ СУПЕР-АДМИНА до публичного запуска
- * после 1 января 2027. Продаёт месячную лестницу Свободный/Базовый/Клуб/Top
- * с ИИ-функциями (ответы на основе оцифрованных грамматик школы).
- * Цены — из строк БД с fallback на config; чекаут — только у активных
- * тарифов; годовая линейка («в записи», клубные 3/12 мес) с витрины снята,
- * и её цифр на странице нет вовсе.
+ * Контракт: с 01-12-2026 страница открыта всем, единственный гейт —
+ * features.club_membership. Продаёт месячную лестницу Базовый / Оптимальный /
+ * Максимальный / Премиум с ИИ-функциями (ответы на основе оцифрованных
+ * грамматик школы). Цены — из строк БД с fallback на config; чекаут — только у
+ * активных тарифов; годовая линейка («в записи», клубные 3/12 мес) с витрины
+ * снята, и её цифр на странице нет вовсе.
  */
 final class ClubLandingPageTest extends MembershipTestCase
 {
@@ -25,17 +25,19 @@ final class ClubLandingPageTest extends MembershipTestCase
         return User::factory()->create(['role' => Roles::SUPER_ADMIN]);
     }
 
-    public function test_only_super_admin_sees_the_preview(): void
+    public function test_klub_is_public_after_launch(): void
     {
         $this->clubTariff(1);
 
-        $this->get('/klub')->assertNotFound();
+        // ADR-0018 п.3: с 01-12-2026 витрина открыта всем — иначе пейволл
+        // режет людей, которым негде заплатить.
+        $this->get('/klub')->assertOk();
 
         $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]))
-            ->get('/klub')->assertNotFound();
+            ->get('/klub')->assertOk();
 
         $this->actingAs(User::factory()->create())
-            ->get('/klub')->assertNotFound();
+            ->get('/klub')->assertOk();
 
         $this->actingAs($this->superAdmin())
             ->get('/klub')->assertOk();
@@ -92,10 +94,14 @@ final class ClubLandingPageTest extends MembershipTestCase
 
     public function test_ai_features_are_visible_in_the_ladder(): void
     {
+        // H8803: обещания ИИ живут на витрине только при включённом релизе.
+        config()->set('features.lesson_ai', true);
         $this->clubTariff(1);
 
         $this->actingAs($this->superAdmin())->get('/klub')->assertOk()
-            ->assertSee('2 пробных ИИ-запроса')
+            // Та же цифра, что списывает «Спроси Сократа» (config/lesson_ai.php).
+            ->assertSee(((int) config('lesson_ai.trial_requests')).' пробных ИИ-запроса')
+            ->assertSee('Пробные ИИ-запросы — один раз')
             ->assertSee('Оцифрованные грамматики школы')
             ->assertSee('Грамотные ответы ИИ по всем пройденным курсам')
             ->assertSee('Запросы по стенограммам, презентациям и видео любого курса')
@@ -104,13 +110,13 @@ final class ClubLandingPageTest extends MembershipTestCase
             ->assertSee('любым');
     }
 
-    public function test_preview_banner_names_launch_window(): void
+    public function test_preview_banner_is_removed_on_public_landing(): void
     {
         $this->clubTariff(1);
 
-        $this->actingAs($this->superAdmin())->get('/klub')->assertOk()
-            ->assertSee('Превью для супер-админа')
-            ->assertSee('1 января 2027');
+        $this->get('/klub')->assertOk()
+            ->assertDontSee('Превью для супер-админа')
+            ->assertDontSee('1 января 2027');
     }
 
     public function test_payment_reminders_separate_free_from_basic(): void
@@ -125,17 +131,18 @@ final class ClubLandingPageTest extends MembershipTestCase
 
     public function test_archive_line_is_parked_without_prices(): void
     {
-        // Годовые тарифы сняты с витрины: ни карточек, ни цифр в копи.
+        // Клубные квартал/год (5 700 / 20 400) доступны в переключателе сроков;
+        // годовые тарифы подписки «в записи» (5 500 / 35 000) на /klub не выводятся.
         $this->clubTariff(3);
         $this->clubTariff(12);
 
         $this->actingAs($this->superAdmin())->get('/klub')->assertOk()
-            ->assertDontSee('5 700')
-            ->assertDontSee('20 400')
+            ->assertSee('5 700')
+            ->assertSee('20 400')
             ->assertDontSee('5 500')
             ->assertDontSee('35 000')
-            // Честная пометка о снятии — без цифр.
-            ->assertSee('Годовая линейка снята с витрины');
+            // Пометка о скидках за квартал и год.
+            ->assertSee('Скидки за квартал и год');
     }
 
     public function test_no_corpus_no_curator_promise_no_revocation(): void

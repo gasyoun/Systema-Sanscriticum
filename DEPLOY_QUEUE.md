@@ -52,6 +52,13 @@ _Создано: 08-07-2026 · Обновлено: 12-10-2026 (№91 — кам�
 > После любой правки `.env`, если конфиг закэширован, сбросить кэш:
 > `php artisan config:clear` (иначе флаги не подхватятся).
 
+### №100 — H8796 — длинные курсы: квартальные (−5%) и годовые (−15%) тарифы — ✅ ИСПОЛНЕНО 05-12-2026
+
+**Статус:** ✅ ИСПОЛНЕНО 05-12-2026 ([PR #4654](https://github.com/gasyoun/Systema-Sanscriticum/pull/4654), `613081f5`):
+1. На проде выполнен `courses:ensure-long-term-tariffs --apply` (созданы/активированы 3- и 12-блочные тарифы на 5 длинных курсах).
+2. В прод `.env` включён `LONG_COURSE_TERM_TARIFFS_ENABLED=true`; `PAYPAL_EUR_CEIL_ENABLED=false` (остаётся `false` для боевых цен учеников — используется `roundUpToNice`, `paypal:refresh-foreign-prices` пересчитал `tariff_foreign_prices`, 2 488 строк).
+3. Смоук на `samskrte.ru` (200): `/k/grammatika-po-kocerginoi-gr61`, `/checkout/5186`, `/paypal/5186` (`300 €`).
+
 ### №99 — H8412 — «Книжный клуб» МАГАЗИН: флаг `BOOK_CLUB_SHOP` ВКЛЮЧЁН (24-11-2026)
 
 **Статус:** ✅ ИСПОЛНЕНО 24-11-2026 (агент, прямая команда MG: «Деплой: php artisan migrate → внести остаток в Книжный клуб → Книги → BOOK_CLUB_SHOP=true + config:cache»).

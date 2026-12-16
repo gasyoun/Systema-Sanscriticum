@@ -144,6 +144,24 @@ class BookClubCheckoutTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'buyer@example.test']);
     }
 
+    public function test_rf_pvz_widget_without_postal_code_succeeds_and_marks_address(): void
+    {
+        $this->enableFlag();
+        $this->fakeTochka();
+
+        // Виджет ПВЗ Яндекс Доставки: индекс не приходит от виджета —
+        // заказ обязан проходить с одним delivery_pvz_id.
+        $this->post(route('book-club.submit'), $this->rfPayload([
+            'postal_code' => '',
+            'delivery_pvz_id' => 'pvz-12345',
+            'address_line' => 'Москва, ул. Тверская, д. 1',
+        ]))->assertRedirect('https://pay.tochka/bookclub');
+
+        $order = BookClubOrder::query()->firstOrFail();
+        $this->assertNull($order->postal_code);
+        $this->assertSame('ПВЗ Яндекс Доставки (№pvz-12345): Москва, ул. Тверская, д. 1', $order->address_line);
+    }
+
     public function test_rf_price_is_300_regardless_of_user_discount_machinery(): void
     {
         $this->enableFlag();
@@ -218,14 +236,38 @@ class BookClubCheckoutTest extends TestCase
 
         $this->from(route('book-club.show'))
             ->post(route('book-club.submit'), $this->rfPayload([
-                'planeta_order_number' => '',
+                'planeta_email' => '',
                 'postal_code' => '',
                 'recipient_name' => '',
             ]))
-            ->assertSessionHasErrors(['planeta_order_number', 'postal_code', 'recipient_name']);
+            ->assertSessionHasErrors(['planeta_email', 'postal_code', 'recipient_name']);
 
         $this->assertDatabaseCount('payments', 0);
         $this->assertDatabaseCount('book_club_orders', 0);
+    }
+
+    public function test_planeta_order_number_is_optional(): void
+    {
+        $this->enableFlag();
+        $this->fakeTochka(); // РФ-путь: Tochka фейкуется, тест не ходит в сеть
+
+        // Один и тот же email: отправляем ровно то, что проверяем (дефолт
+        // фикстуры не должен протекать в ассерт — иначе они разъезжаются).
+        $planetaEmail = 'optional-number@mozmail.com';
+
+        $this->post(route('book-club.submit'), $this->rfPayload([
+            'planeta_email' => $planetaEmail,
+            'planeta_order_number' => '',
+        ]))
+            // Пустой № заказа валиден (nullable): ошибок валидации нет,
+            // редирект — на оплату, а не назад с ошибками.
+            ->assertRedirect('https://pay.tochka/bookclub')
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('book_club_orders', [
+            'planeta_email' => $planetaEmail,
+            'planeta_order_number' => null,
+        ]);
     }
 
     public function test_abroad_requires_paypal_proof(): void

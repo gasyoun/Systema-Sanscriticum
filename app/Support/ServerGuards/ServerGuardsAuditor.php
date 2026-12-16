@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\ServerGuards;
 
 use App\Services\LessonPackRepository;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
@@ -44,6 +45,7 @@ final class ServerGuardsAuditor
             $this->auditSchedulerStamp(),
             $this->auditTmpfsCap(),
             $this->auditFailedUnits(),
+            $this->auditAlertLane(),
             $this->auditBackupFreshness(),
             $this->auditCertificateExpiry(),
             $this->auditLywPacks(),
@@ -938,6 +940,84 @@ final class ServerGuardsAuditor
     }
 
     /**
+     * alert-lane (H8835, 07-12-2026): предохранитель видит сам себя.
+     *
+     * Факт, ради которого проверка существует. С 02-12 по 07-12 `cabinet:probe`
+     * каждые 15 минут находил `telegram-daily.service в состоянии failed` (77
+     * записей в laravel.log 02-12, по 101 в 05-12 и 06-12) и не доставил ни
+     * одной: все три chat_id из `CABINET_PROBE_TELEGRAM_CHAT_ID` отвечают боту
+     * `Bad Request: chat not found`, а soft-webhook -> issue перестал создавать
+     * issue после 01-12. Пять дней тишины выглядели как здоровье — ровно тем же,
+     * чем пять дней тишины канала выглядели для MG.
+     *
+     * Как читается. `ProbeCabinetHealth` пишет durable исход каждой попытки
+     * доставки (`last_delivered_at` / `last_delivery_failed_at`) и раз в
+     * несколько часов шлёт плановый пульс. Находка молчит, пока последняя
+     * попытка успешна; как только провал новее последнего успеха, канал слеп и
+     * это critical: тревога, которую некому доставить, — отказ наблюдаемости, из
+     * которого потом нечем разбирать аварию.
+     *
+     * Fail-open на отсутствие/битый state-файл: до первого алерта пульса нет, и
+     * «нет данных» здесь честнее красного на пустом месте (остальные проверки
+     * аудитора ведут себя так же, когда источника нет).
+     *
+     * @return list<GuardFinding>
+     */
+    private function auditAlertLane(): array
+    {
+        $path = (string) config('cabinet_probe.tg_state_path', '');
+        if ($path === '') {
+            $path = storage_path('app/cabinet_probe_tg_state.json');
+        }
+        if (! is_file($path)) {
+            return [];
+        }
+        $raw = @file_get_contents($path);
+        if ($raw === false || $raw === '') {
+            return [];
+        }
+        $state = json_decode($raw, true);
+        if (! is_array($state)) {
+            return [];
+        }
+
+        $failedAt = $this->parseStateTime($state[CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT] ?? null);
+        if ($failedAt === null) {
+            return [];
+        }
+        $deliveredAt = $this->parseStateTime($state[CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT] ?? null);
+        if ($deliveredAt !== null && $deliveredAt->greaterThanOrEqualTo($failedAt)) {
+            return [];
+        }
+
+        $detail = (string) ($state[CabinetProbeAlertState::LAST_DELIVERY_DETAIL] ?? 'нет описания');
+        $since = $deliveredAt === null
+            ? 'успешного пульса не зафиксировано ни разу'
+            : 'последний успешный пульс — '.$deliveredAt->toIso8601String();
+
+        return [GuardFinding::critical(
+            'alert-lane',
+            'канал алертов слеп: пульс '.$failedAt->toIso8601String().' провалилась ('.$detail.'), '.$since.'. '
+            .'Пока это так, любая находка guards:verify и cabinet:probe остаётся в laravel.log и не доходит до человека. '
+            .'Починка: проверить бота и чаты — `curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getChat?chat_id=<id>"` '
+            .'для каждого id из CABINET_PROBE_TELEGRAM_CHAT_ID (при `chat not found` боту нужно нажать Start / добавить его в чат), '
+            .'затем `php artisan cabinet:probe` — успешный пульс сам погасит находку',
+        )];
+    }
+
+    private function parseStateTime(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * cert-expiry (H7059): у каждого настроенного TLS-сертификата есть запас
      * дней до конца, и «не прочитался» — это находка, а не тишина.
      *
@@ -1046,9 +1126,13 @@ final class ServerGuardsAuditor
 
         $findings = [];
         $liveOffsite = 0;
+        $sawRestic = false;
+        $resticDisk = ShellSystemInspector::RESTIC_OFFSITE_DISK;
 
         foreach ($destinations as $row) {
             $disk = $row['disk'];
+            $isRestic = $disk === $resticDisk;
+            $sawRestic = $sawRestic || $isRestic;
             $isOffsite = in_array($disk, $offsite, true);
             $isBestEffort = in_array($disk, $bestEffort, true);
             $severity = $isBestEffort
@@ -1057,12 +1141,27 @@ final class ServerGuardsAuditor
             $where = $isBestEffort ? 'off-site (best-effort)' : ($isOffsite ? 'off-site' : 'локальный');
 
             if (! $row['reachable']) {
-                $findings[] = new GuardFinding($severity, 'backup-fresh', "{$where} диск {$disk} недостижим — бэкап туда не доедет");
+                $findings[] = new GuardFinding(
+                    $severity,
+                    'backup-fresh',
+                    $isRestic
+                        ? "журнал restic ({$disk}) не прочитан — свежесть off-site не доказана; проверить: "
+                            .$this->resticEvidenceHint()
+                        : "{$where} диск {$disk} недостижим — бэкап туда не доедет",
+                );
 
                 continue;
             }
             if ($row['newestAt'] === null) {
-                $findings[] = new GuardFinding($severity, 'backup-fresh', "на {$where} диске {$disk} нет ни одного архива");
+                $findings[] = new GuardFinding(
+                    $severity,
+                    'backup-fresh',
+                    $isRestic
+                        ? "в журнале restic нет успешного run_complete — свежесть off-site ({$disk}) не доказана; "
+                            ."проверить: {$this->resticEvidenceHint()}. "
+                            .'Отсутствие строки не означает, что снапшота нет'
+                        : "на {$where} диске {$disk} нет ни одного архива",
+                );
 
                 continue;
             }
@@ -1073,8 +1172,12 @@ final class ServerGuardsAuditor
                 $findings[] = new GuardFinding(
                     $severity,
                     'backup-fresh',
-                    "новейший архив на {$where} диске {$disk} старше {$maxAgeDays} суток ({$ageDays}) — "
-                    .'смотреть storage/logs на провал backup:run',
+                    $isRestic
+                        ? "нет свежего доказательства доставки restic на off-site ({$disk}): "
+                            ."последний успешный run_complete старше {$maxAgeDays} суток ({$ageDays}); "
+                            ."проверить: {$this->resticEvidenceHint()}"
+                        : "новейший архив на {$where} диске {$disk} старше {$maxAgeDays} суток ({$ageDays}) — "
+                            .'смотреть storage/logs на провал backup:run',
                 );
             }
 
@@ -1097,14 +1200,49 @@ final class ServerGuardsAuditor
             }
         }
 
+        // H8771: restic, объявленный обязательным off-site, но не давший строки
+        // в backupDestinations(), — это отсутствие доказательства, а не
+        // «недостижимое назначение» и не «снапшотов нет». Отдельную находку не
+        // заводим: она меняла бы блокировку, когда живой альтернативный off-site
+        // есть (или off-site вообще не обязателен). Вместо этого дописываем
+        // actionability к агрегатному сообщению ниже — там, где оно и так
+        // звучит. Само сообщение говорит о НЕПОДТВЕРЖДЁННОЙ копии (свежесть не
+        // доказана), а не о «единственной копии»: затухший restic или
+        // непрочитанный журнал не доказывают, что снапшота нет.
+        $resticRequiredOffsite = in_array($resticDisk, $offsite, true)
+            && ! in_array($resticDisk, $bestEffort, true);
+        $resticOmitted = $resticRequiredOffsite && ! $sawRestic;
+
         if ($requireOffsite && $liveOffsite === 0) {
             $findings[] = GuardFinding::critical(
                 'backup-fresh',
-                'нет ни одного живого off-site назначения — единственная копия делит судьбу с контейнером, который защищает',
+                'свежая off-site копия не подтверждена — локальная копия делит судьбу с контейнером, который защищает'
+                .($resticOmitted
+                    ? ": от restic ({$resticDisk}) нет доказательства доставки — проверить: {$this->resticEvidenceHint()}. "
+                        .'Отсутствие доказательств не означает, что снапшота нет'
+                    : ''),
             );
         }
 
         return $findings;
+    }
+
+    /**
+     * H8771: где смотреть restic-ногу. Её свежесть читается из журнала рун,
+     * поэтому провал backup:run здесь ни при чём; таймер и journalctl — первые
+     * два шага, журнал — источник доказательства.
+     *
+     * Формулировка намеренно не обещает ни «недостижимо», ни «снапшота нет»:
+     * отсутствие строки доказывает только отсутствие доказательства.
+     */
+    private function resticEvidenceHint(): string
+    {
+        $log = trim((string) config('server_guards.restic_backup_log', '/var/log/restic-backup.log'));
+        if ($log === '') {
+            $log = '/var/log/restic-backup.log';
+        }
+
+        return "systemctl status restic-backup.timer; journalctl -u restic-backup.service; журнал {$log}";
     }
 
     private function normalize(string $text): string

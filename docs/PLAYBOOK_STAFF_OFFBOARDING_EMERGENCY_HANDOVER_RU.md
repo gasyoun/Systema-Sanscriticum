@@ -136,13 +136,17 @@ _Created: 23-11-2026 · Last updated: 24-11-2026_ · [метадок](https://gi
 3. **Деплой-ключ GitHub** — рутинной ротации **нет**: ключ read-only и не
    истекает ([deploy.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/deploy.md));
    вращать только при компрометации, с восстановлением по deploy.md (там же
-   lock-дисциплина `madeline-session` и риск `AUTH_RESTART`).
+   lock-дисциплина `madeline-session` и риск `AUTH_RESTART`). Пошаговая
+   overlap-процедура (CI-ключ `deploy` + pull-ключ прода) —
+   [RUNBOOK_SECRETS_ROTATION_PROCEDURES_07-12-2026 §2.1–§2.2](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/RUNBOOK_SECRETS_ROTATION_PROCEDURES_07-12-2026.md).
 4. **MadelineProto-сессия `@rusamskrtam`** — если уходящий имел доступ к файлу
    сессии: пересоздание по
    [RUNBOOK_USERBOT_SESSION_RECOVERY](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/RUNBOOK_USERBOT_SESSION_RECOVERY.md)
-   (ранбук покрывает восстановление после смерти сессии; процедуры «отозвать
-   чужие устройства» MadelineProto не существует — доступ закрывается
-   пересозданием сессии).
+   (ранбук покрывает восстановление после смерти сессии). Отзыв доступа делает
+   **человек в клиенте Telegram** (Settings → Devices → завершить сеанс) — это
+   серверная инвалидация `AUTH_KEY`, после неё файл `safe.php` бесполезен;
+   затем повторный вход `telegram-support:sync` / `telegram-support:login --account=<name>`.
+   Полная процедура — [RUNBOOK_SECRETS_ROTATION_PROCEDURES_07-12-2026 §2.5](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/RUNBOOK_SECRETS_ROTATION_PROCEDURES_07-12-2026.md).
 5. **Секреты окружения** — по классификации
    [ENVIRONMENT_VARIABLES](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/ENVIRONMENT_VARIABLES.md);
    `APP_KEY` рутинно **не** ротируется (инвалидирует шифрованные данные) — только
@@ -271,6 +275,7 @@ _Created: 23-11-2026 · Last updated: 24-11-2026_ · [метадок](https://gi
 - Роли и teacher-поверхности: [STANDING_POLICY_ADMIN_SEES_TEACHER_SURFACES_2026](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/STANDING_POLICY_ADMIN_SEES_TEACHER_SURFACES_2026.md) · [admin-manual](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/admin-manual.md)
 - 2FA-гейты по ролям: [TWO_FACTOR_ROUTE_AUDIT_H7830](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/TWO_FACTOR_ROUTE_AUDIT_H7830_2026-11-08.md)
 - Секретные поверхности: [ENVIRONMENT_VARIABLES](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/ENVIRONMENT_VARIABLES.md) · [webhook-security](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/webhook-security.md) · [deploy.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/deploy.md)
+- Ротация долгоживущих секретов (сессии, ed25519 deploy/SFTP/root, SLI RSA): [RUNBOOK_SECRETS_ROTATION_07-12-2026](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/RUNBOOK_SECRETS_ROTATION_07-12-2026.md) + [процедуры §2](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/RUNBOOK_SECRETS_ROTATION_PROCEDURES_07-12-2026.md)
 - Telegram-контуры и сессии: [telegram-bots-inventory](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/telegram-bots-inventory.md) · [telegram-userbot-inventory](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/telegram-userbot-inventory.md) · [RUNBOOK_USERBOT_SESSION_RECOVERY](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/RUNBOOK_USERBOT_SESSION_RECOVERY.md)
 - Инциденты и мониторинг: [SERVER_INCIDENT_MANUAL](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/SERVER_INCIDENT_MANUAL.md) · [SERVER_SOFT_ALERT_PLAYBOOK](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/SERVER_SOFT_ALERT_PLAYBOOK.md) · [UPTIME_BETTERSTACK_MONITORING_RU](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/UPTIME_BETTERSTACK_MONITORING_RU.md)
 - Аудит фонда (этот плейбук закрыл пробел «передача дел»): [AUDIT_PLAYBOOK_RUNBOOK_GAPS_04-10-2026](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/AUDIT_PLAYBOOK_RUNBOOK_GAPS_04-10-2026.md)

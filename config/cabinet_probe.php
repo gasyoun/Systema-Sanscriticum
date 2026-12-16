@@ -52,6 +52,14 @@ return [
     // soft-пути, прежде чем промолчать этот тик (single-flight).
     'soft_lock_wait_seconds' => (int) env('CABINET_PROBE_SOFT_LOCK_WAIT_SECONDS', 10),
 
+    // H8835: плановый пульс канала алертов. Тихая здоровая система не шлёт
+    // ничего, поэтому «доставки не было» не отличимо от «канал мёртв». Раз в
+    // N часов probe отправляет подписанное сообщение и пишет исход в state;
+    // находка `alert-lane` (guards:verify) краснеет, когда провал доставки
+    // новее последнего успеха. 0 = выключить (phpunit.xml так делает прогон
+    // детерминированным: пульс добавляет сообщение в каждый зелёный тик).
+    'lane_heartbeat_hours' => max(0, (int) env('CABINET_PROBE_LANE_HEARTBEAT_HOURS', 6)),
+
     // Durable TG state path. Empty → storage/app/cabinet_probe_tg_state.json
     // (survives optimize:clear). Tests override this; no extra .env key.
     'tg_state_path' => '',

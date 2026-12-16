@@ -79,7 +79,7 @@ final class MoneySliAlerter
             return false;
         }
 
-        $fingerprint = sha1($heading.'|'.implode('|', $lines));
+        $fingerprint = hash('sha256', $heading.'|'.implode('|', $lines));
         $reminderHours = max(0, (int) config('money_sli.telegram_reminder_hours', 4));
 
         if (! $this->state->shouldAlert($checkKey, $fingerprint, $reminderHours, $force)) {

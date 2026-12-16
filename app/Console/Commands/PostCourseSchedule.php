@@ -12,11 +12,18 @@ use Illuminate\Console\Command;
 /**
  * H4328: полный пост расписания курса в чаты обучения групп.
  *
- *   courses:post-schedule {courseId} {--force} {--dry}  — курс вручную
+ *   courses:post-schedule {courseId} {--force} {--dry}  — курс вручную (ПОЛНЫЙ пост)
  *   courses:post-schedule --due {--dry}                 — ежедневный свип:
  *     группы с расписанием, менявшимся за последние 24 ч (любой путь —
  *     перенос mover'ом, ручная правка даты, перегенерация, удаление),
- *     отправка ТОЛЬКО при смене текста (hash в schedule_posts).
+ *     плюс группы с наступившей вехой старта/финиша, даже если расписание
+ *     не менялось (иначе начало курса не увидеть, когда оно сгенерировано
+ *     заранее). Отправка ТОЛЬКО при смене версии расписания, вехе или текста.
+ *
+ * MG 14-12-2026: полное расписание — только 2 раза за курс (в начале и
+ * ближе к завершению); корректировка расписания даёт дополнительный короткий
+ * пост (следующие 4 занятия). Годовой счётчик H8890 отменён. Ручной вызов
+ * курса остаётся полным: это явное действие человека.
  *
  * Гейт features.schedule_full_post (default OFF).
  */
@@ -24,7 +31,7 @@ class PostCourseSchedule extends Command
 {
     protected $signature = 'courses:post-schedule
         {courseId? : ID курса (или все его группы)}
-        {--due : Свип — группы с измененным за 24 ч расписанием}
+        {--due : Свип — изменённое за 24 ч расписание + вехи старта/финиша}
         {--force : Отправить даже если текст не изменился}
         {--dry : Показать текст, не отправлять}';
 
@@ -60,7 +67,7 @@ class PostCourseSchedule extends Command
             return self::FAILURE;
         }
 
-        $result = $sender->sendForCourse($course, (bool) $this->option('force'));
+        $result = $sender->sendForCourse($course, (bool) $this->option('force'), SchedulePostSender::MODE_FULL);
         $this->info("Отправлено постов: {$result['sent']} (пропущено: {$result['skipped']}).");
 
         return self::SUCCESS;
@@ -68,7 +75,7 @@ class PostCourseSchedule extends Command
 
     private function sweep(SchedulePostSender $sender): int
     {
-        $groups = $sender->changedGroups(24);
+        $groups = $sender->dueGroups(24);
 
         $sent = 0;
         foreach ($groups as $group) {

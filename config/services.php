@@ -41,6 +41,10 @@ return [
         // ?: заставляет пустую строку тоже падать в дефолт. Домен публичный, не секрет.
         'url' => env('TOCHKA_API_URL') ?: 'https://enter.tochka.com/uapi/acquiring/v1.0',
         'token' => env('TOCHKA_API_TOKEN'),
+        // PQC inventory 05-12: .env.example declares TOCHKA_WEBHOOK_PUBLIC_KEY;
+        // without this key the env value is dead and the hardcoded JWK in
+        // WebhookController stays in force. Empty string keeps that fallback.
+        'webhook_public_key' => env('TOCHKA_WEBHOOK_PUBLIC_KEY', ''),
         'customer_code' => env('TOCHKA_CUSTOMER_CODE'),
         // merchantId торговой точки (15 цифр). Обязателен, если у ИП > 1 retailer'а в Точке,
         // иначе банк сам выбирает первую попавшуюся — а от выбора зависит «адрес сайта» в чеке.
@@ -156,11 +160,22 @@ return [
         'student_bot_token' => env('STUDENT_TELEGRAM_BOT_TOKEN'),
         'student_bot_username' => env('STUDENT_TELEGRAM_BOT_USERNAME'),
 
+        // 10-12-2026: кабинет-бот @samskrtamru_bot идёт через tg-fanout на .91
+        // (Telegram → релей → tg-fanout → Laravel + n8n ТУКАН). Пусто — штатный
+        // /api/telegram/webhook. Если задан, telegram:webhooks считает его
+        // эталоном и --set его не перезаписывает.
+        'cabinet_webhook_url' => env('TELEGRAM_CABINET_WEBHOOK_URL', ''),
+
         // Секрет подписи легаси бот-вебхука (/api/telegram/webhook). Пусто →
         // проверка отключена (см. App\Http\Middleware\VerifyTelegramBotWebhook).
         'bot_webhook_secret' => env('TELEGRAM_BOT_WEBHOOK_SECRET'),
 
         'admin_id' => env('ADMIN_TELEGRAM_ID'),
+
+        // Owner-only тестового режима (features.bot_owner_only): числовой
+        // telegram id владельца, которому одному бот отвечает на время отладки.
+        // Пусто → owner-only ничего не блокирует (fail-open).
+        'owner_telegram_id' => env('BOT_OWNER_TELEGRAM_ID', ''),
 
         // Оператор дожима (решение MG 24-08-2026): числовой chat_id получателя
         // будничной 10:00 сводки dozhim:notify-operator. Пусто → фолбэк на
@@ -476,6 +491,15 @@ return [
         'announce_reschedule_group_ids' => array_values(array_filter(array_map(
             'intval',
             explode(',', (string) env('TELEGRAM_ZAPISI_ANNOUNCE_RESCHEDULE_GROUP_IDS', '')),
+        ))),
+        // Подтверждение расписания преподавателем (пилот, MG 01-12-2026): до
+        // подтверждения пост расписания уходит в личку преподавателя, а не в
+        // группу. Оба гейта fail-closed: флаг OFF и пустой список групп —
+        // полная инертность (пост идёт в группу по-старому).
+        'schedule_confirm_enabled' => (bool) env('TELEGRAM_ZAPISI_SCHEDULE_CONFIRM_ENABLED', false),
+        'schedule_confirm_group_ids' => array_values(array_filter(array_map(
+            'intval',
+            explode(',', (string) env('TELEGRAM_ZAPISI_SCHEDULE_CONFIRM_GROUP_IDS', '')),
         ))),
         // H8527: студент не молчит — canned-подсказка на reply-вопрос к посту
         // бота + стопочка предложений. Default TRUE по рулингу MG 21-11
@@ -804,6 +828,14 @@ return [
     // никогда сам пароль или его хеш.
     'password_audit' => [
         'channel' => env('PASSWORD_AUDIT_LOG_CHANNEL', 'stack'),
+    ],
+
+    // H8761 — reverse-proxy upstream для «Пахтания океана» (SamudraManthanam/web)
+    // под гейтом ClubEntitlement::allows($user, 'additive_samudra') (Top).
+    'samudra' => [
+        'url' => env('SAMUDRA_INTERNAL_URL', 'http://127.0.0.1:8000'),
+        'proxy_secret' => env('SAMUDRA_PROXY_SECRET', ''),
+        'timeout' => (int) env('SAMUDRA_PROXY_TIMEOUT', 15),
     ],
 
 ];

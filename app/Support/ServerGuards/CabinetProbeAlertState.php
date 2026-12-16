@@ -26,6 +26,40 @@ final class CabinetProbeAlertState
 
     public const LAST_SOFT_FP = 'last_soft_fingerprint';
 
+    /**
+     * Alert-lane liveness (H8835, 07-12-2026). `cabinet:probe` detected a dead
+     * publisher every 15 minutes for five days (77–101 findings/day in
+     * laravel.log) and delivered ZERO of them: the prod bot's chat ids answered
+     * `Bad Request: chat not found`, and the soft-webhook→issue lane stopped
+     * creating issues after 01-12. Nobody noticed because the alert lane had no
+     * pulse of its own — "silence" read as "healthy", the same shape as the
+     * publisher's own five days of silence. These three keys are that pulse:
+     * every delivery attempt records its outcome, a quiet healthy system sends a
+     * labelled heartbeat every `lane_heartbeat_hours`, and
+     * `ServerGuardsAuditor::auditAlertLane()` turns "the last attempt failed"
+     * into a critical finding instead of a comment nobody reads.
+     */
+    public const LAST_DELIVERED_AT = 'last_delivered_at';
+
+    public const LAST_DELIVERY_FAILED_AT = 'last_delivery_failed_at';
+
+    public const LAST_DELIVERY_DETAIL = 'last_delivery_detail';
+
+    /**
+     * Правда о пульсе отдельно от правды о доставке (H8835 follow-up).
+     *
+     * Первая версия считала канал живым по `last_delivered_at`, а он пишется и
+     * тогда, когда ушёл ТОЛЬКО webhook: живой прогон 07-12 16:31Z оставил
+     * `last_delivery_detail: "tg not delivered; webhook ok"` и `last_delivered_at`
+     * новее провала — то есть находка `alert-lane` гасла на следующем тике,
+     * хотя Telegram по-прежнему мёртв (все три chat_id → chat not found).
+     * Пульс — единственное доказательство жизни именно TG-полосы, поэтому его
+     * исход живёт в своих ключах, и находка читает их, а не общую доставку.
+     */
+    public const LAST_HEARTBEAT_OK_AT = 'last_heartbeat_ok_at';
+
+    public const LAST_HEARTBEAT_FAILED_AT = 'last_heartbeat_failed_at';
+
     public const SOFT_GREEN_STREAK = 'soft_green_streak';
 
     public function path(): string

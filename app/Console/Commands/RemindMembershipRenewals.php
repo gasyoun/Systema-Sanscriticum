@@ -11,6 +11,7 @@ use App\Models\Course;
 use App\Models\CourseAccessWindow;
 use App\Models\MembershipRenewalReminder;
 use App\Models\User;
+use App\Services\Membership\MembershipLabels;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -214,7 +215,8 @@ final class RemindMembershipRenewals extends Command
                 'subject_id' => (int) $membership->id,
                 'user' => $user,
                 'ends_at' => $membership->ends_at,
-                'tier' => $this->tierLabel($membership->tier_code->value),
+                // Те же имена уровней, что на витрине /klub и в кабинете.
+                'tier' => app(MembershipLabels::class)->quoted($membership->tier_code),
                 'pay_link' => $this->clubPayLink(),
                 'grace_stage_allowed' => true,
             ];
@@ -328,19 +330,6 @@ final class RemindMembershipRenewals extends Command
         $course = Course::query()->where('slug', $slug)->first(['slug']);
 
         return $course !== null ? route('student.course', $course->slug) : url('/login');
-    }
-
-    /** Человекочитаемая метка тира для текстов (RU). */
-    private function tierLabel(string $tier): string
-    {
-        return match ($tier) {
-            'basic' => 'Базовый',
-            'club' => 'Клуб',
-            'standard' => '«В записи»',
-            'professional' => 'Professional',
-            'top' => 'Top',
-            default => $tier,
-        };
     }
 
     /**

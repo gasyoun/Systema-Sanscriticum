@@ -52,11 +52,25 @@ final class CourseCadence
      */
     private const SLOT_MAJORITY = 0.5;
 
-    /** @param  Collection<int, Schedule>  $sessions */
+    /**
+     * Порог плашки фазы курса: «Начало» — прошло не больше стольких занятий,
+     * «Конец» — осталось не больше стольких. Запрос владельца 13-12-2026 —
+     * четыре, и граница включительная с ОБЕИХ сторон (14-12-2026: «осталось 4
+     * и меньше» — значит и само четвёртое занятие уже «Конец», а не середина).
+     */
+    private const PHASE_EDGE_LESSONS = 4;
+
+    /** @var Collection<int, Schedule> */
+    private readonly Collection $sessions;
+
+    /** @param  Collection<int, Schedule>  $calendar */
     private function __construct(
-        private readonly Collection $sessions,
+        private readonly Collection $calendar,
         private readonly Carbon $now,
-    ) {}
+    ) {
+        // Обзорное занятие видно в календаре, но не задаёт ритм или прогресс курса.
+        $this->sessions = $calendar->reject(fn (Schedule $session): bool => (bool) $session->is_overview)->values();
+    }
 
     public static function for(Course $course, ?Carbon $now = null): self
     {
@@ -171,6 +185,55 @@ final class CourseCadence
         return $this->total() - $this->past();
     }
 
+    /**
+     * Фаза курса для плашки на витрине: `starting` — прошло не больше четырёх
+     * занятий, `ending` — осталось не больше четырёх. `null` — курс ещё не
+     * начался, уже кончился, идёт в нескольких потоках (общий остаток там ничей,
+     * см. streams()) или вообще не привязан к календарю: плашки нет.
+     *
+     * У коротких курсов (до семи занятий) обе границы срабатывают сразу.
+     * Тогда плашка называет ту половину, в которой курс реально находится:
+     * прошло не меньше, чем осталось, — это уже `ending`.
+     */
+    public function phase(): ?string
+    {
+        if (! $this->hasCalendar() || $this->hasMultipleStreams()) {
+            return null;
+        }
+
+        $past = $this->past();
+        $remaining = $this->remaining();
+
+        // До старта «начало» ещё не наступило, после финала «конец» уже
+        // случился (для него есть isFinished()). Плашка молчит в обоих краях.
+        if ($past === 0 || $remaining === 0) {
+            return null;
+        }
+
+        $starting = $past <= self::PHASE_EDGE_LESSONS;
+        // Включительно: «осталось 4 и меньше» — владелец 14-12-2026. При
+        // строгом `<` четвёртое с конца занятие оставалось без плашки, хотя
+        // записаться на последние четыре уже почти нельзя.
+        $ending = $remaining <= self::PHASE_EDGE_LESSONS;
+
+        return match (true) {
+            $starting && $ending => $past >= $remaining ? 'ending' : 'starting',
+            $ending => 'ending',
+            $starting => 'starting',
+            default => null,
+        };
+    }
+
+    /** Текст плашки фазы: «Начало» / «Конец». Нет фазы — null. */
+    public function phaseLabel(): ?string
+    {
+        return match ($this->phase()) {
+            'starting' => 'Начало',
+            'ending' => 'Конец',
+            default => null,
+        };
+    }
+
     /** @param  Collection<int, Schedule>  $sessions */
     private function pastIn(Collection $sessions): int
     {
@@ -214,10 +277,10 @@ final class CourseCadence
         );
     }
 
-    /** Ближайшее (или идущее сейчас) занятие. */
+    /** Ближайшее событие календаря, включая обзорное. */
     public function next(): ?Schedule
     {
-        return $this->sessions->first(fn (Schedule $s) => $this->endOf($s)->gte($this->now));
+        return $this->calendar->first(fn (Schedule $s) => $this->endOf($s)->gte($this->now));
     }
 
     public function first(): ?Schedule

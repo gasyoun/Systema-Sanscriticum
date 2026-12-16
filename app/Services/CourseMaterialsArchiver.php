@@ -31,7 +31,7 @@ class CourseMaterialsArchiver
      */
     public function buildForUser(Course $course, User $user, array $unlockedTariffs): StreamedResponse
     {
-        $tariffsHash = md5(implode(',', $this->normalizeTariffs($unlockedTariffs)));
+        $tariffsHash = hash('sha256', implode(',', $this->normalizeTariffs($unlockedTariffs)));
         $cacheKey = sprintf('course_materials:%d:%s', $course->id, $tariffsHash);
 
         $cachedPath = Cache::get($cacheKey);

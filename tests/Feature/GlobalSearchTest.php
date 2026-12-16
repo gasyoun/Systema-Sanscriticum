@@ -87,26 +87,48 @@ class GlobalSearchTest extends TestCase
         $this->seedCorpus();
         $dir = sys_get_temp_dir().'/search-index-'.uniqid();
 
-        $builder = app(SearchIndexBuilder::class);
-        $first = $builder->write($dir);
+        try {
+            $this->freezeTime();
 
-        $this->assertFileExists($dir.'/'.$first['file']);
-        $this->assertSame('index-'.substr(sha1((string) file_get_contents($dir.'/'.$first['file'])), 0, 12).'.json', $first['file']);
+            $builder = app(SearchIndexBuilder::class);
+            $first = $builder->write($dir);
+            $firstRaw = (string) file_get_contents($dir.'/'.$first['file']);
+            $firstManifest = json_decode((string) file_get_contents($dir.'/manifest.json'), true);
 
-        $manifest = json_decode((string) file_get_contents($dir.'/manifest.json'), true);
-        $this->assertSame($first['file'], $manifest['file']);
-        $this->assertSame($first['count'], $manifest['count']);
+            $this->assertFileExists($dir.'/'.$first['file']);
+            $this->assertSame('index-'.substr(sha1($firstRaw), 0, 12).'.json', $first['file']);
+            $this->assertSame($first['file'], $firstManifest['file']);
+            $this->assertSame($first['count'], $firstManifest['count']);
 
-        // Контент не изменился → тот же файл, старых не осталось.
-        $second = $builder->write($dir);
-        $this->assertSame($first['file'], $second['file']);
-        $this->assertCount(1, glob($dir.'/index-*.json'));
+            // Часы ушли вперёд, контент прежний → тот же файл и те же байты.
+            // generated_at не должен попадать в хэшируемый payload, иначе
+            // каждый запуск даёт новый hash/файл при неизменном контенте.
+            $this->travel(2)->seconds();
+            $second = $builder->write($dir);
+            $secondRaw = (string) file_get_contents($dir.'/'.$second['file']);
+            $secondManifest = json_decode((string) file_get_contents($dir.'/manifest.json'), true);
 
-        // Контент изменился → новый файл, старый подчищен.
-        Article::first()->update(['title' => 'Йога и календарь']);
-        $third = $builder->write($dir);
-        $this->assertNotSame($first['file'], $third['file']);
-        $this->assertFileDoesNotExist($dir.'/'.$first['file']);
+            $this->assertSame($first['file'], $second['file']);
+            $this->assertSame($firstRaw, $secondRaw);
+            $this->assertSame(sha1($firstRaw), sha1($secondRaw));
+            $this->assertCount(1, glob($dir.'/index-*.json'));
+
+            // Манифест не кэшируется вечно: его generated_at обязан сдвигаться
+            // вместе с часами (заодно доказывает, что travel(2) сработал).
+            $this->assertNotSame($firstManifest['generated_at'], $secondManifest['generated_at']);
+
+            // Контент изменился → новый файл, старый подчищен.
+            Article::first()->update(['title' => 'Йога и календарь']);
+            $third = $builder->write($dir);
+            $this->assertNotSame($first['file'], $third['file']);
+            $this->assertFileDoesNotExist($dir.'/'.$first['file']);
+            $this->assertCount(1, glob($dir.'/index-*.json'));
+        } finally {
+            foreach (glob($dir.'/*') ?: [] as $stale) {
+                @unlink($stale);
+            }
+            @rmdir($dir);
+        }
     }
 
     /** @test */

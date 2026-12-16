@@ -1,13 +1,13 @@
 {{--
-    Лендинг подписки на личный кабинет — ПРЕВЬЮ ДЛЯ СУПЕР-АДМИНА.
+    Публичный лендинг подписки на личный кабинет (ADR-0018).
 
     Источник контракта — голосовой запуск MG 23-11-2026: помимо разовых
     курсов кабинет должен приносить ежемесячный доход, поэтому страница
-    продаёт МЕСЯЧНУЮ лестницу Свободный / Базовый / Клуб / Top с ИИ-функциями
-    в тарифах. Публичный запуск — после 1 января 2027 (цены факультативов с
-    января могут пересматриваться, до этого значения не фиксируем публично).
-    Гейт доступа — MembershipController::landing (isSuperAdmin, иначе 404);
-    копи согласуется с голосовым MG, а не со старой лестницей H2645.
+    продаёт МЕСЯЧНУЮ лестницу Базовый / Оптимальный / Максимальный / Премиум
+    с ИИ-функциями в тарифах. С 01-12-2026 страница публична; единственный
+    гейт — MembershipController::landing (features.club_membership, иначе 404).
+    Подписи уровней приходят из $labels (LadderV2), а не из разметки: при
+    включённой лестнице ни одно имя не должно остаться захардкоженным.
 
     Правила, которые пережили редизайн:
     1. Цены — из строк БД (месячные тарифы курса `club`); fallback на
@@ -17,8 +17,10 @@
     3. «Проверка домашних заданий» не входит ни в один тариф — подписка
        существует, чтобы кураторов финансировать, а не расходовать.
     4. Никаких «доступ будет отозван»: продление ручное, автосписаний нет.
-    5. «2 пробных ИИ-запроса» — решение MG из голосового; при переводе
-       страницы в публичный запуск завести в config/membership.php.
+    5. «Пробные ИИ-запросы» — решение MG из голосового (1–3), число
+       зафиксировал Иван 08-12-2026: config/lesson_ai.php (trial_requests) —
+       оттуда же их списывает «Спроси Сократа», чтобы витрина и помощник
+       не разошлись.
     Годовые тарифы «в записи» (5 500/20 000/35 000) и клубные 3/12 мес
     (5 700/20 400) с витрины сняты — на странице их нет, включая цифры.
 --}}
@@ -41,7 +43,7 @@
     <meta property="og:image" content="{{ asset('images/og-membership-basic.webp') }}?v=h3650">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Базовый — улучшенный кабинет без архива видео">
+    <meta property="og:image:alt" content="{{ $ladderV2 ? $labels['basic'] : 'Базовый' }} — улучшенный кабинет без архива видео">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="{{ asset('images/og-membership-club.webp') }}?v=h3650">
 @endpush
@@ -53,14 +55,6 @@
     <div class="absolute bottom-1/4 right-0 w-[500px] h-[500px] bg-indigo-500/10 rounded-full blur-[150px] pointer-events-none"></div>
 
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
-
-        {{-- ═══════════ Превью-плашка ═══════════ --}}
-        <div class="flex justify-center mb-12">
-            <span class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-400/40 bg-amber-400/10 text-amber-300 text-xs font-bold uppercase tracking-widest">
-                <i class="fas fa-eye"></i>
-                Превью для супер-админа · публичный запуск — после 1 января 2027
-            </span>
-        </div>
 
         {{-- ═══════════ Заголовок ═══════════ --}}
         <div class="text-center mb-16">
@@ -95,10 +89,12 @@
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
                         <span>Игры и открытые уроки — без ограничений</span>
                     </li>
+                    @if(config('features.lesson_ai'))
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
-                        <span>2 пробных ИИ-запроса</span>
+                        <span>{{ $trialAiRequests }} пробных ИИ-запроса</span>
                     </li>
+                    @endif
                 </ul>
                 <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-2.5">Не входит</p>
                 <ul class="space-y-2.5 mb-7">
@@ -127,14 +123,41 @@
             </div>
 
             {{-- Базовый --}}
-            <div class="bg-[#101521] border border-[#1F2636] rounded-2xl p-7 flex flex-col">
+            @php
+                $basicOptions = collect($basicTariffs ?? [])->map(fn ($t) => [
+                    'months' => (int) $t->membership_months,
+                    'label' => match ((int) $t->membership_months) { 3 => '3 мес (−5%)', 12 => '12 мес (−15%)', default => '1 мес' },
+                    'price' => number_format((float) $t->price, 0, '.', ' '),
+                    'suffix' => match ((int) $t->membership_months) { 3 => '₽/квартал', 12 => '₽/год', default => '₽/мес' },
+                    'cta' => match ((int) $t->membership_months) { 3 => 'Оплатить квартал', 12 => 'Оплатить год', default => 'Оплатить месяц' },
+                    'url' => route('checkout.show', $t),
+                ])->values();
+            @endphp
+            <div class="bg-[#101521] border border-[#1F2636] rounded-2xl p-7 flex flex-col"
+                 @if($basicOptions->count() > 1) x-data="{ term: 0, options: {{ Js::from($basicOptions) }} }" @endif>
                 <p class="text-[11px] font-black uppercase tracking-widest text-[#38BDF8] mb-2">Basic</p>
                 <h2 class="text-xl font-extrabold text-white mb-1">{{ $ladderV2 ? $labels['basic'] : 'Базовый' }}</h2>
                 <div class="flex items-baseline gap-1.5 mb-1">
-                    <span class="text-3xl font-extrabold text-white tabular-nums">{{ number_format((float) $basicPrice, 0, '.', ' ') }}</span>
-                    <span class="text-slate-400 font-bold text-sm">₽/мес</span>
+                    @if($basicOptions->count() > 1)
+                        <span class="text-3xl font-extrabold text-white tabular-nums" x-text="options[term].price">{{ number_format((float) $basicPrice, 0, '.', ' ') }}</span>
+                        <span class="text-slate-400 font-bold text-sm" x-text="options[term].suffix">₽/мес</span>
+                    @else
+                        <span class="text-3xl font-extrabold text-white tabular-nums">{{ number_format((float) $basicPrice, 0, '.', ' ') }}</span>
+                        <span class="text-slate-400 font-bold text-sm">₽/мес</span>
+                    @endif
                 </div>
-                <p class="text-sm text-slate-500 mb-5">Кабинет под контролем.</p>
+                <p class="text-sm text-slate-500 mb-4">Кабинет под контролем.</p>
+                @if($basicOptions->count() > 1)
+                    <div class="flex flex-wrap gap-1.5 mb-5">
+                        <template x-for="(opt, idx) in options" :key="opt.months">
+                            <button type="button"
+                                    @click="term = idx"
+                                    :class="term === idx ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-[#38BDF8]' : 'bg-[#141A28] border-[#1F2636] text-slate-400 hover:text-white'"
+                                    class="px-2.5 py-1 rounded-lg border text-xs font-bold transition-colors"
+                                    x-text="opt.label"></button>
+                        </template>
+                    </div>
+                @endif
                 <ul class="space-y-2.5 mb-7">
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
@@ -148,13 +171,22 @@
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
                         <span>Библиотека и стандартные упражнения</span>
                     </li>
+                    @if(config('features.lesson_ai'))
                     <li class="flex items-start gap-2.5 text-slate-500 text-sm leading-relaxed">
                         <i class="fas fa-xmark text-rose-400/70 mt-1"></i>
                         <span>ИИ-ответы по грамматикам — не входят</span>
                     </li>
+                    @endif
                 </ul>
                 <div class="mt-auto">
-                    @if($basicTariff && $basicTariff->is_active)
+                    @if($basicOptions->count() > 1)
+                        <a :href="options[term].url"
+                           href="{{ $basicTariff ? route('checkout.show', $basicTariff) : ($basicOptions->first()['url'] ?? '#') }}"
+                           class="flex items-center justify-center w-full px-4 py-3 bg-[#141A28] border border-[#1F2636] hover:border-[#38BDF8]/60 text-white text-sm font-bold rounded-xl transition-all"
+                           x-text="options[term].cta">
+                            Оплатить месяц
+                        </a>
+                    @elseif($basicTariff && $basicTariff->is_active)
                         <a href="{{ route('checkout.show', $basicTariff) }}"
                            class="flex items-center justify-center w-full px-4 py-3 bg-[#141A28] border border-[#1F2636] hover:border-[#38BDF8]/60 text-white text-sm font-bold rounded-xl transition-all">
                             Оплатить месяц
@@ -168,31 +200,67 @@
             </div>
 
             {{-- Клуб — продвинутый доступ --}}
-            <div class="bg-[#101521] border border-[#38BDF8]/50 rounded-2xl p-7 flex flex-col relative shadow-[0_0_40px_rgba(56,189,248,0.08)]">
+            @php
+                $clubOptions = collect($clubTariffs ?? [])->map(fn ($t) => [
+                    'months' => (int) $t->membership_months,
+                    'label' => match ((int) $t->membership_months) { 3 => '3 мес (−5%)', 12 => '12 мес (−15%)', default => '1 мес' },
+                    'price' => number_format((float) $t->price, 0, '.', ' '),
+                    'suffix' => match ((int) $t->membership_months) { 3 => '₽/квартал', 12 => '₽/год', default => '₽/мес' },
+                    'cta' => match ((int) $t->membership_months) { 3 => 'Оплатить квартал', 12 => 'Оплатить год', default => 'Оплатить месяц' },
+                    'url' => route('checkout.show', $t),
+                ])->values();
+            @endphp
+            <div class="bg-[#101521] border border-[#38BDF8]/50 rounded-2xl p-7 flex flex-col relative shadow-[0_0_40px_rgba(56,189,248,0.08)]"
+                 @if($clubOptions->count() > 1) x-data="{ term: 0, options: {{ Js::from($clubOptions) }} }" @endif>
                 <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#38BDF8] text-[#06283C] text-[10px] font-black uppercase tracking-widest rounded-full px-3 py-1 whitespace-nowrap">Продвинутый доступ</span>
                 <p class="text-[11px] font-black uppercase tracking-widest text-[#38BDF8] mb-2 mt-1">Club</p>
                 <h2 class="text-xl font-extrabold text-white mb-1">{{ $ladderV2 ? $labels['club'] : 'Клуб' }}</h2>
                 <div class="flex items-baseline gap-1.5 mb-1">
-                    <span class="text-3xl font-extrabold text-white tabular-nums">{{ number_format((float) $clubPrice, 0, '.', ' ') }}</span>
-                    <span class="text-slate-400 font-bold text-sm">₽/мес</span>
+                    @if($clubOptions->count() > 1)
+                        <span class="text-3xl font-extrabold text-white tabular-nums" x-text="options[term].price">{{ number_format((float) $clubPrice, 0, '.', ' ') }}</span>
+                        <span class="text-slate-400 font-bold text-sm" x-text="options[term].suffix">₽/мес</span>
+                    @else
+                        <span class="text-3xl font-extrabold text-white tabular-nums">{{ number_format((float) $clubPrice, 0, '.', ' ') }}</span>
+                        <span class="text-slate-400 font-bold text-sm">₽/мес</span>
+                    @endif
                 </div>
-                <p class="text-sm text-slate-500 mb-5">Для тех, кто учится всерьёз.</p>
+                <p class="text-sm text-slate-500 mb-4">Для тех, кто учится всерьёз.</p>
+                @if($clubOptions->count() > 1)
+                    <div class="flex flex-wrap gap-1.5 mb-5">
+                        <template x-for="(opt, idx) in options" :key="opt.months">
+                            <button type="button"
+                                    @click="term = idx"
+                                    :class="term === idx ? 'bg-[#38BDF8]/20 border-[#38BDF8] text-[#38BDF8]' : 'bg-[#141A28] border-[#1F2636] text-slate-400 hover:text-white'"
+                                    class="px-2.5 py-1 rounded-lg border text-xs font-bold transition-colors"
+                                    x-text="opt.label"></button>
+                        </template>
+                    </div>
+                @endif
                 <ul class="space-y-2.5 mb-7">
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
-                        <span>Всё из «Базового»</span>
+                        <span>Всё из тарифа «{{ $ladderV2 ? $labels['basic'] : 'Базовый' }}»</span>
                     </li>
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
                         <span>Оцифрованные грамматики школы</span>
                     </li>
+                    @if(config('features.lesson_ai'))
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-wand-magic-sparkles text-[#38BDF8] mt-1"></i>
                         <span>Грамотные ответы ИИ по всем пройденным курсам</span>
                     </li>
+                    @endif
                 </ul>
                 <div class="mt-auto">
-                    @if($clubTariff && $clubTariff->is_active)
+                    @if($clubOptions->count() > 1)
+                        <a :href="options[term].url"
+                           href="{{ $clubTariff ? route('checkout.show', $clubTariff) : ($clubOptions->first()['url'] ?? '#') }}"
+                           class="flex items-center justify-center w-full px-4 py-3 bg-brand hover:bg-brand/90 text-white text-sm font-bold rounded-xl transition-all"
+                           x-text="options[term].cta">
+                            Оплатить месяц
+                        </a>
+                    @elseif($clubTariff && $clubTariff->is_active)
                         <a href="{{ route('checkout.show', $clubTariff) }}"
                            class="flex items-center justify-center w-full px-4 py-3 bg-brand hover:bg-brand/90 text-white text-sm font-bold rounded-xl transition-all">
                             Оплатить месяц
@@ -218,7 +286,7 @@
                 <ul class="space-y-2.5 mb-7">
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-check text-emerald-400 mt-1"></i>
-                        <span>Всё из «Клуба»</span>
+                        <span>Всё из тарифа «{{ $ladderV2 ? $labels['club'] : 'Клуб' }}»</span>
                     </li>
                     <li class="flex items-start gap-2.5 text-slate-300 text-sm leading-relaxed">
                         <i class="fas fa-video text-[#38BDF8] mt-1"></i>
@@ -236,19 +304,21 @@
         {{-- ═══════════ Что входит ═══════════ --}}
         <div class="mb-16">
             <h2 class="text-3xl font-extrabold text-white text-center mb-3">Что входит</h2>
+            @if(config('features.lesson_ai'))
             <p class="text-slate-500 text-center max-w-2xl mx-auto mb-10">
-                Пробные ИИ-запросы — у всех; дальше объём доступа зависит от тарифа.
+                Пробные ИИ-запросы — у всех и только один раз; дальше объём доступа зависит от тарифа.
             </p>
+            @endif
 
             <div class="overflow-x-auto">
                 <table class="w-full text-sm min-w-[560px]">
                     <thead>
                         <tr class="border-b border-[#1F2636]">
                             <th class="text-left py-3 pr-4 text-[11px] font-black uppercase tracking-widest text-slate-500"><span class="sr-only">Возможность</span></th>
-                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">Свободный</th>
-                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">Базовый</th>
-                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-[#38BDF8]">Клуб</th>
-                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">Top</th>
+                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">{{ $ladderV2 ? $labels['free'] : 'Свободный' }}</th>
+                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">{{ $ladderV2 ? $labels['basic'] : 'Базовый' }}</th>
+                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-[#38BDF8]">{{ $ladderV2 ? $labels['club'] : 'Клуб' }}</th>
+                            <th class="text-center py-3 px-2 text-[11px] font-black uppercase tracking-widest text-slate-500">{{ $ladderV2 ? $labels['top'] : 'Top' }}</th>
                         </tr>
                     </thead>
                     <tbody class="text-slate-300">
@@ -259,13 +329,15 @@
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                         </tr>
+                        @if(config('features.lesson_ai'))
                         <tr class="border-b border-white/5">
-                            <td class="py-3 pr-4">Пробные ИИ-запросы</td>
-                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">2</td>
-                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">2</td>
-                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">2</td>
-                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">2</td>
+                            <td class="py-3 pr-4">Пробные ИИ-запросы — один раз</td>
+                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">{{ $trialAiRequests }}</td>
+                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">{{ $trialAiRequests }}</td>
+                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">{{ $trialAiRequests }}</td>
+                            <td class="text-center py-3 px-2 text-white font-bold tabular-nums">{{ $trialAiRequests }}</td>
                         </tr>
+                        @endif
                         <tr class="border-b border-white/5">
                             <td class="py-3 pr-4">Напоминания, когда платить</td>
                             <td class="text-center py-3 px-2"><i class="fas fa-xmark text-rose-400/60"></i></td>
@@ -280,6 +352,7 @@
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                         </tr>
+                        @if(config('features.lesson_ai'))
                         <tr class="border-b border-white/5">
                             <td class="py-3 pr-4">ИИ-ответы на основе оцифрованных грамматик</td>
                             <td class="text-center py-3 px-2"><i class="fas fa-xmark text-rose-400/60"></i></td>
@@ -301,6 +374,7 @@
                             <td class="text-center py-3 px-2 text-slate-600">—</td>
                             <td class="text-center py-3 px-2"><i class="fas fa-check text-emerald-400"></i></td>
                         </tr>
+                        @endif
                         <tr>
                             <td class="py-3 pr-4">Проверка домашних заданий</td>
                             <td class="text-center py-3 px-2 text-slate-600">—</td>
@@ -340,11 +414,10 @@
             </div>
 
             <div class="bg-[#101521] border border-[#1F2636] rounded-2xl p-6">
-                <p class="text-white font-bold mb-2">Годовая линейка снята с витрины</p>
+                <p class="text-white font-bold mb-2">Скидки за квартал и год</p>
                 <p class="text-slate-400 text-sm leading-relaxed">
-                    Годовые тарифы подписки «в записи» и клубные квартал/год с витрины
-                    убраны до отдельного решения. Если вы уже оплатили один из них —
-                    он работает до конца оплаченного срока, ничего делать не нужно.
+                    При оплате за 3 месяца действует скидка 5%, при оплате за 12 месяцев — 15%.
+                    Переключить срок можно прямо в карточке тарифа выше.
                 </p>
             </div>
         </div>

@@ -144,6 +144,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         'newsletter_subscribed_at' => 'datetime',
         'is_lecture_editor' => 'boolean',
         'lesson_ai_tester' => 'boolean',
+        'lesson_ai_trial_used' => 'integer',
         'last_login_at' => 'datetime',
         'cabinet_invite_sent_at' => 'datetime',
         'welcome_email_sent_at' => 'datetime',
@@ -992,6 +993,12 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     public function courseAccessWindows(): HasMany
     {
         return $this->hasMany(CourseAccessWindow::class)->orderByDesc('created_at');
+    }
+
+    /** Гостевые места на живые занятия чужих курсов (01-12-2026), свежие сверху. */
+    public function scheduleAccessGrants(): HasMany
+    {
+        return $this->hasMany(ScheduleAccessGrant::class)->orderByDesc('granted_at');
     }
 
     /**

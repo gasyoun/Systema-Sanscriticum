@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Knowledge;
 
+use App\Enums\MembershipTier;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Models\ClubMembership;
 use App\Models\Consent;
 use App\Models\Course;
 use App\Models\Group;
@@ -20,6 +22,7 @@ use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Js;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -28,7 +31,9 @@ use Tests\TestCase;
  *
  * Пины контура: флаг ВЫКЛ — 404 и вкладки нет; без доступа к уроку — 404;
  * генерация ходит ТОЛЬКО на локальный узел (рулинг #1633), OpenRouter не
- * трогается; сырой HTML модели в ответ не попадает; лимит и окно узла.
+ * трогается; сырой HTML модели в ответ не попадает; окно узла. Лимит при
+ * включённом флаге: подписчикам уровня Club и выше — дневной, остальным —
+ * три пробных запроса один раз за аккаунт (решение Ивана 08-12-2026).
  */
 class LessonAiTest extends TestCase
 {
@@ -116,7 +121,9 @@ class LessonAiTest extends TestCase
             ->postJson(route('student.lesson.ai', [$course->slug, $lesson->id]), ['task' => 'explain', 'text' => 'сандхи'])
             ->assertOk()
             ->assertJsonPath('status', 'done')
-            ->assertJsonPath('left', 19);
+            ->assertJsonPath('left', 19)
+            // Обкатка: у тестировщика полный дневной лимит, платного гейта нет.
+            ->assertJsonPath('trial', false);
 
         $this->actingAs($student)
             ->postJson(route('student.lesson.ai', [$course->slug, $lesson->id]), ['task' => 'explain', 'text' => 'сандхи'])
@@ -294,13 +301,26 @@ class LessonAiTest extends TestCase
     {
         Http::fake([self::NODE.'/*' => Http::response('', 502)]);
         [$course, $lesson, $student] = $this->openLesson();
+        $url = route('student.lesson.ai', [$course->slug, $lesson->id]);
 
+        // Модель ничего не дала — запрос не списан ни из пробных, ни из дневных.
         $this->actingAs($student)
-            ->postJson(route('student.lesson.ai', [$course->slug, $lesson->id]), ['task' => 'explain', 'text' => 'сандхи'])
+            ->postJson($url, ['task' => 'explain', 'text' => 'сандхи'])
             ->assertOk()
             ->assertJsonPath('status', 'error')
             ->assertJsonPath('error', 'offline')
-            ->assertJsonPath('left', 20); // модель ничего не дала — запрос не списан
+            ->assertJsonPath('trial', true)
+            ->assertJsonPath('left', 3);
+        $this->assertSame(0, (int) $student->fresh()->lesson_ai_trial_used);
+
+        $member = $this->studentInGroupOf($course);
+        $this->grantMembership($member, MembershipTier::Club);
+        $this->actingAs($member)
+            ->postJson($url, ['task' => 'explain', 'text' => 'сандхи'])
+            ->assertOk()
+            ->assertJsonPath('error', 'offline')
+            ->assertJsonPath('trial', false)
+            ->assertJsonPath('left', 20);
     }
 
     public function test_outside_node_hours_answers_asleep_without_calling_model(): void
@@ -318,23 +338,28 @@ class LessonAiTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_daily_limit_is_20_with_counter_on_page_and_in_answers(): void
+    public function test_member_daily_limit_is_20_with_counter_on_page_and_in_answers(): void
     {
         $this->assertSame(20, app(LessonAiService::class)->dailyLimit(), 'по умолчанию 20 запросов в сутки');
 
         $this->fakeNode('Ответ.');
         [$course, $lesson, $student] = $this->openLesson();
+        $this->grantMembership($student, MembershipTier::Club);
         $url = route('student.lesson.ai', [$course->slug, $lesson->id]);
 
         $this->actingAs($student)->get(route('student.lesson', [$course->slug, $lesson->id]))
             ->assertOk()
             ->assertSee('quotaLeft: 20', false)
+            ->assertSee('trial: false', false)
+            // Ссылки на витрину у подписчика нет.
+            ->assertSee("upgradeUrl: ''", false)
             ->assertSee('data-testid="lesson-ai-quota"', false);
 
         $this->actingAs($student)->postJson($url, ['task' => 'explain', 'text' => 'сандхи'])
             ->assertOk()
             ->assertJsonPath('left', 19)
-            ->assertJsonPath('limit', 20);
+            ->assertJsonPath('limit', 20)
+            ->assertJsonPath('trial', false);
 
         config(['knowledge.lesson_ai.daily_limit' => 2]);
         $this->actingAs($student)->postJson($url, ['task' => 'explain', 'text' => 'сандхи'])
@@ -357,6 +382,7 @@ class LessonAiTest extends TestCase
         $this->fakeNode('## Кратко
 О сандхи.');
         [$course, $lesson, $student] = $this->openLesson();
+        $this->grantMembership($student, MembershipTier::Club);
         $url = route('student.lesson.ai', [$course->slug, $lesson->id]);
 
         $this->actingAs($student)->postJson($url, ['task' => 'summary'])->assertJsonPath('left', 19);
@@ -366,6 +392,148 @@ class LessonAiTest extends TestCase
         $this->actingAs($student)->postJson($url, ['task' => 'outline', 'notes' => 'мало'])->assertStatus(422);
 
         $this->assertSame(19, app(LessonAiService::class)->quotaLeft($student));
+    }
+
+    public function test_student_without_subscription_gets_three_trial_requests_once(): void
+    {
+        $this->assertSame(3, app(LessonAiService::class)->trialTotal(), '3 пробных запроса на аккаунт');
+
+        $this->fakeNode('Ответ.');
+        config(['features.club_membership' => true]); // ссылка на витрину — при живом клубном контуре
+        [$course, $lesson, $student] = $this->openLesson();
+        $url = route('student.lesson.ai', [$course->slug, $lesson->id]);
+
+        $this->actingAs($student)->get(route('student.lesson', [$course->slug, $lesson->id]))
+            ->assertOk()
+            ->assertSee('quotaLeft: 3', false)
+            ->assertSee('trial: true', false)
+            ->assertSee('Оформить подписку')
+            ->assertSee(Js::from(route('membership.landing'))->toHtml(), false);
+
+        foreach ([2, 1, 0] as $left) {
+            $this->actingAs($student)->postJson($url, ['task' => 'explain', 'text' => 'сандхи'])
+                ->assertOk()
+                ->assertJsonPath('left', $left)
+                ->assertJsonPath('limit', 3)
+                ->assertJsonPath('trial', true);
+        }
+        $this->assertSame(3, (int) $student->fresh()->lesson_ai_trial_used);
+
+        $this->actingAs($student)->postJson($url, ['task' => 'explain', 'text' => 'сандхи'])
+            ->assertStatus(429)
+            ->assertJsonPath('error', 'limit')
+            ->assertJsonPath('left', 0)
+            ->assertJsonPath('trial', true);
+
+        // Пробные выдаются один раз: новые сутки ничего не возвращают.
+        Carbon::setTestNow(Carbon::parse('2026-11-22 12:00:00', 'Europe/Moscow'));
+        $this->actingAs($student)->postJson($url, ['task' => 'explain', 'text' => 'сандхи'])
+            ->assertStatus(429)
+            ->assertJsonPath('error', 'limit');
+
+        // Готовый пересказ занятия остаётся бесплатным и после исчерпания пробных.
+        $this->fakeNode('## Кратко
+О сандхи.');
+        $this->actingAs($this->studentInGroupOf($course))->postJson($url, ['task' => 'summary'])
+            ->assertJsonPath('status', 'done')
+            ->assertJsonMissingPath('cached');
+        $this->actingAs($student)->postJson($url, ['task' => 'summary'])
+            ->assertOk()
+            ->assertJsonPath('cached', true)
+            ->assertJsonPath('left', 0);
+    }
+
+    public function test_trial_is_spent_only_by_a_successful_model_call(): void
+    {
+        Http::fake();
+        [$course, $lesson, $student] = $this->openLesson();
+        $url = route('student.lesson.ai', [$course->slug, $lesson->id]);
+
+        // Отказ валидации — ещё не запрос к модели.
+        $this->actingAs($student)->postJson($url, ['task' => 'outline', 'notes' => 'мало'])->assertStatus(422);
+        $this->assertSame(0, (int) $student->fresh()->lesson_ai_trial_used);
+
+        // Модель ничего не дала (в стенограмме нет ответа) — запрос возвращается.
+        $this->actingAs($student)->postJson($url, ['task' => 'ask', 'question' => 'расписание футбольного чемпионата'])
+            ->assertOk()
+            ->assertJsonPath('status', 'error')
+            ->assertJsonPath('error', 'not-found')
+            ->assertJsonPath('left', 3);
+        $this->assertSame(0, (int) $student->fresh()->lesson_ai_trial_used);
+    }
+
+    public function test_trial_counter_is_read_from_the_database_not_from_memory(): void
+    {
+        // Устаревшая копия в памяти не открывает лишний пробный: списывает база.
+        $this->fakeNode('Ответ.');
+        [$course, $lesson, $student] = $this->openLesson();
+        User::query()->whereKey($student->id)->update(['lesson_ai_trial_used' => 3]);
+
+        $this->actingAs($student)->postJson(route('student.lesson.ai', [$course->slug, $lesson->id]), ['task' => 'explain', 'text' => 'сандхи'])
+            ->assertStatus(429)
+            ->assertJsonPath('error', 'limit')
+            ->assertJsonPath('trial', true)
+            ->assertJsonPath('left', 0);
+        Http::assertNothingSent();
+        $this->assertSame(3, (int) $student->fresh()->lesson_ai_trial_used);
+    }
+
+    public function test_subscription_level_decides_between_trial_and_daily_limit(): void
+    {
+        config(['knowledge.lesson_ai.daily_limit' => 5]);
+        $this->fakeNode('Ответ.');
+        [$course, $lesson] = $this->openLesson();
+        $url = route('student.lesson.ai', [$course->slug, $lesson->id]);
+
+        // Free и Basic ₽1 000 — не подписка на ИИ: пробные, как у всех.
+        foreach ([MembershipTier::Free, MembershipTier::Basic] as $tier) {
+            $student = $this->studentInGroupOf($course);
+            $this->grantMembership($student, $tier);
+
+            $this->actingAs($student)->postJson($url, ['task' => 'explain', 'text' => 'сандхи'])
+                ->assertOk()
+                ->assertJsonPath('trial', true)
+                ->assertJsonPath('limit', 3);
+        }
+
+        // Club ₽2 000 и выше — полный дневной лимит (стандарт апгрейда агента кабинета).
+        foreach ([MembershipTier::Club, MembershipTier::Top, MembershipTier::Standard, MembershipTier::Professional] as $tier) {
+            $student = $this->studentInGroupOf($course);
+            $this->grantMembership($student, $tier);
+
+            $this->actingAs($student)->postJson($url, ['task' => 'explain', 'text' => 'сандхи'])
+                ->assertOk()
+                ->assertJsonPath('trial', false)
+                ->assertJsonPath('limit', 5)
+                ->assertJsonPath('left', 4);
+        }
+    }
+
+    public function test_expired_subscription_brings_student_back_to_trial(): void
+    {
+        $this->fakeNode('Ответ.');
+        [$course, $lesson, $student] = $this->openLesson();
+        // Период и трёхдневный грейс позади.
+        $this->grantMembership($student, MembershipTier::Club, now()->subDays(10));
+
+        $this->actingAs($student)->postJson(route('student.lesson.ai', [$course->slug, $lesson->id]), ['task' => 'explain', 'text' => 'сандхи'])
+            ->assertOk()
+            ->assertJsonPath('trial', true)
+            ->assertJsonPath('limit', 3);
+    }
+
+    public function test_super_admin_keeps_daily_limit_at_release(): void
+    {
+        $this->fakeNode('Ответ.');
+        [$course, $lesson] = $this->openLesson();
+        $admin = $this->studentInGroupOf($course);
+        $admin->forceFill(['role' => Roles::SUPER_ADMIN])->save();
+
+        $this->actingAs($admin)->postJson(route('student.lesson.ai', [$course->slug, $lesson->id]), ['task' => 'explain', 'text' => 'сандхи'])
+            ->assertOk()
+            ->assertJsonPath('trial', false)
+            ->assertJsonPath('limit', 20)
+            ->assertJsonPath('left', 19);
     }
 
     public function test_poll_token_is_bound_to_its_owner(): void
@@ -407,6 +575,31 @@ class LessonAiTest extends TestCase
     }
 
     // ---------------------------------------------------------------------
+
+    /** Действующий период членства — та же строка, что ставит оплата тарифа. */
+    private function grantMembership(User $user, MembershipTier $tier, ?Carbon $endsAt = null): ClubMembership
+    {
+        config([
+            'features.club_membership' => true,
+            'features.membership_tiered' => true,
+        ]);
+
+        $endsAt ??= now()->addMonth();
+
+        return ClubMembership::create([
+            'user_id' => $user->id,
+            'payment_id' => null,
+            'tier_code' => $tier,
+            'term_months' => 1,
+            'starts_at' => $endsAt->copy()->subMonth(),
+            'ends_at' => $endsAt,
+            'grace_until' => $endsAt->copy()->addDays(3),
+            'grace_days' => 3,
+            'source' => $tier === MembershipTier::Free
+                ? ClubMembership::SOURCE_GUEST_REGISTER
+                : ClubMembership::SOURCE_MANUAL,
+        ]);
+    }
 
     private function fakeNode(string $answer): void
     {

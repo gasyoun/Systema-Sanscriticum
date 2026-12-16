@@ -130,7 +130,8 @@ final class LessonAiJob implements ShouldQueue
         if (! is_array($state) || ! empty($state['refunded'])) {
             return;
         }
-        $service->refundQuota((int) $state['user_id']);
+        // Возврат идёт в тот счётчик, которым запрос был оплачен (пробный или дневной).
+        $service->refundQuota((int) $state['user_id'], (bool) ($state['trial'] ?? false));
         Cache::put(self::key($this->token), $state + ['refunded' => true], self::TTL);
     }
 

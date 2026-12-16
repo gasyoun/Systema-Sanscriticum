@@ -55,6 +55,18 @@
         </div>
     </div>
 
+    {{-- Подписка кабинета: какой уровень куплен и до когда. Это статус, а не
+         оффер — в recovery-состоянии остаётся (партиал сам гасит кнопку
+         продления). Рисует себя только владельцу платного периода. --}}
+    @include('student.partials.membership-status')
+
+    {{-- Гостевые места «Бесплатное знакомство» — привилегия платившего студента.
+         Поднято выше списка «Мои курсы», чтобы было заметно; в recovery-состоянии
+         (проблема с оплатой) оффер подавляется, как и прочие. --}}
+    @unless ($suppressOffers)
+        @include('student.partials.guest-seats')
+    @endunless
+
     @include('student.partials.hindi-programme-playlist-card', ['hindiPlaylist' => $hindiPlaylist ?? null])
 
     {{-- R29.2 recovery banner leads; offers suppressed --}}
@@ -228,7 +240,7 @@
         @endif
         <a href="{{ route('student.dashboard') }}#prana" class="hover:text-brand">Прана</a>
         <a href="{{ route('student.progress') }}" class="hover:text-brand">Сертификаты</a>
-        <a href="{{ route('student.open-lessons') }}" class="hover:text-brand">Открытые уроки</a>
+        <a href="{{ route('student.open-lessons') }}" class="hover:text-brand">Записи открытых уроков</a>
         @if (config('features.student_testimonials'))
             <a href="{{ route('student.testimonial.create') }}" class="hover:text-brand">Оставить отзыв</a>
         @endif

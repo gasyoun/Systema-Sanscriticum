@@ -74,12 +74,15 @@ final class BookClubController extends Controller
             'country_code' => ['required', Rule::in(BookClubPricing::countryCodes())],
             'country_name' => ['nullable', 'required_if:country_code,OTHER', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:255'],
-            'postal_code' => ['required', 'string', 'max:32'],
+            // ПВЗ Яндекс Доставки (виджет): индекс виджет не отдаёт —
+            // адрес точки уже в address_line, индекс не требуем.
+            'postal_code' => ['nullable', 'required_without:delivery_pvz_id', 'string', 'max:32'],
             'address_line' => ['required', 'string', 'max:255'],
+            'delivery_pvz_id' => ['nullable', 'string', 'max:64'],
             'phone' => ['nullable', 'string', 'max:64'],
-            // Матчинг с экспортом кампании (fulfillment_list.csv): email + № заказа.
+            // Матчинг с экспортом кампании (fulfillment_list.csv): email (№ заказа опционально).
             'planeta_email' => ['required', 'email', 'max:255'],
-            'planeta_order_number' => ['required', 'string', 'max:64'],
+            'planeta_order_number' => ['nullable', 'string', 'max:64'],
         ];
 
         if ($isAbroad) {
@@ -94,10 +97,14 @@ final class BookClubController extends Controller
 
         $validated = $request->validate($rules);
 
+        $orderNumber = isset($validated['planeta_order_number']) && $validated['planeta_order_number'] !== ''
+            ? $validated['planeta_order_number']
+            : null;
+
         // Анти-дубль ДО резолва юзера: повторная отправка того же планета-заказа
         // не должна заводить второй платёж/второй аккаунт (money-core).
         $duplicate = BookClubOrder::where('planeta_email', $validated['planeta_email'])
-            ->where('planeta_order_number', $validated['planeta_order_number'])
+            ->when($orderNumber !== null, fn ($q) => $q->where('planeta_order_number', $orderNumber))
             ->whereHas('payment', fn ($q) => $q->whereNotIn('status', ['failed']))
             ->exists();
 
@@ -121,7 +128,7 @@ final class BookClubController extends Controller
 
         $noteParts = [
             'Книжный клуб 219924',
-            'planeta: '.$validated['planeta_email'].' №'.$validated['planeta_order_number'],
+            'planeta: '.$validated['planeta_email'].($orderNumber !== null ? ' №'.$orderNumber : ''),
         ];
         if ($isAbroad) {
             if (! empty($validated['paypal_txn'])) {
@@ -130,6 +137,14 @@ final class BookClubController extends Controller
             if (! empty($validated['comment'])) {
                 $noteParts[] = (string) $validated['comment'];
             }
+        }
+
+        // ПВЗ Яндекс Доставки: id точки фиксируем в адресе — оператор по нему
+        // (или по полному адресу) создаёт отправление в кабинете Яндекс Доставки.
+        $addressLine = (string) $validated['address_line'];
+        $pvzId = trim((string) ($validated['delivery_pvz_id'] ?? ''));
+        if ($pvzId !== '' && ! str_starts_with($addressLine, 'ПВЗ Яндекс Доставки')) {
+            $addressLine = 'ПВЗ Яндекс Доставки (№'.$pvzId.'): '.$addressLine;
         }
 
         // Только запись в БД — в транзакции (общий сервис чекаута H8412);
@@ -151,13 +166,13 @@ final class BookClubController extends Controller
                 'user_id' => $user->id,
                 'mode' => BookClubOrder::MODE_DELIVERY_ONLY,
                 'planeta_email' => $validated['planeta_email'],
-                'planeta_order_number' => $validated['planeta_order_number'],
+                'planeta_order_number' => $orderNumber,
                 'recipient_name' => $validated['recipient_name'],
                 'country_code' => $validated['country_code'],
                 'country_name' => $validated['country_name'] ?? null,
                 'city' => $validated['city'],
-                'postal_code' => $validated['postal_code'],
-                'address_line' => $validated['address_line'],
+                'postal_code' => $validated['postal_code'] ?? null,
+                'address_line' => $addressLine,
                 'phone' => $validated['phone'] ?? null,
                 'amount' => $amount,
                 'delivery_amount' => $amount,
@@ -165,11 +180,10 @@ final class BookClubController extends Controller
             ],
             // Анти-дубль под row-lock: параллельные сабмиты одного планета-заказа
             // сериализуются здесь (паттерн H071 #2).
-            duplicateCriteria: [
-                'planeta_email' => $validated['planeta_email'],
-                'planeta_order_number' => $validated['planeta_order_number'],
-            ],
-            duplicateField: 'planeta_order_number',
+            duplicateCriteria: $orderNumber !== null
+                ? ['planeta_email' => $validated['planeta_email'], 'planeta_order_number' => $orderNumber]
+                : ['planeta_email' => $validated['planeta_email']],
+            duplicateField: $orderNumber !== null ? 'planeta_order_number' : 'planeta_email',
             duplicateMessage: 'Доставка для этого заказа planeta уже оформлена. Мы свяжемся с вами — повторно оплачивать не нужно.',
         );
 

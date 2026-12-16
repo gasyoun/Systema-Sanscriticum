@@ -14,6 +14,7 @@ use App\Services\Ledger\LedgerProjection;
 use App\Services\Ledger\LedgerService;
 use App\Services\Ledger\LedgerWritesDisabled;
 use App\Services\Ledger\LegacyLedgerMapper;
+use App\Support\FinancialHash;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -526,6 +527,28 @@ class LedgerVerifierFindingsTest extends TestCase
         $this->assertSame(LedgerService::rerecordEvidenceKey($dr), $again->evidence_key);
         $this->assertSame(-450000, $offset->amount_kopecks);
         $this->assertLedgerRejects('evidence', fn () => $this->ledger->rerecordDirectTeacherReceipt($dr, 'dt3', 450000, 'RUB', 450000, now()));
+        $this->assertSame([], $this->projection->integrityBreaches());
+    }
+
+    // PQC lane B: dual-read не даёт записать второе сторно при смене формата ключа.
+    public function test_rerecord_key_migration_is_dual_read(): void
+    {
+        $teacher = Teacher::factory()->create();
+        [$dr] = $this->ledger->directTeacherReceipt('dt', 500000, $this->student->id, $this->course->id, $teacher->id, 'RUB', 500000, 'ev-1', now());
+        $this->ledger->reverse($dr, 'dt-rev', 'сумма в выписке другая');
+
+        // Flag OFF: первое сторно пишет legacy-ключ (прод-инертный merge).
+        $this->assertFalse((bool) config('features.pqc_financial_sha256'));
+        [$again] = $this->ledger->rerecordDirectTeacherReceipt($dr, 'dt2', 450000, 'RUB', 450000, now());
+        $this->assertSame(FinancialHash::rerecordLegacy($dr), $again->evidence_key);
+        $this->assertSame(['legacy' => 1, 'current' => 0, 'other' => 0], FinancialHash::rerecordKeyCensus());
+
+        // Flag ON: новый формат ключа, но legacy-сторно всё равно находится —
+        // уникальный индекс ловит только точное совпадение, dual-read — оба вида.
+        config(['features.pqc_financial_sha256' => true]);
+        $this->assertStringContainsString(':'.FinancialHash::SHA256_PREFIX, LedgerService::rerecordEvidenceKey($dr));
+        $this->assertLedgerRejects('evidence', fn () => $this->ledger->rerecordDirectTeacherReceipt($dr, 'dt3', 450000, 'RUB', 450000, now()));
+        $this->assertSame(1, MoneyMovement::query()->where('evidence_key', FinancialHash::rerecordLegacy($dr))->count());
         $this->assertSame([], $this->projection->integrityBreaches());
     }
 

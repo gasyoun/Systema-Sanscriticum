@@ -96,7 +96,7 @@ class SanskritGlossary
         }
 
         // Cache the decoded map keyed by file mtime so a re-vendored feed busts it.
-        $entries = Cache::rememberForever('slovar_glossary:'.md5($path).':'.@filemtime($path), function () use ($path) {
+        $entries = Cache::rememberForever('slovar_glossary:'.hash('sha256', $path).':'.@filemtime($path), function () use ($path) {
             $decoded = json_decode((string) @file_get_contents($path), true);
 
             return is_array($decoded) && isset($decoded['entries']) && is_array($decoded['entries'])

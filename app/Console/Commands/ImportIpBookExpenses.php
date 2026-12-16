@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Enums\IpExpenseCategory;
 use App\Models\IpExpense;
 use App\Models\IpExpenseAudit;
+use App\Support\FinancialHash;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 
@@ -23,9 +24,11 @@ use Illuminate\Support\Carbon;
  * == manifest sum (bcmath, Decimal-exact); число строк jsonl == manifest rows.
  * Расхождение — REFUSE, ничего не пишется.
  *
- * Идемпотентность: import_hash = sha1(вкладка|дата|получатель|сумма|№вхождения
- * в кладке). Повторный прогон доливает только новое; легитимные дубликаты
- * строки внутри вкладки сохраняются (occurrence), а не слипаются.
+ * Идемпотентность: import_hash = legacy sha1 или `sha256:<hex>` от
+ * (вкладка|дата|получатель|сумма|№вхождения в кладке). Dual-read проверяет
+ * оба вида (App\Support\FinancialHash), поэтому backfill старых строк не
+ * создаёт дубликатов. Повторный прогон доливает только новое; легитимные
+ * дубликаты внутри вкладки сохраняются (occurrence), а не слипаются.
  *
  * Евровые/долларовые строки книги: сумма в рублях (amount), валютная деталь —
  * в fx_note («400 евро PayPal» — она же счет-колонка). Категория — эвристика
@@ -183,9 +186,10 @@ class ImportIpBookExpenses extends Command
                 // occurrence сохраняет легитимные дубликаты внутри вкладки.
                 $key = $spentAt.'|'.$payee.'|'.$amount;
                 $occurrences[$key] = ($occurrences[$key] ?? 0) + 1;
-                $hash = hash('sha1', $tabName.'|'.$key.'|'.$occurrences[$key]);
+                $idempotencyKey = $tabName.'|'.$key.'|'.$occurrences[$key];
+                $hash = FinancialHash::forWrite($idempotencyKey);
 
-                if (IpExpense::query()->where('import_hash', $hash)->exists()) {
+                if (FinancialHash::exists($idempotencyKey)) {
                     $skipped++;
 
                     continue;

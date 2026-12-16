@@ -114,7 +114,7 @@ trait SchedulesPresenceAndMarathon
 
     }
 
-    /** marathon content/recording/warm-tail/channel posts + webinar recordings. */
+    /** marathon content/recording/warm-tail/channel posts + webinar recordings and invites. */
     private function scheduleMarathon(Schedule $schedule): void
     {
         // --- МАРАФОН: DAY 1/2/3 КОНТЕНТ ПО ЛИЧНОМУ ДНЮ (H440/H464/H487) ---
@@ -179,6 +179,16 @@ trait SchedulesPresenceAndMarathon
             ->withoutOverlapping(10)
             ->onOneServer()
             ->name('deliver-webinar-recordings');
+
+        // --- ПИСЬМО-ПРИГЛАШЕНИЕ НА ВЕБИНАР СО ССЫЛКОЙ НА ЭФИР ---
+        // Раньше триггером служил шаг бота в n8n (/api/webhooks/lead-step).
+        // Теперь команда сама находит лидов предстоящих вебинаров без
+        // отправленного приглашения; уже отправленных отсекает LeadStepEmail.
+        $schedule->command('webinar:send-invites')
+            ->everyFiveMinutes()
+            ->withoutOverlapping(10)
+            ->onOneServer()
+            ->name('send-webinar-invites');
 
     }
 

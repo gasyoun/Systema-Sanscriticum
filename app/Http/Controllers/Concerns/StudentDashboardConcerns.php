@@ -13,8 +13,10 @@ use App\Models\Payment;
 use App\Models\PranaPerk;
 use App\Models\PranaRedemption;
 use App\Models\Schedule;
+use App\Models\ScheduleAccessGrant;
 use App\Models\SubscriberMagnet;
 use App\Models\WaitlistVote;
+use App\Services\Access\GuestSeatEligibility;
 use App\Services\AccessDiagnosticsService;
 use App\Services\Activity\CabinetTelemetry;
 use App\Services\Activity\FunnelTelemetry;
@@ -29,6 +31,7 @@ use App\Services\Learning\ExternalLearningProgressService;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\ClubMembershipService;
 use App\Services\Membership\LadderV2;
+use App\Services\Membership\ThreeTierOffer;
 use App\Services\Prana\PranaService;
 use App\Services\Prana\PranaSettings;
 use App\Services\Schedule\TextbookScale;
@@ -67,6 +70,11 @@ trait StudentDashboardConcerns
             'debtPayOptions' => $debtPayOptions] = $this->loadDashboardDebtsData($user, $courses);
 
         $trialLessons = $this->loadDashboardTrialLessons($user, $courses);
+
+        // Гостевые места (01-12-2026): «одно бесплатное занятие на чужой курс».
+        // При выключенном флаге отдаём пустой каталог — партиал не рисуется.
+        ['guestSeatCatalogue' => $guestSeatCatalogue, 'guestSeatsEnabled' => $guestSeatsEnabled]
+            = $this->loadDashboardGuestSeats($user, $courses);
 
         ['onboarding' => $onboarding, 'homeworkAlerts' => $homeworkAlerts]
             = $this->loadDashboardOnboardingAndHomeworkAlerts($user);
@@ -121,6 +129,8 @@ trait StudentDashboardConcerns
             'paidUntilByCourseId',
             'debtPayOptions',
             'trialLessons',
+            'guestSeatCatalogue',
+            'guestSeatsEnabled',
             'onboarding',
             'homeworkAlerts',
             'subscriberMagnets',
@@ -187,8 +197,19 @@ trait StudentDashboardConcerns
 
         $user = auth()->user();
         // С 01-12 библиотека — часть «Оптимального»; до даты поведение прежнее.
-        if (app(LadderV2::class)->active()) {
-            abort_unless(app(ClubEntitlement::class)->allows($user, 'library'), 403);
+        // Вместо 403 — страница апгрейда (ADR-0018 п.7): в день запуска голый
+        // запрет читается как поломка, а не как тариф.
+        $entitlement = app(ClubEntitlement::class);
+
+        if (app(ThreeTierOffer::class)->enabled()) {
+            // H8790: в трёхплановом контуре библиотека — архивная поверхность.
+            // Шикша без отдельного архивного продукта и без реально купленного
+            // обычного курса сюда не проходит, независимо от Ladder V2.
+            if (! $entitlement->canOpenLibrary($user)) {
+                return redirect()->route('membership.upgrade', ['from' => 'library']);
+            }
+        } elseif (app(LadderV2::class)->active() && ! $entitlement->allows($user, 'library')) {
+            return redirect()->route('membership.upgrade', ['from' => 'library']);
         }
         $recovery = app(RecoveryStateResolver::class)->resolve($user);
         $catalog = app(RecordingsCatalog::class)->forUser($user);
@@ -222,12 +243,18 @@ trait StudentDashboardConcerns
             );
         }
 
+        // Действующий период — для строки «Подписка» вместо «скоро · осень 2026».
+        $membership = app(ClubEntitlement::class)->enabled()
+            ? app(ClubMembershipService::class)->activeFor($user)
+            : null;
+
         return view('student.hybrid.library', [
             'recovery' => $recovery,
             'suppressOffers' => $suppressOffers,
             'shelves' => $catalog['shelves'],
             'ownershipOffer' => $ownershipOffer,
             'lapses' => $catalog['lapses'],
+            'membership' => $membership,
         ]);
     }
 
@@ -935,5 +962,111 @@ trait StudentDashboardConcerns
             ->get()
             ->filter(fn (LessonAccessGrant $g) => $g->lesson && $g->course)
             ->values();
+    }
+
+    /**
+     * Каталог гостевых мест: «Бесплатное знакомство» — курсы, куда можно один раз
+     * прийти на живое занятие (флаг courses.guest_visit_enabled).
+     *
+     * Одна карточка на курс: ближайшее доступное занятие. Курс пропадает из
+     * каталога, когда право на него израсходовано (или место уже занято), когда
+     * на занятии не осталось гостевых мест, и когда студент и так учится на этом
+     * курсе. Уже занятые места живут в календаре, а не здесь.
+     *
+     * @return array{guestSeatCatalogue: Collection<int, array{course: Course, schedule: Schedule, seats_left: int|null}>, guestSeatsEnabled: bool}
+     */
+    private function loadDashboardGuestSeats($user, $courses): array
+    {
+        if (! config('features.cross_course_guest_seats', false)) {
+            return ['guestSeatCatalogue' => collect(), 'guestSeatsEnabled' => false];
+        }
+
+        // Блок — только для тех, кто уже покупал курсы (бесплатные не в счёт).
+        // Не покупавшим не показываем даже пустую витрину и не тратим запросы.
+        if (! app(GuestSeatEligibility::class)->canSelfBook($user)) {
+            return ['guestSeatCatalogue' => collect(), 'guestSeatsEnabled' => false];
+        }
+
+        $groupIds = $user->groups->pluck('id')->all();
+        $courseIds = $courses->pluck('id')->all();
+        $horizon = now()->addDays((int) config('cross_course_access.catalogue_horizon_days', 21));
+        $capacity = (int) config('cross_course_access.max_guests_per_session', 0);
+        $limit = (int) config('cross_course_access.per_course_limit', 1);
+
+        $schedules = Schedule::query()
+            ->with(['course:id,slug,title,image_path', 'group:id,name'])
+            ->whereHas('course', function ($q) {
+                $q->where('guest_visit_enabled', true)->where('is_active', true);
+            })
+            ->whereNotIn('course_id', $courseIds)
+            ->where(function ($query) {
+                // Только то, что ещё не закончилось и не слишком далеко.
+                $query->where('end', '>=', now())
+                    ->orWhere(function ($q) {
+                        $q->whereNull('end')
+                            ->where('start', '>=', now()->subHours(Schedule::DEFAULT_DURATION_HOURS));
+                    });
+            })
+            ->where('start', '<=', $horizon)
+            ->withCount(['accessGrants as active_guests' => fn ($q) => $q->active()])
+            ->orderBy('start')
+            ->limit(120)
+            ->get();
+
+        // Свои занятия (и общие без группы) в каталог не попадают: туда и так можно.
+        $schedules = $schedules->reject(function (Schedule $schedule) use ($groupIds) {
+            return $schedule->group_id === null || in_array($schedule->group_id, $groupIds, true);
+        });
+
+        $catalogue = collect();
+
+        foreach ($schedules as $schedule) {
+            $course = $schedule->course;
+            if (! $course instanceof Course) {
+                continue;
+            }
+
+            if ($catalogue->has($course->id)) {
+                continue;
+            }
+
+            if ($limit > 0 && ScheduleAccessGrant::selfServiceUsedForCourse($user, $course) >= $limit) {
+                continue;
+            }
+
+            $taken = (int) ($schedule->active_guests ?? 0);
+            if ($capacity > 0 && $taken >= $capacity) {
+                continue;
+            }
+
+            $catalogue->put($course->id, [
+                'course' => $course,
+                'schedule' => $schedule,
+                'seats_left' => $capacity > 0 ? max(0, $capacity - $taken) : null,
+            ]);
+        }
+
+        $pool = $catalogue
+            ->take((int) config('cross_course_access.catalogue_limit', 12))
+            ->values();
+
+        // Еженедельная ротация (решение владельца продукта): в блоке постоянно
+        // ровно N курсов, но каждую неделю — разные из пула включённых в админке
+        // (`courses.guest_visit_enabled`). Сдвиг детерминированный (ISO-неделя) и
+        // одинаковый для всех студентов: внутри недели набор стабилен, на
+        // следующей — сдвинут на один курс. 0 = без ротации (весь пул).
+        $weeklyLimit = (int) config('cross_course_access.catalogue_weekly_limit', 2);
+
+        if ($weeklyLimit > 0 && $pool->count() > $weeklyLimit) {
+            $items = $pool->all();
+            $offset = (int) now()->format('W') % count($items);
+            $rotated = array_merge(array_slice($items, $offset), array_slice($items, 0, $offset));
+            $pool = collect(array_slice($rotated, 0, $weeklyLimit));
+        }
+
+        return [
+            'guestSeatCatalogue' => $pool,
+            'guestSeatsEnabled' => true,
+        ];
     }
 }

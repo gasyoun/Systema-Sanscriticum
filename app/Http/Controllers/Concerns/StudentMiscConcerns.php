@@ -14,7 +14,7 @@ use App\Services\Membership\LadderV2;
 trait StudentMiscConcerns
 {
     /**
-     * Раздел «Открытые уроки / вебинары» — доступен любому залогиненному студенту.
+     * Раздел «Записи открытых уроков / вебинары» — доступен любому залогиненному студенту.
      * Показывает все уроки с is_free=true (независимо от покупок и групп).
      */
     public function openLessons()
@@ -39,8 +39,10 @@ trait StudentMiscConcerns
     public function skillDrills()
     {
         // С 01-12 стандартные упражнения — часть «Оптимального».
-        if (app(LadderV2::class)->active()) {
-            abort_unless(app(ClubEntitlement::class)->allows(auth()->user(), 'standard_exercises'), 403);
+        // Вместо 403 — страница апгрейда (ADR-0018 п.7).
+        if (app(LadderV2::class)->active()
+            && ! app(ClubEntitlement::class)->allows(auth()->user(), 'standard_exercises')) {
+            return redirect()->route('membership.upgrade', ['from' => 'exercises']);
         }
 
         $drills = [
