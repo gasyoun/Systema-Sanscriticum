@@ -18,8 +18,8 @@
       "kind": "reading_pack",
       "source_path": "reading/data/hitopadesa-0.json",
       "pin_path": "data/cohort_start_chteniya/hitopadesa-0.json",
-      "sha256": "ec4637509fcc84fe5a20c02388079c26a3408433bffc44bdb28cb1307e09933f",
-      "bytes": 342016,
+      "sha256": "44740b72cad3b45be08046604dd0088e2fb31be1abd9cc4c297b4086674f5f3c",
+      "bytes": 342012,
       "built_source": "2026-12-16",
       "schema": "reading_pack_v1 (sentences[].tokens[] with form/lemma/upos/morph/gloss/slp1; optional gloss_ru)",
       "adapter_note": null,
@@ -125,16 +125,16 @@
       "kind": "lemma_tsv",
       "source_path": "derived from hitopadesa-0 + subhashita-beginner pins",
       "pin_path": "data/cohort_start_chteniya/lemmas_for_srs.tsv",
-      "sha256": "0a9ba31dca10e67c37e77bc021e8ae6bb8beac4d985cfa581942db8e39ceca80",
-      "bytes": 98250,
+      "sha256": "cad189328e02c70836c82823faf04008745172b4f00cd1bfbcfc31e5d28279b5",
+      "bytes": 77088,
       "built_source": "2026-12-16",
       "schema": "TSV pack|lemma_slp1|surface|gloss_ru|gloss_en|locus — unique lemma per pack",
       "adapter_note": "Optional SRS import feed for H2106; not a full koloda seed.",
-      "gloss_ru_coverage": "855/1286 rows have gloss_ru",
+      "gloss_ru_coverage": "855/870 rows have gloss_ru",
       "stats": {
-        "unique_lemmas": 1286,
+        "unique_lemmas": 870,
         "hitopadesa_0": 448,
-        "subhashita_beginner": 838
+        "subhashita_beginner": 422
       }
     }
   ],
