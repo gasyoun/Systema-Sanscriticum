@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/Users/mac/Documents/GitHub-worktrees/Systema-Sanscriticum/Systema-Sanscriticum-h9097-66603/scripts/nkrya_gloss_lint.py", line 693, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/Users/mac/Documents/GitHub-worktrees/Systema-Sanscriticum/Systema-Sanscriticum-h9097-66603/scripts/nkrya_gloss_lint.py", line 650, in main
+    nk = import_client()
+  File "/Users/mac/Documents/GitHub-worktrees/Systema-Sanscriticum/Systema-Sanscriticum-h9097-66603/scripts/nkrya_gloss_lint.py", line 604, in import_client
+    import nkrya_client
+ModuleNotFoundError: No module named 'nkrya_client'
