@@ -4,7 +4,7 @@
     $courseKeys = $purchasedByCourse[$course->id] ?? [];
     $hasAnyPurchased = !empty($courseKeys);
     $fullPurchased = in_array('full', $courseKeys, true);
-    $fullTariff = $course->tariffs->where('type', '!=', 'block')->first();
+    $nonBlockTariff = $course->tariffs->where('type', '!=', 'block')->first();
     $blockTariff = $course->tariffs->where('type', 'block')->sortBy('price')->first();
     $courseDepositAmount = (float) ($course->deposit_amount ?? 0);
     $showDeposit = $deposit?->deposit_enabled && $courseDepositAmount > 0 && ! $hasAnyPurchased;
@@ -14,6 +14,7 @@
     // нет расписания → строки просто нет (никаких выдуманных дат).
     $cadenceSlot = $cadence?->slotLabel();
     $cadenceNext = $cadence?->nextLabel();
+    $cadenceNextTitle = $cadence?->next()?->is_overview ? 'обзорное занятие' : 'ближайшее';
     $cadenceProgress = $cadence?->progressLabel();
     // Плашка фазы: «Начало» / «Конец» — тоже из календаря, не из ручного enum.
     $cadencePhase = $cadence?->phase();
@@ -217,7 +218,7 @@
                         <span class="font-bold text-slate-300"><i class="far fa-calendar-alt mr-1 text-[#38BDF8]"></i>{{ $cadenceSlot }}</span>
                     @endif
                     @if($cadenceNext)
-                        <span class="text-slate-500">ближайшее — {{ $cadenceNext }}</span>
+                        <span class="text-slate-500">{{ $cadenceNextTitle }} — {{ $cadenceNext }}</span>
                     @endif
                     @if($cadenceProgress)
                         <span class="text-amber-400/90 font-bold">{{ $cadenceProgress }}</span>
@@ -262,27 +263,34 @@
             @if($course->tariffs->count() > 0)
 
                 <div class="space-y-2 mb-5">
-                    {{-- Тариф: весь курс --}}
-                    @if($fullTariff)
+                    {{-- Полный курс и пакет блоков — разные варианты участия. --}}
+                    @if($nonBlockTariff)
                         @php
-                            $fullFinalPrice = auth()->check() ? $fullTariff->calculateFinalPriceForUser(auth()->user()) : $fullTariff->price;
-                            $fullDiscount = auth()->check() ? $fullTariff->discountInfoForUser(auth()->user()) : ['label' => ''];
+                            $nonBlockLabel = match ($nonBlockTariff->type) {
+                                'full' => 'Весь курс',
+                                'bundle' => ($nonBlockTariff->start_block !== null && $nonBlockTariff->end_block !== null)
+                                    ? 'Блоки '.$nonBlockTariff->start_block.'–'.$nonBlockTariff->end_block
+                                    : ($nonBlockTariff->title ?: 'Пакет блоков'),
+                                default => $nonBlockTariff->title ?: 'Другой вариант',
+                            };
+                            $nonBlockFinalPrice = auth()->check() ? $nonBlockTariff->calculateFinalPriceForUser(auth()->user()) : $nonBlockTariff->price;
+                            $nonBlockDiscount = auth()->check() ? $nonBlockTariff->discountInfoForUser(auth()->user()) : ['label' => ''];
                         @endphp
 
                         <div class="flex justify-between items-center">
-                            <span class="text-slate-400 text-sm font-medium">Весь курс</span>
+                            <span class="text-slate-400 text-sm font-medium">{{ $nonBlockLabel }}</span>
                             <div class="text-right flex items-center justify-end flex-wrap gap-x-1.5">
-                                @if($fullFinalPrice < $fullTariff->price)
-                                    <span class="text-slate-500 line-through text-[11px] decoration-slate-600/50">{{ number_format($fullTariff->price, 0, '.', ' ') }}</span>
-                                    <span class="font-bold text-[#38BDF8] text-base">{{ number_format($fullFinalPrice, 0, '.', ' ') }} ₽</span>
+                                @if($nonBlockFinalPrice < $nonBlockTariff->price)
+                                    <span class="text-slate-500 line-through text-[11px] decoration-slate-600/50">{{ number_format($nonBlockTariff->price, 0, '.', ' ') }}</span>
+                                    <span class="font-bold text-[#38BDF8] text-base">{{ number_format($nonBlockFinalPrice, 0, '.', ' ') }} ₽</span>
 
-                                    @if($fullDiscount['label'] !== '')
-                                        <span class="text-[10px] text-emerald-400 font-bold uppercase tracking-wide">{{ $fullDiscount['label'] }}</span>
-                                    @elseif($fullFinalPrice == 0)
+                                    @if($nonBlockDiscount['label'] !== '')
+                                        <span class="text-[10px] text-emerald-400 font-bold uppercase tracking-wide">{{ $nonBlockDiscount['label'] }}</span>
+                                    @elseif($nonBlockFinalPrice == 0)
                                         <span class="text-[10px] text-green-400 font-bold uppercase tracking-wide">Куплено</span>
                                     @endif
                                 @else
-                                    <span class="font-bold text-white text-base">{{ number_format($fullTariff->price, 0, '.', ' ') }} ₽</span>
+                                    <span class="font-bold text-white text-base">{{ number_format($nonBlockTariff->price, 0, '.', ' ') }} ₽</span>
                                 @endif
                             </div>
                         </div>

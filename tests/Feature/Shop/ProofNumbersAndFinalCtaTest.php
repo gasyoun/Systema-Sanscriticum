@@ -47,7 +47,7 @@ class ProofNumbersAndFinalCtaTest extends TestCase
         $response->assertDontSee('от меценатов', false);
     }
 
-    public function test_final_cta_defaults_to_sanskrit_when_course_has_no_subject_override(): void
+    public function test_final_cta_is_neutral_when_course_has_no_subject_override(): void
     {
         $course = Course::factory()->create([
             'is_visible' => true,
@@ -57,7 +57,8 @@ class ProofNumbersAndFinalCtaTest extends TestCase
         $response = $this->get(route('shop.course.show', $course->slug));
 
         $response->assertOk();
-        $response->assertSee('Готовы начать изучать санскрит?', false);
+        $response->assertSee('Готовы начать?', false);
+        $response->assertDontSee('Готовы начать изучать санскрит?', false);
     }
 
     public function test_final_cta_uses_the_course_subject_override(): void
