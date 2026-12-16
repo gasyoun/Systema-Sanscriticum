@@ -75,3 +75,17 @@ sbin/systema-socks91-watch.sh|/usr/local/sbin/systema-socks91-watch.sh|755|warni
 sbin/socks-alarm-relay.sh|/usr/local/sbin/socks-alarm-relay.sh|755|warning
 systemd/systema-socks91-watch.service|/etc/systemd/system/systema-socks91-watch.service|644|warning
 systemd/systema-socks91-watch.timer|/etc/systemd/system/systema-socks91-watch.timer|644|warning
+
+# 16-12-2026 — агентный egress-fence одним файлом + proxy-выравнивание hermes.service.
+# Фенс: канонический nft-файл (побайтовое воспроизведение живых правил 16-12,
+# снимок в snapshots/) + oneshot-юнит Before=hermes.service/openclaw.service,
+# который делает nft -f ДО старта агентов. Блок в /etc/nftables.conf сознательно
+# НЕ тронут: он грузится nftables.service раньше юнита и остаётся страховкой на
+# ранних тактах загрузки; юнит пере-накатывает канонический файл последним.
+# Proxy-drop-in: NO_PROXY сужен до loopback и равен /home/hermes/.hermes/.env —
+# рассинхрон «api.z.ai в NO_PROXY» 16-12 отправил LLM SDK мимо прокси под
+# DNS-фенсом (неделя мёртвых chat-lanes). Рестарт hermes.service юнит-файлы НЕ
+# триггерят: это human-timed шаг (окно слепоты TG — секунды).
+nftables/agent_egress.nft|/etc/nftables.d/agent_egress.nft|644|critical
+systemd/hermes-agent-egress-fence.service|/etc/systemd/system/hermes-agent-egress-fence.service|644|critical
+systemd/hermes.service.d/proxy.conf|/etc/systemd/system/hermes.service.d/proxy.conf|644|critical
