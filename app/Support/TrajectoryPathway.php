@@ -27,12 +27,27 @@ final class TrajectoryPathway
      *     url: string,
      *     freeUrl: ?string,
      *     nextDateLabel: ?string,
-     *     priceLabel: ?string
+     *     priceLabel: ?string,
+     *     ctaLabel?: string
      * }>
      */
     public static function resolve(): array
     {
-        $steps = TrajectoryPaths::resolve();
+        $steps = array_map(static function (array $step): array {
+            if ($step['key'] !== 'letters') {
+                return $step;
+            }
+
+            // Until a writing lesson is verified for guests, offer the existing beginner catalog.
+            return [
+                ...$step,
+                'course' => null,
+                'url' => ShopCatalogUrl::build(level: 'beginner'),
+                'freeUrl' => null,
+                'nextDateLabel' => null,
+                'ctaLabel' => 'Курсы с нуля',
+            ];
+        }, TrajectoryPaths::resolve());
         $courseIds = [];
         foreach ($steps as $step) {
             if (($step['course'] ?? null) instanceof Course) {
