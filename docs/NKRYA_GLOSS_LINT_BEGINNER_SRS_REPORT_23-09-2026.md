@@ -1,4 +1,4 @@
-_Created: 23-09-2026 · Last updated: 16-12-2026 (H9097: negation rule applied — 15 banded wordings landed, sheet 3 published, gates PASS 10/10 + YELLOW; executor OxAlpha GLM 5.3 Flash `zai-coding-plan/glm-5.3-flash`)_
+_Created: 23-09-2026 · Last updated: 16-12-2026 (sheet-3 vote apply: 3 approve / 7 reject / 0 defer — kosha #797, re-vendor + lint regen; executor OxAlpha GLM 5.3 Flash `zai-coding-plan/glm-5.3-flash`)_
 
 # НКРЯ-линт русских переводов в колодах для начинающих: отчёт первого прохода (H5285)
 
@@ -41,22 +41,9 @@ The source TSVs are **not edited**: both are generated fixtures. Roots come from
 - A fused не- participle is measured by its base verb: «неродившихся» is banded via «родиться», not a pymorphy-invented «неродиться».
 - Ambiguous forms get no proposal: берегу = берег|беречь. They are counted as `inflected_ambiguous` and resolved by the Sanskrit part of speech (verb root vs noun).
 
-## The rate limit (measured twice; the pass is no longer partial)
+## The rate limit
 
-The NKRYa API key is per account and shared by every session using it. Measured 23-09-2026, idle account, burst-then-trickle pattern:
-
-- A short burst of about 5 calls a minute after idle.
-- Then about **1 successful call a minute sustained**, even with no other NKRYa process on the Mac (13:40–14:45Z: 69 raw responses).
-- The 429 body is `{"detail": "Too many requests."}` with no Retry-After.
-- Read it as roughly 60 calls an hour.
-
-Re-measured 16-12-2026 by H8540 run-2 with the client's own 12 s interval: **≈ 3 successful calls a minute sustained** (805 lookups / 4 h 40 m, 0 back-offs) — the 23-09 trickle reading was an artifact of measuring through a different code path. Plan on ~120–180 calls/hour for an unattended `--drain-queue` pass; the 429 back-off path absorbs bursts if another consumer shares the account.
-
-The full pass needed about 950 lookups over the 16-12-2026 session (including the proposal-wording measurements) and completed the same day at the sustained ≈3/min pace. The run stays resumable by design: the evidence cache saves every 20 lookups, and `--offline` harvests the raw cache (`storage/app/nkrya_cache`, gitignored), so a stopped run loses nothing — the H8540 recovery cycle harvested mid-run six times via progress PRs.
-
-One defect found on the way: the client's offline-miss message embeds a hex cache key. A key containing the digits `429` looked like a rate-limit reply and made an «offline» run sleep. The retry test now matches `HTTP 429 ` only.
-
-5. **No `c19_only` word after the complete pass.** All 74 `rare` rows (45 + 29) have modern hits; the 19th-century-only class stays empty.
+Moved to the [history companion](NKRYA_GLOSS_LINT_HISTORY_23-09-2026.md#the-rate-limit-measured-twice-the-pass-is-no-longer-partial) (16-12-2026). Current rule: ≈3 lookups/min sustained at the client's 12 s interval, the 429 back-off absorbs bursts.
 
 ### H8540 completion (16-12-2026): the band pass ran to zero
 
@@ -89,7 +76,9 @@ New facts the complete pass adds:
 - **Cards**: 10 negation rewordings, lemmas first (ajara, akṣama, akṣaya, ananuṣṭhāna, anartha, anuttama, apaṇḍita, atandrita, durdharṣa, gāmin — hitopadesa-0). Screening: 100 deterministic, 7 lookup, 336 agent, 10 human. Overflow: 8 class rows + the 24 pre-sheet-3 proposals → sheet 4. The script now cards band-2 negation rows that carry a banded proposal (the approved rule's own application) and no longer cuts the policy card — its verdict is recorded in the sheet-2 decisions JSON.
 - **Gates**: evidence gate PASS 10/10; vote-readiness gate YELLOW (reject-store family unknown — the same known-yellow zone as sheet 2, `review_reject_policy.json` still has no row for this family; remote-only evidence notes). Approved wordings go to the upstream feeds (kosha `reading/data/hitopadesa-0.json`), never to the Systema seeds.
 
-**The vendored seed still carries the pre-#796 freeze** (lemmas_for_srs.tsv, 1 286 rows): the fixed kosha reader (`lemma_rows()` walk fixed in kosha PR #796) derives 870 rows, but re-vendoring deletes ~415 phantom deck rows — the data-deletion ruling line 80 asked for, still open, deliberately not taken as a side effect of this pass.
+**Voted 16-12-2026 (interactive chat, one sitting): 3 approve / 7 reject / 0 defer, no notes** — decisions at `review/systema-sanscriticum-nkrya-gloss-lint_rare-swaps3_16-12-2026_decisions.json` ([PR #4916](https://github.com/gasyoun/Systema-Sanscriticum/pull/4916)). Approved: ajara «нестареющий» → «вечно молодой», anartha «не-артха» → «вред», gāmin — pure orthography («приносящій» → «приносящий»; the doreformennaja «і» was why NKRYa found nothing). Upstream the same day (sheet-2 route): kosha feed + byte-identical pin + 3 surgical TSV rows + MANIFEST graft ([kosha PR #797](https://github.com/gasyoun/kosha/pull/797); freeze `--check` GOAL OK, phantom-walk tests 6/6), then re-vendored with the **post-#796 870-row feed** and the lint regenerated offline (`cached_keys: 1101, offline_misses: 0`; 3 rows `rare`→`ok`, apply PR #4917). **H9096 vendored-copy-behind caveat CLOSED**: the ~416 phantom `status:empty` lint rows drop out; [band_queue.tsv](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/data/nkrya_lint/band_queue.tsv) gains 12 unmeasured gloss words (тиртх…) — next pass's live drain; `roots_gloss_lint.tsv` byte-identical.
+
+**Voter preference for the next pass:** in 6 of 8 contested cards MG kept the compact/bookish current gloss over the agent's colloquial pair — band-first wording generation should prefer dictionary-close single words over colloquial pairs when the current gloss is already a dictionary word. The 7 rejected proposals stay in [reword_proposals.tsv](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/data/nkrya_lint/reword_proposals.tsv) as proposals; no status column or reject-marking convention exists — verdicts live in the decisions JSON (none invented).
 
 ## History (moved 16-12-2026, token-size gate)
 
