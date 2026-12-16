@@ -34,6 +34,8 @@ class ZapisiCancelClassCommandTest extends TestCase
     {
         parent::setUp();
 
+        // Фикстура и проверка сдвига на неделю должны видеть одну минуту.
+        $this->freezeTime();
         Cache::forget('marketing_setting.singleton');
     }
 
