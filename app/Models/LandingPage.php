@@ -110,8 +110,8 @@ class LandingPage extends Model
     }
 
     /**
-     * Шаг бота webinar_invite применим к лендингу: письмо-приглашение собирается,
-     * только если заполнена ссылка на вебинар (LeadStepMailer::buildMailable).
+     * Письмо-приглашение (шаг webinar_invite) применимо к лендингу: оно
+     * собирается, только если заполнена ссылка на вебинар (LeadStepMailer::buildMailable).
      */
     public function canSendWebinarInvite(): bool
     {
