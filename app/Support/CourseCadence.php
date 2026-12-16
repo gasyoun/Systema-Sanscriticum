@@ -60,11 +60,17 @@ final class CourseCadence
      */
     private const PHASE_EDGE_LESSONS = 4;
 
-    /** @param  Collection<int, Schedule>  $sessions */
+    /** @var Collection<int, Schedule> */
+    private readonly Collection $sessions;
+
+    /** @param  Collection<int, Schedule>  $calendar */
     private function __construct(
-        private readonly Collection $sessions,
+        private readonly Collection $calendar,
         private readonly Carbon $now,
-    ) {}
+    ) {
+        // Обзорное занятие видно в календаре, но не задаёт ритм или прогресс курса.
+        $this->sessions = $calendar->reject(fn (Schedule $session): bool => (bool) $session->is_overview)->values();
+    }
 
     public static function for(Course $course, ?Carbon $now = null): self
     {
@@ -271,10 +277,10 @@ final class CourseCadence
         );
     }
 
-    /** Ближайшее (или идущее сейчас) занятие. */
+    /** Ближайшее событие календаря, включая обзорное. */
     public function next(): ?Schedule
     {
-        return $this->sessions->first(fn (Schedule $s) => $this->endOf($s)->gte($this->now));
+        return $this->calendar->first(fn (Schedule $s) => $this->endOf($s)->gte($this->now));
     }
 
     public function first(): ?Schedule

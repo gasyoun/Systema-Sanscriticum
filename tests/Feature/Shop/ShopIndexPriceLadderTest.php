@@ -47,6 +47,23 @@ class ShopIndexPriceLadderTest extends TestCase
     }
 
     /** @test */
+    public function the_catalog_card_labels_a_bundle_by_its_blocks(): void
+    {
+        $live = Course::factory()->live()->create();
+        Tariff::factory()->for($live)->create(['type' => 'block', 'block_number' => 5, 'price' => 8000]);
+        Tariff::factory()->for($live)->create([
+            'type' => 'bundle',
+            'start_block' => 5,
+            'end_block' => 7,
+            'price' => 24000,
+        ]);
+
+        $this->get('/online')
+            ->assertOk()
+            ->assertSeeInOrder(['Блоки 5–7', '24 000 ₽', '8 000']);
+    }
+
+    /** @test */
     public function without_tariffs_section_degrades_without_invented_numbers(): void
     {
         $this->get('/online')

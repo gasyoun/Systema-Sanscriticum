@@ -7,14 +7,17 @@
     // composed sentence, so every money page ships a description.
     $displayCourseTitle = $intake['title'] ?? $course->title;
     $upcomingIntake = isset($intake) && $intake['upcoming'];
+    $waitlistOnly = isset($waitlistItem) && $course->tariffs->isEmpty();
     $courseMetaDescription = isset($intake)
         ? ($upcomingIntake
             ? 'Грамматика санскрита с нуля онлайн. Новая группа с 16 января 2027 года: по субботам в 09:00 МСК. Программа, стоимость и заявка на участие.'
             : 'Грамматика санскрита с нуля онлайн: программа, преподаватель, стоимость и варианты участия.')
         : trim((string) ($course->meta_description ?? ''));
     if ($courseMetaDescription === '') {
+        $descriptionHtml = (string) ($course->description ?: ($pageContent['description_html'] ?? ''));
+        // Keep neighbouring paragraphs separate in the search snippet.
         $courseMetaDescription = \Illuminate\Support\Str::limit(
-            trim(strip_tags((string) ($course->description ?? ''))),
+            trim(strip_tags(str_ireplace('</p>', ' ', $descriptionHtml))),
             160
         );
     }
@@ -30,6 +33,7 @@
     // «сколько осталось» — эти три строки закрывают именно это.
     $cadenceSlot = $cadence?->slotLabel();
     $cadenceNext = $cadence?->nextLabel();
+    $cadenceNextTitle = $cadence?->next()?->is_overview ? 'Обзорное занятие' : 'Ближайшее занятие';
     $cadenceProgress = $cadence?->progressLabel();
     // H3115: у курса может быть несколько потоков одной программы. Общий остаток
     // тогда молчит (он описывал бы студента, которого нет), а прогресс называется
@@ -273,7 +277,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 </span>
                             @endif
                             @if($cadenceNext)
-                                <span class="text-slate-400">Ближайшее занятие — <span class="text-white font-semibold">{{ $cadenceNext }}</span></span>
+                                <span class="text-slate-400">{{ $cadenceNextTitle }} — <span class="text-white font-semibold">{{ $cadenceNext }}</span></span>
                             @endif
                             @if($cadenceProgress)
                                 <span class="inline-flex items-center gap-2 text-amber-400 font-bold">
@@ -533,7 +537,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     ? ['icon' => 'far fa-calendar-alt', 'label' => $upcomingIntake ? 'Даты других потоков' : 'Даты проведения', 'value' => $courseStart->translatedFormat('F Y').($courseEnd && $courseEnd->format('Y-m') !== $courseStart->format('Y-m') ? ' – '.$courseEnd->translatedFormat('F Y') : '')]
                     : null,
                 $cadenceNext
-                    ? ['icon' => 'fas fa-hourglass-half', 'label' => $upcomingIntake ? 'Ближайшее занятие другого потока' : 'Ближайшее занятие', 'value' => $cadenceNext.($cadenceProgress ? ', '.$cadenceProgress : '')]
+                    ? ['icon' => 'fas fa-hourglass-half', 'label' => $cadenceNextTitle.($upcomingIntake ? ' другого потока' : ''), 'value' => $cadenceNext.($cadenceProgress ? ', '.$cadenceProgress : '')]
                     : null,
             ])->filter()->values();
         @endphp

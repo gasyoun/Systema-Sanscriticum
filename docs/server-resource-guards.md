@@ -1299,3 +1299,50 @@ find storage/app/lesson-packs/zan1 -name manifest.json | wc -l    # 9
 девять манифестов приезжают, второй прогон не пишет, dry-run не создаёт цель,
 ручная правка объявляется диффом и снимается, чужой тег/коммит и неполный
 архив отвергаются, проводка в `deploy.sh` стоит до `guards:verify`.
+
+## 18. Агентный egress-fence одним файлом и proxy-выравнивание hermes.service (16-12-2026)
+
+Утром 16-12-2026 неделю мёртвых chat-lanes разобрали до корня: в
+`/home/hermes/.hermes/.env` стоял `NO_PROXY=…,api.z.ai` — SDK LLM ходил мимо
+прокси, а под агентным uid-fенсом (`table inet agent_egress`: uid {1002 hermes,
+1007 openclaw, 1009 hermes-agent} — наружу только через allow-лист, остальное
+drop, прямого DNS-egress нет) такой обход означал мёртвый DNS. `.env`
+починили на `NO_PROXY=localhost,127.0.0.1,::1`, но вторая правда осталась:
+drop-in `/etc/systemd/system/hermes.service.d/proxy.conf` продолжал пиннить
+старый список, а правила фенса существовали в двух местах (живой runtime-накат
+и блок `/etc/nftables.conf`), не сверяемых ни с чем.
+
+Что поставлено:
+
+| Кусок | Дом |
+|---|---|
+| Канонический фенс | `scripts/server_guards/nftables/agent_egress.nft` → `/etc/nftables.d/agent_egress.nft` (critical) — побайтовое воспроизведение живых правил, снятых 16-12 (raw-снимок рядом в `snapshots/`); единственная нормализация — счётчики `counter packets N bytes M` сведены к голому `counter` (состояние — рантайм, не правило). Порядок правил не тронут: последний `counter drop` в `agent_out` — это и есть fail-closed |
+| Юнит | `hermes-agent-egress-fence.service` (critical, oneshot RemainAfterExit): `nft -f /etc/nftables.d/agent_egress.nft`, `Before=hermes.service openclaw.service`, `After=systemd-modules-load.service nftables.service`. Идемпотентность — create-then-delete в самом файле (паттерн `/etc/nftables.conf`, проверен загрузкой 28-11-2026 и скретч-пробами: rc=0 и на пустой, и на заполненной таблице; `nft -f` атомарен — окна без правил нет) |
+| Proxy-drop-in | `hermes.service.d/proxy.conf` (critical): `HTTP(S)_PROXY` сохранены, `NO_PROXY` сужен до loopback и равен `.env`. Значения — `HERMES_PROXY_URL` / `HERMES_NO_PROXY` из `server_guards.conf`; менять conf и `.env` только парой |
+| Страж | три critical-строки в `manifest.psv`; `REQUIRED_ACTIVE_UNITS` получил `hermes-agent-egress-fence.service` (не active после загрузки = фенс, возможно, не накатан); `scripts/test_hermes_egress_fence.py` (16 тестов) пиннит побайтовую сверку фенса с замороженным снимком, fail-closed-форму, проводку apply и запрет рестарта гейтвея из apply |
+
+Блок в `/etc/nftables.conf` сознательно НЕ тронут: `nftables.service` грузит
+его раньше юнита, и на самых ранних тактах загрузки фенс уже стоит; юнит
+перенимает эстафету последним, до старта агентов. Семантика у обоих
+идентична; вопрос «брать ли весь nftables.conf под guards» — отдельное
+решение человека (двух источников для одной таблицы больше быть не должно).
+
+**Права на рестарт.** apply НИКОГДА не рестартует `hermes.service` (тест
+пиннит): systemd-Environment перепрочитывается только при старте юнита, а окно
+слепоты Telegram — решение человека:
+
+```sh
+systemctl restart hermes.service   # human-timed: окно слепоты — секунды
+```
+
+**Ребут-доказательство без ребута** (снято на живой машине 16-12):
+
+```sh
+nft -s list ruleset > /tmp/before.nft
+systemctl restart hermes-agent-egress-fence.service
+nft -s list ruleset > /tmp/after.nft
+cmp /tmp/before.nft /tmp/after.nft   # побайтово равен
+```
+
+`nft -s` печатает правила без состояния счётчиков, поэтому равенство здесь —
+равенство правил, а не совпадение тикающих чисел.

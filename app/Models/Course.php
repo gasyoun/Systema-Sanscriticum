@@ -97,7 +97,7 @@ class Course extends Model
         'meta_title',
         'meta_description',
         // Готовая фраза в вин. падеже для финального CTA (final-cta.blade.php);
-        // пусто = дефолт «санскрит».
+        // если пусто, витрина использует нейтральный заголовок.
         'cta_subject',
     ];
 

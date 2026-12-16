@@ -18,8 +18,13 @@
     // Описание — из санитизированного HTML, не из сырого page_html: strip_tags
     // снимает теги, но оставляет текст <script>/<style>, и он утекал бы в meta.
     $metaDescription = filled($teacher->page_excerpt)
-        ? \Illuminate\Support\Str::limit($teacher->page_excerpt, 160)
-        : \Illuminate\Support\Str::limit(trim(strip_tags(\App\Support\SanitizedHtml::render($teacher->page_html))) ?: $teacher->page_role, 160);
+        ? $teacher->page_excerpt
+        : (trim(strip_tags(\App\Support\SanitizedHtml::render($teacher->page_html))) ?: $teacher->page_role);
+    // null во втором аргументе Blade-секции открывает буфер вместо вставки текста.
+    $metaDescription = \Illuminate\Support\Str::limit(
+        filled($metaDescription) ? $metaDescription : $teacher->name.' — преподаватель Общества ревнителей санскрита.',
+        160,
+    );
 @endphp
 
 @section('meta_description', $metaDescription)
