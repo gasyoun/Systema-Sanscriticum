@@ -486,65 +486,65 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 504	khel	khel	игры	ok			4	игра:S:4:157.56			
 505	kṣad	kṣad	отдавший	ok			4	отдать:V:4:172.37			
 508	niṃs	niṃs	целовать	ok			3	целовать:V:3:59.12			
-509	pruth	pruth	Храпением прогоняя	flag	phrase,unknown			храпение:S:-:- прогонять:V:-:-			
+509	pruth	pruth	Храпением прогоняя	flag	phrase,rare,soft_rare		1	храпение:S:1:0.44 прогонять:V:2:4.51	храпеть	5.82	2
 510	pruṣ	pruṣ	кропить	flag	soft_rare		2	кропить:V:2:1.11			
 511	1 pī / 2 pī	pī	идти	ok			5	идти:V:5:1088.38			
-513	tak	tak	кинуться	flag	unknown			кинуться:V:-:-			
-514	tim	tim	покой	flag	inflected,unknown	покоить		покоить:V:-:-			
+513	tak	tak	кинуться	ok			3	кинуться:V:3:32.19			
+514	tim	tim	покой	flag	inflected,rare	покоить	1	покоить:V:1:0.78			
 515	bharts	bharts	оскорбляемая	ok			3	оскорблять:V:3:11.69			
-516	hnu	hnu	отпираться	flag	unknown			отпираться:V:-:-			
-517	mith	mith	противник	flag	unknown			противник:S:-:-			
-518	mīl	mīl	закрыл глаза	flag	phrase,unknown		4	закрыть:V:-:- глаз:S:4:998.81			
-520	psā	psā	истреблять	flag	unknown			истреблять:V:-:-			
-521	rup	rup	погубить	flag	unknown			погубить:V:-:-			
-522	tij	tij	заострять	flag	unknown			заострять:V:-:-			
-523	ār	ār	приведут в возбуждение	flag	phrase,unknown		4	привести:V:4:197.73 возбуждение:S:-:-			
-524	śruṣ	śruṣ	слушаться	flag	unknown			слушаться:V:-:-			
-525	śvit	śvit	белеть	flag	unknown			белеть:V:-:-			
-526	śyā	śyā	Да наступит	flag	phrase,unknown			наступить:V:-:-			
-527	ṛd	ṛd	расступиться	flag	unknown			расступиться:V:-:-			
-528	bhand	bhand	Радостно прославляемые	flag	phrase,unknown		3	радостно:ADV:3:37.91 прославлять:V:-:-			
-529	bhiṣaj	bhiṣaj	целители	flag	unknown			целитель:S:-:-			
-530	jeh	jeh	изнывать	flag	unknown			изнывать:V:-:-			
-532	kuṣ	kuṣ	терзавший	flag	unknown			терзать:V:-:-			
-533	rapś	rapś	переполненный	flag	unknown			переполнить:V:-:-			
-534	taṃs	taṃs	ослабить	flag	unknown			ослабить:V:-:-			
+516	hnu	hnu	отпираться	flag	soft_rare		2	отпираться:V:2:1.76			
+517	mith	mith	противник	ok			3	противник:S:3:97.16			
+518	mīl	mīl	закрыл глаза	ok	phrase		4	закрыть:V:4:125.43 глаз:S:4:998.81			
+520	psā	psā	истреблять	flag	soft_rare		2	истреблять:V:2:6.63			
+521	rup	rup	погубить	ok			3	погубить:V:3:21.51			
+522	tij	tij	заострять	flag	rare		1	заострять:V:1:0.69			
+523	ār	ār	приведут в возбуждение	ok	phrase		3	привести:V:4:197.73 возбуждение:S:3:22.19			
+524	śruṣ	śruṣ	слушаться	ok			3	слушаться:V:3:17.36			
+525	śvit	śvit	белеть	ok			3	белеть:V:3:12.09			
+526	śyā	śyā	Да наступит	ok	phrase		3	наступить:V:3:70.97			
+527	ṛd	ṛd	расступиться	flag	soft_rare		2	расступиться:V:2:3.82			
+528	bhand	bhand	Радостно прославляемые	flag	phrase,soft_rare		2	радостно:ADV:3:37.91 прославлять:V:2:5.37			
+529	bhiṣaj	bhiṣaj	целители	flag	soft_rare		2	целитель:S:2:1.67			
+530	jeh	jeh	изнывать	flag	soft_rare		2	изнывать:V:2:3.37			
+532	kuṣ	kuṣ	терзавший	ok			3	терзать:V:3:12.33			
+533	rapś	rapś	переполненный	ok			3	переполнить:V:3:17.04			
+534	taṃs	taṃs	ослабить	ok			3	ослабить:V:3:11.30			
 535	tu	tu	же	ok							
-536	vīj	vīj	овевать	flag	unknown			овевать:V:-:-			
+536	vīj	vīj	овевать	flag	rare		1	овевать:V:1:0.50			
 537	yād	yād	соединяющиеся	ok			3	соединяться:V:3:15.23			
-539	1 akṣ / 2 akṣ	akṣ	в битве за ось и чеку (колесницы)	flag	phrase,unknown,soft_rare		2	битва:S:3:33.06 ось:S:-:- чек:S:-:- колесница:S:2:7.14			
+539	1 akṣ / 2 akṣ	akṣ	в битве за ось и чеку (колесницы)	flag	phrase,soft_rare		2	битва:S:3:33.06 ось:S:3:19.94 чек:S:2:6.69 колесница:S:2:7.14			
 541	bhan	bhan	говорить	ok			5	говорить:V:5:2148.62			
-542	bhreṣ	bhreṣ	оступиться	flag	unknown			оступиться:V:-:-			
+542	bhreṣ	bhreṣ	оступиться	flag	soft_rare		2	оступиться:V:2:3.01			
 543	cup	cup	двигаться	ok			3	двигаться:V:3:92.14			
 545	kūrd	kūrd	приплясывать	flag	soft_rare		2	приплясывать:V:2:2.45			
 546	nikṣ	nikṣ	пробуравить	flag	rare		1	пробуравить:V:1:0.28			
 547	ubh	ubh	оба	ok							
 548	vat	vat	сказать	ok			5	сказать:V:5:2472.22			
 550	bharv	bharv	принести	ok			4	принести:V:4:166.00			
-551	bhur	bhur	сотрясать	flag	unknown			сотрясать:V:-:-			
-552	dhav	dhav	сбегаться	flag	unknown			сбегаться:V:-:-			
-553	drū	drū	бегун	flag	unknown			бегун:S:-:-			
-555	hās	hās	мчатся наперегонки	flag	phrase,unknown			мчаться:V:-:- наперегонки:ADV:-:-			
-557	mruc	mruc	закат	flag	unknown			закат:S:-:-			
+551	bhur	bhur	сотрясать	flag	soft_rare		2	сотрясать:V:2:3.18			
+552	dhav	dhav	сбегаться	flag	soft_rare		2	сбегаться:V:2:2.05			
+553	drū	drū	бегун	flag	soft_rare		2	бегун:S:2:2.67			
+555	hās	hās	мчатся наперегонки	flag	phrase,soft_rare		2	мчаться:V:3:21.87 наперегонки:ADV:2:1.39			
+557	mruc	mruc	закат	ok			3	закат:S:3:23.71			
 558	rip	rip	все вокруг	ok	phrase						
-559	sarj	sarj	скрипнуть	flag	unknown			скрипнуть:V:-:-			
-560	snu	snu	вершины	flag	unknown			вершина:S:-:-			
-562	tand	tand	слабеть	flag	unknown			слабеть:V:-:-			
-563	tañc	tañc	взметнуться	flag	unknown			взметнуться:V:-:-			
+559	sarj	sarj	скрипнуть	flag	soft_rare		2	скрипнуть:V:2:6.07			
+560	snu	snu	вершины	ok			3	вершина:S:3:64.24			
+562	tand	tand	слабеть	flag	soft_rare		2	слабеть:V:2:7.06			
+563	tañc	tañc	взметнуться	flag	soft_rare		2	взметнуться:V:2:2.57			
 565	can	can	другие	ok			5	другой:A:5:2034.50			
-566	caṭ	caṭ	лезть	flag	unknown			лезть:V:-:-			
+566	caṭ	caṭ	лезть	ok			3	лезть:V:3:47.83			
 567	dad	dad	дать	ok			4	дать:V:4:723.71			
 568	dhan	dhan	поднятая	ok			4	поднять:V:4:185.43			
 569	dās	dās	угрожать	ok			3	угрожать:V:3:29.66			
 570	dṛbh	dṛbh	Дарбхин	ok	name						
-575	jūrv	jūrv	спалить	flag	unknown			спалить:V:-:-			
+575	jūrv	jūrv	спалить	flag	soft_rare		2	спалить:V:2:3.21			
 578	mnā	mnā	считаться	ok			4	считаться:V:4:101.92			
-579	mṛch	mṛch	сталкиваться	flag	unknown			сталкиваться:V:-:-			
-580	ned	ned	производят сильный шум	flag	phrase,unknown		3	производить:V:-:- сильный:A:-:- шум:S:3:90.73			
-582	riś	riś	отведать	flag	unknown			отведать:V:-:-			
-583	trap	trap	стыдиться	flag	unknown			стыдиться:V:-:-			
-585	yas	yas	посвятить	flag	unknown			посвятить:V:-:-			
-586	yeṣ	yeṣ	клокочущий	flag	unknown			клокотать:V:-:-			
+579	mṛch	mṛch	сталкиваться	ok			3	сталкиваться:V:3:17.20			
+580	ned	ned	производят сильный шум	ok	phrase		3	производить:V:4:123.85 сильный:A:4:253.96 шум:S:3:90.73			
+582	riś	riś	отведать	flag	soft_rare		2	отведать:V:2:4.47			
+583	trap	trap	стыдиться	ok			3	стыдиться:V:3:16.81			
+585	yas	yas	посвятить	ok			3	посвятить:V:3:73.59			
+586	yeṣ	yeṣ	клокочущий	flag	soft_rare		2	клокотать:V:2:4.20			
 587	śas	śas	наставление	ok			3	наставление:S:3:14.91			
 589	śriṣ	śriṣ	прикрепить	flag	unknown			прикрепить:V:-:-			
 590	śuj	śuj	разбухать	flag	unknown			разбухать:V:-:-			
