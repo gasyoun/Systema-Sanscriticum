@@ -587,121 +587,121 @@ subhashita-beginner	jIv	jīvitavyeṣu		живет	flag	inflected	жить	4	ж�
 subhashita-beginner	jYA	jānanti		зная	flag	inflected	знать	5	знать:V:5:1740.03			
 subhashita-beginner	jaMgamya	jaṅgamāni		движущиеся	ok			3	двигаться:V:3:92.14			
 subhashita-beginner	jagat	jagat		живого	flag	inflected	живой	4	живой:A:4:316.42			
-subhashita-beginner	jagatI	jagati		джагати	flag	unknown			джагать:S:-:-			
+subhashita-beginner	jagatI	jagati		джагати	flag	rare			джагать:S:-:-	земля	650.73	4
 subhashita-beginner	jala	jalena		воды	ok			4	вода:S:4:573.16			
 subhashita-beginner	jan	jātena		родился	flag	inflected	родиться	3	родиться:V:3:99.42			
 subhashita-beginner	jana	janās		люди	ok			5	человек:S:5:2888.63			
 subhashita-beginner	janman	janma		рождение	ok			3	рождение:S:3:89.61			
-subhashita-beginner	jfmB	jṛmbhate		отряхнулся	flag	inflected,unknown	отряхнуться		отряхнуться:V:-:-			
+subhashita-beginner	jfmB	jṛmbhate		отряхнулся	flag	inflected,soft_rare	отряхнуться	2	отряхнуться:V:2:1.41			
 subhashita-beginner	ji	jātyā		победить	ok			3	победить:V:3:50.92			
-subhashita-beginner	jihvA	jihvā		язык	flag	unknown			язык:S:-:-			
-subhashita-beginner	kAka	kākāḥ		ворона	flag	unknown			ворона:S:-:-			
-subhashita-beginner	kAku	kāko		лепет	flag	unknown			лепет:S:-:-			
+subhashita-beginner	jihvA	jihvā		язык	ok			4	язык:S:4:375.88			
+subhashita-beginner	kAka	kākāḥ		ворона	ok			3	ворона:S:3:15.86			
+subhashita-beginner	kAku	kāko		лепет	flag	soft_rare		2	лепет:S:2:3.00			
 subhashita-beginner	kAma	kāmāt		желание	ok			4	желание:S:4:164.59			
-subhashita-beginner	kAmin	kāmī		влюбленный	flag	unknown			влюбить:V:-:-			
-subhashita-beginner	kAraRa	kāraṇam		причина	flag	unknown			причина:S:-:-			
+subhashita-beginner	kAmin	kāmī		влюбленный	flag	soft_rare		2	влюбить:V:2:6.13			
+subhashita-beginner	kAraRa	kāraṇam		причина	ok			4	причина:S:4:238.44			
 subhashita-beginner	kAvi	ke		кто	ok							
-subhashita-beginner	kAzWa	kāṣṭhe		дрова	flag	unknown			дрова:S:-:-			
+subhashita-beginner	kAzWa	kāṣṭhe		дрова	ok			3	дрова:S:3:41.42			
 subhashita-beginner	ka	kasya		что	ok							
-subhashita-beginner	kaNkaRa	kaṅkaṇena		Канкану	flag	unknown			канкан:S:-:-			
+subhashita-beginner	kaNkaRa	kaṅkaṇena		Канкану	flag	rare		1	канкан:S:1:0.65	браслет	7.09	2
 subhashita-beginner	kaTi	kathyate		говорить	ok			5	говорить:V:5:2148.62			
-subhashita-beginner	kal	kāle		время	flag	unknown			время:S:-:-			
-subhashita-beginner	kaluza	kaluṣam		мутные	flag	inflected,unknown	мутный		мутный:A:-:-			
-subhashita-beginner	kan	kānta		любящий	flag	unknown			любящий:A:-:-			
+subhashita-beginner	kal	kāle		время	ok			5	время:S:5:2030.75			
+subhashita-beginner	kaluza	kaluṣam		мутные	flag	inflected	мутный	3	мутный:A:3:22.69			
+subhashita-beginner	kan	kānta		любящий	flag	soft_rare		2	любящий:A:2:3.29			
 subhashita-beginner	kapawa	kapaṭena		Капаты	ok	name						
 subhashita-beginner	karman	karma		действия	ok			4	действие:S:4:272.97			
 subhashita-beginner	karv	kari		слона	flag	inflected	слон	3	слон:S:3:21.09			
-subhashita-beginner	kavi	kaviḥ		поэт	flag	unknown			поэт:S:-:-			
+subhashita-beginner	kavi	kaviḥ		поэт	ok			4	поэт:S:4:179.34			
 subhashita-beginner	kena	kena		кем	ok							
 subhashita-beginner	kf	kāryāṇi		сделал	flag	inflected	сделать	4	сделать:V:4:786.76			
-subhashita-beginner	kfpaRa	kṛpaṇena		жалобно	flag	unknown			жалобно:ADV:-:-			
+subhashita-beginner	kfpaRa	kṛpaṇena		жалобно	ok			3	жалобно:ADV:3:12.17			
 subhashita-beginner	kftaGna	kṛtaghnāḥ		неблагодарный	flag	soft_rare		2	неблагодарный:A:2:6.28			
-subhashita-beginner	kftajYa	kṛtajñeṣu		благодарный	flag	unknown			благодарный:A:-:-			
-subhashita-beginner	kfz	karṣati		вспахивая	flag	inflected,unknown	вспахивать		вспахивать:V:-:-			
+subhashita-beginner	kftajYa	kṛtajñeṣu		благодарный	ok			3	благодарный:A:3:27.73			
+subhashita-beginner	kfz	karṣati		вспахивая	flag	inflected,rare	вспахивать	1	вспахивать:V:1:0.43	привлекать	36.57	3
 subhashita-beginner	kim	kim		что	ok							
-subhashita-beginner	kleSa	kleśe		лишения	flag	unknown			лишение:S:-:-			
-subhashita-beginner	krama	krameṇa		последовательность	flag	unknown			последовательность:S:-:-			
-subhashita-beginner	kroDa	krodhāt		гнев	flag	unknown			гнев:S:-:-			
-subhashita-beginner	ku	ko		почва	flag	unknown			почва:S:-:-			
+subhashita-beginner	kleSa	kleśe		лишения	ok			3	лишение:S:3:19.50			
+subhashita-beginner	krama	krameṇa		последовательность	ok			3	последовательность:S:3:19.63			
+subhashita-beginner	kroDa	krodhāt		гнев	ok			3	гнев:S:3:43.98			
+subhashita-beginner	ku	ko		почва	ok			3	почва:S:3:67.87			
 subhashita-beginner	kuRqi	kuṇḍe			empty							
 subhashita-beginner	kuSala	kuśalā		искусен	flag	inflected	искусный	3	искусный:A:3:12.86			
-subhashita-beginner	kukkura	kukkura		куккуры	flag	unknown			куккура:S:-:-			
+subhashita-beginner	kukkura	kukkura		куккуры	flag	rare			куккура:S:-:-			
 subhashita-beginner	kula	kule		род	ok			4	род:S:4:226.51			
-subhashita-beginner	kup	kupyanti		разгневался	flag	inflected,unknown	разгневаться		разгневаться:V:-:-			
+subhashita-beginner	kup	kupyanti		разгневался	flag	inflected,soft_rare	разгневаться	2	разгневаться:V:2:2.03			
 subhashita-beginner	kva	kva		где	ok			5	где:ADV:5:1166.88			
-subhashita-beginner	kzI	kṣīṇeṣu		гибнет	flag	inflected,unknown	гибнуть		гибнуть:V:-:-			
-subhashita-beginner	kzam	kṣamī		простить	flag	unknown			простить:V:-:-			
+subhashita-beginner	kzI	kṣīṇeṣu		гибнет	flag	inflected	гибнуть	3	гибнуть:V:3:16.60			
+subhashita-beginner	kzam	kṣamī		простить	ok			4	простить:V:4:109.56			
 subhashita-beginner	kzi	kṣaya		живет	flag	inflected	жить	4	жить:V:4:804.88			
 subhashita-beginner	kzipra	kṣipram		быстро	ok			4	быстро:ADV:4:301.07			
-subhashita-beginner	laB	labhate		обретает	flag	inflected,unknown	обретать		обретать:V:-:-			
-subhashita-beginner	laNG	laṅghayet		поглощается	flag	inflected,unknown	поглощаться		поглощаться:V:-:-			
+subhashita-beginner	laB	labhate		обретает	flag	inflected,soft_rare	обретать	2	обретать:V:2:9.72			
+subhashita-beginner	laNG	laṅghayet		поглощается	flag	inflected,rare	поглощаться	1	поглощаться:V:1:0.24			
 subhashita-beginner	locana	locanam		глазами	flag	inflected	глаз	4	глаз:S:4:998.81			
 subhashita-beginner	lok	loke		в мире	ok	phrase		4	мир:S:4:667.85			
-subhashita-beginner	luB	lobhitar		жадный	flag	unknown			жадный:A:-:-			
+subhashita-beginner	luB	lobhitar		жадный	ok			3	жадный:A:3:15.38			
 subhashita-beginner	mA	me		не	ok							
-subhashita-beginner	mAlatI	mālatī		малати	flag	unknown			малатить:V:-:-			
+subhashita-beginner	mAlatI	mālatī		малати	flag	rare			малатить:V:-:-	жасмин	2.32	2
 subhashita-beginner	mAnava	mānavāḥ		человек	ok			5	человек:S:5:2888.63			
-subhashita-beginner	mUka	mūka		немые	flag	unknown			немой:A:-:-			
-subhashita-beginner	mUli	mūlam		имеющий корень	flag	phrase,unknown		5	иметь:V:5:1028.29 корень:S:-:-			
+subhashita-beginner	mUka	mūka		немые	ok			3	немой:A:3:15.44			
+subhashita-beginner	mUli	mūlam		имеющий корень	ok	phrase		3	иметь:V:5:1028.29 корень:S:3:68.73			
 subhashita-beginner	mUrKa	mūrkhe		глупец	flag	soft_rare		2	глупец:S:2:4.66			
-subhashita-beginner	maDurA	madhurā		сладостный	flag	unknown			сладостный:A:-:-			
-subhashita-beginner	madira	madirā		пьянящего	flag	inflected,unknown	пьянящий		пьянить:V:-:-			
+subhashita-beginner	maDurA	madhurā		сладостный	flag	soft_rare		2	сладостный:A:2:7.04			
+subhashita-beginner	madira	madirā		пьянящего	flag	inflected,soft_rare	пьянящий	2	пьянить:V:2:1.70			
 subhashita-beginner	mah	mahati		великого	flag	inflected	великий	4	великий:A:4:442.42			
-subhashita-beginner	man	manaḥ		считаю	flag	inflected,unknown	считать		считать:V:-:-			
+subhashita-beginner	man	manaḥ		считаю	flag	inflected	считать	4	считать:V:4:372.94			
 subhashita-beginner	manas	manasā		ум	ok			4	ум:S:4:208.15			
 subhashita-beginner	mandavisarpin	mandavisarpiṇī			empty							
 subhashita-beginner	manoraTa	manorathaiḥ		желание	ok			4	желание:S:4:164.59			
-subhashita-beginner	mantr	mantritam		посовещавшись	flag	inflected,unknown	посовещаться		посовещаться:V:-:-			
-subhashita-beginner	mantra	mantra		мантры	flag	unknown			мантра:S:-:-			
+subhashita-beginner	mantr	mantritam		посовещавшись	flag	inflected,soft_rare	посовещаться	2	посовещаться:V:2:1.21			
+subhashita-beginner	mantra	mantra		мантры	flag	rare		1	мантра:S:1:0.71	совет	236.36	4
 subhashita-beginner	manu	mano		Ману	ok	name						
-subhashita-beginner	matkuRa	matkuṇasya		клопов	flag	inflected,unknown	клоп		клоп:S:-:-			
-subhashita-beginner	may	mṛd		меняются	flag	inflected,unknown	меняться		меняться:V:-:-			
-subhashita-beginner	mayUra	mayūraiḥ		павлинов	flag	inflected,unknown	павлин		павлин:S:-:-			
-subhashita-beginner	meGa	meghaḥ		облака	flag	unknown			облако:S:-:-			
+subhashita-beginner	matkuRa	matkuṇasya		клопов	flag	inflected,soft_rare	клоп	2	клоп:S:2:6.81			
+subhashita-beginner	may	mṛd		меняются	flag	inflected	меняться	3	меняться:V:3:47.57			
+subhashita-beginner	mayUra	mayūraiḥ		павлинов	flag	inflected,soft_rare	павлин	2	павлин:S:2:4.44			
+subhashita-beginner	meGa	meghaḥ		облака	ok			3	облако:S:3:65.75			
 subhashita-beginner	mevi	mayi		говорила	flag	inflected	говорить	5	говорить:V:5:2148.62			
 subhashita-beginner	mf	mṛtaḥ		умирает	flag	inflected	умирать	3	умирать:V:3:85.26			
-subhashita-beginner	mfR	śūra		дробя	flag	inflected,unknown	дробить		дробить:V:-:-			
+subhashita-beginner	mfR	śūra		дробя	flag	inflected,soft_rare	дробить	2	дробить:V:2:2.36			
 subhashita-beginner	mfga	mṛgāḥ		зверей	flag	inflected_ambiguous		3	зверь:S:3:75.96			
 subhashita-beginner	mfgendra	mṛgendra		царь зверей	ok	phrase		3	царь:S:4:196.75 зверь:S:3:75.96			
-subhashita-beginner	miTyA	mithyā		ложно	flag	unknown			ложный:A:-:-			
+subhashita-beginner	miTyA	mithyā		ложно	ok			3	ложный:A:3:30.88			
 subhashita-beginner	mitra	mitra		Митра	flag	soft_rare		2	митра:S:2:1.95			
 subhashita-beginner	muKa	mukhe		лицо	ok			4	лицо:S:4:920.16			
-subhashita-beginner	muRq	muṇḍanena		с бритой головой	flag	phrase,unknown		4	бритый:A:-:- голова:S:4:829.88			
-subhashita-beginner	muRqa	muṇḍe		бритый	flag	unknown			бритый:A:-:-			
-subhashita-beginner	muc	muktiḥ		освобождается	flag	inflected,unknown	освобождаться		освобождаться:V:-:-			
+subhashita-beginner	muRq	muṇḍanena		с бритой головой	flag	phrase,soft_rare		2	бритый:A:2:8.82 голова:S:4:829.88			
+subhashita-beginner	muRqa	muṇḍe		бритый	flag	soft_rare		2	бритый:A:2:8.82			
+subhashita-beginner	muc	muktiḥ		освобождается	flag	inflected,soft_rare	освобождаться	2	освобождаться:V:2:5.32			
 subhashita-beginner	muh	mūḍhā		глупец	flag	soft_rare		2	глупец:S:2:4.66			
-subhashita-beginner	muni	muneḥ		мудрец	flag	unknown			мудрец:S:-:-			
+subhashita-beginner	muni	muneḥ		мудрец	ok			3	мудрец:S:3:13.11			
 subhashita-beginner	nAma	nāma		имя	ok			4	имя:S:4:417.43			
-subhashita-beginner	nI	nayana		ведут	flag	inflected_ambiguous,unknown			вести:V:-:-			
+subhashita-beginner	nI	nayana		ведут	flag	inflected_ambiguous		4	вести:V:4:312.69			
 subhashita-beginner	na	na		не	ok							
 subhashita-beginner	nagnakzapaRaka	nagnakṣapaṇake			empty							
-subhashita-beginner	nah	nahi		связано	flag	inflected,unknown	связанный		связанный:V:-:-			
-subhashita-beginner	nam	namanti		склоняется	flag	inflected,unknown	склоняться		склоняться:V:-:-			
-subhashita-beginner	netf	netaras		вождь	flag	unknown			вождь:S:-:-			
+subhashita-beginner	nah	nahi		связано	flag	inflected,soft_rare	связанный	2	связанный:V:2:1.41			
+subhashita-beginner	nam	namanti		склоняется	flag	inflected	склоняться	3	склоняться:V:3:12.81			
+subhashita-beginner	netf	netaras		вождь	ok			3	вождь:S:3:42.09			
 subhashita-beginner	nf	nṛṇām		мужей	flag	inflected	муж	4	муж:S:4:265.58			
 subhashita-beginner	ni	nis		в	ok							
-subhashita-beginner	nij	nijā		Омойте	flag	inflected,unknown	омыть		омыть:V:-:-			
+subhashita-beginner	nij	nijā		Омойте	flag	inflected,soft_rare	омыть	2	омыть:V:2:2.56			
 subhashita-beginner	nimnagA	nimnagā		река	ok			4	река:S:4:262.95			
-subhashita-beginner	nirantara	nirantaram		дружески	flag	unknown			дружески:ADV:-:-			
+subhashita-beginner	nirantara	nirantaram		дружески	flag	soft_rare		2	дружески:ADV:2:8.43			
 subhashita-beginner	nirarTaka	nirarthakam		тщетными	flag	inflected,soft_rare	тщетный	2	тщетный:A:2:6.64			
-subhashita-beginner	niviS	niviśate		расположились	flag	inflected,unknown	расположиться		расположиться:V:-:-			
-subhashita-beginner	nivid	niveditā		призывом	flag	inflected,unknown	призыв		призыв:S:-:-			
+subhashita-beginner	niviS	niviśate		расположились	flag	inflected	расположиться	3	расположиться:V:3:19.46			
+subhashita-beginner	nivid	niveditā		призывом	flag	inflected	призыв	3	призыв:S:3:28.33			
 subhashita-beginner	nu	no		же	ok							
 subhashita-beginner	pA	pibati		Защищайте	flag	inflected	защищать	3	защищать:V:3:49.63			
 subhashita-beginner	pARi	pāṇiḥ		руки	ok			5	рука:S:5:1367.37			
-subhashita-beginner	pARqitya	pāṇḍityam		ученость	flag	unknown			учёность:S:-:-			
+subhashita-beginner	pARqitya	pāṇḍityam		ученость	flag	soft_rare		2	учёность:S:2:5.23			
 subhashita-beginner	pAWi	pāṭhitaḥ			empty							
-subhashita-beginner	pApa	pāpe		грех	flag	unknown			грех:S:-:-			
+subhashita-beginner	pApa	pāpe		грех	ok			3	грех:S:3:97.09			
 subhashita-beginner	pAzARa	pāṣāṇe		камни	ok			4	камень:S:4:178.13			
-subhashita-beginner	pF	para		заполнил	flag	inflected,unknown	заполнить		заполнить:V:-:-			
-subhashita-beginner	pUr	pūrṇam		полный	flag	unknown			полный:A:-:-			
+subhashita-beginner	pF	para		заполнил	flag	inflected	заполнить	3	заполнить:V:3:22.49			
+subhashita-beginner	pUr	pūrṇam		полный	ok			4	полный:A:4:409.15			
 subhashita-beginner	paNka	paṅkam		грязь	ok			3	грязь:S:3:59.41			
 subhashita-beginner	paRqita	paṇḍitaḥ		мудрые	ok			3	мудрый:A:3:29.09			
 subhashita-beginner	paTin	panthānaḥ		путь	ok			4	путь:S:4:422.63			
-subhashita-beginner	paW	paṭha		читает	flag	inflected,unknown	читать		читать:V:-:-			
+subhashita-beginner	paW	paṭha		читает	flag	inflected	читать	4	читать:V:4:397.71			
 subhashita-beginner	paYcaza	pañcaṣāḥ		пять-шесть	ok							
 subhashita-beginner	pad	padam		ногами	flag	inflected	нога	4	нога:S:4:500.47			
-subhashita-beginner	pakzi	pakṣā		крылья	flag	unknown			крыло:S:-:-			
+subhashita-beginner	pakzi	pakṣā		крылья	ok			3	крыло:S:3:70.84			
 subhashita-beginner	parA	pare		увлеченная, любовно танцует	flag	phrase,unknown			увлечь:V:-:- любовно:ADV:-:- танцевать:V:-:-			
 subhashita-beginner	parama	paramām		высшее	ok			4	высокий:A:4:398.55			
 subhashita-beginner	pariRAma	pariṇāme		изменение	flag	unknown			изменение:S:-:-			
@@ -791,7 +791,7 @@ subhashita-beginner	suhfd	suhṛt		друзей	flag	inflected	друг	4	дру
 subhashita-beginner	sukfta	sukṛtena		благого деяния	flag	phrase,unknown		3	благой:A:3:15.13 деяние:S:-:-			
 subhashita-beginner	sukula	sukule			empty							
 subhashita-beginner	sumanas	sumanasas		цветами	flag	inflected_ambiguous,unknown			цвет:S:-:-			
-subhashita-beginner	sundara	sundaryā		Прекрасный, как юное облако	flag	phrase,unknown		4	прекрасный:A:4:204.71 юный:A:-:- облако:S:-:-			
+subhashita-beginner	sundara	sundaryā		Прекрасный, как юное облако	flag	phrase,unknown		3	прекрасный:A:4:204.71 юный:A:-:- облако:S:3:65.75			
 subhashita-beginner	surUpa	surūpa		Сурупа	ok	name						
 subhashita-beginner	svAdu	svādu		сладкую	flag	inflected,unknown	сладкий		сладкий:A:-:-			
 subhashita-beginner	sva	sva		свой	ok			5	свой:A:5:4583.32			
