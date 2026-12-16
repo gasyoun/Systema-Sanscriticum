@@ -128,11 +128,13 @@
     </div>
 
     {{-- ===== PAIRS MODE ===== --}}
-    @if($mode === 'pairs' && ! $isGuest)
+    @if($mode === 'pairs' && ! $isGuest && ! $pairsQueueEmpty)
         @if(count($pairLeft) === 0)
             <div class="text-center py-20 bg-white rounded-[2rem] border border-dashed border-gray-200">
                 <h3 class="text-xl font-bold text-gray-900 mb-2">Недостаточно карточек</h3>
-                <p class="text-gray-500">Для режима «Пары» нужно хотя бы 2 карточки с текстом на обеих сторонах.</p>
+                <p class="text-gray-500">Для режима «Пары» нужны хотя бы две карточки в очереди с текстом на обеих сторонах.</p>
+                <button type="button" wire:click="setMode('classic')"
+                        class="mt-4 font-bold text-brand underline hover:no-underline">Перейти в классику</button>
             </div>
         @else
             <div class="grid grid-cols-2 gap-4">

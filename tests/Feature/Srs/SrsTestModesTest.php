@@ -326,6 +326,65 @@ class SrsTestModesTest extends TestCase
         $this->assertSame(count($c->get('pairLeft')), count($c->get('pairRight')));
     }
 
+    public function test_pairs_round_uses_all_five_ready_cards_once_and_finishes(): void
+    {
+        $deck = $this->makeDeckWithCards(5);
+        $user = User::factory()->create();
+        $round = Livewire::actingAs($user)
+            ->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => $deck->slug]);
+
+        $first = array_column($round->get('pairLeft'), 'id');
+        foreach ($first as $id) {
+            $round->call('selectPairLeft', $id)->call('selectPairRight', $id);
+        }
+
+        $second = array_column($round->get('pairLeft'), 'id');
+        $this->assertSame([], array_intersect($first, $second));
+        $this->assertCount(3, $first);
+        $this->assertCount(2, $second);
+        $this->assertSame($deck->cards()->orderBy('id')->pluck('id')->all(), [...$first, ...$second]);
+        foreach ($second as $id) {
+            $round->call('selectPairLeft', $id)->call('selectPairRight', $id);
+        }
+
+        $round->assertSet('pairLeft', [])
+            ->assertSet('pairRight', [])
+            ->assertSee('На сегодня все!');
+        $this->assertDatabaseCount('srs_review_logs', 5);
+        $this->assertSame(5, SrsReviewState::where('user_id', $user->id)->where('reps', 1)->count());
+    }
+
+    public function test_pairs_never_fills_from_outside_the_daily_queue(): void
+    {
+        config(['srs.new_per_day' => 1]);
+        $deck = $this->makeDeckWithCards(5);
+
+        Livewire::actingAs(User::factory()->create())
+            ->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => $deck->slug])
+            ->assertSet('pairLeft', [])
+            ->assertSet('pairRight', [])
+            ->assertSee('Недостаточно карточек')
+            ->assertSee('Перейти в классику');
+        $this->assertDatabaseCount('srs_review_logs', 0);
+    }
+
+    public function test_pairs_looks_past_incomplete_cards_before_forming_a_batch(): void
+    {
+        $deck = $this->makeDeckWithCards(6);
+        $cards = $deck->cards()->orderBy('id')->get();
+        foreach ($cards->take(4) as $card) {
+            $card->update(['fields' => ['front' => 'missing answer']]);
+        }
+
+        $round = Livewire::actingAs(User::factory()->create())
+            ->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => $deck->slug]);
+
+        $this->assertSame([$cards[4]->id, $cards[5]->id], array_column($round->get('pairLeft'), 'id'));
+    }
+
     public function test_mode_tabs_visible_for_auth_user(): void
     {
         $user = User::factory()->create();
