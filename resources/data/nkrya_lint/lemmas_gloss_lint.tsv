@@ -66,279 +66,279 @@ hitopadesa-0	brū	abravīt	42	сказать	ok			5	сказать:V:5:2472.22
 hitopadesa-0	bāla	bālo	37	дети	ok			4	ребёнок:S:4:619.51			
 hitopadesa-0	bṛhaspati	bṛhaspatir	42	Брихаспати	ok	name						
 hitopadesa-0	ca	ca	13	и	ok							
-hitopadesa-0	cakra	cakreṇa	30	колесо	flag	unknown			колесо:S:-:-			
-hitopadesa-0	cakṣus	cakṣuṣā	12	глаз	flag	unknown			глаз:S:-:-			
-hitopadesa-0	candramas	candramās	18	луна	flag	unknown			луна:S:-:-			
+hitopadesa-0	cakra	cakreṇa	30	колесо	ok			3	колесо:S:3:63.16			
+hitopadesa-0	cakṣus	cakṣuṣā	12	глаз	ok			4	глаз:S:4:998.81			
+hitopadesa-0	candramas	candramās	18	луна	ok			3	луна:S:3:64.22			
 hitopadesa-0	catuṣṭaya	catuṣṭayam	11	четыре	ok							
 hitopadesa-0	ced	cen	29	если	ok							
-hitopadesa-0	chala	chalena	8	словесные ухищрения	flag	phrase,unknown			словесный:A:-:- ухищрение:S:-:-			
-hitopadesa-0	cintay	cintayāmāsa	12	подумать	flag	unknown			подумать:V:-:-			
-hitopadesa-0	cintā	cintā	29	мысль	flag	unknown			мысль:S:-:-			
+hitopadesa-0	chala	chalena	8	словесные ухищрения	flag	phrase,soft_rare		2	словесный:A:3:16.36 ухищрение:S:2:2.98			
+hitopadesa-0	cintay	cintayāmāsa	12	подумать	ok			4	подумать:V:4:285.05			
+hitopadesa-0	cintā	cintā	29	мысль	ok			4	мысль:S:4:473.35			
 hitopadesa-0	daiva	daivaṃ	30	a religious offering or rite; divine power or will; destiny; fate; chance; a deity; finge…	not_russian	not_russian						
-hitopadesa-0	darśaka	darśakam	10	вызвавший появление	flag	phrase,unknown			вызвать:V:-:- появление:S:-:-			
-hitopadesa-0	dehin	dehinaḥ	27	воплощенный	flag	unknown			воплотить:V:-:-			
+hitopadesa-0	darśaka	darśakam	10	вызвавший появление	ok	phrase		3	вызвать:V:4:141.20 появление:S:3:73.58			
+hitopadesa-0	dehin	dehinaḥ	27	воплощенный	ok			3	воплотить:V:3:10.05			
 hitopadesa-0	deva	devaiḥ	42	боги	ok			4	бог:S:4:587.01			
-hitopadesa-0	dhana	dhana	11	богатство	flag	unknown			богатство:S:-:-			
-hitopadesa-0	dhanus	dhanus	23	лук	flag	unknown			лук:S:-:-			
-hitopadesa-0	dhanya	dhanyo	21	счастливый	flag	unknown			счастливый:A:-:-			
-hitopadesa-0	dharma	dharma	26	дхарма	flag	unknown			дхарма:S:-:-			
-hitopadesa-0	dhā	dhatte	40	дать	flag	unknown			дать:V:-:-			
-hitopadesa-0	dhārmika	dhārmikaḥ	12	добродетельный	flag	unknown			добродетельный:A:-:-			
+hitopadesa-0	dhana	dhana	11	богатство	ok			3	богатство:S:3:58.93			
+hitopadesa-0	dhanus	dhanus	23	лук	ok			3	лук:S:3:22.63			
+hitopadesa-0	dhanya	dhanyo	21	счастливый	ok			4	счастливый:A:4:140.00			
+hitopadesa-0	dharma	dharma	26	дхарма	flag	rare		1	дхарма:S:1:0.37			
+hitopadesa-0	dhā	dhatte	40	дать	ok			4	дать:V:4:723.71			
+hitopadesa-0	dhārmika	dhārmikaḥ	12	добродетельный	flag	soft_rare		2	добродетельный:A:2:7.77			
 hitopadesa-0	dhūrjaṭi	dhūrjaṭeḥ	1	Дхурджати	ok	name						
-hitopadesa-0	doṣa	doṣaḥ	33	зло	flag	unknown			зло:S:-:-			
-hitopadesa-0	draviṇa	draviṇa	14	богатство	flag	unknown			богатство:S:-:-			
-hitopadesa-0	dravya	dravyeṣu	4	субстанция	flag	unknown			субстанция:S:-:-			
-hitopadesa-0	durdharṣa	durdharṣaṃ	5	неодолимый	flag	unknown			неодолимый:A:-:-			
-hitopadesa-0	duḥkha	duḥkha	13	горе	flag	unknown			гора:S:-:-			
+hitopadesa-0	doṣa	doṣaḥ	33	зло	ok			3	зло:S:3:77.16			
+hitopadesa-0	draviṇa	draviṇa	14	богатство	ok			3	богатство:S:3:58.93			
+hitopadesa-0	dravya	dravyeṣu	4	субстанция	flag	soft_rare		2	субстанция:S:2:6.03			
+hitopadesa-0	durdharṣa	durdharṣaṃ	5	неодолимый	flag	soft_rare		2	неодолимый:A:2:3.94			
+hitopadesa-0	duḥkha	duḥkha	13	горе	ok			4	гора:S:4:237.36			
 hitopadesa-0	dvaya	dvayam	10	два	ok							
 hitopadesa-0	dvi	dve	7	два	ok							
-hitopadesa-0	dvitīya	dvitīyā	7	второй	flag	unknown			второй:A:-:-			
-hitopadesa-0	dyuti	dyutīḥ	40	блеск	flag	unknown			блеск:S:-:-			
-hitopadesa-0	dā	dadāti	2	давать	flag	unknown			давать:V:-:-			
-hitopadesa-0	dāna	dāne	17	дары	flag	unknown			дар:S:-:-			
-hitopadesa-0	dīp	dīpyate	45	пылающий	flag	unknown			пылать:V:-:-			
+hitopadesa-0	dvitīya	dvitīyā	7	второй	ok			4	второй:A:4:464.52			
+hitopadesa-0	dyuti	dyutīḥ	40	блеск	ok			3	блеск:S:3:41.28			
+hitopadesa-0	dā	dadāti	2	давать	ok			4	давать:V:4:520.70			
+hitopadesa-0	dāna	dāne	17	дары	ok			3	дар:S:3:51.08			
+hitopadesa-0	dīp	dīpyate	45	пылающий	ok			3	пылать:V:3:19.08			
 hitopadesa-0	dṛś	dṛṣṭvā	35	увидеть	ok			4	увидеть:V:4:448.26			
-hitopadesa-0	eka	eko	18	один	flag	unknown			один:A:-:-			
-hitopadesa-0	ekadā	ekadā	10	однажды	flag	unknown			однажды:ADV:-:-			
+hitopadesa-0	eka	eko	18	один	ok			5	один:A:5:1667.99			
+hitopadesa-0	ekadā	ekadā	10	однажды	ok			4	однажды:ADV:4:153.63			
 hitopadesa-0	ekaika	ekaikam	11	one by one; single; every single one	not_russian	not_russian						
 hitopadesa-0	etad	etāsu	24	это	ok							
 hitopadesa-0	eva	eva	10	именно	ok							
 hitopadesa-0	evam	evam	34	так	ok							
-hitopadesa-0	evambhūta	evambhūto	40	таким образом	flag	phrase,unknown			такой:A:-:- образ:S:-:-			
-hitopadesa-0	gam	gatāsv	24	отправиться	flag	unknown			отправиться:V:-:-			
-hitopadesa-0	garbha	garbheṣu	14	зародыш	flag	unknown			зародыш:S:-:-			
-hitopadesa-0	garbhasrāva	garbhasrāvo	14	выкидыш	flag	unknown			выкидыш:S:-:-			
-hitopadesa-0	gati	gatir	30	путь	flag	unknown			путь:S:-:-			
-hitopadesa-0	gaṇa	gaṇa	16	сонмы	flag	unknown			сонм:S:-:-			
-hitopadesa-0	gaṇanā	gaṇanā	16	счёт	flag	unknown			счёт:S:-:-			
-hitopadesa-0	ghna	ghnaḥ	29	губить	flag	unknown			губить:V:-:-			
-hitopadesa-0	go	gaur	24	корова	flag	unknown			корова:S:-:-			
-hitopadesa-0	gotra	gotre	43	род	flag	unknown			род:S:-:-			
+hitopadesa-0	evambhūta	evambhūto	40	таким образом	ok	phrase		4	такой:A:5:2579.87 образ:S:4:513.96			
+hitopadesa-0	gam	gatāsv	24	отправиться	ok			4	отправиться:V:4:129.30			
+hitopadesa-0	garbha	garbheṣu	14	зародыш	flag	soft_rare		2	зародыш:S:2:7.87			
+hitopadesa-0	garbhasrāva	garbhasrāvo	14	выкидыш	flag	soft_rare		2	выкидыш:S:2:1.25			
+hitopadesa-0	gati	gatir	30	путь	ok			4	путь:S:4:422.63			
+hitopadesa-0	gaṇa	gaṇa	16	сонмы	flag	soft_rare		2	сонм:S:2:3.07			
+hitopadesa-0	gaṇanā	gaṇanā	16	счёт	ok			4	счёт:S:4:159.98			
+hitopadesa-0	ghna	ghnaḥ	29	губить	ok			3	губить:V:3:11.06			
+hitopadesa-0	go	gaur	24	корова	ok			3	корова:S:3:49.62			
+hitopadesa-0	gotra	gotre	43	род	ok			4	род:S:4:226.51			
 hitopadesa-0	grah	gṛhīta	3	взять	ok			4	взять:V:4:611.30			
-hitopadesa-0	grantha	granthād	9	книги	flag	unknown			книга:S:-:-			
-hitopadesa-0	grāhay	grāhayituṃ	42	обучить	flag	unknown			обучить:V:-:-			
-hitopadesa-0	guru	guru	39	гуру	flag	unknown			гуру:S:-:-			
-hitopadesa-0	guṇa	guṇa	10	гуны	flag	unknown			гун:S:-:-			
-hitopadesa-0	guṇavat	guṇavān	23	добродетельный	flag	unknown			добродетельный:A:-:-			
-hitopadesa-0	guṇin	guṇi	16	элемент	flag	unknown			элемент:S:-:-			
-hitopadesa-0	gāmin	gāminām	12	не приносящій жертвы	flag	phrase,unknown			приносящий:A:-:- жертва:S:-:-			
-hitopadesa-0	han	hanti	18	убить	flag	unknown			убить:V:-:-			
-hitopadesa-0	hari	hareḥ	28	Хари	flag	unknown			харя:S:-:-			
-hitopadesa-0	haṃsa	haṃsa	37	гуси	flag	unknown			гусь:S:-:-			
+hitopadesa-0	grantha	granthād	9	книги	ok			4	книга:S:4:494.52			
+hitopadesa-0	grāhay	grāhayituṃ	42	обучить	flag	soft_rare		2	обучить:V:2:8.38			
+hitopadesa-0	guru	guru	39	гуру	flag	soft_rare		2	гуру:S:2:1.41			
+hitopadesa-0	guṇa	guṇa	10	гуны	flag	rare		1	гун:S:1:0.98			
+hitopadesa-0	guṇavat	guṇavān	23	добродетельный	flag	soft_rare		2	добродетельный:A:2:7.77			
+hitopadesa-0	guṇin	guṇi	16	элемент	ok			4	элемент:S:4:109.84			
+hitopadesa-0	gāmin	gāminām	12	не приносящій жертвы	flag	phrase,rare		3	приносящий:A:-:- жертва:S:3:90.20			
+hitopadesa-0	han	hanti	18	убить	ok			4	убить:V:4:198.40			
+hitopadesa-0	hari	hareḥ	28	Хари	flag	soft_rare		2	харя:S:2:2.74			
+hitopadesa-0	haṃsa	haṃsa	37	гуси	ok			3	гусь:S:3:21.10			
 hitopadesa-0	hi	hi	27	ведь	ok							
 hitopadesa-0	hitopadeśa	hitopadeśo	2	friendly advice; salutary instruction; name of a popular collection of fables intermixed…	not_russian	not_russian						
-hitopadesa-0	hā	hā	24	оставить	flag	unknown			оставить:V:-:-			
-hitopadesa-0	hāsya	hāsyāya	7	шутил шутки	flag	phrase,unknown			шутить:V:-:- шутка:S:-:-			
-hitopadesa-0	i	eti	41	идти	flag	unknown			идти:V:-:-			
+hitopadesa-0	hā	hā	24	оставить	ok			4	оставить:V:4:277.93			
+hitopadesa-0	hāsya	hāsyāya	7	шутил шутки	ok	phrase		3	шутить:V:3:42.69 шутка:S:3:65.33			
+hitopadesa-0	i	eti	41	идти	ok			5	идти:V:5:1088.38			
 hitopadesa-0	idam	'yaṃ	2	это	ok							
-hitopadesa-0	idānīm	idānīm	25	теперь	flag	unknown			теперь:ADV:-:-			
+hitopadesa-0	idānīm	idānīm	25	теперь	ok			5	теперь:ADV:5:1080.36			
 hitopadesa-0	iha	iha	8	здесь	ok			4	здесь:ADV:4:876.99			
 hitopadesa-0	iti	ity	12	так	ok							
 hitopadesa-0	iva	iva	1	как	ok							
-hitopadesa-0	iṣ	icchati	34	хотеть	flag	unknown			хотеть:V:-:-			
+hitopadesa-0	iṣ	icchati	34	хотеть	ok			4	хотеть:V:4:998.89			
 hitopadesa-0	jan	jātena	12	родиться	ok			3	родиться:V:3:99.42			
-hitopadesa-0	janman	janma	26	рождение	flag	unknown			рождение:S:-:-			
+hitopadesa-0	janman	janma	26	рождение	ok			3	рождение:S:3:89.61			
 hitopadesa-0	jña	jñaḥ	42	знать	ok			5	знать:V:5:1740.03			
-hitopadesa-0	jñāna	jñānaṃ	25	знание	flag	unknown			знание:S:-:-			
+hitopadesa-0	jñāna	jñānaṃ	25	знание	ok			4	знание:S:4:129.48			
 hitopadesa-0	jāhnavī	jāhnavī	1	Джахнави	ok	name						
 hitopadesa-0	jāragarbha	jāragarbha	39	a child by a paramour; bastard	not_russian	not_russian						
-hitopadesa-0	jīvaloka	jīvalokasya	20	мир живых	flag	phrase,unknown		4	мир:S:4:667.85 живой:A:-:-			
+hitopadesa-0	jīvaloka	jīvalokasya	20	мир живых	ok	phrase		4	мир:S:4:667.85 живой:A:4:316.42			
 hitopadesa-0	ka	kena	10	что	ok							
-hitopadesa-0	kalā	kalā	1	часть	flag	unknown			часть:S:-:-			
+hitopadesa-0	kalā	kalā	1	часть	ok			4	часть:S:4:605.67			
 hitopadesa-0	kara	karau	13	руки	ok			5	рука:S:5:1367.37			
-hitopadesa-0	karin	karī	20	слон	flag	unknown			слон:S:-:-			
-hitopadesa-0	karman	karma	27	действия	flag	unknown			действие:S:-:-			
-hitopadesa-0	kartṛ	kartā	34	деятель	flag	unknown			деятель:S:-:-			
+hitopadesa-0	karin	karī	20	слон	ok			3	слон:S:3:21.09			
+hitopadesa-0	karman	karma	27	действия	ok			4	действие:S:4:272.97			
+hitopadesa-0	kartṛ	kartā	34	деятель	ok			3	деятель:S:3:44.98			
 hitopadesa-0	katham	katham	25	как	ok							
-hitopadesa-0	kathay	kathyate	31	рассказать	flag	unknown			рассказать:V:-:-			
-hitopadesa-0	kathā	kathā	8	рассказ	flag	unknown			рассказ:S:-:-			
+hitopadesa-0	kathay	kathyate	31	рассказать	ok			4	рассказать:V:4:216.16			
+hitopadesa-0	kathā	kathā	8	рассказ	ok			4	рассказ:S:4:175.08			
 hitopadesa-0	kathāmukha	kathāmukham	10	introduction to a tale; name of the second Lambaka or book of the Kathāsaritsāgara	not_russian	not_russian						
 hitopadesa-0	kaścit	keṣāṃcid	30	никто	ok							
 hitopadesa-0	kaṭhinī	kaṭhinī	16	chalk	not_russian	not_russian						
-hitopadesa-0	kevala	kevalam	12	только	flag	unknown			только:ADV:-:-			
-hitopadesa-0	keśa	keśeṣu	3	волосы	flag	unknown			волос:S:-:-			
+hitopadesa-0	kevala	kevalam	12	только	ok			5	только:ADV:5:2590.20			
+hitopadesa-0	keśa	keśeṣu	3	волосы	ok			4	волос:S:4:155.01			
 hitopadesa-0	kiṃśuka	kiṃśukāḥ	38	Киншука	ok	name						
-hitopadesa-0	kriyā	kriyā	42	обряды	flag	unknown			обряд:S:-:-			
-hitopadesa-0	kula	kula	21	род	flag	unknown			род:S:-:-			
-hitopadesa-0	kutas	kutaḥ	43	откуда	flag	unknown			откуда:ADV:-:-			
+hitopadesa-0	kriyā	kriyā	42	обряды	ok			3	обряд:S:3:25.84			
+hitopadesa-0	kula	kula	21	род	ok			4	род:S:4:226.51			
+hitopadesa-0	kutas	kutaḥ	43	откуда	ok			4	откуда:ADV:4:145.88			
 hitopadesa-0	kuśūla	kuśūla	21		empty							
-hitopadesa-0	kvāpi	kvāpy	19	где-либо	flag	unknown			где-либо:ADV:-:-			
-hitopadesa-0	kāca	kācaḥ	40	стекло	flag	unknown			стекло:S:-:-			
+hitopadesa-0	kvāpi	kvāpy	19	где-либо	flag	soft_rare		2	где-либо:ADV:2:2.70			
+hitopadesa-0	kāca	kācaḥ	40	стекло	ok			3	стекло:S:3:92.85			
 hitopadesa-0	kākatālīya	kākatālīya	35	after the manner of the crow and the palm-fruit; unexpected	not_russian	not_russian						
 hitopadesa-0	kāma	kāma	26	желание	ok			4	желание:S:4:164.59			
-hitopadesa-0	kāpuruṣa	kāpuruṣā	33	трус	flag	unknown			трус:S:-:-			
-hitopadesa-0	kāray	kāritavān	40	побуждать	flag	unknown			побуждать:V:-:-			
-hitopadesa-0	kārya	kārya	30	дело	flag	unknown			дело:S:-:-			
-hitopadesa-0	kāñcana	kāñcana	40	золотой	flag	unknown			золотой:A:-:-			
-hitopadesa-0	kāṇa	kāṇena	12	одноглазый	flag	unknown			одноглазый:A:-:-			
-hitopadesa-0	kīdṛśa	kīdṛśī	16	какова	flag	unknown			каковой:A:-:-			
-hitopadesa-0	kīṭa	kīṭo	44	насекомое	flag	unknown			насекомое:S:-:-			
+hitopadesa-0	kāpuruṣa	kāpuruṣā	33	трус	ok			3	трус:S:3:13.13			
+hitopadesa-0	kāray	kāritavān	40	побуждать	flag	soft_rare		2	побуждать:V:2:9.22			
+hitopadesa-0	kārya	kārya	30	дело	ok			5	дело:S:5:1529.66			
+hitopadesa-0	kāñcana	kāñcana	40	золотой	ok			4	золотой:A:4:143.12			
+hitopadesa-0	kāṇa	kāṇena	12	одноглазый	flag	soft_rare		2	одноглазый:A:2:2.56			
+hitopadesa-0	kīdṛśa	kīdṛśī	16	какова	ok			3	каковой:A:3:14.32			
+hitopadesa-0	kīṭa	kīṭo	44	насекомое	ok			3	насекомое:S:3:20.02			
 hitopadesa-0	kṛ	kṛtaṃ	19	сделать	ok			4	сделать:V:4:786.76			
-hitopadesa-0	lag	lagnaḥ	8	будет ощутим	flag	phrase,unknown		6	быть:V:6:12831.00 ощутить:V:-:-			
+hitopadesa-0	lag	lagnaḥ	8	будет ощутим	ok	phrase		3	быть:V:6:12831.00 ощутить:V:3:24.06			
 hitopadesa-0	lakṣmī	lakṣmīr	33	Лакшми	ok	name						
-hitopadesa-0	lekhā	lekhā	1	линия	flag	unknown			линия:S:-:-			
-hitopadesa-0	likh	likhyate	9	чертить	flag	unknown			чертить:V:-:-			
-hitopadesa-0	locana	locanaṃ	10	глаз	flag	unknown			глаз:S:-:-			
-hitopadesa-0	lābha	lābhe	17	прибыль	flag	unknown			прибыль:S:-:-			
+hitopadesa-0	lekhā	lekhā	1	линия	ok			4	линия:S:4:138.07			
+hitopadesa-0	likh	likhyate	9	чертить	flag	soft_rare		2	чертить:V:2:6.08			
+hitopadesa-0	locana	locanaṃ	10	глаз	ok			4	глаз:S:4:998.81			
+hitopadesa-0	lābha	lābhe	17	прибыль	ok			3	прибыль:S:3:22.71			
 hitopadesa-0	mad	mama	25	я	ok							
 hitopadesa-0	madhya	madhye	24	среди	ok							
 hitopadesa-0	mahat	mahatām	28	великий	ok			4	великий:A:4:442.42			
 hitopadesa-0	maithuna	maithunāni	25	connection; copulation; marriage; sexual intercourse	not_russian	not_russian						
-hitopadesa-0	manas	manāḥ	12	ум	flag	unknown			ум:S:-:-			
+hitopadesa-0	manas	manāḥ	12	ум	ok			4	ум:S:4:208.15			
 hitopadesa-0	manoratha	manorathaiḥ	36	желание	ok			4	желание:S:4:164.59			
-hitopadesa-0	mati	matis	41	мысль	flag	unknown			мысль:S:-:-			
-hitopadesa-0	maṇi	maṇeḥ	43	амулет	flag	unknown			амулет:S:-:-			
-hitopadesa-0	mitra	mitra	9	Митра	flag	unknown			митра:S:-:-			
-hitopadesa-0	mokṣa	mokṣāṇām	26	освобождение	flag	unknown			освобождение:S:-:-			
-hitopadesa-0	mukha	mukhe	36	лицо	flag	unknown			лицо:S:-:-			
-hitopadesa-0	māna	māna	47	гордость	flag	unknown			гордость:S:-:-			
+hitopadesa-0	mati	matis	41	мысль	ok			4	мысль:S:4:473.35			
+hitopadesa-0	maṇi	maṇeḥ	43	амулет	flag	soft_rare		2	амулет:S:2:2.21			
+hitopadesa-0	mitra	mitra	9	Митра	flag	soft_rare		2	митра:S:2:1.95			
+hitopadesa-0	mokṣa	mokṣāṇām	26	освобождение	ok			3	освобождение:S:3:39.83			
+hitopadesa-0	mukha	mukhe	36	лицо	ok			4	лицо:S:4:920.16			
+hitopadesa-0	māna	māna	47	гордость	ok			3	гордость:S:3:44.83			
 hitopadesa-0	mānava	mānavaḥ	34	человек	ok			5	человек:S:5:2888.63			
 hitopadesa-0	mārakata	mārakatīr	40	belonging to an emerald; having any of the properties or qualities of an emerald; coloure…	not_russian	not_russian						
-hitopadesa-0	māsa	māsa	44	месяц	flag	unknown			месяц:S:-:-			
+hitopadesa-0	māsa	māsa	44	месяц	ok			4	месяц:S:4:309.44			
 hitopadesa-0	mātṛ	mātur	17	мать	ok			4	мать:S:4:413.00			
-hitopadesa-0	mūrdhan	mūrdhani	1	голова	flag	unknown			голова:S:-:-			
-hitopadesa-0	mūrkha	mūrkhānām	13	глупец	flag	unknown			глупец:S:-:-			
-hitopadesa-0	mṛ	mṛta	13	умирать	flag	unknown			умирать:V:-:-			
-hitopadesa-0	mṛd	mṛd	34	глины	flag	unknown			глина:S:-:-			
-hitopadesa-0	mṛga	mṛgāḥ	36	зверь	flag	unknown			зверь:S:-:-			
-hitopadesa-0	mṛtyu	mṛtyunā	3	смерть	flag	unknown			смерть:S:-:-			
+hitopadesa-0	mūrdhan	mūrdhani	1	голова	ok			4	голова:S:4:829.88			
+hitopadesa-0	mūrkha	mūrkhānām	13	глупец	flag	soft_rare		2	глупец:S:2:4.66			
+hitopadesa-0	mṛ	mṛta	13	умирать	ok			3	умирать:V:3:85.26			
+hitopadesa-0	mṛd	mṛd	34	глины	ok			3	глина:S:3:22.17			
+hitopadesa-0	mṛga	mṛgāḥ	36	зверь	ok			3	зверь:S:3:75.96			
+hitopadesa-0	mṛtyu	mṛtyunā	3	смерть	ok			4	смерть:S:4:346.72			
 hitopadesa-0	na	na	10	не	ok							
-hitopadesa-0	nadī	nadyaḥ	46	реки	flag	unknown			река:S:-:-			
-hitopadesa-0	nagara	nagaram	10	город	flag	unknown			город:S:-:-			
-hitopadesa-0	nagna	nagna	28	нагой	flag	unknown			нагой:A:-:-			
+hitopadesa-0	nadī	nadyaḥ	46	реки	ok			4	река:S:4:262.95			
+hitopadesa-0	nagara	nagaram	10	город	ok			4	город:S:4:716.56			
+hitopadesa-0	nagna	nagna	28	нагой	flag	soft_rare		2	нагой:A:2:5.76			
 hitopadesa-0	nahi	nahi	36	не	ok							
 hitopadesa-0	nara	naraḥ	23	человек	ok			5	человек:S:5:2888.63			
 hitopadesa-0	narapati	narapatir	10	царь	ok			4	царь:S:4:196.75			
-hitopadesa-0	nava	nave	8	новые	flag	unknown			новый:A:-:-			
-hitopadesa-0	nidhana	nidhanam	27	смерть	flag	unknown			смерть:S:-:-			
-hitopadesa-0	nidhi	nidhim	35	сокровище	flag	unknown			сокровище:S:-:-			
-hitopadesa-0	nidhā	nihitā	42	сложить	flag	unknown			сложить:V:-:-			
-hitopadesa-0	nidrā	nidrā	25	сон	flag	unknown			сон:S:-:-			
-hitopadesa-0	nihan	nihatya	33	убить	flag	unknown			убить:V:-:-			
-hitopadesa-0	nirarthaka	nirarthakam	26	тщетный	flag	unknown			тщетный:A:-:-			
+hitopadesa-0	nava	nave	8	новые	ok			5	новый:A:5:1137.60			
+hitopadesa-0	nidhana	nidhanam	27	смерть	ok			4	смерть:S:4:346.72			
+hitopadesa-0	nidhi	nidhim	35	сокровище	ok			3	сокровище:S:3:24.14			
+hitopadesa-0	nidhā	nihitā	42	сложить	ok			3	сложить:V:3:52.50			
+hitopadesa-0	nidrā	nidrā	25	сон	ok			4	сон:S:4:185.58			
+hitopadesa-0	nihan	nihatya	33	убить	ok			4	убить:V:4:198.40			
+hitopadesa-0	nirarthaka	nirarthakam	26	тщетный	flag	soft_rare		2	тщетный:A:2:6.64			
 hitopadesa-0	nirgandha	nirgandhā	38	void of smell; inodorous	not_russian	not_russian						
-hitopadesa-0	nirguṇa	nirguṇaḥ	23	лишенный свойств	flag	phrase,unknown			лишённый:A:-:- свойство:S:-:-			
-hitopadesa-0	nityam	nityam	12	всегда	flag	unknown			всегда:ADV:-:-			
-hitopadesa-0	nāma	nāma	10	имя	flag	unknown			имя:S:-:-			
-hitopadesa-0	nāmadheya	nāmadheyam	10	имя	flag	unknown			имя:S:-:-			
-hitopadesa-0	nāman	nāmā	42	имя	flag	unknown			имя:S:-:-			
+hitopadesa-0	nirguṇa	nirguṇaḥ	23	лишенный свойств	flag	phrase,rare		1	лишённый:A:1:0.44 свойство:S:3:90.69			
+hitopadesa-0	nityam	nityam	12	всегда	ok			4	всегда:ADV:4:624.31			
+hitopadesa-0	nāma	nāma	10	имя	ok			4	имя:S:4:417.43			
+hitopadesa-0	nāmadheya	nāmadheyam	10	имя	ok			4	имя:S:4:417.43			
+hitopadesa-0	nāman	nāmā	42	имя	ok			4	имя:S:4:417.43			
 hitopadesa-0	nīcagā	nīcagā	5	a river	not_russian	not_russian						
 hitopadesa-0	nīlakaṇṭha	nīlakaṇṭhasya	28	Синегорлый	ok	name						
-hitopadesa-0	nīti	nīti	2	политика	flag	unknown			политика:S:-:-			
+hitopadesa-0	nīti	nīti	2	политика	ok			4	политика:S:4:119.61			
 hitopadesa-0	nṛpa	nṛpaṃ	5	царь	ok			4	царь:S:4:196.75			
-hitopadesa-0	pada	pade	13	след	flag	unknown			след:S:-:-			
-hitopadesa-0	padya	padya	43	Находясь у ног	flag	phrase,unknown			находиться:V:-:- нога:S:-:-			
-hitopadesa-0	para	param	5	высшее	flag	unknown			высокий:A:-:-			
-hitopadesa-0	parivartin	parivartini	15	неусыпный	flag	unknown			неусыпный:A:-:-			
-hitopadesa-0	parokṣa	parokṣa	10	втайне	flag	unknown			втайне:ADV:-:-			
-hitopadesa-0	pat	patati	16	упасть	flag	unknown			упасть:V:-:-			
+hitopadesa-0	pada	pade	13	след	ok			4	след:S:4:106.08			
+hitopadesa-0	padya	padya	43	Находясь у ног	ok	phrase		4	находиться:V:4:362.89 нога:S:4:500.47			
+hitopadesa-0	para	param	5	высшее	ok			4	высокий:A:4:398.55			
+hitopadesa-0	parivartin	parivartini	15	неусыпный	flag	soft_rare		2	неусыпный:A:2:2.40			
+hitopadesa-0	parokṣa	parokṣa	10	втайне	flag	soft_rare		2	втайне:ADV:2:7.25			
+hitopadesa-0	pat	patati	16	упасть	ok			4	упасть:V:4:125.29			
 hitopadesa-0	pauruṣa	pauruṣam	33	manhood; virility (opp. to strītva); manliness; manly strength or courage or deed; valour…	not_russian	not_russian						
 hitopadesa-0	pañcan	pañca	27	пять	ok							
 hitopadesa-0	pañcatantra	pañcatantrāt	9	name of the well-known collection of moral stories and fables in 5 books; name of a poem…	not_russian	not_russian						
-hitopadesa-0	paśu	paśubhir	25	скот	flag	unknown			скот:S:-:-			
-hitopadesa-0	paṅka	paṅke	24	грязь	flag	unknown			грязь:S:-:-			
-hitopadesa-0	paṇḍita	paṇḍita	40	мудрые	flag	unknown			мудрый:A:-:-			
-hitopadesa-0	phalavat	phalavatī	42	плод	flag	unknown			плод:S:-:-			
-hitopadesa-0	phena	phena	1	пена	flag	unknown			пена:S:-:-			
-hitopadesa-0	pitṛ	pitā	21	отец	flag	unknown			отец:S:-:-			
-hitopadesa-0	piṇḍa	piṇḍāt	34	пинд	flag	unknown			пинд:S:-:-			
+hitopadesa-0	paśu	paśubhir	25	скот	ok			3	скот:S:3:36.23			
+hitopadesa-0	paṅka	paṅke	24	грязь	ok			3	грязь:S:3:59.41			
+hitopadesa-0	paṇḍita	paṇḍita	40	мудрые	ok			3	мудрый:A:3:29.09			
+hitopadesa-0	phalavat	phalavatī	42	плод	ok			3	плод:S:3:54.32			
+hitopadesa-0	phena	phena	1	пена	ok			3	пена:S:3:16.93			
+hitopadesa-0	pitṛ	pitā	21	отец	ok			4	отец:S:4:631.89			
+hitopadesa-0	piṇḍa	piṇḍāt	34	пинд	flag	rare		1	пинд:S:1:0.07			
 hitopadesa-0	prabhu	prabhu	11	владыка	ok			3	владыка:S:3:29.85			
-hitopadesa-0	pramāṇa	pramāṇam	47	источник знания	flag	phrase,unknown			источник:S:-:- знание:S:-:-			
-hitopadesa-0	prasāda	prasādāt	1	милость	flag	unknown			милость:S:-:-			
-hitopadesa-0	prasū	prasūto	23	размножаться	flag	unknown			размножаться:V:-:-			
-hitopadesa-0	prath	prathitaṃ	17	прославленный	flag	unknown			прославить:V:-:-			
+hitopadesa-0	pramāṇa	pramāṇam	47	источник знания	ok	phrase		4	источник:S:4:102.99 знание:S:4:129.48			
+hitopadesa-0	prasāda	prasādāt	1	милость	ok			3	милость:S:3:59.76			
+hitopadesa-0	prasū	prasūto	23	размножаться	flag	soft_rare		2	размножаться:V:2:5.54			
+hitopadesa-0	prath	prathitaṃ	17	прославленный	flag	soft_rare		2	прославить:V:2:9.37			
 hitopadesa-0	pratipad	pratipadyate	34	достигать	ok			3	достигать:V:3:47.90			
-hitopadesa-0	pratipatti	pratipattaye	7	постижение	flag	unknown			постижение:S:-:-			
-hitopadesa-0	pravah	pravahanti	46	тяжеловозы	flag	unknown			тяжеловоз:S:-:-			
-hitopadesa-0	praviś	praviśanti	36	войти	flag	unknown			войти:V:-:-			
+hitopadesa-0	pratipatti	pratipattaye	7	постижение	flag	soft_rare		2	постижение:S:2:4.02			
+hitopadesa-0	pravah	pravahanti	46	тяжеловозы	flag	rare		1	тяжеловоз:S:1:0.19	унести	23.52	3
+hitopadesa-0	praviś	praviśanti	36	войти	ok			4	войти:V:4:246.52			
 hitopadesa-0	pravīṇatā	pravīṇatām	40	skill; proficiency	not_russian	not_russian						
-hitopadesa-0	pre	preto	14	после смерти	flag	phrase,unknown			смерть:S:-:-			
-hitopadesa-0	priya	priyā	20	приятное	flag	unknown			приятный:A:-:-			
-hitopadesa-0	prājña	prājño	3	мудрый	flag	unknown			мудрый:A:-:-			
-hitopadesa-0	prāp	prāptaṃ	35	достигнуть	flag	unknown			достигнуть:V:-:-			
-hitopadesa-0	punar	punar	40	снова	flag	unknown			снова:ADV:-:-			
-hitopadesa-0	puraḥsara	puraḥsaram	47	предшествуемая	flag	unknown			предшествовать:V:-:-			
+hitopadesa-0	pre	preto	14	после смерти	ok	phrase		4	смерть:S:4:346.72			
+hitopadesa-0	priya	priyā	20	приятное	ok			3	приятный:A:3:88.69			
+hitopadesa-0	prājña	prājño	3	мудрый	ok			3	мудрый:A:3:29.09			
+hitopadesa-0	prāp	prāptaṃ	35	достигнуть	ok			3	достигнуть:V:3:21.42			
+hitopadesa-0	punar	punar	40	снова	ok			4	снова:ADV:4:345.99			
+hitopadesa-0	puraḥsara	puraḥsaram	47	предшествуемая	ok			3	предшествовать:V:3:24.33			
 hitopadesa-0	puruṣa	puruṣa	33	человек	ok			5	человек:S:5:2888.63			
-hitopadesa-0	puruṣakāra	puruṣakāra	30	человеческими усилиями	flag	phrase,unknown			человеческий:A:-:- усилие:S:-:-			
-hitopadesa-0	pustaka	pustakeṣu	39	книга	flag	unknown			книга:S:-:-			
+hitopadesa-0	puruṣakāra	puruṣakāra	30	человеческими усилиями	ok	phrase		3	человеческий:A:4:228.27 усилие:S:3:83.32			
+hitopadesa-0	pustaka	pustakeṣu	39	книга	ok			4	книга:S:4:494.52			
 hitopadesa-0	putra	putrāṇām	12	сын	ok			4	сын:S:4:382.88			
-hitopadesa-0	putraka	putraka	24	сынок	flag	unknown			сынок:S:-:-			
-hitopadesa-0	puṇya	puṇya	19	святая	flag	unknown			святой:A:-:-			
-hitopadesa-0	pā	pīyate	29	защищать	flag	unknown			защищать:V:-:-			
+hitopadesa-0	putraka	putraka	24	сынок	ok			3	сынок:S:3:17.69			
+hitopadesa-0	puṇya	puṇya	19	святая	ok			4	святой:A:4:187.62			
+hitopadesa-0	pā	pīyate	29	защищать	ok			3	защищать:V:3:49.63			
 hitopadesa-0	pātra	pātra	6	сосуд	ok			3	сосуд:S:3:25.97			
 hitopadesa-0	pāṭaliputra	pāṭaliputra	10	name of a town	not_russian	not_russian						
 hitopadesa-0	pāṭava	pāṭavaṃ	2	Ваджроли	ok	name						
-hitopadesa-0	pāṭhay	pāṭhyamānaṃ	10	чтения	flag	unknown			чтение:S:-:-			
-hitopadesa-0	pīḍā	pīḍā	12	самоистязание	flag	unknown			самоистязание:S:-:-			
-hitopadesa-0	pūjay	pūjyate	23	почтить	flag	unknown			почтить:V:-:-			
+hitopadesa-0	pāṭhay	pāṭhyamānaṃ	10	чтения	ok			3	чтение:S:3:80.53			
+hitopadesa-0	pīḍā	pīḍā	12	самоистязание	flag	rare		1	самоистязание:S:1:0.37			
+hitopadesa-0	pūjay	pūjyate	23	почтить	flag	soft_rare		2	почтить:V:2:5.27			
 hitopadesa-0	pūrva	pūrva	31	прежде	ok							
-hitopadesa-0	ratha	rathasya	30	колесница	flag	unknown			колесница:S:-:-			
-hitopadesa-0	rogin	rogi	20	больной	flag	unknown			больной:A:-:-			
-hitopadesa-0	rāga	rāgāṇām	43	влечение	flag	unknown			влечение:S:-:-			
+hitopadesa-0	ratha	rathasya	30	колесница	flag	soft_rare		2	колесница:S:2:7.14			
+hitopadesa-0	rogin	rogi	20	больной	ok			3	больной:A:3:99.69			
+hitopadesa-0	rāga	rāgāṇām	43	влечение	ok			3	влечение:S:3:10.35			
 hitopadesa-0	rājan	rājā	12	царь	ok			4	царь:S:4:196.75			
-hitopadesa-0	rātri	rātriṣu	24	ночь	flag	unknown			ночь:S:-:-			
-hitopadesa-0	rūpa	rūpa	14	образ	flag	unknown			образ:S:-:-			
+hitopadesa-0	rātri	rātriṣu	24	ночь	ok			4	ночь:S:4:514.77			
+hitopadesa-0	rūpa	rūpa	14	образ	ok			4	образ:S:4:513.96			
 hitopadesa-0	rūpavat	rūpavatī	22	прекрасный	ok			4	прекрасный:A:4:204.71			
 hitopadesa-0	sa	sa	16	он	ok							
-hitopadesa-0	sabhā	sabhā	37	собрание	flag	unknown			собрание:S:-:-			
-hitopadesa-0	sad	sīdasi	24	усаживаться	flag	unknown			усаживаться:V:-:-			
-hitopadesa-0	sadā	sadā	7	всегда	flag	unknown			всегда:ADV:-:-			
+hitopadesa-0	sabhā	sabhā	37	собрание	ok			4	собрание:S:4:137.05			
+hitopadesa-0	sad	sīdasi	24	усаживаться	flag	soft_rare		2	усаживаться:V:2:7.93			
+hitopadesa-0	sadā	sadā	7	всегда	ok			4	всегда:ADV:4:624.31			
 hitopadesa-0	saha	saha	41	с	ok							
 hitopadesa-0	sakala	sakala	42	все	ok							
-hitopadesa-0	sakṛt	sakṛd	13	однажды	flag	unknown			однажды:ADV:-:-			
-hitopadesa-0	sama	samaiś	41	равный	flag	unknown			равный:A:-:-			
-hitopadesa-0	samarpay	samarpitavān	47	поразить	flag	unknown			поразить:V:-:-			
-hitopadesa-0	samartha	samarthaḥ	40	способный	flag	unknown			способный:A:-:-			
-hitopadesa-0	samatā	samatām	41	равенство	flag	unknown			равенство:S:-:-			
-hitopadesa-0	sambhava	sambhavāḥ	38	рождение	flag	unknown			рождение:S:-:-			
-hitopadesa-0	sambhrama	sambhramāt	16	рвение	flag	unknown			рвение:S:-:-			
-hitopadesa-0	sambhū	sambhūtāḥ	42	возникнуть	flag	unknown			возникнуть:V:-:-			
-hitopadesa-0	sampad	sampannāḥ	38	стать	flag	unknown			стать:V:-:-			
-hitopadesa-0	sampatti	sampattiḥ	11	процветание	flag	unknown			процветание:S:-:-			
-hitopadesa-0	samudra	samudram	46	океан	flag	unknown			океан:S:-:-			
+hitopadesa-0	sakṛt	sakṛd	13	однажды	ok			4	однажды:ADV:4:153.63			
+hitopadesa-0	sama	samaiś	41	равный	ok			4	равный:A:4:231.29			
+hitopadesa-0	samarpay	samarpitavān	47	поразить	ok			3	поразить:V:3:64.03			
+hitopadesa-0	samartha	samarthaḥ	40	способный	ok			4	способный:A:4:120.22			
+hitopadesa-0	samatā	samatām	41	равенство	ok			3	равенство:S:3:16.73			
+hitopadesa-0	sambhava	sambhavāḥ	38	рождение	ok			3	рождение:S:3:89.61			
+hitopadesa-0	sambhrama	sambhramāt	16	рвение	flag	soft_rare		2	рвение:S:2:5.23			
+hitopadesa-0	sambhū	sambhūtāḥ	42	возникнуть	ok			3	возникнуть:V:3:92.82			
+hitopadesa-0	sampad	sampannāḥ	38	стать	ok			5	стать:V:5:1488.73			
+hitopadesa-0	sampatti	sampattiḥ	11	процветание	flag	soft_rare		2	процветание:S:2:5.19			
+hitopadesa-0	samudra	samudram	46	океан	ok			3	океан:S:3:61.01			
 hitopadesa-0	samunnati	samunnatim	15	rising; swelling; exaltation; eminence; high position; elevation; increase; growth	not_russian	not_russian						
-hitopadesa-0	samāgama	samāgamāt	41	встреча	flag	unknown			встреча:S:-:-			
-hitopadesa-0	samāna	samānāḥ	25	саман	flag	unknown			саман:S:-:-			
-hitopadesa-0	samṛdh	samṛddho	19	процветающий	flag	unknown			процветать:V:-:-			
-hitopadesa-0	sarit	sarit	5	реки	flag	unknown			река:S:-:-			
+hitopadesa-0	samāgama	samāgamāt	41	встреча	ok			4	встреча:S:4:164.20			
+hitopadesa-0	samāna	samānāḥ	25	саман	flag	rare		1	саман:S:1:0.25			
+hitopadesa-0	samṛdh	samṛddho	19	процветающий	flag	soft_rare		2	процветать:V:2:9.37			
+hitopadesa-0	sarit	sarit	5	реки	ok			4	река:S:4:262.95			
 hitopadesa-0	sarva	sarva	10	все	ok							
-hitopadesa-0	sarvadā	sarvadā	4	всегда	flag	unknown			всегда:ADV:-:-			
-hitopadesa-0	sarvatra	sarvatra	2	везде	flag	unknown			везде:ADV:-:-			
-hitopadesa-0	saṃcintay	saṃcintya	32	подумать	flag	unknown			подумать:V:-:-			
+hitopadesa-0	sarvadā	sarvadā	4	всегда	ok			4	всегда:ADV:4:624.31			
+hitopadesa-0	sarvatra	sarvatra	2	везде	ok			3	везде:ADV:3:78.53			
+hitopadesa-0	saṃcintay	saṃcintya	32	подумать	ok			4	подумать:V:4:285.05			
 hitopadesa-0	saṃdhi	saṃdhir	9	мир	ok			4	мир:S:4:667.85			
-hitopadesa-0	saṃnidhi	saṃnidhau	39	присутствие	flag	unknown			присутствие:S:-:-			
-hitopadesa-0	saṃnidhāna	saṃnidhānena	40	совокупленье	flag	unknown			совокупление:S:-:-			
-hitopadesa-0	saṃnikarṣa	saṃnikarṣeṇa	45	контакт	flag	unknown			контакт:S:-:-			
-hitopadesa-0	saṃsarga	saṃsargāt	40	смешения	flag	unknown			смешение:S:-:-			
-hitopadesa-0	saṃskāra	saṃskāro	8	санскары	flag	unknown			санскара:S:-:-			
-hitopadesa-0	saṃskṛta	saṃskṛta	2	освященное	flag	unknown			освятить:V:-:-			
-hitopadesa-0	saṃsāra	saṃsāre	15	сансары	flag	unknown			сансар:S:-:-			
-hitopadesa-0	saṃyojay	saṃyojayati	5	запрячь	flag	unknown			запрячь:V:-:-			
-hitopadesa-0	saṃśaya	saṃśaya	10	сомнения	flag	unknown			сомнение:S:-:-			
-hitopadesa-0	saṅga	saṅgāt	44	привязанность	flag	unknown			привязанность:S:-:-			
-hitopadesa-0	siddhi	siddhiḥ	1	совершенства	flag	unknown			совершенство:S:-:-			
-hitopadesa-0	sidh	sidhyati	30	устанавливаться	flag	unknown			устанавливаться:V:-:-			
-hitopadesa-0	siṃha	siṃham	33	лев	flag	unknown			лев:S:-:-			
-hitopadesa-0	stha	sthasya	27	стоять	flag	unknown			стоять:V:-:-			
-hitopadesa-0	strī	striyāḥ	39	женщины	flag	unknown			женщина:S:-:-			
+hitopadesa-0	saṃnidhi	saṃnidhau	39	присутствие	ok			3	присутствие:S:3:76.59			
+hitopadesa-0	saṃnidhāna	saṃnidhānena	40	совокупленье	flag	soft_rare		2	совокупление:S:2:1.30			
+hitopadesa-0	saṃnikarṣa	saṃnikarṣeṇa	45	контакт	ok			3	контакт:S:3:30.33			
+hitopadesa-0	saṃsarga	saṃsargāt	40	смешения	flag	soft_rare		2	смешение:S:2:8.33			
+hitopadesa-0	saṃskāra	saṃskāro	8	санскары	flag	rare			санскара:S:-:-			
+hitopadesa-0	saṃskṛta	saṃskṛta	2	освященное	flag	soft_rare		2	освятить:V:2:8.44			
+hitopadesa-0	saṃsāra	saṃsāre	15	сансары	flag	rare			сансар:S:-:-			
+hitopadesa-0	saṃyojay	saṃyojayati	5	запрячь	flag	soft_rare		2	запрячь:V:2:9.42			
+hitopadesa-0	saṃśaya	saṃśaya	10	сомнения	ok			3	сомнение:S:3:95.65			
+hitopadesa-0	saṅga	saṅgāt	44	привязанность	ok			3	привязанность:S:3:14.16			
+hitopadesa-0	siddhi	siddhiḥ	1	совершенства	ok			3	совершенство:S:3:24.85			
+hitopadesa-0	sidh	sidhyati	30	устанавливаться	flag	soft_rare		2	устанавливаться:V:2:1.78			
+hitopadesa-0	siṃha	siṃham	33	лев	ok			3	лев:S:3:77.38			
+hitopadesa-0	stha	sthasya	27	стоять	ok			4	стоять:V:4:774.30			
+hitopadesa-0	strī	striyāḥ	39	женщины	ok			4	женщина:S:4:509.55			
 hitopadesa-0	sudarśana	sudarśano	10	Сударшана	ok	name						
-hitopadesa-0	sudhī	sudhīḥ	19	мудрый	flag	unknown			мудрый:A:-:-			
-hitopadesa-0	suhṛd	suhṛd	9	друг	flag	unknown			друг:S:-:-			
+hitopadesa-0	sudhī	sudhīḥ	19	мудрый	ok			3	мудрый:A:3:29.09			
+hitopadesa-0	suhṛd	suhṛd	9	друг	ok			4	друг:S:4:488.38			
 hitopadesa-0	sukha	sukhāni	20	счастье	ok			3	счастие:S:3:29.48			
-hitopadesa-0	sumanas	sumanas	44	цветок	flag	unknown			цветок:S:-:-			
-hitopadesa-0	supratiṣṭhita	supratiṣṭhitaḥ	44	изящно стоит	flag	phrase,unknown			изящно:ADV:-:- стоить:V:-:-			
+hitopadesa-0	sumanas	sumanas	44	цветок	ok			4	цветок:S:4:117.96			
+hitopadesa-0	supratiṣṭhita	supratiṣṭhitaḥ	44	изящно стоит	flag	phrase,soft_rare		2	изящно:ADV:2:4.57 стоить:V:4:189.96			
 hitopadesa-0	sutin	sutinī	16	having sons	not_russian	not_russian						
-hitopadesa-0	svap	suptasya	36	спать	flag	unknown			спать:V:-:-			
-hitopadesa-0	svayam	svayaṃ	35	сам	flag	unknown			сам:A:-:-			
-hitopadesa-0	svāmin	svāmi	10	хозяин	flag	unknown			хозяин:S:-:-			
-hitopadesa-0	sādhya	sādhye	1	садхьи	flag	unknown			садхие:S:-:-			
-hitopadesa-0	sāmānya	sāmānyam	25	общее	flag	unknown			общий:A:-:-			
-hitopadesa-0	sṛj	sṛjyante	27	сотворить	flag	unknown			сотворить:V:-:-			
+hitopadesa-0	svap	suptasya	36	спать	ok			4	спать:V:4:276.10			
+hitopadesa-0	svayam	svayaṃ	35	сам	ok			5	сам:A:5:1669.69			
+hitopadesa-0	svāmin	svāmi	10	хозяин	ok			4	хозяин:S:4:195.12			
+hitopadesa-0	sādhya	sādhye	1	садхьи	flag	rare			садхие:S:-:-			
+hitopadesa-0	sāmānya	sāmānyam	25	общее	ok			4	общий:A:4:461.42			
+hitopadesa-0	sṛj	sṛjyante	27	сотворить	ok			3	сотворить:V:3:17.78			
 hitopadesa-0	tad	tasya	1	он	ok							
 hitopadesa-0	taila	tailāni	32	sesamum oil; oil; olibanum	not_russian	not_russian						
-hitopadesa-0	tamas	tamo	18	мрак	flag	unknown			мрак:S:-:-			
+hitopadesa-0	tamas	tamo	18	мрак	ok			3	мрак:S:3:26.86			
 hitopadesa-0	tanaya	tanayaḥ	14	сын	ok			4	сын:S:4:382.88			
-hitopadesa-0	tapas	tapasi	17	подвижничество	flag	unknown			подвижничество:S:-:-			
+hitopadesa-0	tapas	tapasi	17	подвижничество	flag	soft_rare		2	подвижничество:S:2:1.46			
 hitopadesa-0	tatas	tataḥ	6	тогда	flag	unknown			тогда:ADV:-:-			
 hitopadesa-0	tathā	tathā	20	так	ok							
 hitopadesa-0	tatra	tatra	10	там	flag	unknown			там:ADV:-:-			
@@ -348,7 +348,7 @@ hitopadesa-0	toya	toyāḥ	46	вода	ok			4	вода:S:4:573.16
 hitopadesa-0	tu	tu	13	же	ok							
 hitopadesa-0	tva	tvam	11	ты	ok							
 hitopadesa-0	tvad	tvaṃ	24	тебя	ok							
-hitopadesa-0	tyaj	tyajed	32	оставить	flag	unknown			оставить:V:-:-			
+hitopadesa-0	tyaj	tyajed	32	оставить	ok			4	оставить:V:4:277.93			
 hitopadesa-0	tā	tā	11	эти	flag	unknown			этот:A:-:-			
 hitopadesa-0	tārā	tārā	18	звезды	flag	unknown			звезда:S:-:-			
 hitopadesa-0	tāta	tāta	41	сын мой	flag	phrase,unknown		4	сын:S:4:382.88 мой:A:-:-			
@@ -360,14 +360,14 @@ hitopadesa-0	uccāra	uccāra	17	испражняться	flag	unknown			испр
 hitopadesa-0	udayagiri	udayagireḥ	45	the eastern mountain	not_russian	not_russian						
 hitopadesa-0	udvij	udvigna	12	страшиться	flag	unknown			страшиться:V:-:-			
 hitopadesa-0	udyama	udyamena	36	труд	flag	unknown			труд:S:-:-			
-hitopadesa-0	udyoga	udyogam	32	в Книге о старании	flag	phrase,unknown			книга:S:-:- старание:S:-:-			
+hitopadesa-0	udyoga	udyogam	32	в Книге о старании	flag	phrase,unknown		4	книга:S:4:494.52 старание:S:-:-			
 hitopadesa-0	udyogin	udyoginaṃ	33	one who makes effort; active; laborious; persevering; energetic	not_russian	not_russian						
 hitopadesa-0	ukti	uktiṣu	2	говориться	flag	unknown			говориться:V:-:-			
 hitopadesa-0	unmārga	unmārga	12	deviation from the right way; wrong way (lit. and fig.)	not_russian	not_russian						
 hitopadesa-0	upadeśa	upadeśena	40	наставление	flag	unknown			наставление:S:-:-			
 hitopadesa-0	upajan	upajāyate	43	возникать	flag	unknown			возникать:V:-:-			
 hitopadesa-0	upe	upaiti	33	прийти	ok			4	прийти:V:4:591.06			
-hitopadesa-0	upeta	upetaḥ	10	отстранен от зла, связан с благими качествами	flag	phrase,unknown			отстранить:V:-:- зло:S:-:- связать:V:-:- благой:A:-:- качество:S:-:-			
+hitopadesa-0	upeta	upetaḥ	10	отстранен от зла, связан с благими качествами	flag	phrase,unknown		3	отстранить:V:-:- зло:S:3:77.16 связать:V:-:- благой:A:-:- качество:S:-:-			
 hitopadesa-0	vac	uktam	20	сказать	ok			5	сказать:V:5:2472.22			
 hitopadesa-0	vacana	vacanam	30	слова	flag	unknown			слово:S:-:-			
 hitopadesa-0	vad	vada	16	говорят	flag	unknown			говорить:V:-:-			
@@ -376,22 +376,22 @@ hitopadesa-0	vairin	vairī	37	an enemy; a hero	not_russian	not_russian
 hitopadesa-0	vandhyā	vandhyā	14	бесплодная	flag	unknown			бесплодный:A:-:-			
 hitopadesa-0	vara	varam	13	лучший	ok			4	хороший:A:4:555.39			
 hitopadesa-0	varṇa	varṇaḥ	45	варн	flag	unknown			варн:S:-:-			
-hitopadesa-0	vasati	vasatir	14	ночи	flag	unknown			ночь:S:-:-			
+hitopadesa-0	vasati	vasatir	14	ночи	ok			4	ночь:S:4:514.77			
 hitopadesa-0	vat	vat	3	сказать	ok			5	сказать:V:5:2472.22			
 hitopadesa-0	vaśya	vaśyaḥ	19	послушный	flag	unknown			послушный:A:-:-			
-hitopadesa-0	vaṃśa	vaṃśaḥ	15	род	flag	unknown			род:S:-:-			
+hitopadesa-0	vaṃśa	vaṃśaḥ	15	род	ok			4	род:S:4:226.51			
 hitopadesa-0	vid	vidvān	14	знать	ok			5	знать:V:5:1740.03			
-hitopadesa-0	vidvas	vidvān	12	мудрый	flag	unknown			мудрый:A:-:-			
-hitopadesa-0	vidyā	vidyāyām	17	знание	flag	unknown			знание:S:-:-			
+hitopadesa-0	vidvas	vidvān	12	мудрый	ok			3	мудрый:A:3:29.09			
+hitopadesa-0	vidyā	vidyāyām	17	знание	ok			4	знание:S:4:129.48			
 hitopadesa-0	vigraha	vigrahaḥ	9	война	flag	unknown			война:S:-:-			
 hitopadesa-0	vinaya	vinayam	44	смиренно	flag	unknown			смиренно:ADV:-:-			
 hitopadesa-0	vinā	vinā	30	без	ok							
-hitopadesa-0	vitta	vittaṃ	27	богатство	flag	unknown			богатство:S:-:-			
+hitopadesa-0	vitta	vittaṃ	27	богатство	ok			3	богатство:S:3:58.93			
 hitopadesa-0	vivekin	viveki	11	отличный	flag	unknown			отличный:A:-:-			
 hitopadesa-0	viśeṣa	viśeṣo	25	различие	ok			3	различие:S:3:42.33			
 hitopadesa-0	viśiṣ	viśiṣṭaiś	41	превосходить	flag	unknown			превосходить:V:-:-			
 hitopadesa-0	viśiṣṭatā	viśiṣṭatām	41		empty							
-hitopadesa-0	viśru	viśrūyate	21	прославленный	flag	unknown			прославить:V:-:-			
+hitopadesa-0	viśru	viśrūyate	21	прославленный	flag	soft_rare		2	прославить:V:2:9.37			
 hitopadesa-0	viśudh	viśuddhaḥ	23	очищаться	flag	unknown			очищаться:V:-:-			
 hitopadesa-0	viśāla	viśāla	38	обширный	flag	unknown			обширный:A:-:-			
 hitopadesa-0	viṣa	viṣa	29	яд	flag	unknown			яд:S:-:-			
@@ -404,20 +404,20 @@ hitopadesa-0	vādin	vādinī	20	говорящий	flag	unknown			говорящ
 hitopadesa-0	vṛddha	vṛddha	7	старый	flag	unknown			старый:A:-:-			
 hitopadesa-0	yad	yad	1	что	ok							
 hitopadesa-0	yadi	yadi	16	если	ok							
-hitopadesa-0	yatas	yataḥ	25	откуда	flag	unknown			откуда:ADV:-:-			
+hitopadesa-0	yatas	yataḥ	25	откуда	ok			4	откуда:ADV:4:145.88			
 hitopadesa-0	yathā	yathā	30	как	ok							
-hitopadesa-0	yatna	yatnaṃ	31	усилия	flag	unknown			усилие:S:-:-			
+hitopadesa-0	yatna	yatnaṃ	31	усилия	ok			3	усилие:S:3:83.32			
 hitopadesa-0	yatra	yatra	11	где	flag	unknown			где:ADV:-:-			
 hitopadesa-0	yauvana	yauvanaṃ	11	youth; youthfulness; adolescence; puberty; manhood; a number of young people (esp. of you…	not_russian	not_russian						
 hitopadesa-0	yuj	yuktaḥ	14	союзник	flag	unknown			союзник:S:-:-			
-hitopadesa-0	yā	yāti	15	идти	flag	unknown			идти:V:-:-			
+hitopadesa-0	yā	yāti	15	идти	ok			5	идти:V:5:1088.38			
 hitopadesa-0	ācar	ācaret	3	делать	flag	unknown			делать:V:-:-			
 hitopadesa-0	ādya	ādyau	13	изначальный	flag	unknown			изначальный:A:-:-			
 hitopadesa-0	ādā	ādatte	35	взять	ok			4	взять:V:4:611.30			
 hitopadesa-0	ādṛ	ādriyate	7	проломитель	flag	unknown			проломитель:S:-:-			
 hitopadesa-0	āgama	āgamaḥ	20	прийти	ok			4	прийти:V:4:591.06			
 hitopadesa-0	āhāra	āhāra	25	пища	flag	unknown			пища:S:-:-			
-hitopadesa-0	ākara	ākare	43	источник	flag	unknown			источник:S:-:-			
+hitopadesa-0	ākara	ākare	43	источник	ok			4	источник:S:4:102.99			
 hitopadesa-0	ākarṇay	ākarṇya	12	услышать	flag	unknown			услышать:V:-:-			
 hitopadesa-0	ākṛṣ	ākṛṣya	9	втягиваться	flag	unknown			втягиваться:V:-:-			
 hitopadesa-0	ālambin	ālambī	21	hanging from; resting or leaning upon; depending on or from; laying hold of; supporting;…	not_russian	not_russian						
@@ -427,19 +427,19 @@ hitopadesa-0	āpūraṇa	āpūraṇa	21	Апурана	ok	name
 hitopadesa-0	ārambha	ārambhe	16	начало	flag	unknown			начало:S:-:-			
 hitopadesa-0	āruh	ārohati	44	взойти	flag	unknown			взойти:V:-:-			
 hitopadesa-0	āsvādya	āsvādya	46	вкусить	flag	unknown			вкусить:V:-:-			
-hitopadesa-0	āsāday	āsādya	46	достигнуть	flag	unknown			достигнуть:V:-:-			
+hitopadesa-0	āsāday	āsādya	46	достигнуть	ok			3	достигнуть:V:3:21.42			
 hitopadesa-0	ātman	ātmanaḥ	12	себя	ok							
 hitopadesa-0	āyus	āyuḥ	27	срок жизни	flag	phrase,unknown			срок:S:-:- жизнь:S:-:-			
 hitopadesa-0	āḍhaka	āḍhakaiḥ	21	адхака	flag	unknown			адхак:S:-:-			
-hitopadesa-0	śak	śakyante	42	способный	flag	unknown			способный:A:-:-			
+hitopadesa-0	śak	śakyante	42	способный	ok			4	способный:A:4:120.22			
 hitopadesa-0	śakti	śaktyā	33	дротик	flag	unknown			дротик:S:-:-			
 hitopadesa-0	śastra	śastraṃ	7	оружие	flag	unknown			оружие:S:-:-			
 hitopadesa-0	śata	śataiḥ	18	сто	ok							
 hitopadesa-0	śatru	śatrur	22	враг	flag	unknown			враг:S:-:-			
 hitopadesa-0	śaurya	śaurye	17	heroism; valour; prowess; might; the heroic branch of dramatic art; name of a village	not_russian	not_russian						
 hitopadesa-0	śayana	śayanam	28	ложе	flag	unknown			ложа:S:-:-			
-hitopadesa-0	śaśin	śaśinaḥ	1	луна	flag	unknown			луна:S:-:-			
-hitopadesa-0	śiras	śiraḥ	44	голова	flag	unknown			голова:S:-:-			
+hitopadesa-0	śaśin	śaśinaḥ	1	луна	ok			3	луна:S:3:64.22			
+hitopadesa-0	śiras	śiraḥ	44	голова	ok			4	голова:S:4:829.88			
 hitopadesa-0	śloka	śloka	10	стих	flag	unknown			стих:S:-:-			
 hitopadesa-0	śru	śuśrāva	10	услышать	flag	unknown			услышать:V:-:-			
 hitopadesa-0	śubh	śobhate	37	блистать	flag	unknown			блистать:V:-:-			
@@ -463,11 +463,11 @@ subhashita-beginner	Bid	bhidyate		пронзил	flag	inflected,unknown	прон
 subhashita-beginner	Bikz	bhikṣā		Испрашивая	flag	inflected,unknown	испрашивать		испрашивать:V:-:-			
 subhashita-beginner	Bikzuka	bhikṣukaḥ		нищие	flag	unknown			нищий:A:-:-			
 subhashita-beginner	Buj	bhojana		наслаждайся	flag	inflected,unknown	наслаждаться		наслаждаться:V:-:-			
-subhashita-beginner	DA	dhīyate		дай	flag	inflected,unknown	дать		дать:V:-:-			
-subhashita-beginner	DArmika	dhārmikaḥ		добродетельный	flag	unknown			добродетельный:A:-:-			
-subhashita-beginner	DIra	dhīra		мудрый	flag	unknown			мудрый:A:-:-			
-subhashita-beginner	Dana	dhaneṣu		богатство	flag	unknown			богатство:S:-:-			
-subhashita-beginner	Darma	dharmeṇa		дхарма	flag	unknown			дхарма:S:-:-			
+subhashita-beginner	DA	dhīyate		дай	flag	inflected	дать	4	дать:V:4:723.71			
+subhashita-beginner	DArmika	dhārmikaḥ		добродетельный	flag	soft_rare		2	добродетельный:A:2:7.77			
+subhashita-beginner	DIra	dhīra		мудрый	ok			3	мудрый:A:3:29.09			
+subhashita-beginner	Dana	dhaneṣu		богатство	ok			3	богатство:S:3:58.93			
+subhashita-beginner	Darma	dharmeṇa		дхарма	flag	rare		1	дхарма:S:1:0.37			
 subhashita-beginner	Df	khaṅga		наделенный	flag	unknown			наделить:V:-:-			
 subhashita-beginner	I	yaḥ		просим	flag	inflected,unknown	просить		просить:V:-:-			
 subhashita-beginner	Kalu	khalu		же	ok							
@@ -476,7 +476,7 @@ subhashita-beginner	Pal	phalāya		приносить	flag	unknown			принос
 subhashita-beginner	SAstra	śāstreṣu		шастры	flag	unknown			шастра:S:-:-			
 subhashita-beginner	SF	śaraṇam		защиты	flag	unknown			защита:S:-:-			
 subhashita-beginner	SI	śayyā		лежит	flag	inflected,unknown	лежать		лежать:V:-:-			
-subhashita-beginner	Sak	śakyāḥ		способен	flag	inflected,unknown	способный		способный:A:-:-			
+subhashita-beginner	Sak	śakyāḥ		способен	flag	inflected	способный	4	способный:A:4:120.22			
 subhashita-beginner	Sap	śapate		проклял	flag	inflected,unknown	проклясть		проклясть:V:-:-			
 subhashita-beginner	SarIra	śarīreṇa		тело	flag	unknown			тело:S:-:-			
 subhashita-beginner	Sarad	śaradi		осеней	flag	inflected,unknown	осень		осень:S:-:-			
@@ -502,7 +502,7 @@ subhashita-beginner	aho	aho		увы	ok
 subhashita-beginner	akftajYa	akṛtajñe		неблагодарный	flag	unknown			неблагодарный:A:-:-			
 subhashita-beginner	alpa	alpa		мало	ok							
 subhashita-beginner	anaGa	anagha		безупречный	flag	unknown			безупречный:A:-:-			
-subhashita-beginner	anarTa	ātmanā		не-артха	flag	rare			не-артх:S:-:-	вред	30.12	3
+subhashita-beginner	anarTa	ātmanā		не-артха	flag	rare			не-артх:S:-:-	зло	77.16	3
 subhashita-beginner	anitya	anityam		невечен	flag	unknown			вечный:A:-:-			
 subhashita-beginner	anyaTA	anyathā		иначе	ok			4	иначе:ADV:4:117.98			
 subhashita-beginner	anyatra	anyatra		кроме	ok							
@@ -537,7 +537,7 @@ subhashita-beginner	catur	catvāraḥ		четыре	ok
 subhashita-beginner	ciram	ciram		долго	flag	unknown			долго:ADV:-:-			
 subhashita-beginner	cit	cittena		даже	ok							
 subhashita-beginner	cumb	cumbyate		целует	flag	inflected,unknown	целовать		целовать:V:-:-			
-subhashita-beginner	dA	dāne		дает	flag	inflected,unknown	давать		давать:V:-:-			
+subhashita-beginner	dA	dāne		дает	flag	inflected	давать	4	давать:V:4:520.70			
 subhashita-beginner	dEva	daiva			empty							
 subhashita-beginner	dEvajYa	daivajñe			empty							
 subhashita-beginner	dUra	dūre		далеко	flag	unknown			далеко:ADV:-:-			
@@ -545,13 +545,13 @@ subhashita-beginner	dah	dagdhā		сжигает	flag	inflected,unknown	сжиг�
 subhashita-beginner	deva	deve		боги	ok			4	бог:S:4:587.01			
 subhashita-beginner	dfS	dṛśyante		увидев	flag	inflected	увидеть	4	увидеть:V:4:448.26			
 subhashita-beginner	diS	deśe		стороны	flag	unknown			сторона:S:-:-			
-subhashita-beginner	dih	diha		воплощенный	flag	unknown			воплотить:V:-:-			
+subhashita-beginner	dih	diha		воплощенный	ok			3	воплотить:V:3:10.05			
 subhashita-beginner	dina	dine		день	flag	unknown			день:S:-:-			
 subhashita-beginner	divA	divā		днем	flag	inflected_ambiguous,unknown			день:S:-:-			
 subhashita-beginner	divAnaktam	divānaktam			empty							
 subhashita-beginner	divya	divyā		небесные	flag	unknown			небесный:A:-:-			
-subhashita-beginner	dozA	doṣā		у кого побежденные привязанности и пороки	flag	phrase,unknown			победить:V:-:- привязанность:S:-:- порок:S:-:-			
-subhashita-beginner	doza	doṣeṇa		зло	flag	unknown			зло:S:-:-			
+subhashita-beginner	dozA	doṣā		у кого побежденные привязанности и пороки	flag	phrase,unknown		3	победить:V:-:- привязанность:S:3:14.16 порок:S:-:-			
+subhashita-beginner	doza	doṣeṇa		зло	ok			3	зло:S:3:77.16			
 subhashita-beginner	dru	dravati		быстро	flag	unknown			быстро:ADV:-:-			
 subhashita-beginner	duh	dogdhrī		доится	flag	inflected,unknown	доиться		доиться:V:-:-			
 subhashita-beginner	duhitf	duhitrā		дочь	flag	unknown			дочь:S:-:-			
@@ -559,25 +559,25 @@ subhashita-beginner	durbala	durbalā		слабый	flag	unknown			слабый:A
 subhashita-beginner	dvija	dvije		дваждырожденный	flag	unknown			дваждырожденный:A:-:-			
 subhashita-beginner	etad	etat		это	ok							
 subhashita-beginner	eva	tatra		именно	ok							
-subhashita-beginner	gaj	gajāḥ		слоны	flag	unknown			слон:S:-:-			
-subhashita-beginner	gam	gate		отправился	flag	inflected,unknown	отправиться		отправиться:V:-:-			
+subhashita-beginner	gaj	gajāḥ		слоны	ok			3	слон:S:3:21.09			
+subhashita-beginner	gam	gate		отправился	flag	inflected	отправиться	4	отправиться:V:4:129.30			
 subhashita-beginner	ganDa	gandhena		запах	flag	unknown			запах:S:-:-			
 subhashita-beginner	garBin	garbhiṇī		беременная	flag	unknown			беременный:A:-:-			
 subhashita-beginner	garj	garjati		заревел	flag	inflected,unknown	зареветь		зареветь:V:-:-			
-subhashita-beginner	go	gavā		коров	flag	inflected,unknown	корова		корова:S:-:-			
+subhashita-beginner	go	gavā		коров	flag	inflected	корова	3	корова:S:3:49.62			
 subhashita-beginner	grIzma	grīṣmeṇa		лето	flag	unknown			лето:S:-:-			
 subhashita-beginner	grah	grahas		взяв	flag	inflected	взять	4	взять:V:4:611.30			
-subhashita-beginner	guRa	guṇāḥ		гуны	flag	unknown			гун:S:-:-			
-subhashita-beginner	guRi	tādṛś		гуны	flag	unknown			гун:S:-:-			
+subhashita-beginner	guRa	guṇāḥ		гуны	flag	rare		1	гун:S:1:0.98			
+subhashita-beginner	guRi	tādṛś		гуны	flag	rare		1	гун:S:1:0.98			
 subhashita-beginner	gur	gurau		прими	flag	inflected,unknown	принять		принять:V:-:-			
-subhashita-beginner	guru	guruṣu		гуру	flag	unknown			гуру:S:-:-			
-subhashita-beginner	hA	hāsyatām		оставив	flag	inflected,unknown	оставить		оставить:V:-:-			
+subhashita-beginner	guru	guruṣu		гуру	flag	soft_rare		2	гуру:S:2:1.41			
+subhashita-beginner	hA	hāsyatām		оставив	flag	inflected	оставить	4	оставить:V:4:277.93			
 subhashita-beginner	ha	he		же	ok							
-subhashita-beginner	han	hanyate		убит	flag	inflected_ambiguous,unknown			убить:V:-:-			
+subhashita-beginner	han	hanyate		убит	flag	inflected_ambiguous		4	убить:V:4:198.40			
 subhashita-beginner	has	hastau		смеясь	flag	inflected,unknown	смеяться		смеяться:V:-:-			
 subhashita-beginner	hfd	hṛdi		сердце	flag	unknown			сердце:S:-:-			
 subhashita-beginner	hi	hi		ведь	ok							
-subhashita-beginner	i	iti		идет	flag	inflected,unknown	идти		идти:V:-:-			
+subhashita-beginner	i	iti		идет	flag	inflected	идти	5	идти:V:5:1088.38			
 subhashita-beginner	iha	duḥkham		здесь	ok			4	здесь:ADV:4:876.99			
 subhashita-beginner	itara	rājānaḥ		другие	ok			5	другой:A:5:2034.50			
 subhashita-beginner	iva	iva		как	ok							
@@ -586,12 +586,12 @@ subhashita-beginner	jAtyanDa	jātyandhaḥ		слепцу	flag	inflected,unknown	
 subhashita-beginner	jIv	jīvitavyeṣu		живет	flag	inflected,unknown	жить		жить:V:-:-			
 subhashita-beginner	jYA	jānanti		зная	flag	inflected	знать	5	знать:V:5:1740.03			
 subhashita-beginner	jaMgamya	jaṅgamāni		движущиеся	flag	unknown			двигаться:V:-:-			
-subhashita-beginner	jagat	jagat		живого	flag	inflected,unknown	живой		живой:A:-:-			
+subhashita-beginner	jagat	jagat		живого	flag	inflected	живой	4	живой:A:4:316.42			
 subhashita-beginner	jagatI	jagati		джагати	flag	unknown			джагать:S:-:-			
 subhashita-beginner	jala	jalena		воды	ok			4	вода:S:4:573.16			
 subhashita-beginner	jan	jātena		родился	flag	inflected	родиться	3	родиться:V:3:99.42			
 subhashita-beginner	jana	janās		люди	ok			5	человек:S:5:2888.63			
-subhashita-beginner	janman	janma		рождение	flag	unknown			рождение:S:-:-			
+subhashita-beginner	janman	janma		рождение	ok			3	рождение:S:3:89.61			
 subhashita-beginner	jfmB	jṛmbhate		отряхнулся	flag	inflected,unknown	отряхнуться		отряхнуться:V:-:-			
 subhashita-beginner	ji	jātyā		победить	flag	unknown			победить:V:-:-			
 subhashita-beginner	jihvA	jihvā		язык	flag	unknown			язык:S:-:-			
@@ -609,8 +609,8 @@ subhashita-beginner	kal	kāle		время	flag	unknown			время:S:-:-
 subhashita-beginner	kaluza	kaluṣam		мутные	flag	inflected,unknown	мутный		мутный:A:-:-			
 subhashita-beginner	kan	kānta		любящий	flag	unknown			любящий:A:-:-			
 subhashita-beginner	kapawa	kapaṭena		Капаты	ok	name						
-subhashita-beginner	karman	karma		действия	flag	unknown			действие:S:-:-			
-subhashita-beginner	karv	kari		слона	flag	inflected,unknown	слон		слон:S:-:-			
+subhashita-beginner	karman	karma		действия	ok			4	действие:S:4:272.97			
+subhashita-beginner	karv	kari		слона	flag	inflected	слон	3	слон:S:3:21.09			
 subhashita-beginner	kavi	kaviḥ		поэт	flag	unknown			поэт:S:-:-			
 subhashita-beginner	kena	kena		кем	ok							
 subhashita-beginner	kf	kāryāṇi		сделал	flag	inflected	сделать	4	сделать:V:4:786.76			
@@ -626,7 +626,7 @@ subhashita-beginner	ku	ko		почва	flag	unknown			почва:S:-:-
 subhashita-beginner	kuRqi	kuṇḍe			empty							
 subhashita-beginner	kuSala	kuśalā		искусен	flag	inflected	искусный	3	искусный:A:3:12.86			
 subhashita-beginner	kukkura	kukkura		куккуры	flag	unknown			куккура:S:-:-			
-subhashita-beginner	kula	kule		род	flag	unknown			род:S:-:-			
+subhashita-beginner	kula	kule		род	ok			4	род:S:4:226.51			
 subhashita-beginner	kup	kupyanti		разгневался	flag	inflected,unknown	разгневаться		разгневаться:V:-:-			
 subhashita-beginner	kva	kva		где	flag	unknown			где:ADV:-:-			
 subhashita-beginner	kzI	kṣīṇeṣu		гибнет	flag	inflected,unknown	гибнуть		гибнуть:V:-:-			
@@ -635,7 +635,7 @@ subhashita-beginner	kzi	kṣaya		живет	flag	inflected,unknown	жить		ж�
 subhashita-beginner	kzipra	kṣipram		быстро	flag	unknown			быстро:ADV:-:-			
 subhashita-beginner	laB	labhate		обретает	flag	inflected,unknown	обретать		обретать:V:-:-			
 subhashita-beginner	laNG	laṅghayet		поглощается	flag	inflected,unknown	поглощаться		поглощаться:V:-:-			
-subhashita-beginner	locana	locanam		глазами	flag	inflected,unknown	глаз		глаз:S:-:-			
+subhashita-beginner	locana	locanam		глазами	flag	inflected	глаз	4	глаз:S:4:998.81			
 subhashita-beginner	lok	loke		в мире	ok	phrase		4	мир:S:4:667.85			
 subhashita-beginner	luB	lobhitar		жадный	flag	unknown			жадный:A:-:-			
 subhashita-beginner	mA	me		не	ok							
@@ -643,12 +643,12 @@ subhashita-beginner	mAlatI	mālatī		малати	flag	unknown			малатит�
 subhashita-beginner	mAnava	mānavāḥ		человек	ok			5	человек:S:5:2888.63			
 subhashita-beginner	mUka	mūka		немые	flag	unknown			немой:A:-:-			
 subhashita-beginner	mUli	mūlam		имеющий корень	flag	phrase,unknown		5	иметь:V:5:1028.29 корень:S:-:-			
-subhashita-beginner	mUrKa	mūrkhe		глупец	flag	unknown			глупец:S:-:-			
+subhashita-beginner	mUrKa	mūrkhe		глупец	flag	soft_rare		2	глупец:S:2:4.66			
 subhashita-beginner	maDurA	madhurā		сладостный	flag	unknown			сладостный:A:-:-			
 subhashita-beginner	madira	madirā		пьянящего	flag	inflected,unknown	пьянящий		пьянить:V:-:-			
 subhashita-beginner	mah	mahati		великого	flag	inflected	великий	4	великий:A:4:442.42			
 subhashita-beginner	man	manaḥ		считаю	flag	inflected,unknown	считать		считать:V:-:-			
-subhashita-beginner	manas	manasā		ум	flag	unknown			ум:S:-:-			
+subhashita-beginner	manas	manasā		ум	ok			4	ум:S:4:208.15			
 subhashita-beginner	mandavisarpin	mandavisarpiṇī			empty							
 subhashita-beginner	manoraTa	manorathaiḥ		желание	ok			4	желание:S:4:164.59			
 subhashita-beginner	mantr	mantritam		посовещавшись	flag	inflected,unknown	посовещаться		посовещаться:V:-:-			
@@ -659,19 +659,19 @@ subhashita-beginner	may	mṛd		меняются	flag	inflected,unknown	меня�
 subhashita-beginner	mayUra	mayūraiḥ		павлинов	flag	inflected,unknown	павлин		павлин:S:-:-			
 subhashita-beginner	meGa	meghaḥ		облака	flag	unknown			облако:S:-:-			
 subhashita-beginner	mevi	mayi		говорила	flag	inflected,unknown	говорить		говорить:V:-:-			
-subhashita-beginner	mf	mṛtaḥ		умирает	flag	inflected,unknown	умирать		умирать:V:-:-			
+subhashita-beginner	mf	mṛtaḥ		умирает	flag	inflected	умирать	3	умирать:V:3:85.26			
 subhashita-beginner	mfR	śūra		дробя	flag	inflected,unknown	дробить		дробить:V:-:-			
-subhashita-beginner	mfga	mṛgāḥ		зверей	flag	inflected_ambiguous,unknown			зверь:S:-:-			
-subhashita-beginner	mfgendra	mṛgendra		царь зверей	flag	phrase,unknown		4	царь:S:4:196.75 зверь:S:-:-			
+subhashita-beginner	mfga	mṛgāḥ		зверей	flag	inflected_ambiguous		3	зверь:S:3:75.96			
+subhashita-beginner	mfgendra	mṛgendra		царь зверей	ok	phrase		3	царь:S:4:196.75 зверь:S:3:75.96			
 subhashita-beginner	miTyA	mithyā		ложно	flag	unknown			ложный:A:-:-			
-subhashita-beginner	mitra	mitra		Митра	flag	unknown			митра:S:-:-			
-subhashita-beginner	muKa	mukhe		лицо	flag	unknown			лицо:S:-:-			
-subhashita-beginner	muRq	muṇḍanena		с бритой головой	flag	phrase,unknown			бритый:A:-:- голова:S:-:-			
+subhashita-beginner	mitra	mitra		Митра	flag	soft_rare		2	митра:S:2:1.95			
+subhashita-beginner	muKa	mukhe		лицо	ok			4	лицо:S:4:920.16			
+subhashita-beginner	muRq	muṇḍanena		с бритой головой	flag	phrase,unknown		4	бритый:A:-:- голова:S:4:829.88			
 subhashita-beginner	muRqa	muṇḍe		бритый	flag	unknown			бритый:A:-:-			
 subhashita-beginner	muc	muktiḥ		освобождается	flag	inflected,unknown	освобождаться		освобождаться:V:-:-			
-subhashita-beginner	muh	mūḍhā		глупец	flag	unknown			глупец:S:-:-			
+subhashita-beginner	muh	mūḍhā		глупец	flag	soft_rare		2	глупец:S:2:4.66			
 subhashita-beginner	muni	muneḥ		мудрец	flag	unknown			мудрец:S:-:-			
-subhashita-beginner	nAma	nāma		имя	flag	unknown			имя:S:-:-			
+subhashita-beginner	nAma	nāma		имя	ok			4	имя:S:4:417.43			
 subhashita-beginner	nI	nayana		ведут	flag	inflected_ambiguous,unknown			вести:V:-:-			
 subhashita-beginner	na	na		не	ok							
 subhashita-beginner	nagnakzapaRaka	nagnakṣapaṇake			empty							
@@ -681,13 +681,13 @@ subhashita-beginner	netf	netaras		вождь	flag	unknown			вождь:S:-:-
 subhashita-beginner	nf	nṛṇām		мужей	flag	inflected,unknown	муж		муж:S:-:-			
 subhashita-beginner	ni	nis		в	ok							
 subhashita-beginner	nij	nijā		Омойте	flag	inflected,unknown	омыть		омыть:V:-:-			
-subhashita-beginner	nimnagA	nimnagā		река	flag	unknown			река:S:-:-			
+subhashita-beginner	nimnagA	nimnagā		река	ok			4	река:S:4:262.95			
 subhashita-beginner	nirantara	nirantaram		дружески	flag	unknown			дружески:ADV:-:-			
-subhashita-beginner	nirarTaka	nirarthakam		тщетными	flag	inflected,unknown	тщетный		тщетный:A:-:-			
+subhashita-beginner	nirarTaka	nirarthakam		тщетными	flag	inflected,soft_rare	тщетный	2	тщетный:A:2:6.64			
 subhashita-beginner	niviS	niviśate		расположились	flag	inflected,unknown	расположиться		расположиться:V:-:-			
 subhashita-beginner	nivid	niveditā		призывом	flag	inflected,unknown	призыв		призыв:S:-:-			
 subhashita-beginner	nu	no		же	ok							
-subhashita-beginner	pA	pibati		Защищайте	flag	inflected,unknown	защищать		защищать:V:-:-			
+subhashita-beginner	pA	pibati		Защищайте	flag	inflected	защищать	3	защищать:V:3:49.63			
 subhashita-beginner	pARi	pāṇiḥ		руки	ok			5	рука:S:5:1367.37			
 subhashita-beginner	pARqitya	pāṇḍityam		ученость	flag	unknown			учёность:S:-:-			
 subhashita-beginner	pAWi	pāṭhitaḥ			empty							
@@ -695,29 +695,29 @@ subhashita-beginner	pApa	pāpe		грех	flag	unknown			грех:S:-:-
 subhashita-beginner	pAzARa	pāṣāṇe		камни	ok			4	камень:S:4:178.13			
 subhashita-beginner	pF	para		заполнил	flag	inflected,unknown	заполнить		заполнить:V:-:-			
 subhashita-beginner	pUr	pūrṇam		полный	flag	unknown			полный:A:-:-			
-subhashita-beginner	paNka	paṅkam		грязь	flag	unknown			грязь:S:-:-			
-subhashita-beginner	paRqita	paṇḍitaḥ		мудрые	flag	unknown			мудрый:A:-:-			
-subhashita-beginner	paTin	panthānaḥ		путь	flag	unknown			путь:S:-:-			
+subhashita-beginner	paNka	paṅkam		грязь	ok			3	грязь:S:3:59.41			
+subhashita-beginner	paRqita	paṇḍitaḥ		мудрые	ok			3	мудрый:A:3:29.09			
+subhashita-beginner	paTin	panthānaḥ		путь	ok			4	путь:S:4:422.63			
 subhashita-beginner	paW	paṭha		читает	flag	inflected,unknown	читать		читать:V:-:-			
 subhashita-beginner	paYcaza	pañcaṣāḥ		пять-шесть	ok							
-subhashita-beginner	pad	padam		ногами	flag	inflected,unknown	нога		нога:S:-:-			
+subhashita-beginner	pad	padam		ногами	flag	inflected	нога	4	нога:S:4:500.47			
 subhashita-beginner	pakzi	pakṣā		крылья	flag	unknown			крыло:S:-:-			
 subhashita-beginner	parA	pare		увлеченная, любовно танцует	flag	phrase,unknown			увлечь:V:-:- любовно:ADV:-:- танцевать:V:-:-			
-subhashita-beginner	parama	paramām		высшее	flag	unknown			высокий:A:-:-			
+subhashita-beginner	parama	paramām		высшее	ok			4	высокий:A:4:398.55			
 subhashita-beginner	pariRAma	pariṇāme		изменение	flag	unknown			изменение:S:-:-			
 subhashita-beginner	paripuzwa	paripuṣṭaḥ			empty							
-subhashita-beginner	parivartin	parivartini		неусыпной	flag	inflected,unknown	неусыпный		неусыпный:A:-:-			
+subhashita-beginner	parivartin	parivartini		неусыпной	flag	inflected,soft_rare	неусыпный	2	неусыпный:A:2:2.40			
 subhashita-beginner	parjanya	parjanya		Парджанья	ok	name						
-subhashita-beginner	pat	patiṣyasi		упал	flag	inflected,unknown	упасть		упасть:V:-:-			
+subhashita-beginner	pat	patiṣyasi		упал	flag	inflected	упасть	4	упасть:V:4:125.29			
 subhashita-beginner	pati	patiḥ		мужа	flag	inflected,unknown	муж		муж:S:-:-			
 subhashita-beginner	payas	payas		молоко	flag	unknown			молоко:S:-:-			
 subhashita-beginner	pfTivIkzit	pṛthivīkṣitām		цари	ok			4	царь:S:4:196.75			
 subhashita-beginner	pfTivIpati	pṛthivīpatiḥ		владыка земли	ok	phrase		3	владыка:S:3:29.85 земля:S:4:650.73			
-subhashita-beginner	pi	pitā		отец	flag	unknown			отец:S:-:-			
+subhashita-beginner	pi	pitā		отец	ok			4	отец:S:4:631.89			
 subhashita-beginner	pitAmaha	pitāmahāḥ		дед	flag	unknown			дед:S:-:-			
 subhashita-beginner	prI	priya		доволен	flag	inflected,unknown	довольный		довольный:A:-:-			
-subhashita-beginner	praT	pratham		прославленный	flag	unknown			прославить:V:-:-			
-subhashita-beginner	pradA	pradātavyaḥ		дал	flag	inflected,unknown	дать		дать:V:-:-			
+subhashita-beginner	praT	pratham		прославленный	flag	soft_rare		2	прославить:V:2:9.37			
+subhashita-beginner	pradA	pradātavyaḥ		дал	flag	inflected	дать	4	дать:V:4:723.71			
 subhashita-beginner	prajA	prajā		потомство	ok			3	потомство:S:3:13.59			
 subhashita-beginner	prajYA	prajñā		мудрость	flag	unknown			мудрость:S:-:-			
 subhashita-beginner	prapad	prapannāni		прибегаю	flag	inflected,unknown	прибегать		прибегать:V:-:-			
@@ -727,9 +727,9 @@ subhashita-beginner	pratiSraya	pratiśrayaḥ		местожительство	fl
 subhashita-beginner	pratigrah	pratigrahe		принял	flag	inflected,unknown	принять		принять:V:-:-			
 subhashita-beginner	pratikf	pratikāreṇa		противодействовать	flag	unknown			противодействовать:V:-:-			
 subhashita-beginner	pratipad	pratipadyate		достигает	flag	inflected	достигать	3	достигать:V:3:47.90			
-subhashita-beginner	praviS	praviśanti		вошел	flag	inflected,unknown	войти		войти:V:-:-			
+subhashita-beginner	praviS	praviśanti		вошел	flag	inflected	войти	4	войти:V:4:246.52			
 subhashita-beginner	prayam	prayacchati		отдай	flag	inflected,unknown	отдать		отдать:V:-:-			
-subhashita-beginner	punar	punar		снова	flag	unknown			снова:ADV:-:-			
+subhashita-beginner	punar	punar		снова	ok			4	снова:ADV:4:345.99			
 subhashita-beginner	purohita	purohitaḥ		домашний жрец	flag	phrase,unknown			домашний:A:-:- жрец:S:-:-			
 subhashita-beginner	puruza	puruṣaḥ		человек	ok			5	человек:S:5:2888.63			
 subhashita-beginner	putra	putreṇa		сын	ok			4	сын:S:4:382.88			
@@ -766,28 +766,28 @@ subhashita-beginner	salila	salilena		воды	ok			4	вода:S:4:573.16
 subhashita-beginner	sam	samaḥ		вместе	flag	unknown			вместе:ADV:-:-			
 subhashita-beginner	samADA	samādhātum		сосредоточить	flag	unknown			сосредоточить:V:-:-			
 subhashita-beginner	samAcar	samācaret		совершай	flag	inflected,unknown	совершать		совершать:V:-:-			
-subhashita-beginner	samAna	samāne		самана	flag	inflected,unknown	саман		саман:S:-:-			
+subhashita-beginner	samAna	samāne		самана	flag	inflected,rare	саман	1	саман:S:1:0.25	общий	461.42	4
 subhashita-beginner	samas	saṃbhavaḥ		привлекут	flag	inflected,unknown	привлечь		привлечь:V:-:-			
-subhashita-beginner	samudra	samudreṇa		океан	flag	unknown			океан:S:-:-			
+subhashita-beginner	samudra	samudreṇa		океан	ok			3	океан:S:3:61.01			
 subhashita-beginner	samunnam	samunnatim		вознесен	flag	inflected,unknown	вознесённый		вознести:V:-:-			
 subhashita-beginner	santa	santa		добрые	flag	inflected,unknown	добрый		добрый:A:-:-			
 subhashita-beginner	sarvAtman	sarvātmanā		всей душою	flag	phrase,unknown		5	весь:A:5:4305.27 душа:S:-:-			
 subhashita-beginner	sarva	sarve		все	ok							
-subhashita-beginner	sat	satām		добродетельных	flag	inflected,unknown	добродетельный		добродетельный:A:-:-			
+subhashita-beginner	sat	satām		добродетельных	flag	inflected,soft_rare	добродетельный	2	добродетельный:A:2:7.77			
 subhashita-beginner	sev	sevā		служит	flag	inflected,unknown	служить		служить:V:-:-			
-subhashita-beginner	sfj	sṛṣṭi		сотворил	flag	inflected,unknown	сотворить		сотворить:V:-:-			
-subhashita-beginner	siD	sidhyanti		устанавливается	flag	inflected,unknown	устанавливаться		устанавливаться:V:-:-			
-subhashita-beginner	siMha	siṃhasya		лев	flag	unknown			лев:S:-:-			
+subhashita-beginner	sfj	sṛṣṭi		сотворил	flag	inflected	сотворить	3	сотворить:V:3:17.78			
+subhashita-beginner	siD	sidhyanti		устанавливается	flag	inflected,soft_rare	устанавливаться	2	устанавливаться:V:2:1.78			
+subhashita-beginner	siMha	siṃhasya		лев	ok			3	лев:S:3:77.38			
 subhashita-beginner	sma	sma		же	ok							
 subhashita-beginner	snA	snā		омывшись	flag	inflected,unknown	омыться		омыться:V:-:-			
-subhashita-beginner	sparDA	spardhayā		перегоняя друг друга	flag	phrase,unknown			перегонять:V:-:- друг:S:-:- друг:S:-:-			
+subhashita-beginner	sparDA	spardhayā		перегоняя друг друга	flag	phrase,unknown		4	перегонять:V:-:- друг:S:4:488.38 друг:S:4:488.38			
 subhashita-beginner	spfS	sparśane		коснулся	flag	inflected,unknown	коснуться		коснуться:V:-:-			
-subhashita-beginner	strI	strīṣu		женщины	flag	unknown			женщина:S:-:-			
+subhashita-beginner	strI	strīṣu		женщины	ok			4	женщина:S:4:509.55			
 subhashita-beginner	su	su		выжимающего	flag	inflected,unknown	выжимающий		выжимать:V:-:-			
 subhashita-beginner	suKam	sukham		счастье	ok			3	счастие:S:3:29.48			
-subhashita-beginner	suKi	sukha		счастлив	flag	inflected,unknown	счастливый		счастливый:A:-:-			
+subhashita-beginner	suKi	sukha		счастлив	flag	inflected	счастливый	4	счастливый:A:4:140.00			
 subhashita-beginner	sugfhin	sugṛhī			empty							
-subhashita-beginner	suhfd	suhṛt		друзей	flag	inflected,unknown	друг		друг:S:-:-			
+subhashita-beginner	suhfd	suhṛt		друзей	flag	inflected	друг	4	друг:S:4:488.38			
 subhashita-beginner	sukfta	sukṛtena		благого деяния	flag	phrase,unknown			благой:A:-:- деяние:S:-:-			
 subhashita-beginner	sukula	sukule			empty							
 subhashita-beginner	sumanas	sumanasas		цветами	flag	inflected_ambiguous,unknown			цвет:S:-:-			
@@ -796,10 +796,10 @@ subhashita-beginner	surUpa	surūpa		Сурупа	ok	name
 subhashita-beginner	svAdu	svādu		сладкую	flag	inflected,unknown	сладкий		сладкий:A:-:-			
 subhashita-beginner	sva	sva		свой	ok			5	свой:A:5:4583.32			
 subhashita-beginner	svaDarma	svadharme		свой долг	flag	phrase,unknown		5	свой:A:5:4583.32 долг:S:-:-			
-subhashita-beginner	svap	suptasya		спит	flag	inflected_ambiguous,unknown			спать:V:-:-			
+subhashita-beginner	svap	suptasya		спит	flag	inflected_ambiguous		4	спать:V:4:276.10			
 subhashita-beginner	svasf	svasrā		сестра	flag	unknown			сестра:S:-:-			
 subhashita-beginner	tA	te		эти	flag	unknown			этот:A:-:-			
-subhashita-beginner	tAdfSa	tādṛśe		такой	flag	unknown			такой:A:-:-			
+subhashita-beginner	tAdfSa	tādṛśe		такой	ok			5	такой:A:5:2579.87			
 subhashita-beginner	tIrTa	tīrthe		тиртхе	flag	unknown			тиртх:S:-:-			
 subhashita-beginner	taTA	tathā		так	ok							
 subhashita-beginner	tad	tasya		он	ok							
@@ -814,11 +814,11 @@ subhashita-beginner	tfp	tṛptiḥ		насытиться	flag	unknown			насы
 subhashita-beginner	tftIyA	tṛtīyā		третий	flag	unknown			третий:A:-:-			
 subhashita-beginner	til	tila		кунжут	flag	unknown			кунжут:S:-:-			
 subhashita-beginner	tri	triṣu		три	ok							
-subhashita-beginner	tripaTagA	tripathagām		Текущей тремя путями	flag	phrase,unknown			текущий:A:-:- путь:S:-:-			
+subhashita-beginner	tripaTagA	tripathagām		Текущей тремя путями	flag	phrase,unknown		4	текущий:A:-:- путь:S:4:422.63			
 subhashita-beginner	tu	tu		же	ok							
 subhashita-beginner	tulA	tulayā		весы	flag	unknown			весы:S:-:-			
 subhashita-beginner	tva	tvām		ты	ok							
-subhashita-beginner	tyaj	tyājyaḥ		оставив	flag	inflected,unknown	оставить		оставить:V:-:-			
+subhashita-beginner	tyaj	tyājyaḥ		оставив	flag	inflected	оставить	4	оставить:V:4:277.93			
 subhashita-beginner	uB	ubhe		оба	ok							
 subhashita-beginner	udyam	udyamena		подняв	flag	inflected,unknown	поднять		поднять:V:-:-			
 subhashita-beginner	ugra	madhuram		грозный	flag	unknown			грозный:A:-:-			
@@ -837,7 +837,7 @@ subhashita-beginner	vf	vṛṇīte		окруженный	flag	unknown			окру
 subhashita-beginner	vfD	vṛddhe		возрастает	flag	inflected,unknown	возрастать		возрастать:V:-:-			
 subhashita-beginner	vfj	varjayet		минует	flag	inflected,unknown	миновать		миновать:V:-:-			
 subhashita-beginner	vfz	varṣati		дождь	flag	unknown			дождь:S:-:-			
-subhashita-beginner	viBava	vibhave		богатство	flag	unknown			богатство:S:-:-			
+subhashita-beginner	viBava	vibhave		богатство	ok			3	богатство:S:3:58.93			
 subhashita-beginner	viS	viśanti		племен	flag	inflected,unknown	племя		племя:S:-:-			
 subhashita-beginner	viSiz	viśeṣatas		превосходит	flag	inflected,unknown	превосходить		превосходить:V:-:-			
 subhashita-beginner	vicitra	vicitrāṇi		различные	flag	unknown			различный:A:-:-			
@@ -855,7 +855,7 @@ subhashita-beginner	vyADA	vyādhiḥ		страдают	flag	inflected,unknown	с
 subhashita-beginner	vyaD	vyādhinā		пронзил	flag	inflected,unknown	пронзить		пронзить:V:-:-			
 subhashita-beginner	vyasana	vyasane		несчастье	flag	unknown			несчастие:S:-:-			
 subhashita-beginner	vyavahf	vyavahāreṣu		достойным общения	flag	phrase,unknown			достойный:A:-:- общение:S:-:-			
-subhashita-beginner	yA	yāsyanti		идут	flag	inflected,unknown	идти		идти:V:-:-			
+subhashita-beginner	yA	yāsyanti		идут	flag	inflected	идти	5	идти:V:5:1088.38			
 subhashita-beginner	yAc	yācante		попросил	flag	inflected,unknown	попросить		попросить:V:-:-			
 subhashita-beginner	yAdfSa	yādṛśe		какой	flag	unknown			какой:A:-:-			
 subhashita-beginner	yaSas	yaśasi		слава	flag	unknown			слава:S:-:-			
@@ -865,7 +865,7 @@ subhashita-beginner	yad	yasya		что	ok
 subhashita-beginner	yadi	yadi		если	ok							
 subhashita-beginner	yat	yātā		стремится	flag	inflected,unknown	стремиться		стремиться:V:-:-			
 subhashita-beginner	yatra	yatra		где	flag	unknown			где:ADV:-:-			
-subhashita-beginner	yozit	yoṣiti		женщины	flag	unknown			женщина:S:-:-			
+subhashita-beginner	yozit	yoṣiti		женщины	ok			4	женщина:S:4:509.55			
 subhashita-beginner	yu	yo		отврати	flag	inflected,unknown	отвратить		отвратить:V:-:-			
 subhashita-beginner	yuj	yojayet		союзником	flag	inflected,unknown	союзник		союзник:S:-:-			
 subhashita-beginner	zawpada	ṣaṭpadās		пчелы	flag	unknown			пчела:S:-:-			
