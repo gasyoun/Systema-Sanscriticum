@@ -842,33 +842,33 @@ subhashita-beginner	viS	viśanti		племен	flag	inflected	племя	3	пл�
 subhashita-beginner	viSiz	viśeṣatas		превосходит	flag	inflected	превосходить	3	превосходить:V:3:17.00			
 subhashita-beginner	vicitra	vicitrāṇi		различные	ok			4	различный:A:4:159.40			
 subhashita-beginner	vid	vidyate		знает	flag	inflected	знать	5	знать:V:5:1740.03			
-subhashita-beginner	vikali	vikale		с калекой	flag	phrase,unknown			калека:S:-:-			
-subhashita-beginner	vikas	vikasanti		раскрывающийся	flag	unknown			раскрываться:V:-:-			
-subhashita-beginner	vinI	vinayena		почтительно	flag	unknown			почтительно:ADV:-:-			
-subhashita-beginner	vinaS	vinaśyataḥ		погибнет	flag	inflected,unknown	погибнуть		погибнуть:V:-:-			
-subhashita-beginner	vipAka	vipāke		созревание	flag	unknown			созревание:S:-:-			
-subhashita-beginner	vipad	vipat		несчастье	flag	unknown			несчастие:S:-:-			
-subhashita-beginner	viraYj	virāgaḥ		равнодушия	flag	unknown			равнодушие:S:-:-			
-subhashita-beginner	vivft	vivartete		относятся	flag	inflected,unknown	относиться		относиться:V:-:-			
-subhashita-beginner	vivic	viviktās		уединенном	flag	inflected_ambiguous,unknown			уединённый:A:-:-			
-subhashita-beginner	vyADA	vyādhiḥ		страдают	flag	inflected,unknown	страдать		страдать:V:-:-			
+subhashita-beginner	vikali	vikale		с калекой	flag	phrase,soft_rare		2	калека:S:2:5.71			
+subhashita-beginner	vikas	vikasanti		раскрывающийся	flag	soft_rare		2	раскрываться:V:2:9.06			
+subhashita-beginner	vinI	vinayena		почтительно	ok			3	почтительно:ADV:3:12.80			
+subhashita-beginner	vinaS	vinaśyataḥ		погибнет	flag	inflected	погибнуть	4	погибнуть:V:4:102.94			
+subhashita-beginner	vipAka	vipāke		созревание	flag	soft_rare		2	созревание:S:2:2.95			
+subhashita-beginner	vipad	vipat		несчастье	ok			3	несчастие:S:3:24.60			
+subhashita-beginner	viraYj	virāgaḥ		равнодушия	ok			3	равнодушие:S:3:17.64			
+subhashita-beginner	vivft	vivartete		относятся	flag	inflected	относиться	4	относиться:V:4:160.23			
+subhashita-beginner	vivic	viviktās		уединенном	flag	inflected_ambiguous,soft_rare		2	уединённый:A:2:6.41			
+subhashita-beginner	vyADA	vyādhiḥ		страдают	flag	inflected	страдать	3	страдать:V:3:71.90			
 subhashita-beginner	vyaD	vyādhinā		пронзил	flag	inflected,soft_rare	пронзить	2	пронзить:V:2:5.17			
-subhashita-beginner	vyasana	vyasane		несчастье	flag	unknown			несчастие:S:-:-			
-subhashita-beginner	vyavahf	vyavahāreṣu		достойным общения	flag	phrase,unknown			достойный:A:-:- общение:S:-:-			
+subhashita-beginner	vyasana	vyasane		несчастье	ok			3	несчастие:S:3:24.60			
+subhashita-beginner	vyavahf	vyavahāreṣu		достойным общения	ok	phrase		3	достойный:A:3:63.07 общение:S:3:44.58			
 subhashita-beginner	yA	yāsyanti		идут	flag	inflected	идти	5	идти:V:5:1088.38			
-subhashita-beginner	yAc	yācante		попросил	flag	inflected,unknown	попросить		попросить:V:-:-			
-subhashita-beginner	yAdfSa	yādṛśe		какой	flag	unknown			какой:A:-:-			
-subhashita-beginner	yaSas	yaśasi		слава	flag	unknown			слава:S:-:-			
+subhashita-beginner	yAc	yācante		попросил	flag	inflected	попросить	4	попросить:V:4:110.44			
+subhashita-beginner	yAdfSa	yādṛśe		какой	ok			5	какой:A:5:1182.52			
+subhashita-beginner	yaSas	yaśasi		слава	ok			4	слава:S:4:151.89			
 subhashita-beginner	yaTA	yathā		как	ok							
-subhashita-beginner	yaTAviDi	yathāvidhi		согласно правилу	flag	phrase,unknown			правило:S:-:-			
+subhashita-beginner	yaTAviDi	yathāvidhi		согласно правилу	ok	phrase		4	правило:S:4:163.95			
 subhashita-beginner	yad	yasya		что	ok							
 subhashita-beginner	yadi	yadi		если	ok							
-subhashita-beginner	yat	yātā		стремится	flag	inflected,unknown	стремиться		стремиться:V:-:-			
+subhashita-beginner	yat	yātā		стремится	flag	inflected	стремиться	3	стремиться:V:3:84.36			
 subhashita-beginner	yatra	yatra		где	ok			5	где:ADV:5:1166.88			
 subhashita-beginner	yozit	yoṣiti		женщины	ok			4	женщина:S:4:509.55			
-subhashita-beginner	yu	yo		отврати	flag	inflected,unknown	отвратить		отвратить:V:-:-			
+subhashita-beginner	yu	yo		отврати	flag	inflected,soft_rare	отвратить	2	отвратить:V:2:3.68			
 subhashita-beginner	yuj	yojayet		союзником	flag	inflected	союзник	3	союзник:S:3:30.62			
-subhashita-beginner	zawpada	ṣaṭpadās		пчелы	flag	unknown			пчела:S:-:-			
+subhashita-beginner	zawpada	ṣaṭpadās		пчелы	ok			3	пчела:S:3:20.17			
 subhashita-beginner	Брахман	Брахман			empty							
 subhashita-beginner	Брихаспати	Брихаспати			empty							
 subhashita-beginner	Защищайте	пьет			empty							
