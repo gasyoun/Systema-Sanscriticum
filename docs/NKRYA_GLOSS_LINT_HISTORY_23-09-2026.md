@@ -1,4 +1,4 @@
-_Created: 16-12-2026 · Last updated: 16-12-2026_
+_Created: 16-12-2026 · Last updated: 16-12-2026 (sheet-3 apply: rate-limit section moved here from the main report, token-size gate)_
 
 # НКРЯ-линт: history companion (superseded sections of the pass report)
 
@@ -46,5 +46,22 @@ bash ~/Documents/GitHub/Systema-Sanscriticum/scripts/nkrya_h5397_mac_launch.sh
 ```
 
 Afterwards ssh is fine again — the run survives the launching terminal, and progress is `tail -f ~/nkrya_h5397.log`.
+
+## The rate limit (measured twice; the pass is no longer partial)
+
+The NKRYa API key is per account and shared by every session using it. Measured 23-09-2026, idle account, burst-then-trickle pattern:
+
+- A short burst of about 5 calls a minute after idle.
+- Then about **1 successful call a minute sustained**, even with no other NKRYa process on the Mac (13:40–14:45Z: 69 raw responses).
+- The 429 body is `{"detail": "Too many requests."}` with no Retry-After.
+- Read it as roughly 60 calls an hour.
+
+Re-measured 16-12-2026 by H8540 run-2 with the client's own 12 s interval: **≈ 3 successful calls a minute sustained** (805 lookups / 4 h 40 m, 0 back-offs) — the 23-09 trickle reading was an artifact of measuring through a different code path. Plan on ~120–180 calls/hour for an unattended `--drain-queue` pass; the 429 back-off path absorbs bursts if another consumer shares the account.
+
+The full pass needed about 950 lookups over the 16-12-2026 session (including the proposal-wording measurements) and completed the same day at the sustained ≈3/min pace. The run stays resumable by design: the evidence cache saves every 20 lookups, and `--offline` harvests the raw cache (`storage/app/nkrya_cache`, gitignored), so a stopped run loses nothing — the H8540 recovery cycle harvested mid-run six times via progress PRs.
+
+One defect found on the way: the client's offline-miss message embeds a hex cache key. A key containing the digits `429` looked like a rate-limit reply and made an «offline» run sleep. The retry test now matches `HTTP 429 ` only.
+
+5. **No `c19_only` word after the complete pass.** All 74 `rare` rows (45 + 29) have modern hits; the 19th-century-only class stays empty.
 
 _к.ф.н. М.Ю. Гасунс_
