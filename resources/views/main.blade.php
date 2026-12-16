@@ -159,7 +159,12 @@
         @if($landings->count() > 0)
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
                 @foreach($landings as $landing)
-                    <a href="{{ url('/' . $landing->slug) }}" class="relative group block h-full transition-all duration-300 hover:-translate-y-1">
+                    @php
+                        $isBeginnerIntro = $landing->slug === config('marathon.landing_slug');
+                        $landingUrl = $isBeginnerIntro ? route('marathon.show').'#marathon-form' : url('/' . $landing->slug);
+                        $landingBadge = $isBeginnerIntro ? 'Бесплатное введение' : $landing->storefrontBadge();
+                    @endphp
+                    <a href="{{ $landingUrl }}" class="relative group block h-full transition-all duration-300 hover:-translate-y-1">
 
                         <div class="flex flex-col sm:flex-row items-stretch h-full w-full bg-[#161b28] border border-gray-700/60 rounded-2xl overflow-hidden group-hover:border-brand/60 group-hover:shadow-[0_0_25px_rgba(232,92,36,0.15)] transition-all duration-300">
                             
@@ -189,9 +194,9 @@
                             </div>
 
                             <div class="p-5 flex flex-col flex-grow relative z-10 bg-[#161b28]">
-                                @if($landing->storefrontBadge())
+                                @if($landingBadge)
                                     <span class="self-start max-w-full mb-3 bg-brand text-white text-[10px] sm:text-xs uppercase tracking-wider font-bold px-3 py-1.5 rounded-md leading-tight shadow-[0_5px_15px_rgba(232,92,36,0.4)]">
-                                        {{ $landing->storefrontBadge() }}
+                                        {{ $landingBadge }}
                                     </span>
                                 @endif
                                 @if($landing->instructor_name)
@@ -203,11 +208,11 @@
                                     {{ $landing->storefrontTitle() }}
                                 </h3>
                                 <p class="text-gray-400 text-sm line-clamp-3 mb-4 flex-grow pl-1 sm:pl-0">
-                                    {{ $landing->showcase_description ?? 'Узнать подробнее о программе курса, расписании и стоимости.' }}
+                                    {{ $isBeginnerIntro ? 'Два коротких занятия по 15 минут в своём темпе. Деванагари не требуется.' : ($landing->showcase_description ?? 'Узнать подробнее о программе курса, расписании и стоимости.') }}
                                 </p>
                                 <div class="mt-auto pt-3 border-t border-gray-700/50 pl-1 sm:pl-0">
                                     <span class="inline-flex items-center text-sm font-bold text-white group-hover:text-brand transition-colors">
-                                        {{ $landing->storefrontButtonText() }}
+                                        {{ $isBeginnerIntro ? 'Начать бесплатно' : $landing->storefrontButtonText() }}
                                         <svg class="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                                     </span>
                                 </div>

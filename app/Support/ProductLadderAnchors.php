@@ -44,7 +44,7 @@ class ProductLadderAnchors
             ->whereHas('course', fn ($q) => PrivateArchiveEligibility::scopePublic($q->where('is_visible', true))->where('format', 'live'))
             ->min('price');
 
-        // Бесплатная ступень: любой видимый курс с публичным preview-уроком.
+        // Бесплатная ступень: публичный пример курса, иначе открытое занятие для новичков.
         $freePreviewCourse = PrivateArchiveEligibility::scopePublic(Course::query())
             ->where('is_visible', true)
             ->whereHas('previewLesson')
@@ -53,7 +53,7 @@ class ProductLadderAnchors
 
         $freeUrl = $freePreviewCourse
             ? route('shop.course.preview', $freePreviewCourse->slug)
-            : $catalogUrl;
+            : route('beginner-pilot.show');
 
         return compact('freeUrl', 'minRecordedPrice', 'minBlockPrice', 'minLiveFullPrice', 'catalogUrl', 'freePreviewCourse');
     }
