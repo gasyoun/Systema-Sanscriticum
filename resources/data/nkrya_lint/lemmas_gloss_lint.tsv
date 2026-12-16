@@ -249,7 +249,7 @@ hitopadesa-0	prasū	prasūto	23	размножаться	flag	soft_rare		2	ра�
 hitopadesa-0	prath	prathitaṃ	17	прославленный	flag	soft_rare		2	прославить:V:2:9.37			
 hitopadesa-0	pratipad	pratipadyate	34	достигать	ok			3	достигать:V:3:47.90			
 hitopadesa-0	pratipatti	pratipattaye	7	постижение	flag	soft_rare		2	постижение:S:2:4.02			
-hitopadesa-0	pravah	pravahanti	46	тяжеловозы	flag	rare		1	тяжеловоз:S:1:0.19	унести	23.52	3
+hitopadesa-0	pravah	pravahanti	46	унести	ok			3	унести:V:3:23.52			
 hitopadesa-0	praviś	praviśanti	36	войти	ok			4	войти:V:4:246.52			
 hitopadesa-0	pravīṇatā	pravīṇatām	40	skill; proficiency	not_russian	not_russian						
 hitopadesa-0	pre	preto	14	после смерти	ok	phrase		4	смерть:S:4:346.72			
@@ -467,13 +467,13 @@ subhashita-beginner	DA	dhīyate		дай	flag	inflected	дать	4	дать:V:4:7
 subhashita-beginner	DArmika	dhārmikaḥ		добродетельный	flag	soft_rare		2	добродетельный:A:2:7.77			
 subhashita-beginner	DIra	dhīra		мудрый	ok			3	мудрый:A:3:29.09			
 subhashita-beginner	Dana	dhaneṣu		богатство	ok			3	богатство:S:3:58.93			
-subhashita-beginner	Darma	dharmeṇa		дхарма	flag	rare		1	дхарма:S:1:0.37	закон	284.39	4
+subhashita-beginner	Darma	dharmeṇa		закон	ok			4	закон:S:4:284.39			
 subhashita-beginner	Df	khaṅga		наделенный	flag	soft_rare		2	наделить:V:2:9.92			
 subhashita-beginner	I	yaḥ		просим	flag	inflected	просить	4	просить:V:4:335.68			
 subhashita-beginner	Kalu	khalu		же	ok							
 subhashita-beginner	Kid	khidyante		вдавил	flag	inflected,soft_rare	вдавить	2	вдавить:V:2:2.30			
 subhashita-beginner	Pal	phalāya		приносить	ok			3	приносить:V:3:74.52			
-subhashita-beginner	SAstra	śāstreṣu		шастры	flag	rare		1	шастра:S:1:0.04	учение	75.45	3
+subhashita-beginner	SAstra	śāstreṣu		учение	ok			3	учение:S:3:75.45			
 subhashita-beginner	SF	śaraṇam		защиты	ok			3	защита:S:3:90.50			
 subhashita-beginner	SI	śayyā		лежит	flag	inflected	лежать	4	лежать:V:4:355.43			
 subhashita-beginner	Sak	śakyāḥ		способен	flag	inflected	способный	4	способный:A:4:120.22			
@@ -502,7 +502,7 @@ subhashita-beginner	aho	aho		увы	ok
 subhashita-beginner	akftajYa	akṛtajñe		неблагодарный	flag	soft_rare		2	неблагодарный:A:2:6.28			
 subhashita-beginner	alpa	alpa		мало	ok							
 subhashita-beginner	anaGa	anagha		безупречный	flag	soft_rare		2	безупречный:A:2:7.30			
-subhashita-beginner	anarTa	ātmanā		не-артха	flag	rare			не-артх:S:-:-	зло	77.16	3
+subhashita-beginner	anarTa	ātmanā		зло	ok			3	зло:S:3:77.16			
 subhashita-beginner	anitya	anityam		невечен	ok			3	вечный:A:3:98.80			
 subhashita-beginner	anyaTA	anyathā		иначе	ok			4	иначе:ADV:4:117.98			
 subhashita-beginner	anyatra	anyatra		кроме	ok							
@@ -567,7 +567,7 @@ subhashita-beginner	garj	garjati		заревел	flag	inflected,soft_rare	зар
 subhashita-beginner	go	gavā		коров	flag	inflected	корова	3	корова:S:3:49.62			
 subhashita-beginner	grIzma	grīṣmeṇa		лето	ok			4	лето:S:4:154.21			
 subhashita-beginner	grah	grahas		взяв	flag	inflected	взять	4	взять:V:4:611.30			
-subhashita-beginner	guRa	guṇāḥ		гуны	flag	rare		1	гун:S:1:0.98	достоинства	76.86	3
+subhashita-beginner	guRa	guṇāḥ		достоинства	ok			3	достоинство:S:3:76.86			
 subhashita-beginner	guRi	tādṛś		гуны	flag	rare		1	гун:S:1:0.98			
 subhashita-beginner	gur	gurau		прими	flag	inflected	принять	4	принять:V:4:376.80			
 subhashita-beginner	guru	guruṣu		гуру	flag	soft_rare		2	гуру:S:2:1.41			
@@ -587,7 +587,7 @@ subhashita-beginner	jIv	jīvitavyeṣu		живет	flag	inflected	жить	4	ж�
 subhashita-beginner	jYA	jānanti		зная	flag	inflected	знать	5	знать:V:5:1740.03			
 subhashita-beginner	jaMgamya	jaṅgamāni		движущиеся	ok			3	двигаться:V:3:92.14			
 subhashita-beginner	jagat	jagat		живого	flag	inflected	живой	4	живой:A:4:316.42			
-subhashita-beginner	jagatI	jagati		джагати	flag	rare			джагать:S:-:-	земля	650.73	4
+subhashita-beginner	jagatI	jagati		земля	ok			4	земля:S:4:650.73			
 subhashita-beginner	jala	jalena		воды	ok			4	вода:S:4:573.16			
 subhashita-beginner	jan	jātena		родился	flag	inflected	родиться	3	родиться:V:3:99.42			
 subhashita-beginner	jana	janās		люди	ok			5	человек:S:5:2888.63			
@@ -766,7 +766,7 @@ subhashita-beginner	salila	salilena		воды	ok			4	вода:S:4:573.16
 subhashita-beginner	sam	samaḥ		вместе	ok			4	вместе:ADV:4:435.72			
 subhashita-beginner	samADA	samādhātum		сосредоточить	ok			3	сосредоточить:V:3:18.08			
 subhashita-beginner	samAcar	samācaret		совершай	flag	inflected	совершать	3	совершать:V:3:56.48			
-subhashita-beginner	samAna	samāne		самана	flag	inflected,rare	саман	1	саман:S:1:0.25	общий	461.42	4
+subhashita-beginner	samAna	samāne		общий	ok			4	общий:A:4:461.42			
 subhashita-beginner	samas	saṃbhavaḥ		привлекут	flag	inflected	привлечь	3	привлечь:V:3:35.83			
 subhashita-beginner	samudra	samudreṇa		океан	ok			3	океан:S:3:61.01			
 subhashita-beginner	samunnam	samunnatim		вознесен	flag	inflected,soft_rare	вознесённый	2	вознести:V:2:4.51			
