@@ -305,7 +305,7 @@ class ShopController extends Controller
                 // Обложка карточки ждуна — витринная плашка курса
                 // (Course::catalogBadgeUrl()): ассет 4:3, фолбэк image_path.
                 // Другие форматы баннеров здесь не нужны.
-                'course:id,slug,is_visible,image_path',
+                'course:id,slug,is_visible,image_path,lessons_count',
                 'course.designAssets' => fn ($q) => $q->where('format', '4:3'),
             ])
             ->orderBy('sort_order')
