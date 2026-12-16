@@ -249,7 +249,7 @@ hitopadesa-0	prasū	prasūto	размножаться	to set in motion; to rouse
 hitopadesa-0	prath	prathitaṃ	прославленный	to spread; to extend; to become larger or wider; to increase; to spread abroad (as a name…	17
 hitopadesa-0	pratipad	pratipadyate	достигать	to set foot upon; to enter; to go or resort to; to arrive at; to resch; to attain; to wal…	34
 hitopadesa-0	pratipatti	pratipattaye	постижение	gaining; obtaining; acquiring; perception; observation; ascertainment; knowledge; intelle…	7
-hitopadesa-0	pravah	pravahanti	тяжеловозы	to carry forwards; to draw or drag on wards; to carry off in flowing; to wash away; to le…	46
+hitopadesa-0	pravah	pravahanti	унести	to carry forwards; to draw or drag on wards; to carry off in flowing; to wash away; to le…	46
 hitopadesa-0	praviś	praviśanti	войти	to enter; to go into; to resort to (acc. or loc.); to marry; to lay or store up; to depos…	36
 hitopadesa-0	pravīṇatā	pravīṇatām	skill; proficiency	skill; proficiency	40
 hitopadesa-0	pre	preto	после смерти	to come forth; to appear; to begin; to go on; to proceed; to advance (esp. as a sacrifice…	14
@@ -467,13 +467,13 @@ subhashita-beginner	DA	dhīyate	дай
 subhashita-beginner	DArmika	dhārmikaḥ	добродетельный		
 subhashita-beginner	DIra	dhīra	мудрый		
 subhashita-beginner	Dana	dhaneṣu	богатство		
-subhashita-beginner	Darma	dharmeṇa	дхарма		
+subhashita-beginner	Darma	dharmeṇa	закон		
 subhashita-beginner	Df	khaṅga	наделенный		
 subhashita-beginner	I	yaḥ	просим		
 subhashita-beginner	Kalu	khalu	же		
 subhashita-beginner	Kid	khidyante	вдавил		
 subhashita-beginner	Pal	phalāya	приносить		
-subhashita-beginner	SAstra	śāstreṣu	шастры		
+subhashita-beginner	SAstra	śāstreṣu	учение		
 subhashita-beginner	SF	śaraṇam	защиты		
 subhashita-beginner	SI	śayyā	лежит		
 subhashita-beginner	Sak	śakyāḥ	способен		
@@ -502,7 +502,7 @@ subhashita-beginner	aho	aho	увы
 subhashita-beginner	akftajYa	akṛtajñe	неблагодарный		
 subhashita-beginner	alpa	alpa	мало		
 subhashita-beginner	anaGa	anagha	безупречный		
-subhashita-beginner	anarTa	ātmanā	не-артха		
+subhashita-beginner	anarTa	ātmanā	зло		
 subhashita-beginner	anitya	anityam	невечен		
 subhashita-beginner	anyaTA	anyathā	иначе		
 subhashita-beginner	anyatra	anyatra	кроме		
@@ -567,7 +567,7 @@ subhashita-beginner	garj	garjati	заревел
 subhashita-beginner	go	gavā	коров		
 subhashita-beginner	grIzma	grīṣmeṇa	лето		
 subhashita-beginner	grah	grahas	взяв		
-subhashita-beginner	guRa	guṇāḥ	гуны		
+subhashita-beginner	guRa	guṇāḥ	достоинства		
 subhashita-beginner	guRi	tādṛś	гуны		
 subhashita-beginner	gur	gurau	прими		
 subhashita-beginner	guru	guruṣu	гуру		
@@ -587,7 +587,7 @@ subhashita-beginner	jIv	jīvitavyeṣu	живет
 subhashita-beginner	jYA	jānanti	зная		
 subhashita-beginner	jaMgamya	jaṅgamāni	движущиеся		
 subhashita-beginner	jagat	jagat	живого		
-subhashita-beginner	jagatI	jagati	джагати		
+subhashita-beginner	jagatI	jagati	земля		
 subhashita-beginner	jala	jalena	воды		
 subhashita-beginner	jan	jātena	родился		
 subhashita-beginner	jana	janās	люди		
@@ -766,7 +766,7 @@ subhashita-beginner	salila	salilena	воды
 subhashita-beginner	sam	samaḥ	вместе		
 subhashita-beginner	samADA	samādhātum	сосредоточить		
 subhashita-beginner	samAcar	samācaret	совершай		
-subhashita-beginner	samAna	samāne	самана		
+subhashita-beginner	samAna	samāne	общий		
 subhashita-beginner	samas	saṃbhavaḥ	привлекут		
 subhashita-beginner	samudra	samudreṇa	океан		
 subhashita-beginner	samunnam	samunnatim	вознесен		
