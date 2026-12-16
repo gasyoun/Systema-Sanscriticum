@@ -25,10 +25,21 @@ _к.ф.н. М.Ю. Гасунс_
 фиксирует точку перед H9063-полировкой (читаемые локусы, леммы, обратный указатель).
 Ожидаемый сигнал улучшения — повторные заходы и трафик на `/topics` после анонса.
 
+## Ранний замер 16-12-2026 (вечер)
+
+| Метрика | Значение |
+|---|---|
+| `GET /dvaram/lesson-first` (точный путь) | 6: 15/Dec — 4 (совпадает с базлайном), 16/Dec — 2 |
+| `GET /dvaram/lesson-first/topics` (H9063) | 0 — внешнего трафика на новую страницу ещё нет |
+
+**Поправка метода:** команда ниже с `access.log*.gz` + `access.log` пропускает несжатые
+ротации `access.log.1` (первый замер 16-12 из-за этого дал 2 вместо 6). Правильный шаблон —
+`access.log*` (zcat -f сам разворачивает и .gz, и планые файлы).
+
 ## Как перемерить
 
 ```bash
-ssh root@193.232.229.92 'zcat -f /var/log/nginx/access.log*.gz /var/log/nginx/access.log 2>/dev/null | grep -cE "GET /dvaram/lesson-first" ; zcat -f /var/log/nginx/access.log*.gz /var/log/nginx/access.log 2>/dev/null | grep -E "GET /dvaram/lesson-first" | awk "{print \$4}" | cut -d: -f1 | sort | uniq -c | tail -20'
+ssh root@193.232.229.92 'zcat -f /var/log/nginx/access.log* 2>/dev/null | grep -cE "GET /dvaram/lesson-first" ; zcat -f /var/log/nginx/access.log* 2>/dev/null | grep -E "GET /dvaram/lesson-first" | awk "{print \$4}" | cut -d: -f1 | sort | uniq -c | tail -20'
 ```
 
 Частота пересмотра: неделя после анонса полировки (≈23-12-2026), затем — по запросу MG.
