@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -360,6 +361,61 @@ final class LongCourseTermTariffsTest extends TestCase
             ->assertOk()
             ->assertSee('Скидка по подписке «Арий»: −15%')
             ->assertSee('48 960');
+    }
+
+    public function test_course_card_names_each_package_range_before_selecting_it(): void
+    {
+        $course = $this->makeLongCourse('grammatika-po-kocerginoi-range-fixture', 'Длинный курс (тест)', 4800, 14);
+        $current = $course->tariffs()->where('type', 'block')->where('block_number', 14)->firstOrFail();
+        $quarter = Tariff::factory()->for($course)->create([
+            'title' => 'Тестовый пакет на три блока',
+            'type' => 'bundle',
+            'start_block' => 1,
+            'end_block' => 3,
+            'price' => 14400,
+        ]);
+        $year = Tariff::factory()->for($course)->create([
+            'title' => 'Тестовый пакет на двенадцать блоков',
+            'type' => 'bundle',
+            'start_block' => 1,
+            'end_block' => 12,
+            'price' => 57600,
+        ]);
+
+        $html = $this->get(route('shop.course.show', $course->slug))->assertOk()->getContent();
+        $selector = (new Crawler($html))->filter('[data-testid="long-course-term-selector"]');
+        $this->assertCount(1, $selector);
+        $this->assertSame(route('checkout.show', $current), $selector->filter('a[x-text]')->attr('href'));
+        $this->assertSame('Блок 14', $selector->filter('[x-text="options[selected].blocks_label"]')->text());
+
+        $buttons = $selector->filter('button');
+        $links = $selector->filter('.sr-only a');
+        $this->assertCount(3, $buttons);
+        $this->assertCount(3, $links);
+
+        foreach ([
+            [$current, '1 мес', null],
+            [$quarter, '3 мес', 'Блоки 1–3'],
+            [$year, '12 мес', 'Блоки 1–12'],
+        ] as $index => [$tariff, $label, $range]) {
+            $buttonText = $buttons->eq($index)->text();
+            $link = $links->eq($index);
+            $amount = number_format((float) $tariff->price, 0, '.', ' ').' ₽';
+
+            $this->assertSame(route('checkout.show', $tariff), $link->attr('href'));
+            $this->assertStringContainsString($label, $buttonText);
+            $this->assertStringContainsString($label, $link->text());
+            $this->assertStringContainsString($amount, $buttonText);
+            $this->assertStringContainsString($amount, $link->text());
+
+            if ($range === null) {
+                $this->assertStringNotContainsString('Блок 14', $buttonText);
+                $this->assertSame($label.' — '.$amount, $link->text());
+            } else {
+                $this->assertStringContainsString($range, $buttonText);
+                $this->assertStringContainsString($range, $link->text());
+            }
+        }
     }
 
     public function test_feature_flag_off_keeps_storefront_and_checkout_prod_inert(): void
