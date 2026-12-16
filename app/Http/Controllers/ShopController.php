@@ -191,6 +191,26 @@ class ShopController extends Controller
             ? route('shop.course.show', $course->slug)
             : $fallback;
 
+        // Don't promise a specific course when only the catalog is available.
+        $yogaCtas = [];
+        $recitationSlug = 'recitaciia';
+        if (isset($recommended['yoga'])) {
+            $yogaCtas[] = [
+                'label' => 'К курсу →',
+                'url' => route('shop.course.show', $recommended['yoga']->slug),
+                'primary' => true,
+            ];
+        } elseif (Category::query()->where('slug', $recitationSlug)->where('is_visible', true)
+            ->whereHas('courses', fn ($query) => PrivateArchiveEligibility::scopePublic($query->withOwnCatalogCard()->where('is_visible', true)))
+            ->exists()) {
+            $yogaCtas[] = [
+                'label' => 'Курсы по рецитации →',
+                'url' => url(ShopCatalogUrl::build(categorySlugs: [$recitationSlug])),
+                'primary' => true,
+            ];
+        }
+        $yogaCtas[] = ['label' => 'Смотреть каталог', 'url' => $catalogUrl, 'primary' => $yogaCtas === []];
+
         // Данные квиза (порт мастер-квиза ORS-FAQ, переретаргетированный на
         // маршруты магазина). Рендерится Alpine-компонентом на странице.
         $quiz = [
@@ -227,10 +247,7 @@ class ShopController extends Controller
                 'yoga' => [
                     'title' => 'Йога и рецитация',
                     'body' => 'Рецитация и мантропение не требуют знания языка — начать можно сразу. Философию йоги (Йога-сутры) можно взять параллельно.',
-                    'ctas' => [
-                        ['label' => 'К курсу →', 'url' => $courseUrl($recommended['yoga'] ?? null, $catalogUrl), 'primary' => true],
-                        ['label' => 'Смотреть каталог', 'url' => $catalogUrl, 'primary' => false],
-                    ],
+                    'ctas' => $yogaCtas,
                 ],
                 'philo' => [
                     'title' => 'Философия и тексты',
