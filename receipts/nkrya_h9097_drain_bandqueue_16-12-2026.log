@@ -1,0 +1,12 @@
+{
+ "_drain_queue": {
+  "asked": 14,
+  "banded": 14
+ },
+ "_evidence": {
+  "cached_keys": 1091,
+  "live_lookups": 0,
+  "offline_misses": 0,
+  "http_429_backoffs": 0
+ }
+}

@@ -1,4 +1,4 @@
-_Created: 23-09-2026 · Last updated: 16-12-2026 (H8540: live band pass COMPLETE — `offline_misses: 0`, cache 1091 keys, sheet 2 published, voted 8/2/0 same day and applied upstream — kosha #795 + Systema apply PR; executor OxAlpha GLM 5.3 Flash `zai-coding-plan/glm-5.3-flash`)_
+_Created: 23-09-2026 · Last updated: 16-12-2026 (H9097: negation rule applied — 15 banded wordings landed, sheet 3 published, gates PASS 10/10 + YELLOW; executor OxAlpha GLM 5.3 Flash `zai-coding-plan/glm-5.3-flash`)_
 
 # НКРЯ-линт русских переводов в колодах для начинающих: отчёт первого прохода (H5285)
 
@@ -79,48 +79,21 @@ New facts the complete pass adds:
 
 **Finding for the next pass (full body in [kosha PR #795](https://github.com/gasyoun/kosha/pull/795)):** kosha `lemma_rows()` walks gloss-entry dicts (`{surface, lemma(, root)}`) as if they were chunks and spawns phantom `lemmas_for_srs.tsv` rows keyed by the Russian gloss values — measured 415 rows (~32% of the feed, all `status=empty`) on 16-12-2026. A refreeze after any gloss-slot edit leaks the new gloss into phantom identity and can silently drop a row on a (pack, lemma) key collision; the sheet-2 apply therefore edited the derived pin surgically instead of re-deriving. Fixing the walk removes 415 deck rows — a data-deletion ruling to make explicitly, not a vote-apply side effect.
 
-## Review sheet 1 (23-09-2026, superseded by sheet 2's fuller population)
+## Review sheet 3 (16-12-2026, H9097): the negation rule applied
 
-[НКРЯ: редкие слова на карточках для начинающих — заменить?](https://gasyoun.github.io/vote/sheets/systema_nkrya_gloss_lint_rare_swaps_23-09-2026.html) has 3 cards. Screening: 477 deterministic (dictionary form), 14 lookup (ambiguous, resolved by Sanskrit part of speech), 6 agent (band 2 notes), 3 human.
+[НКРЯ: редкие слова на карточках для начинающих — заменить? (лист 3)](https://gasyoun.github.io/vote/sheets/systema_nkrya_gloss_lint_rare_swaps3_16-12-2026.html) has **10 cards** — all applications of the rule sheet 2 approved: a-/an- fused negation glosses reformulated from frequent Russian words (band 3–5 measured against band 1–2 current). Completed by H9097 (OxAlpha GLM 5.3 Flash `zai-coding-plan/glm-5.3-flash`) on 16-12-2026:
 
-1. `ajara` «нестареющий» → «вечно молодой».
-2. `anartha` «не-артха» → «вред».
-3. Policy: for a-/an- negations, should the agent propose a wording from frequent words?
+- **15 new wordings** landed in [reword_proposals.tsv](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/data/nkrya_lint/reword_proposals.tsv) (24→39): без недостатков, без страха, без благодарности (×2), не учёный, не выполненное, что невозможно выполнить, нежный голос, такого ещё не было, кого не победить, лучше всех, что не гибнет, не переставая, всегда внимательный (×2) — banded live via `--measure` (**+10 cache keys 1091→1101, 0 HTTP 429s**; receipts [measure](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/receipts/nkrya_h9097_measure_negation_wordings_16-12-2026.log), [run-1 import-fail](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/receipts/nkrya_h9097_drain_run1_importfail_16-12-2026.log) — the `NKRYA_CLIENT_SRC` trap: the var holds the client **directory**, not the .py).
+- **band_queue drained to zero the cheap way**: all 14 queued lemmas were already in the H8540 cache — the drain receipt reads `asked: 14, banded: 14, live_lookups: 0` ([nkrya_h9097_drain_bandqueue_16-12-2026.log](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/receipts/nkrya_h9097_drain_bandqueue_16-12-2026.log)); the queue file is rewritten header-only (nothing unmeasured in the carded sources).
+- **Negation population 19→18**: sheet-2's count included two anartha rows; the H8540 apply flipped one to «вред» (`rare`→`ok`), so 18 rows remain, 15 of them newly worded here (ajara, anartha, gāmin already carried proposals).
+- **Cards**: 10 negation rewordings, lemmas first (ajara, akṣama, akṣaya, ananuṣṭhāna, anartha, anuttama, apaṇḍita, atandrita, durdharṣa, gāmin — hitopadesa-0). Screening: 100 deterministic, 7 lookup, 336 agent, 10 human. Overflow: 8 class rows + the 24 pre-sheet-3 proposals → sheet 4. The script now cards band-2 negation rows that carry a banded proposal (the approved rule's own application) and no longer cuts the policy card — its verdict is recorded in the sheet-2 decisions JSON.
+- **Gates**: evidence gate PASS 10/10; vote-readiness gate YELLOW (reject-store family unknown — the same known-yellow zone as sheet 2, `review_reject_policy.json` still has no row for this family; remote-only evidence notes). Approved wordings go to the upstream feeds (kosha `reading/data/hitopadesa-0.json`), never to the Systema seeds.
 
-Decisions file: `Systema-Sanscriticum/review/systema-sanscriticum-nkrya-gloss-lint_rare-swaps_23-09-2026_decisions.json`.
+**The vendored seed still carries the pre-#796 freeze** (lemmas_for_srs.tsv, 1 286 rows): the fixed kosha reader (`lemma_rows()` walk fixed in kosha PR #796) derives 870 rows, but re-vendoring deletes ~415 phantom deck rows — the data-deletion ruling line 80 asked for, still open, deliberately not taken as a side effect of this pass.
 
-## Band pass, second attempt — 24-09-2026 (H5397): blocked on the keychain, not on the rate limit
+## History (moved 16-12-2026, token-size gate)
 
-The residual m1 was minted as H5397 and picked up by an unattended Windows worker. The pass did **not** start: the band lookups need the `ruscorpora-api` token, and no box an agent can drive holds a readable copy of it.
-
-Measured state on `main` at 2c3f5d94, `python scripts/nkrya_gloss_lint.py lemmas roots --offline`:
-
-| | value |
-|---|---|
-| `cached_keys` | 67 |
-| `live_lookups` | 0 |
-| `offline_misses` | **865** |
-| `http_429_backoffs` | 0 |
-
-865 remaining lookups at roughly 60 an hour is about **14.5 hours** — unchanged from the 23-09 estimate, and the acceptance bar (`offline_misses: 0`) is still that one long unattended run away. The lint TSVs regenerated byte-identical, so nothing has drifted since H5285.
-
-What was probed on 24-09-2026, each live, in this order:
-
-1. Windows box (MSI): `RUSCORPORA_API_TOKEN` unset; `keyring.get_password('ruscorpora-api', 'token')` returns `None`; `storage/app/nkrya_cache` is empty. No token here.
-2. The Mac is up on the tailnet (`macbook-air`, 100.90.97.31) and accepts key-auth ssh as `mac`. Both checkouts are present; `/opt/homebrew/bin/python3.13` is the only python there with `pymorphy3` (system `python3` has none).
-3. The keychain **item exists** — `security find-generic-password -s ruscorpora-api` prints its attributes, created 20260923073914Z, `acct="mac"`.
-4. Reading its **value** over ssh fails: `security … -w` exits **36** (`errSecInteractionNotAllowed`), and `security show-keychain-info` says `User interaction is not allowed`. The login keychain does not open for a non-GUI session.
-5. The usual workaround does not apply either: `launchctl asuser $(id -u) security …` answers `Could not switch to audit session: Operation not permitted` (it needs root), and `sudo -n true` on the Mac needs a password.
-
-So this is a human-gated step, and the gate is a GUI session — not a missing credential, not the rate limit. A Terminal window opened on the Mac itself inherits the unlocked login keychain and reads the token with no prompt.
-
-[`scripts/nkrya_h5397_mac_launch.sh`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/scripts/nkrya_h5397_mac_launch.sh) does the whole launch in one line: it refuses if a run is already live (`pgrep`), reads the token, fetches `origin`, creates the worktree `Systema-Sanscriticum-h5397-mac` off `origin/main` (the pass writes the tracked evidence cache, so it may not run in the guarded main tree), and `nohup`s the run into `~/nkrya_h5397.log`. On the Mac:
-
-```bash
-bash ~/Documents/GitHub/Systema-Sanscriticum/scripts/nkrya_h5397_mac_launch.sh
-```
-
-Afterwards ssh is fine again — the run survives the launching terminal, and progress is `tail -f ~/nkrya_h5397.log`.
+Sheet-1 section and the 24-09 H5397 keychain attempt moved to [NKRYA_GLOSS_LINT_HISTORY_23-09-2026.md](NKRYA_GLOSS_LINT_HISTORY_23-09-2026.md).
 
 ## Residuals
 
