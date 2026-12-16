@@ -129,6 +129,16 @@ class StorefrontEvent
             return $landing->webinar_recording_url ? 'Смотреть запись' : 'Подробнее';
         }
 
-        return $landing->button_text ?: 'Записаться';
+        $buttonText = $landing->button_text ?: 'Записаться';
+        if ($buttonText === 'Записаться' && ! $landing->hasStatusBlock()) {
+            foreach ($landing->content ?? [] as $block) {
+                if (is_array($block) && ($block['type'] ?? null) === 'course_finished_block'
+                    && ! self::isUpcoming($landing, $now)) {
+                    return 'О курсе';
+                }
+            }
+        }
+
+        return $buttonText;
     }
 }
