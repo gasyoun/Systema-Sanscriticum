@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\LandingPage;
-use Illuminate\Support\Facades\Cache; // Обязательно добавляем фасад Cache
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\View\View;
 
 class PromoController extends Controller
 {
-    public function show($slug)
+    public function show(Request $request, string $slug): View|RedirectResponse
     {
         // Кэшируем результат на 24 часа (86400 секунд).
         // Ключ кэша уникален для каждого лендинга, например: 'promo_page_sanskrit-bazoviy'
@@ -16,6 +19,12 @@ class PromoController extends Controller
                 ->where('is_active', true)
                 ->firstOrFail();
         });
+
+        // The old intro landing only advertises the offer; registration lives
+        // on the current marathon page, which also knows if a live session is staffed.
+        if ($slug === config('marathon.landing_slug')) {
+            return redirect()->route('marathon.show', $request->query())->withFragment('marathon-form');
+        }
 
         $useBuilder = ! empty($page->content) && is_array($page->content) && count($page->content) > 0;
 
