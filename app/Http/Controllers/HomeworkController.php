@@ -9,6 +9,7 @@ use App\Models\HomeworkSubmission;
 use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
 use App\Models\Payment;
+use App\Services\Access\StaffArchiveAccess;
 use App\Services\HomeworkImagePdfService;
 use App\Services\HomeworkService;
 use App\Services\Payments\B2bGroupEntitlement;
@@ -330,6 +331,12 @@ class HomeworkController extends Controller
         // поток — сабмишен попадал в чужую очередь проверки и в уведомления.
         if (! $lesson->isVisibleToGroupsOf($user)) {
             abort(403, 'Этот урок относится к другой группе курса.');
+        }
+
+        // Персонал с доступом к архиву (StaffArchiveAccess) — «плеер пускает ⇒
+        // ДЗ принимает»: тот же забор, что и у плеера.
+        if (StaffArchiveAccess::allows($user)) {
+            return;
         }
 
         if ($lesson->is_free) {

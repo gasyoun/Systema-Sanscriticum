@@ -12,6 +12,7 @@ use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
 use App\Models\LessonView;
 use App\Models\Schedule;
+use App\Services\Access\StaffArchiveAccess;
 use App\Services\AccessDiagnosticsService;
 use App\Services\Activity\CabinetTelemetry;
 use App\Services\Cabinet\GrammarLadder;
@@ -54,8 +55,11 @@ trait StudentCourseContentConcerns
         // право даёт членство, а не запись на поток.
         $clubCovers = app(ClubEntitlement::class)->coversCourse($user, $course);
 
+        // Персоналу с доступом к архиву курс открыт без группы (StaffArchiveAccess).
         abort_unless(
-            $clubCovers || $course->groups()->whereIn('groups.id', $userGroupIds)->exists(),
+            $clubCovers
+            || StaffArchiveAccess::allows($user)
+            || $course->groups()->whereIn('groups.id', $userGroupIds)->exists(),
             404
         );
 
@@ -70,7 +74,7 @@ trait StudentCourseContentConcerns
             $lessonsQuery->orderBy('sort_order')->orderBy('created_at')->get(),
             $user,
         );
-        $unlockedTariffs = $this->getUserUnlockedTariffs($user->id, $course->slug);
+        $unlockedTariffs = $this->lessonKeysFor($user, $course);
         $grantedLessonIds = LessonAccessGrant::userGrantedLessonIds($user, (int) $course->id);
 
         // H2333: “where is lesson 1?” when this shell continues another course.
@@ -160,7 +164,6 @@ trait StudentCourseContentConcerns
         $user = auth()->user();
         $course = Course::resolveBySlugOrFail($courseSlug);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
-        $courseSlug = $course->slug;
 
         // Дрип мини-курса: урок ещё не открыт для этого студента — показываем
         // карточку с датой открытия вместо контента.
@@ -175,7 +178,7 @@ trait StudentCourseContentConcerns
             ]);
         }
 
-        $access = $this->resolveLessonAccessGate($user, $course, $lesson, $courseSlug);
+        $access = $this->resolveLessonAccessGate($user, $course, $lesson);
         if ($access['redirect'] !== null) {
             return $access['redirect'];
         }
@@ -369,11 +372,23 @@ trait StudentCourseContentConcerns
             return;
         }
 
-        $unlocked = $this->getUserUnlockedTariffs($user->id, $course->slug);
-
-        if (! $lesson->isUnlockedBy($unlocked)) {
+        if (! $lesson->isUnlockedBy($this->lessonKeysFor($user, $course))) {
             abort(403, 'Нет доступа к этому уроку.');
         }
+    }
+
+    /**
+     * Ключи уроков курса для гейта просмотра: персоналу с доступом к архиву —
+     * ключ архивного доступа (StaffArchiveAccess), остальным — оплаченные
+     * тарифы. getUserUnlockedTariffs() напрямую в гейтах просмотра не звать:
+     * чекаут ждёт от него правду о платежах, а не о правах персонала.
+     *
+     * @return list<string>
+     */
+    private function lessonKeysFor($user, Course $course): array
+    {
+        return StaffArchiveAccess::lessonKeys($user)
+            ?? $this->getUserUnlockedTariffs($user->id, $course->slug);
     }
 
     /**
@@ -390,11 +405,12 @@ trait StudentCourseContentConcerns
         $course = Course::resolveBySlugOrFail($slug);
         abort_unless($course->is_active, 404);
         abort_unless(
-            $course->groups()->whereIn('groups.id', $userGroupIds)->exists(),
+            StaffArchiveAccess::allows($user)
+            || $course->groups()->whereIn('groups.id', $userGroupIds)->exists(),
             404
         );
 
-        $unlockedTariffs = $this->getUserUnlockedTariffs($user->id, $course->slug);
+        $unlockedTariffs = $this->lessonKeysFor($user, $course);
 
         if (empty($unlockedTariffs)) {
             return back()->with('error', 'У вас нет оплаченных блоков для этого курса.');
@@ -410,7 +426,8 @@ trait StudentCourseContentConcerns
     /**
      * Библиотека курса — реестр ссылок на литературу (фаза 1).
      *
-     * Доступ: курс активен + студент в группе курса. Тарифы НЕ гейтят страницу
+     * Доступ: курс активен + студент в группе курса (персоналу с доступом к
+     * архиву — без группы). Тарифы НЕ гейтят страницу
      * целиком — иначе общая библиография курса исчезала бы в промежутках между
      * оплатами блоков. Материал, привязанный к уроку, наследует замок этого
      * урока по той же формуле, что и showCourse().
@@ -425,11 +442,12 @@ trait StudentCourseContentConcerns
         $course = Course::resolveBySlugOrFail($slug);
         abort_unless($course->is_active, 404);
         abort_unless(
-            $course->groups()->whereIn('groups.id', $userGroupIds)->exists(),
+            StaffArchiveAccess::allows($user)
+            || $course->groups()->whereIn('groups.id', $userGroupIds)->exists(),
             404
         );
 
-        $unlockedTariffs = $this->getUserUnlockedTariffs($user->id, $course->slug);
+        $unlockedTariffs = $this->lessonKeysFor($user, $course);
         $grantedLessonIds = LessonAccessGrant::userGrantedLessonIds($user, (int) $course->id);
 
         $materials = CourseMaterial::query()
@@ -577,7 +595,7 @@ trait StudentCourseContentConcerns
         return compact('hasRecognizedVideo', 'videoResumeEnabled', 'kinescopeEmbedUrl', 'resumePosition', 'resumeDuration', 'upcomingSession');
     }
 
-    private function resolveLessonAccessGate($user, Course $course, Lesson $lesson, string $courseSlug): array
+    private function resolveLessonAccessGate($user, Course $course, Lesson $lesson): array
     {
         // Конспекты XXX/XXXI — отдельный платный материал, купленный блок его
         // не открывает. Проверка ДО трекинга просмотра и до выдачи контента.
@@ -609,7 +627,7 @@ trait StudentCourseContentConcerns
         }
 
         // --- БЛОК ЗАЩИТЫ ДОСТУПА С УЧЕТОМ КОНКРЕТНОГО КУРСА ---
-        $unlockedTariffs = $this->getUserUnlockedTariffs($user->id, $courseSlug);
+        $unlockedTariffs = $this->lessonKeysFor($user, $course);
 
         // Открытые уроки/вебинары доступны любому залогиненному без покупки
         $isFreeLesson = (bool) $lesson->is_free;
