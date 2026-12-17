@@ -15,7 +15,8 @@ use PHPUnit\Framework\TestCase;
  */
 class CoursePostCompletenessCheckTest extends TestCase
 {
-    /** ОРИГИНАЛ t.me/institutsanskrita/2382 дословно — регрессия, ради которой существует гейт. */
+    /** ОРИГИНАЛ t.me/institutsanskrita/2382 дословно — регрессия, ради которой существует гейт.
+     *  Несёт ё («создаёт», «соединённый») — с 16-12-2026 (H9103) отказывается и по C8. */
     private const RED_2382 = <<<'TXT'
         ❓ ВОПРОС ИЗ КЛАССА · САХИТЬЯ
 
@@ -56,11 +57,11 @@ class CoursePostCompletenessCheckTest extends TestCase
         соединяются слово и смысл, форма и содержание. Это одно из определений
         кавьи, поэтического произведения.
 
-        В Большом петербургском словаре: साहित्य sāhitya — от sahita «соединённый».
+        В Большом петербургском словаре: साहित्य sāhitya — от sahita «соединенный».
         Два смысла: 1〉 «соединение, сочетание; согласованность»; 2〉 «поэтическое
         произведение, искусство поэзии».
 
-        Курс «Санскритская литература» прошёл в 2025 году — сегодня доступен
+        Курс «Санскритская литература» прошел в 2025 году — сегодня доступен
         только в записи: тексты эпоса, литературы и поэзии в историческом
         контексте. Доступ к записям бессрочный.
 
@@ -95,14 +96,14 @@ class CoursePostCompletenessCheckTest extends TestCase
         #санскрит #ловушка
         TXT;
 
-    private const RED_2382_CODES = ['C1', 'C3', 'C4', 'C5', 'C6', 'C7'];
+    private const RED_2382_CODES = ['C1', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8'];
 
     /** Имя проверки в маркере пропуска → код дефекта. */
-    private const CODE_OF = ['титул' => 'C1', 'ссылка' => 'C3', 'тэги' => 'C4', 'доступ' => 'C5', 'словарь' => 'C6', 'якорь' => 'C7'];
+    private const CODE_OF = ['титул' => 'C1', 'ссылка' => 'C3', 'тэги' => 'C4', 'доступ' => 'C5', 'словарь' => 'C6', 'якорь' => 'C7', 'буква ё' => 'C8'];
 
     private const TAGS = '#ловушка #санскрит #языкознание #леонов #санскритская_литература';
 
-    private const LIVE = 'Курс идёт с сентября по декабрь.';
+    private const LIVE = 'Курс идет с сентября по декабрь.'; // ё-свободно: C8, H9103
 
     private CoursePostCompletenessCheck $check;
 
@@ -136,7 +137,7 @@ class CoursePostCompletenessCheckTest extends TestCase
     {
         foreach ([
             self::LIVE => [],
-            'Курс прошёл в 2025 году — сегодня доступен только в записи.' => [],
+            'Курс прошел в 2025 году — сегодня доступен только в записи.' => [],
             'Курс «Санскритская литература» — в записи: доступ к записям бессрочный.' => ['C5'],
             'Как проходят занятия, можно увидеть в записи открытого занятия.' => ['C5'],
             'Занятия по средам.' => ['C5'],
@@ -159,6 +160,21 @@ class CoursePostCompletenessCheckTest extends TestCase
         $this->assertTrue($r['detected']);
         $this->assertSame([], $r['defects']);
         $this->assertSame([], $r['warnings']);
+    }
+
+    public function test_a_yo_letter_is_a_c8_defect_and_its_marker_skips_it(): void
+    {
+        // 16-12-2026 (H9103): канон дома «без ё — нигде» — буква ё в тексте дефектна;
+        // позитивный контроль ё-свободен, возвращённая ё отказывает ровно по C8.
+        $yo = str_replace(['соединенный', 'прошел'], ['соединённый', 'прошёл'], self::GREEN_2382."\n".self::GREEN_2382_ANCHORS);
+
+        $r = $this->check->check('', $yo);
+        $this->assertSame(['C8'], self::codes($r['defects']));
+        $this->assertStringContainsString('«прошёл»', $r['defects'][0]);
+        $this->assertStringContainsString('«соединённый»', $r['defects'][0]);
+
+        $omitted = str_replace('соединённый', '[course-post-omit: буква ё — цитата источника] соединённый', $yo);
+        $this->assertSame([], self::codes($this->check->check('', $omitted)['defects']));
     }
 
     public function test_teacher_anchor_and_course_key_are_seen_in_the_raw_html_href(): void

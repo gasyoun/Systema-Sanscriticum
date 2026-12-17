@@ -6,7 +6,7 @@ namespace App\Services\Content;
 
 /**
  * Fail-closed completeness gate for course-bearing series posts (H8643, canon
- * D1–D24; MG 27-11-2026).
+ * D1–D24; MG 27-11-2026; + C8 «без ё», MG 16-12-2026, H9103).
  *
  * PHP mirror of claude-config scripts/course_post_gate.py: the same checks,
  * the same names and the same deliberate-omission marker — the semantics are
@@ -36,6 +36,12 @@ namespace App\Services\Content;
  *                samskrte.ru/prepodavately/<slug> (D3/D4) or, where the
  *                teacher has no samskrte.ru page, his samskrtam.ru page from
  *                the explicit list in TEACHER_PAGE_RE (D29, 28-11-2026)
+ *   C8 ё       — the letter ё nowhere in the text — the house canon
+ *                «без ё — нигде» (MG 16-12-2026, chat word after the anumana
+ *                «Слово с историей» post reached MG carrying
+ *                «ещё»/«обращённые»; H9103). The omit-marker name is
+ *                «буква ё» — a bare «ё» would substring-match any marker
+ *                that merely mentions the letter.
  *
  * ONE deliberate difference from the Python file (tightened 27-11-2026): C5
  * no longer accepts a bare «в записи» — it let t.me/samskrtamru/4371 («в
@@ -74,8 +80,8 @@ final class CoursePostCompletenessCheck
     /** Начало маркера намеренного пропуска: `[course-post-omit: <имя> — <причина>]`. */
     public const OMIT_PREFIX = '[course-post-omit:';
 
-    /** Имена проверок для маркера пропуска, в порядке кодов C1…C7. */
-    public const CHECK_NAMES = ['титул', 'ссылка', 'тэги', 'доступ', 'словарь', 'якорь'];
+    /** Имена проверок для маркера пропуска, в порядке кодов C1…C8. */
+    public const CHECK_NAMES = ['титул', 'ссылка', 'тэги', 'доступ', 'словарь', 'якорь', 'буква ё'];
 
     private const SERIES_TAGS = ['#вопрос', '#ловушка', '#слово', '#неделя'];
 
@@ -237,6 +243,26 @@ final class CoursePostCompletenessCheck
             $defects[] = 'C7 якорь: имя преподавателя не ведёт на страницу преподавателя '
                 .'(samskrte.ru/prepodavately/<slug>; для М. Ю. Гасунса — samskrtam.ru/marcis-gasuns/, D29; '
                 .'якорь ставится ссылкой на имя в тексте, D3/D4)';
+        }
+
+        // C8 ё — канон дома «без ё — нигде» (MG 16-12-2026, H9103)
+        if (! $skipped('буква ё')) {
+            preg_match_all('/[А-ЯЁа-яё]+/u', $plain, $yoMatches);
+            $yoWords = array_values(array_unique(array_filter(
+                $yoMatches[0] ?? [],
+                static fn (string $word): bool => str_contains($word, 'ё'),
+            )));
+            sort($yoWords, SORT_STRING);
+            if ($yoWords !== []) {
+                $shown = implode(', ', array_map(
+                    static fn (string $word): string => '«'.$word.'»',
+                    array_slice($yoWords, 0, 5),
+                ));
+                $more = count($yoWords) > 5 ? ' (и ещё '.(count($yoWords) - 5).')' : '';
+                $defects[] = 'C8 ё: буква ё в тексте: '.$shown.$more.' — канон дома '
+                    .'«без ё — нигде», замени на е (MG 16-12-2026); цитата источника, где ё нельзя '
+                    .'убрать, подписывается [course-post-omit: буква ё — причина]';
+            }
         }
 
         if ($omitted !== []) {
