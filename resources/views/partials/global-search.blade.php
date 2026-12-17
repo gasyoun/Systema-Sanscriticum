@@ -42,10 +42,11 @@
              finally { this.engineLoading = false; }
          },
          async lookup() {
-             const query = this.q.trim();
-             if (query.length < 2) { this.results = []; this.open = false; this.active = -1; return; }
+             if (this.q.trim().length < 2) { this.results = []; this.open = false; this.active = -1; return; }
              await this.ensureEngine();
-             if (!this.engine) return;
+             // Поле могло измениться, пока загружался индекс.
+             const query = this.q.trim();
+             if (!this.engine || query.length < 2) return;
              this.results = this.engine.search(query, 5);
              this.open = this.results.length > 0;
              this.active = this.open ? 0 : -1;
