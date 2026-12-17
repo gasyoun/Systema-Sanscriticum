@@ -9,6 +9,8 @@ use App\Models\Course;
 use App\Models\CourseWaitlistItem;
 use App\Models\Tariff;
 use App\Models\User;
+use App\Services\CuratorNotifier;
+use App\Services\Waitlist\ZhdunVoterNotifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Symfony\Component\DomCrawler\Crawler;
@@ -58,7 +60,7 @@ class DigitalLiteracyWaitlistPriceTest extends TestCase
             ->assertJsonPath('data.0.price', 25000);
     }
 
-    public function test_course_detail_hides_only_its_expired_lower_bound_when_the_date_is_not_set(): void
+    public function test_course_detail_hides_the_expired_lower_bound_without_inventing_a_start_date(): void
     {
         $this->travelTo(Carbon::parse('2026-12-17 12:00'));
         $item = $this->intake();
@@ -74,7 +76,70 @@ class DigitalLiteracyWaitlistPriceTest extends TestCase
         $this->get($url)->assertOk()->assertSee('Старт не раньше 15.01.2027.');
 
         $item->update(['earliest_start_at' => '2026-10-01', 'planned_start_at' => '2027-01-15']);
-        $this->get($url)->assertOk()->assertSee('Старт не раньше 01.10.2026.');
+        $this->get($url)->assertOk()
+            ->assertSee('Дата уточняется.')
+            ->assertDontSee('Старт не раньше 01.10.2026.')
+            ->assertDontSee('15.01.2027');
+        $this->assertSame('2027-01-15', $item->fresh()->planned_start_at->toDateString());
+
+        config(['upcoming_intakes.cifrovaia-gramotnost' => [
+            'title' => 'Тестовый набор',
+            'meta_title' => 'Тестовый набор',
+            'waitlist_slug' => $item->slug,
+            'starts_at' => '2027-02-20 11:00',
+            'timezone' => 'Europe/Moscow',
+            'weekly_label' => 'Тестовое расписание',
+        ]]);
+        $details = new Crawler($this->get($url)->assertOk()->getContent());
+        $this->assertStringContainsString(
+            'Новая группа с 20 февраля 2027 года',
+            $details->filter('[data-testid="upcoming-intake"]')->text(),
+        );
+        $box = $details->filter('[data-testid="course-waitlist-box"]')->text();
+        $this->assertStringNotContainsString('Дата уточняется.', $box);
+        $this->assertStringNotContainsString('01.10.2026', $box);
+    }
+
+    public function test_detail_date_remains_unscheduled_through_quorum_and_withdrawal(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-17 12:00'));
+        $item = $this->intake();
+        $item->update(['earliest_start_at' => '2026-10-01', 'min_payers' => 2]);
+        $tariff = Tariff::factory()->for($item->course)->create([
+            'type' => 'full',
+            'price' => 25_000,
+            'is_active' => false,
+        ]);
+        config(['features.waitlist_auto_payment' => true]);
+        $this->mock(CuratorNotifier::class)->shouldReceive('waitlistPaymentOpened')->once();
+        $this->mock(ZhdunVoterNotifier::class)->shouldReceive('notifyPaymentOpened')->once()->andReturn(null);
+
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+        $payload = ['slug' => $item->slug, 'regions' => ['course']];
+        foreach ([
+            [$first, 'vote', 1, false, CourseWaitlistItem::STATUS_COLLECTING],
+            [$second, 'vote', 2, true, CourseWaitlistItem::STATUS_PAYMENT_OPEN],
+            [$second, 'unvote', 1, false, CourseWaitlistItem::STATUS_PAYMENT_OPEN],
+        ] as [$user, $action, $votes, $thresholdMet, $status]) {
+            $response = $this->actingAs($user)
+                ->postJson(route('shop.waitlist.'.$action), $payload)
+                ->assertOk()
+                ->assertJsonPath('votes', $votes)
+                ->assertJsonPath('threshold_met', $thresholdMet);
+            $box = (new Crawler($response->json('regions.course')))->text();
+            $this->assertStringContainsString('Дата уточняется.', $box);
+            $this->assertStringNotContainsString('01.10.2026', $box);
+            $this->assertSame($status, $item->fresh()->status);
+            $this->assertNull($item->fresh()->planned_start_at);
+            $this->assertSame($status === CourseWaitlistItem::STATUS_PAYMENT_OPEN, $tariff->fresh()->is_active);
+            $this->assertSame(25_000, (int) $tariff->fresh()->price);
+        }
+
+        $this->assertSame('2026-10-01', $item->fresh()->earliest_start_at->toDateString());
+        $this->assertDatabaseCount('waitlist_votes', 1);
+        $this->assertDatabaseCount('tariffs', 1);
+        $this->assertDatabaseCount('payments', 0);
     }
 
     public function test_guest_submission_keeps_the_existing_login_path_and_does_not_count_a_vote(): void

@@ -11,10 +11,14 @@
     $voteLabel = $fullCoursePriceLabel === null || $application
         ? null
         : (auth()->check() ? 'Хочу в группу, без оплаты' : 'Войти, чтобы проголосовать');
-    $hideExpiredLowerBound = $isDigitalLiteracy
-        && $item->status === \App\Models\CourseWaitlistItem::STATUS_COLLECTING
-        && $item->planned_start_at === null
-        && $item->earliest_start_at?->lt(today());
+    $usesDigitalLiteracyDateRule = $isDigitalLiteracy && in_array($item->status, [
+        \App\Models\CourseWaitlistItem::STATUS_COLLECTING,
+        \App\Models\CourseWaitlistItem::STATUS_PAYMENT_OPEN,
+    ], true);
+    // In both the page and its AJAX regions, application means the public UpcomingIntake is shown above.
+    $hasPublicStart = $usesDigitalLiteracyDateRule && $application;
+    $earliestStart = $item->earliest_start_at;
+    $showLowerBound = $earliestStart && (! $usesDigitalLiteracyDateRule || ! $earliestStart->lt(today()));
 @endphp
 
 <div class="bg-[#111622] rounded-2xl p-8 border border-[#1F2636] text-center max-w-md mx-auto"
@@ -41,11 +45,13 @@
             Голосование без оплаты. @guest Голос будет учтён после входа. @endguest
         </p>
     @endif
-    @if($item->earliest_start_at && ! $hideExpiredLowerBound)
-        <p class="text-xs text-slate-500 mb-4">Старт не раньше {{ $item->earliest_start_at->format('d.m.Y') }}.</p>
-    @else
-        <p class="text-xs text-slate-500 mb-4">Дата уточняется.</p>
-    @endif
+    @unless($hasPublicStart)
+        @if($showLowerBound)
+            <p class="text-xs text-slate-500 mb-4">Старт не раньше {{ $earliestStart->format('d.m.Y') }}.</p>
+        @else
+            <p class="text-xs text-slate-500 mb-4">Дата уточняется.</p>
+        @endif
+    @endunless
     <div class="max-w-xs mx-auto">
         @include('shop.partials.waitlist-join-actions', [
             'item' => $item,
