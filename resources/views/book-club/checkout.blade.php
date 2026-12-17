@@ -38,6 +38,13 @@
     <h1>Книжный клуб — оплата доставки</h1>
     <p class="lead">Книги уже оплачены вами на planeta. Здесь — только доставка: заполните адрес
         и данные заказа, оплатите доставку, и мы отправим книги.</p>
+    <nav aria-label="Доставка и презентация книги">
+        <ul>
+            <li><a href="https://planeta.ru/campaigns/zazaz/news/147315">Новость о доставке на Planeta</a></li>
+            <li><a href="/aaz">Запись на презентацию</a> · <a href="https://planeta.ru/campaigns/zazaz/news/147314">Анонс на Planeta</a></li>
+        </ul>
+    </nav>
+
     @if (config('features.book_club_shop'))
         <p class="note">Хотите купить книгу без участия в кампании?
             <a href="{{ route('book-club.shop') }}">Магазин «Книжного клуба»</a>.</p>

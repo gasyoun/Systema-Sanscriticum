@@ -30,6 +30,13 @@
     <p class="lead">📅 18 декабря 2026, 14:50 (МСК)<br>
         Участие бесплатное, онлайн в Zoom, официальная часть длиной в час.</p>
 
+    <nav aria-label="Презентация и доставка книги">
+        <ul>
+            <li><a href="https://planeta.ru/campaigns/zazaz/news/147314">Анонс презентации на Planeta</a></li>
+            <li><a href="/knizhny-klub/dostavka">Оформить доставку книги</a></li>
+        </ul>
+    </nav>
+
     @if ($errors->any())
         <div class="errors">
             <strong>Проверьте форму:</strong>
