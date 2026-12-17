@@ -111,22 +111,14 @@ final class TrackUserActivity
             ->where('id', $userId)
             ->update(['last_activity_at' => $now]);
 
-        // 2. Находим/обновляем активную сессию
-        $sessionRecord = DB::table('user_sessions')
+        // 2. Обновляем активную сессию за один запрос, не читая старый счётчик.
+        $updated = DB::table('user_sessions')
             ->where('user_id', $userId)
             ->where('is_active', true)
             ->where('session_id', $request->session()->getId())
-            ->first();
+            ->increment('pages_viewed', 1, ['last_heartbeat_at' => $now]);
 
-        if ($sessionRecord) {
-            // Обычный путь: есть активная сессия — тикаем пульс
-            DB::table('user_sessions')
-                ->where('id', $sessionRecord->id)
-                ->update([
-                    'last_heartbeat_at' => $now,
-                    'pages_viewed' => $sessionRecord->pages_viewed + 1,
-                ]);
-        } else {
+        if ($updated === 0) {
             // Edge case: юзер залогинен, но сессии нет (например, уже был залогинен
             // когда мы выкатили трекинг — Login event не срабатывал).
             // Создаём сессию "на лету".
