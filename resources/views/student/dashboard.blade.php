@@ -915,12 +915,21 @@
                             {{-- data-track-*: baseline-телеметрия H962 — старт продления
                                  (access.renewal.start, спека §4); complete пишет
                                  PaymentTelemetryObserver по is_self_service+paid. --}}
-                            @if($opts['full'])
+                            @php
+                                // 17-12-2026: тариф, закрытый гейтом BuhlerBlockClubGate (блок 13+
+                                // Бюлера без «Шикши»/«Ария»), кнопкой не рисуем — чекаут возвращал
+                                // в кабинет без пояснения. Цена — приглушенной плашкой + пояснение.
+                                $gate = $opts['club_gate'] ?? null;
+                                $gatedBlocks = is_array($gate) ? array_map('intval', $gate['blocks'] ?? []) : [];
+                                $showWhole = ! is_array($gate) || empty($gate['whole']);
+                                $bundleShown = $showWhole && ! empty($opts['bundle']);
+                            @endphp
+                            @if($opts['full'] && $showWhole)
                                 <a href="{{ $opts['full']['url'] }}" data-track-event="access.renewal.start" data-track-kind="full" class="flex items-center justify-center px-3 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-bold rounded-lg transition-colors">
                                     <i class="fas fa-credit-card mr-1.5 text-[10px]"></i><span>Оплатить курс</span>
                                 </a>
                             @else
-                                @if($opts['bundle'] ?? null)
+                                @if($bundleShown)
                                     {{-- Бандл: весь многоблочный долг одним платежом. GET —
                                          штатный чекаут по bundle-тарифу; POST — fallback pay-bundle. --}}
                                     @if(($opts['bundle']['method'] ?? 'POST') === 'GET')
@@ -937,10 +946,22 @@
                                     @endif
                                 @endif
                                 @foreach($opts['blocks'] as $b)
-                                    <a href="{{ $b['url'] }}" data-track-event="access.renewal.start" data-track-kind="block" class="flex items-center justify-center px-3 py-{{ ($opts['bundle'] ?? null) ? '1.5' : '2' }} {{ ($opts['bundle'] ?? null) ? 'border border-brand/40 text-brand hover:bg-orange-50' : 'bg-brand hover:bg-brand-hover text-white' }} text-xs font-bold rounded-lg transition-colors">
-                                        <i class="fas fa-credit-card mr-1.5 text-[10px]"></i><span>{{ ($opts['bundle'] ?? null) ? 'Блок №'.$b['number'].' отдельно' : 'Оплатить блок №'.$b['number'] }}</span>
+                                    @if (in_array((int) $b['number'], $gatedBlocks, true))
+                                        <span aria-disabled="true" class="flex items-center justify-center px-3 py-{{ $bundleShown ? '1.5' : '2' }} border border-gray-200 text-gray-400 text-xs font-bold rounded-lg cursor-not-allowed">
+                                            <i class="fas fa-lock mr-1.5 text-[10px]"></i><span>Блок №{{ $b['number'] }}</span>
+                                        </span>
+                                    @else
+                                    <a href="{{ $b['url'] }}" data-track-event="access.renewal.start" data-track-kind="block" class="flex items-center justify-center px-3 py-{{ $bundleShown ? '1.5' : '2' }} {{ $bundleShown ? 'border border-brand/40 text-brand hover:bg-orange-50' : 'bg-brand hover:bg-brand-hover text-white' }} text-xs font-bold rounded-lg transition-colors">
+                                        <i class="fas fa-credit-card mr-1.5 text-[10px]"></i><span>{{ $bundleShown ? 'Блок №'.$b['number'].' отдельно' : 'Оплатить блок №'.$b['number'] }}</span>
                                     </a>
+                                    @endif
                                 @endforeach
+                                @if (is_array($gate))
+                                    <p class="text-[11px] text-gray-500 text-center leading-snug" data-testid="debt-club-gate">
+                                        {{ $gate['message'] }}
+                                        <a href="{{ $gate['url'] }}" class="font-bold text-brand underline hover:no-underline">Оформить подписку</a>
+                                    </p>
+                                @endif
                                 @if(!empty($opts['unpriced_blocks']))
                                     <p class="text-[11px] text-gray-400 text-center leading-snug">Блок{{ count($opts['unpriced_blocks']) > 1 ? 'и' : '' }} №{{ implode(', №', $opts['unpriced_blocks']) }} — оплата через куратора</p>
                                 @endif
