@@ -30,11 +30,20 @@ export async function boot(indexUrl) {
         ],
     });
 
+    // Повторный фокус может запросить те же результаты. Не сканируем индекс снова.
+    let lastSearch = null;
+
     return {
         search(q, limit = 5) {
-            return fuse
-                .search(q, { limit })
-                .map((hit) => hit.item);
+            if (!lastSearch || lastSearch.query !== q || lastSearch.limit !== limit) {
+                lastSearch = {
+                    query: q,
+                    limit,
+                    items: fuse.search(q, { limit }).map((hit) => hit.item),
+                };
+            }
+
+            return lastSearch.items.slice();
         },
     };
 }
