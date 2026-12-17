@@ -239,10 +239,14 @@ class ReviewService
 
     private function newSeenToday(User $user, SrsDeck $deck, Carbon $now): int
     {
+        $dayStart = $now->copy()->startOfDay();
+        $nextDay = $dayStart->copy()->addDay();
+
         return SrsReviewState::query()
             ->where('user_id', $user->id)
             ->whereHas('card', fn ($q) => $q->where('deck_id', $deck->id))
-            ->whereDate('created_at', $now->toDateString())
+            ->where('created_at', '>=', $dayStart)
+            ->where('created_at', '<', $nextDay)
             ->count();
     }
 }
