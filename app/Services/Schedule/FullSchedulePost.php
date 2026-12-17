@@ -94,12 +94,23 @@ final class FullSchedulePost
 
         $heading = $titleMapper !== null ? (string) $titleMapper($course->title) : $course->title;
 
-        foreach ($course->groups as $group) {
-            $sessions = Schedule::query()->where('group_id', $group->id)->orderBy('start')->get();
-            if ($sessions->isEmpty()) {
+        $groups = $course->groups;
+        $sessionsByGroup = $groups->isEmpty()
+            ? collect()
+            : Schedule::query()
+                ->whereIn('group_id', $groups->modelKeys())
+                ->orderBy('start')
+                ->get()
+                ->groupBy('group_id');
+
+        foreach ($groups as $group) {
+            $sessions = $sessionsByGroup->get($group->id);
+            if ($sessions === null) {
                 continue;
             }
 
+            // The suffix uses the group already loaded by the course.
+            $sessions->first()->setRelation('group', $group);
             $post = self::compose($heading, $sessions, $multi);
             if ($post !== null) {
                 $posts[] = $post;

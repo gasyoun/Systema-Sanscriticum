@@ -10,6 +10,7 @@ use App\Models\Schedule;
 use App\Services\Schedule\FullSchedulePost;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class FullSchedulePostTest extends TestCase
@@ -191,6 +192,44 @@ class FullSchedulePostTest extends TestCase
         $posts = FullSchedulePost::forCourse($single);
         $this->assertCount(1, $posts);
         $this->assertStringNotContainsString(' — группа', $posts[0]->text());
+    }
+
+    /** @test */
+    public function it_batches_group_schedules_and_preserves_course_fallback(): void
+    {
+        $course = Course::factory()->create();
+        $groups = Group::factory()->count(3)->create();
+        $outside = Group::factory()->create();
+        $course->groups()->attach($groups->modelKeys());
+        $course->load('groups');
+
+        foreach ($groups as $group) {
+            Schedule::create(['title' => 'Занятие', 'start' => Carbon::parse('2027-03-06 11:00'), 'group_id' => $group->id, 'course_id' => $course->id]);
+        }
+        Schedule::create(['title' => 'Занятие без группы', 'start' => Carbon::parse('2027-03-07 12:00'), 'course_id' => $course->id]);
+        Schedule::create(['title' => 'Занятие другой группы', 'start' => Carbon::parse('2027-03-08 12:00'), 'group_id' => $outside->id, 'course_id' => $course->id]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $posts = FullSchedulePost::forCourse($course);
+            $queries = collect(DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $this->assertCount(4, $posts);
+        foreach ($course->groups as $index => $group) {
+            $this->assertStringEndsWith(' — группа '.$group->name, $posts[$index]->title);
+            $this->assertCount(1, $posts[$index]->lessons);
+        }
+        $this->assertStringNotContainsString(' — группа', $posts[3]->title);
+        $this->assertCount(2, $posts[3]->lessons);
+        $this->assertStringContainsString('7 марта 2027', $posts[3]->lessons[0]['date']);
+        $this->assertStringContainsString('8 марта 2027', $posts[3]->lessons[1]['date']);
+        $this->assertCount(2, $queries->filter(fn (array $query): bool => str_contains($query['query'], 'from "schedules"')));
+        $this->assertCount(3, $queries);
     }
 
     /** @test */
