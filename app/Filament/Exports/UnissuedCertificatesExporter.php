@@ -6,7 +6,6 @@ namespace App\Filament\Exports;
 
 use App\Models\CertificateMilestone;
 use App\Models\User;
-use App\Services\UnissuedCertificatesReport;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
@@ -20,9 +19,6 @@ class UnissuedCertificatesExporter extends Exporter
 {
     protected static ?string $model = User::class;
 
-    /** @var array<int, string>|null */
-    private static ?array $courseTitles = null;
-
     public static function getColumns(): array
     {
         return [
@@ -33,9 +29,7 @@ class UnissuedCertificatesExporter extends Exporter
             ExportColumn::make('telegram_id')->label('TG'),
             ExportColumn::make('vk_id')->label('VK'),
 
-            ExportColumn::make('course_title')
-                ->label('Курс')
-                ->state(fn (User $r): string => self::courseTitles()[(int) $r->course_id] ?? ''),
+            ExportColumn::make('course_title')->label('Курс'),
 
             ExportColumn::make('document_type')
                 ->label('Документ')
@@ -56,11 +50,5 @@ class UnissuedCertificatesExporter extends Exporter
         }
 
         return $body;
-    }
-
-    /** @return array<int, string> */
-    private static function courseTitles(): array
-    {
-        return self::$courseTitles ??= app(UnissuedCertificatesReport::class)->courseTitles();
     }
 }

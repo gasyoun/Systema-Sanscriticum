@@ -10,6 +10,7 @@ use App\Models\CourseWaitlistItem;
 use App\Models\User;
 use App\Models\WaitlistVote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -245,6 +246,29 @@ class CourseFavoritesTest extends TestCase
         $this->get(route('shop.index'))
             ->assertOk()
             ->assertSee('data-favorite="c:'.$course->id.'"', false);
+    }
+
+    public function test_catalog_loads_favorited_courses_only_once(): void
+    {
+        config(['features.course_favorites' => true]);
+        $course = $this->course();
+        $user = User::factory()->create();
+        CourseFavorite::create(['user_id' => $user->id, 'course_id' => $course->id]);
+        $this->actingAs($user);
+
+        $db = DB::connection();
+        $db->flushQueryLog();
+        $db->enableQueryLog();
+        try {
+            $this->get(route('shop.index'))
+                ->assertOk()
+                ->assertSee('data-favorite="c:'.$course->id.'"', false)
+                ->assertSee('active: true', false);
+            $favoriteQueries = array_filter($db->getQueryLog(), fn (array $entry): bool => str_contains($entry['query'], 'course_favorites'));
+            $this->assertCount(1, $favoriteQueries);
+        } finally {
+            $db->disableQueryLog();
+        }
     }
 
     public function test_dashboard_renders_favorites_section(): void

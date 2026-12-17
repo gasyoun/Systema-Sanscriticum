@@ -120,10 +120,7 @@ class ShopController extends Controller
 
         return view('shop.index', array_merge($initial, compact(
             'deposit', 'featuredTestimonials', 'ladder', 'canonicalPath', 'indexable', 'category'
-        )) + [
-            // H5134 — мои сердечки в каталоге (Livewire-проп, flag OFF / гость — []).
-            'favoriteCourseIds' => CourseFavorite::favoritedCourseIdsForCurrentViewer(),
-        ]);
+        )));
     }
 
     /** Старые query-параметры каталога -> эквивалентный словесный путь (301). */

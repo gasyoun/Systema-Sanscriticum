@@ -7,12 +7,14 @@ namespace Tests\Feature\Srs;
 use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
+use App\Models\SrsReviewLog;
 use App\Models\User;
 use App\Services\Srs\Fsrs;
 use App\Services\Srs\Rating;
 use App\Services\Srs\ReviewService;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -91,6 +93,60 @@ class SrsStatsTest extends TestCase
         $response->assertOk();
         $response->assertSee($deck->name);
         $response->assertSee('meaning 1'); // the wrong answer surfaces in the error list
+    }
+
+    public function test_stats_batches_thirty_decks_and_caps_errors_per_deck(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $first = $this->makeDeck(1);
+        $decks = collect([$first]);
+        for ($i = 1; $i <= 30; $i++) {
+            $deck = SrsDeck::create([
+                'note_type_id' => $first->note_type_id,
+                'name' => 'Deck '.$i,
+                'language' => 'sa',
+                'visibility' => $i === 30 ? 'private' : 'system',
+                'user_id' => $i === 30 ? $other->id : null,
+            ]);
+            $deck->cards()->create(['direction' => 'front_back', 'fields' => ['iast' => 'deva']]);
+            $decks->push($deck);
+        }
+
+        foreach ($decks as $deck) {
+            $card = $deck->cards()->firstOrFail();
+            foreach (range(0, 11) as $minute) {
+                SrsReviewLog::create([
+                    'user_id' => $user->id,
+                    'deck_id' => $deck->id,
+                    'card_id' => $card->id,
+                    'rating' => Rating::Again->value,
+                    'state' => 1,
+                    'scheduled_days' => 0,
+                    'reviewed_at' => sprintf('2026-07-07 10:%02d:00', $minute),
+                ]);
+            }
+        }
+
+        DB::enableQueryLog();
+        try {
+            $response = $this->actingAs($user)->get(route('student.srs.stats'));
+            $queries = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'srs_'));
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        $response->assertOk();
+        $stats = $response->viewData('stats');
+        $this->assertCount(30, $stats);
+        $this->assertCount(5, $queries);
+        foreach ($stats as $item) {
+            $this->assertSame(12, $item['total_reviews']);
+            $this->assertSame(0, $item['correct']);
+            $this->assertCount(10, $item['errors']);
+            $this->assertSame('10:11', $item['errors']->first()->reviewed_at->format('H:i'));
+            $this->assertSame('10:02', $item['errors']->last()->reviewed_at->format('H:i'));
+        }
     }
 
     public function test_stats_route_aborts_when_flag_disabled(): void

@@ -28,24 +28,28 @@
      data-index-url="{{ $gsIndexUrl }}"
      x-data="{
          q: '', open: false, results: [], active: -1,
-         engine: null, engineFailed: false, engineLoading: false, mobileOpen: false,
+         engine: null, engineFailed: false, enginePromise: null, lookupId: 0, mobileOpen: false,
          indexUrl: null,
          init() {
              this.indexUrl = this.$el.dataset.indexUrl || null;
          },
-         async ensureEngine() {
+         ensureEngine() {
              if (this.engine || this.engineFailed || !this.indexUrl || !window.GlobalSearch || !window.GlobalSearch.load) return;
-             if (this.engineLoading) return;
-             this.engineLoading = true;
-             try { this.engine = await window.GlobalSearch.load().then((m) => m.boot(this.indexUrl)); }
-             catch (e) { this.engineFailed = true; }
-             finally { this.engineLoading = false; }
+             if (this.enginePromise) return this.enginePromise;
+             this.enginePromise = Promise.resolve()
+                 .then(() => window.GlobalSearch.load())
+                 .then((m) => m.boot(this.indexUrl))
+                 .then((engine) => { this.engine = engine; })
+                 .catch(() => { this.engineFailed = true; })
+                 .finally(() => { this.enginePromise = null; });
+             return this.enginePromise;
          },
          async lookup() {
+             const lookupId = ++this.lookupId;
              const query = this.q.trim();
              if (query.length < 2) { this.results = []; this.open = false; this.active = -1; return; }
              await this.ensureEngine();
-             if (!this.engine) return;
+             if (!this.engine || lookupId !== this.lookupId || query !== this.q.trim()) return;
              this.results = this.engine.search(query, 5);
              this.open = this.results.length > 0;
              this.active = this.open ? 0 : -1;
@@ -66,7 +70,7 @@
              if (e.key === 'ArrowDown') { e.preventDefault(); if (this.results.length) { this.active = (this.active + 1) % this.results.length; } }
              else if (e.key === 'ArrowUp') { e.preventDefault(); if (this.results.length) { this.active = this.active <= 0 ? this.results.length - 1 : this.active - 1; } }
              else if (e.key === 'Enter') { e.preventDefault(); if (this.open && this.active >= 0 && this.results[this.active]) { this.go(this.results[this.active]); } else { this.goFull(); } }
-             else if (e.key === 'Escape') { this.open = false; this.active = -1; this.mobileOpen = false; }
+             else if (e.key === 'Escape') { this.lookupId++; this.open = false; this.active = -1; this.mobileOpen = false; }
          },
          onWindowKeydown(e) {
              const k = (e.key || '').toLowerCase();

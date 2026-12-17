@@ -56,10 +56,9 @@ trait StudentDashboardConcerns
     public function dashboard()
     {
         $user = auth()->user();
-        $userGroupIds = $user->groups->pluck('id');
 
         ['courses' => $courses, 'nextLessonByCourseId' => $nextLessonByCourseId, 'completedLessonIds' => $completedLessonIds]
-            = $this->loadDashboardCourseData($user, $userGroupIds);
+            = $this->loadDashboardCourseData($user);
 
         ['certificates' => $certificates, 'pranaTransactions' => $pranaTransactions, 'pranaRewards' => $pranaRewards,
             'pranaReasons' => $pranaReasons, 'pranaLeaderboards' => $pranaLeaderboards, 'pranaLeaderboard' => $pranaLeaderboard,
@@ -457,7 +456,7 @@ trait StudentDashboardConcerns
     ): array {
         foreach ($debts as $debt) {
             $opts = $debtPayOptions[$debt->course_id] ?? null;
-            $cta = is_array($opts) ? $this->continueLearningDebtCta($opts) : null;
+            $cta = is_array($opts) ? $this->continueLearningDebtCta($opts, $debt) : null;
 
             if ($cta !== null) {
                 $action = [
@@ -617,7 +616,7 @@ trait StudentDashboardConcerns
         ];
     }
 
-    private function continueLearningDebtCta(array $opts): ?array
+    private function continueLearningDebtCta(array $opts, object $debt): ?array
     {
         if (($opts['type'] ?? null) === 'arrangement') {
             if (! empty($opts['next'])) {
@@ -638,7 +637,18 @@ trait StudentDashboardConcerns
         }
 
         if (($opts['type'] ?? null) === 'tariff') {
-            if (! empty($opts['full'])) {
+            // 17-12-2026: тарифы, закрытые гейтом (блок 13+ Бюлера без «Шикши»),
+            // не предлагаем — кнопка возвращала на эту же страницу с отказом.
+            // Закрыто всё — ведём на карточку долга: там пояснение и план.
+            $gate = $opts['club_gate'] ?? null;
+            $wholeOpen = ! is_array($gate) || empty($gate['whole']);
+            $gatedBlocks = is_array($gate) ? array_map('intval', $gate['blocks'] ?? []) : [];
+            $openBlocks = array_values(array_filter(
+                $opts['blocks'] ?? [],
+                fn (array $b) => ! in_array((int) $b['number'], $gatedBlocks, true),
+            ));
+
+            if ($wholeOpen && ! empty($opts['full'])) {
                 return [
                     'label' => 'Оплатить курс',
                     'url' => $opts['full']['url'],
@@ -646,7 +656,7 @@ trait StudentDashboardConcerns
                 ];
             }
 
-            if (! empty($opts['bundle'])) {
+            if ($wholeOpen && ! empty($opts['bundle'])) {
                 return [
                     'label' => config('features.debt_pay_per_block') ? 'Оплатить все блоки' : 'Оплатить блоки',
                     'url' => $opts['bundle']['url'],
@@ -654,10 +664,18 @@ trait StudentDashboardConcerns
                 ];
             }
 
-            if (! empty($opts['blocks'][0])) {
+            if (! empty($openBlocks[0])) {
                 return [
-                    'label' => 'Оплатить блок №'.$opts['blocks'][0]['number'],
-                    'url' => $opts['blocks'][0]['url'],
+                    'label' => 'Оплатить блок №'.$openBlocks[0]['number'],
+                    'url' => $openBlocks[0]['url'],
+                    'method' => 'GET',
+                ];
+            }
+
+            if (! empty($opts['blocks'])) {
+                return [
+                    'label' => 'Как оплатить',
+                    'url' => route('student.access').'#debt-course-'.$debt->course_id,
                     'method' => 'GET',
                 ];
             }
@@ -841,16 +859,16 @@ trait StudentDashboardConcerns
         return $metrikaFirstCabinetAction;
     }
 
-    private function loadDashboardCourseData($user, $userGroupIds): array
+    private function loadDashboardCourseData($user): array
     {
         // БЫЛО: where('is_visible', true) — ломало доступ при скрытии с витрины
-        // СТАЛО: фильтруем по is_active (видимость в ЛК)
+        // СТАЛО: фильтруем по is_active (видимость в ЛК). Кому какие курсы открыты —
+        // Course::scopeOpenInCabinet (группы студента; персоналу с доступом к
+        // архиву — ещё и все активные курсы с уроками).
         // Уроки тянем упорядоченными (sort_order→created_at) с group_id/title —
         // нужно и для прогресс-бара, и для «следующего урока» в карточке (без N+1).
-        $courses = Course::where('is_active', true)
-            ->whereHas('groups', function ($query) use ($userGroupIds) {
-                $query->whereIn('groups.id', $userGroupIds);
-            })
+        $courses = Course::query()
+            ->openInCabinet($user)
             ->with(['lessons' => function ($query) {
                 $query->select('id', 'course_id', 'title', 'group_id', 'sort_order', 'created_at')
                     ->orderBy('sort_order')

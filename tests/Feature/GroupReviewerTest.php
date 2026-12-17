@@ -24,6 +24,7 @@ use Filament\Notifications\DatabaseNotification;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Support\Facades\Queue;
@@ -469,6 +470,56 @@ class GroupReviewerTest extends TestCase
 
         $this->artisan('homework:reviewer-digest')->assertSuccessful();
         Mail::assertQueued(HomeworkReviewerDigestMail::class, 1);
+    }
+
+    public function test_digest_only_queries_waiting_details_if_there_are_pending_submissions(): void
+    {
+        $ctx = $this->groupWithCourse('60');
+        $this->grant($ctx['group'], $this->reviewer());
+
+        $runDigest = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            try {
+                $this->artisan('homework:reviewer-digest', ['--dry' => true])->assertSuccessful();
+
+                return collect(DB::getQueryLog())
+                    ->filter(fn (array $entry) => str_contains($entry['query'], 'homework_submissions'))
+                    ->count();
+            } finally {
+                DB::disableQueryLog();
+            }
+        };
+
+        $empty = $runDigest();
+        $this->submit($ctx);
+        $pending = $runDigest();
+
+        $this->assertSame([1, 2], [$empty, $pending]);
+        Mail::assertNothingQueued();
+    }
+
+    public function test_digest_counts_recent_activity_and_reviews_but_keeps_all_pending_work(): void
+    {
+        $ctx = $this->groupWithCourse('60');
+        $this->grant($ctx['group'], $this->reviewer());
+        $recent = $this->submit($ctx);
+        $old = $this->submit($ctx);
+        $old->update(['last_activity_at' => now()->subDays(10)]);
+        $reviewed = $this->submit($ctx, status: HomeworkSubmission::STATUS_ACCEPTED);
+        $reviewed->update(['last_activity_at' => now()->subDays(8), 'reviewed_at' => now()->subDay()]);
+        $this->submit($ctx, status: HomeworkSubmission::STATUS_DRAFT);
+
+        $this->artisan('homework:reviewer-digest')->assertSuccessful();
+
+        Mail::assertQueued(HomeworkReviewerDigestMail::class, function (HomeworkReviewerDigestMail $mail) use ($old, $recent): bool {
+            $this->assertSame(1, $mail->summary['submitted']);
+            $this->assertSame(1, $mail->summary['reviewed']);
+            $this->assertSame(2, $mail->summary['waiting']);
+            $this->assertSame([$old->user->name, $recent->user->name], array_column($mail->summary['waiting_rows'], 'student'));
+
+            return true;
+        });
     }
 
     /** @test */

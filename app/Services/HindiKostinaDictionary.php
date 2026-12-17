@@ -19,6 +19,8 @@ final class HindiKostinaDictionary
     /** @var array<string, mixed>|null */
     private ?array $payload = null;
 
+    private ?string $source = null;
+
     public function storePath(): string
     {
         return base_path(self::STORE);
@@ -105,15 +107,24 @@ final class HindiKostinaDictionary
         if ($this->payload !== null) {
             return $this->payload;
         }
-        $path = $this->storePath();
-        if (! is_file($path)) {
-            $this->payload = [];
-
-            return $this->payload;
-        }
-        $decoded = json_decode((string) file_get_contents($path), true);
+        $decoded = json_decode($this->source(), true);
         $this->payload = is_array($decoded) ? $decoded : [];
 
         return $this->payload;
+    }
+
+    public function version(): string
+    {
+        return hash('xxh128', $this->source());
+    }
+
+    private function source(): string
+    {
+        if ($this->source === null) {
+            $path = $this->storePath();
+            $this->source = is_file($path) ? (string) file_get_contents($path) : '';
+        }
+
+        return $this->source;
     }
 }

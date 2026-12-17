@@ -26,18 +26,11 @@
 
     <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-gray-100" data-testid="lyw-mindmap">
         <h2 class="text-lg font-extrabold text-gray-900 mb-3">Mind map занятия</h2>
-        <pre class="mermaid overflow-x-auto text-xs bg-gray-50 rounded-2xl p-4">{{ $mindmap }}</pre>
+        <pre data-mermaid-src="{{ asset('vendor/mermaid/mermaid.min.js') }}" class="mermaid overflow-x-auto text-xs bg-gray-50 rounded-2xl p-4">{{ $mindmap }}</pre>
     </div>
 </div>
 
 @if(config('lyw.enabled'))
-<script src="{{ asset('vendor/mermaid/mermaid.min.js') }}"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        if (window.mermaid) {
-            window.mermaid.initialize({ startOnLoad: true, theme: 'neutral' });
-        }
-    });
-</script>
+@vite('resources/js/lesson-mindmap.js')
 @endif
 @endsection

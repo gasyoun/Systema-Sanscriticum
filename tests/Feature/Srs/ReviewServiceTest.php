@@ -7,6 +7,7 @@ namespace Tests\Feature\Srs;
 use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
+use App\Models\SrsReviewState;
 use App\Models\User;
 use App\Services\Srs\Fsrs;
 use App\Services\Srs\Rating;
@@ -86,6 +87,33 @@ class ReviewServiceTest extends TestCase
         $queue = $this->service()->queueFor($user, $deck);
 
         $this->assertCount(3, $queue);
+    }
+
+    public function test_new_card_limit_counts_states_created_in_current_calendar_day_only(): void
+    {
+        config(['srs.new_per_day' => 3]);
+
+        $user = User::factory()->create();
+        $deck = $this->makeDeck(7);
+        $cards = $deck->cards()->orderBy('id')->get();
+
+        foreach ([
+            '2026-07-06 23:59:59',
+            '2026-07-07 00:00:00',
+            '2026-07-07 23:59:59',
+            '2026-07-08 00:00:00',
+        ] as $index => $createdAt) {
+            (new SrsReviewState)->forceFill([
+                'user_id' => $user->id,
+                'card_id' => $cards[$index]->id,
+                'due' => '2026-07-09 00:00:00',
+                'created_at' => $createdAt,
+            ])->save();
+        }
+
+        $queue = $this->service()->queueFor($user, $deck, new DateTimeImmutable('2026-07-07 23:59:59'));
+
+        $this->assertSame([$cards[4]->id], $queue->pluck('id')->all());
     }
 
     public function test_graded_card_leaves_queue_then_returns_when_due(): void

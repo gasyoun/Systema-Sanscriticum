@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use ReflectionMethod;
 use Tests\TestCase;
@@ -100,6 +101,41 @@ class TeacherLoadReportTest extends TestCase
         $byLabel = collect($data['datasets'])->keyBy('label');
         $this->assertSame([1, 1], $byLabel['Грамматика']['data']);
         $this->assertSame([1, 0], $byLabel['Ведийская литература']['data']);
+    }
+
+    public function test_chart_counts_distinct_groups_with_co_teaching_in_bounded_queries(): void
+    {
+        $grammar = Category::factory()->create(['name' => 'Grammar', 'sort_order' => 1]);
+        $vedic = Category::factory()->create(['name' => 'Vedic', 'sort_order' => 2]);
+        $a = Teacher::create(['name' => 'A', 'email' => 'a@example.test']);
+        $b = Teacher::create(['name' => 'B', 'email' => 'b@example.test']);
+        $c = Teacher::create(['name' => 'C', 'email' => 'c@example.test']);
+        Teacher::create(['name' => 'D', 'email' => 'd@example.test']);
+
+        $first = Course::factory()->create(['teacher_id' => $a->id]);
+        $first->teachers()->attach($b);
+        $first->categories()->attach($grammar);
+        $second = Course::factory()->create(['teacher_id' => $b->id]);
+        $second->teachers()->attach($c);
+        $second->categories()->attach([$grammar->id, $vedic->id]);
+        Group::factory()->create()->courses()->attach([$first->id, $second->id]);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $widget = new TeacherLoadByDirectionChart;
+            $data = (new ReflectionMethod($widget, 'getData'))->invoke($widget);
+            $queryCount = count(DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        // Every teacher of the shared group gets *all* its directions, once.
+        $this->assertSame(['A', 'B', 'C', 'D'], $data['labels']);
+        $byLabel = collect($data['datasets'])->keyBy('label');
+        $this->assertSame([1, 1, 1, 0], $byLabel['Grammar']['data']);
+        $this->assertSame([1, 1, 1, 0], $byLabel['Vedic']['data']);
+        $this->assertLessThanOrEqual(6, $queryCount);
     }
 
     /** @test */

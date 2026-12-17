@@ -17,6 +17,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * H3914: Filament-отчёт «Невыданные дипломы и справки» — read-only список
@@ -43,6 +44,9 @@ class UnissuedCertificates extends Page implements HasTable
 
     protected static string $view = 'filament.pages.unissued-certificates';
 
+    /** @var Collection<int, array<string, mixed>>|null */
+    private ?Collection $reportTuples = null;
+
     public static function canAccess(): bool
     {
         return RoleGate::any(Roles::ADMIN, Roles::MANAGER);
@@ -56,7 +60,7 @@ class UnissuedCertificates extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn () => app(UnissuedCertificatesReport::class)->query())
+            ->query(fn () => app(UnissuedCertificatesReport::class)->query($this->reportTuples()))
             ->columns([
                 TextColumn::make('id')
                     ->label('ID студента')
@@ -82,8 +86,7 @@ class UnissuedCertificates extends Page implements HasTable
                     ->formatStateUsing(fn ($state) => $state ? 'да' : '')
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('course_title')
-                    ->label('Курс')
-                    ->state(fn ($record) => $this->courseTitles()[$record->course_id] ?? ''),
+                    ->label('Курс'),
                 TextColumn::make('document_type')
                     ->label('Документ')
                     ->badge()
@@ -126,9 +129,15 @@ class UnissuedCertificates extends Page implements HasTable
             ->emptyStateDescription('Либо все созревшие вехи закрыты документами, либо активных автовыдаваемых вех ещё нет.');
     }
 
+    /** @return Collection<int, array<string, mixed>> */
+    private function reportTuples(): Collection
+    {
+        return $this->reportTuples ??= app(UnissuedCertificatesReport::class)->tuples();
+    }
+
     /** @return array<int, string> course_id => title */
     private function courseTitles(): array
     {
-        return app(UnissuedCertificatesReport::class)->courseTitles();
+        return app(UnissuedCertificatesReport::class)->courseTitles($this->reportTuples());
     }
 }
