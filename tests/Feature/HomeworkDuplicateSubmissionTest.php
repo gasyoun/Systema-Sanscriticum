@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\HomeworkSubmissionResource;
 use App\Mail\HomeworkSubmittedMail;
 use App\Models\Course;
 use App\Models\HomeworkFile;
@@ -11,6 +12,8 @@ use App\Models\HomeworkSubmission;
 use App\Models\Lesson;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\HomeworkService;
+use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -161,6 +164,49 @@ class HomeworkDuplicateSubmissionTest extends TestCase
         $this->submitHomework($student, $course, $lesson, 'submit', 'Исправил', $this->sameFileSet())
             ->assertRedirect()
             ->assertSessionHas('success', fn ($s) => str_contains((string) $s, 'отправлена на проверку'));
+    }
+
+    public function test_private_revision_draft_keeps_student_reminder_and_is_resubmitted_as_revision(): void
+    {
+        $teacher = $this->makeTeacher();
+        $reviewer = User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]);
+        [$course, $lesson] = $this->makeLessonWithHomework($teacher);
+        [$otherCourse, $otherLesson] = $this->makeLessonWithHomework($teacher);
+        $student = User::factory()->create();
+
+        $this->submitHomework($student, $course, $lesson, 'submit', 'Первый ответ', [])->assertRedirect();
+        $submission = $student->homeworkSubmissions()->where('lesson_id', $lesson->id)->firstOrFail();
+        $this->actingAs($reviewer);
+        app(HomeworkService::class)->recordReview(
+            $submission, $reviewer, HomeworkSubmission::STATUS_NEEDS_REVISION, 'Попробуйте ещё раз.',
+        );
+        Mail::fake();
+        Queue::fake();
+        $this->submitHomework($student, $course, $lesson, 'draft', 'Незаконченная правка', [])->assertRedirect();
+        $this->submitHomework($student, $otherCourse, $otherLesson, 'draft', 'Первый черновик', [])->assertRedirect();
+        User::factory()->create()->homeworkSubmissions()->create([
+            'course_id' => $course->id,
+            'lesson_id' => $lesson->id,
+            'status' => HomeworkSubmission::STATUS_DRAFT,
+            'reviewed_at' => now(),
+            'last_activity_at' => now(),
+        ]);
+
+        $this->assertSame(HomeworkSubmission::STATUS_DRAFT, $submission->fresh()->status);
+        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
+        Queue::assertNothingPushed();
+        $this->actingAs($reviewer);
+        $this->assertFalse(HomeworkSubmissionResource::getEloquentQuery()->whereKey($submission->id)->exists());
+
+        $this->actingAs($student)->get(route('student.dashboard'))->assertOk()
+            ->assertViewHas('homeworkAlerts', fn ($alerts) => $alerts->pluck('id')->all() === [$submission->id]);
+
+        $this->submitHomework($student, $course, $lesson, 'submit', 'Готовая правка', [])->assertRedirect();
+        $this->assertSame(HomeworkSubmission::STATUS_SUBMITTED, $submission->fresh()->status);
+        Mail::assertQueued(HomeworkSubmittedMail::class, fn ($mail) => $mail->isResubmission === true);
+        $this->get(route('student.dashboard'))->assertOk()
+            ->assertViewHas('homeworkAlerts', fn ($alerts) => $alerts->isEmpty());
     }
 
     /** @test */

@@ -36,14 +36,14 @@ class HomeworkService
                 'user_id' => $student->id,
                 'lesson_id' => $lesson->id,
             ]);
-            // Повторное уведомление: доработка после needs_revision ИЛИ правка уже
-            // сданной (submitted) работы — преподавателю нужна пометка «повторно».
+            // Повторное уведомление: доработка (в том числе сохранённая как
+            // черновик) или правка уже сданной работы — нужна пометка «повторно».
             // Фиксируем до перезаписи статуса — после save() прежнее значение теряется.
             $priorStatus = $submission->exists ? $submission->status : null;
             $isResubmission = in_array($priorStatus, [
                 HomeworkSubmission::STATUS_NEEDS_REVISION,
                 HomeworkSubmission::STATUS_SUBMITTED,
-            ], true);
+            ], true) || $submission->isRevisionDraft();
 
             $submission->course_id = $lesson->course_id;
             if ($finalize) {
