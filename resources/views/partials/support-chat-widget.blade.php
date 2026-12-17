@@ -552,6 +552,9 @@
         .catch(function () { sendBtn.disabled = false; alert('Сеть недоступна. Попробуйте еще раз.'); });
     }
 
+    // A conversation can load before the optional Reverb chunk finishes loading.
+    window.addEventListener('support-chat:echo-ready', subscribeLive);
+
     toggle.addEventListener('click', function () { isOpen ? closePanel() : openPanel(); });
     closeBtn.addEventListener('click', closePanel);
     form.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
