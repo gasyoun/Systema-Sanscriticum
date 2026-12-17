@@ -267,7 +267,12 @@ class SrsReview extends Component
             return;
         }
 
-        $service->grade(auth()->user(), $card, Rating::from($rating));
+        $this->gradeResolvedCard($service, $card, Rating::from($rating));
+    }
+
+    private function gradeResolvedCard(ReviewService $service, SrsCard $card, Rating $rating): void
+    {
+        $service->grade(auth()->user(), $card, $rating);
         if ($this->mode === 'difficult') {
             // A grade never clears lifetime lapses. Advance only this round.
             $this->difficultReviewedIds[] = $card->id;
@@ -305,7 +310,8 @@ class SrsReview extends Component
             return;
         }
 
-        $card = $this->queue(app(ReviewService::class), $deck)->first();
+        $service = app(ReviewService::class);
+        $card = $this->queue($service, $deck)->first();
         if ($card === null) {
             return;
         }
@@ -319,7 +325,7 @@ class SrsReview extends Component
             default => Rating::Again,
         };
 
-        $this->grade($rating->value);
+        $this->gradeResolvedCard($service, $card, $rating);
     }
 
     public function selectPairLeft(int $id): void
