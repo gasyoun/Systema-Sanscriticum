@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\StudentController;
 use App\Models\Course;
 use App\Models\LessonAccessGrant;
+use App\Services\Access\StaffArchiveAccess;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\RecordingAccessPolicy;
 use Illuminate\Http\JsonResponse;
@@ -23,11 +24,9 @@ class CabinetController extends Controller
     public function courses(Request $request): JsonResponse
     {
         $user = $request->user();
-        $groupIds = $user->groups->pluck('id');
 
         $courses = Course::query()
-            ->where('is_active', true)
-            ->whereHas('groups', fn ($q) => $q->whereIn('groups.id', $groupIds))
+            ->openInCabinet($user)
             ->with(['lessons:id,course_id'])
             ->get();
 
@@ -58,16 +57,17 @@ class CabinetController extends Controller
         $groupIds = $user->groups->pluck('id');
 
         // H2644: клуб — второе основание открыть курс, наравне с группой.
+        // Персоналу с доступом к архиву курс открыт без группы (StaffArchiveAccess).
         $club = app(ClubEntitlement::class);
 
         $course = Course::query()
             ->where('slug', $slug)
             ->where('is_active', true)
-            ->where(fn ($q) => $q
+            ->when(! StaffArchiveAccess::allows($user), fn ($q) => $q->where(fn ($qq) => $qq
                 ->whereHas('groups', fn ($g) => $g->whereIn('groups.id', $groupIds))
                 ->orWhere(fn ($c) => $club->allows($user, 'recordings')
                     ? $c->where('club_included', true)
-                    : $c->whereRaw('1 = 0')))
+                    : $c->whereRaw('1 = 0'))))
             ->firstOrFail();
 
         $clubCovers = $club->coversCourse($user, $course);
@@ -81,8 +81,10 @@ class CabinetController extends Controller
         // H4396: единый доступ-лист (StudentController::getUserUnlockedTariffs)
         // вместо локальной копии запроса — expiry-предикат conditional-ключей
         // применяется и здесь (audit 06-08 spec 5 / census §C.1; spec 14 dedupe —
-        // наименьший корректный срез).
-        $unlockedTariffs = StudentController::getUserUnlockedTariffs($user->id, $course->slug);
+        // наименьший корректный срез). Персоналу с доступом к архиву подставляется
+        // ключ StaffArchiveAccess — тот же, что в LessonGate.
+        $unlockedTariffs = StaffArchiveAccess::lessonKeys($user)
+            ?? StudentController::getUserUnlockedTariffs($user->id, $course->slug);
         $grantedLessonIds = LessonAccessGrant::userGrantedLessonIds($user, (int) $course->id);
         $completedIds = $user->completedLessons()->pluck('lessons.id')->all();
         $recordings = app(RecordingAccessPolicy::class);

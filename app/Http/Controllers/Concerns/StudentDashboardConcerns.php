@@ -56,10 +56,9 @@ trait StudentDashboardConcerns
     public function dashboard()
     {
         $user = auth()->user();
-        $userGroupIds = $user->groups->pluck('id');
 
         ['courses' => $courses, 'nextLessonByCourseId' => $nextLessonByCourseId, 'completedLessonIds' => $completedLessonIds]
-            = $this->loadDashboardCourseData($user, $userGroupIds);
+            = $this->loadDashboardCourseData($user);
 
         ['certificates' => $certificates, 'pranaTransactions' => $pranaTransactions, 'pranaRewards' => $pranaRewards,
             'pranaReasons' => $pranaReasons, 'pranaLeaderboards' => $pranaLeaderboards, 'pranaLeaderboard' => $pranaLeaderboard,
@@ -841,16 +840,16 @@ trait StudentDashboardConcerns
         return $metrikaFirstCabinetAction;
     }
 
-    private function loadDashboardCourseData($user, $userGroupIds): array
+    private function loadDashboardCourseData($user): array
     {
         // БЫЛО: where('is_visible', true) — ломало доступ при скрытии с витрины
-        // СТАЛО: фильтруем по is_active (видимость в ЛК)
+        // СТАЛО: фильтруем по is_active (видимость в ЛК). Кому какие курсы открыты —
+        // Course::scopeOpenInCabinet (группы студента; персоналу с доступом к
+        // архиву — ещё и все активные курсы с уроками).
         // Уроки тянем упорядоченными (sort_order→created_at) с group_id/title —
         // нужно и для прогресс-бара, и для «следующего урока» в карточке (без N+1).
-        $courses = Course::where('is_active', true)
-            ->whereHas('groups', function ($query) use ($userGroupIds) {
-                $query->whereIn('groups.id', $userGroupIds);
-            })
+        $courses = Course::query()
+            ->openInCabinet($user)
             ->with(['lessons' => function ($query) {
                 $query->select('id', 'course_id', 'title', 'group_id', 'sort_order', 'created_at')
                     ->orderBy('sort_order')
