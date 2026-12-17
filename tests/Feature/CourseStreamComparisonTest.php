@@ -89,6 +89,26 @@ class CourseStreamComparisonTest extends TestCase
     }
 
     /** @test */
+    public function combines_an_explicit_half_block_and_a_sparse_range_without_double_counting(): void
+    {
+        [$buyer, $full] = User::factory()->count(2)->create();
+        CourseBlock::create(['course_id' => $this->stream1->id, 'number' => 4, 'title' => 'Блок 4']);
+        $mixed = $this->pay($buyer, $this->stream1, 'block_2_h1', 1200);
+        Payment::withoutEvents(fn () => $mixed->update(['start_block' => 2, 'end_block' => 4]));
+        $this->pay($buyer, $this->stream1, 'block_1_h2', 500);
+        $this->pay($full, $this->stream1, 'full', 9000);
+
+        $report = app(CourseStreamComparisonReport::class)->forFamily('testovyi-kurs');
+        $stream = collect($report['streams'])->firstWhere('course_id', $this->stream1->id);
+        $blocks = collect($stream['blocks']);
+
+        $this->assertSame([1, 2, 4], $blocks->pluck('number')->all());
+        $this->assertSame([500.0, 1200.0, 1200.0], $blocks->pluck('revenue')->all());
+        $this->assertSame([1, 1, 1], $blocks->pluck('buyers')->all());
+        $this->assertSame([2, 2, 2], $blocks->pluck('access')->all());
+    }
+
+    /** @test */
     public function streams_stand_side_by_side_with_blocks_money_and_crossover(): void
     {
         [$a, $b, $c, $d] = User::factory()->count(4)->create();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * H3206 — practice items from Kostina's module dictionaries.
@@ -45,7 +46,45 @@ final class HindiDictionaryDrills
      */
     public function itemsFor(string $module): array
     {
+        return $this->moduleIndex($module)['items'];
+    }
+
+    /** @return array{entries: array, items: array} */
+    public function moduleView(string $module): array
+    {
         $entries = $this->dictionary->entriesFor($module);
+
+        return ['entries' => $entries, 'items' => $this->moduleIndex($module, $entries)['items']];
+    }
+
+    /** @return array{items: array, positions: array} */
+    private function moduleIndex(string $module, ?array $entries = null): array
+    {
+        if (! $this->dictionary->isModule($module)) {
+            return ['items' => [], 'positions' => []];
+        }
+
+        // Only the 12 known module keys are ever written, never user answers or item IDs.
+        $key = 'hindi-kostina:drills:v1:'.$module;
+        $version = $this->dictionary->version();
+        $cached = Cache::get($key);
+        if (($cached['version'] ?? null) === $version) {
+            return $cached['index'];
+        }
+
+        $items = $this->buildItems($module, $entries ?? $this->dictionary->entriesFor($module));
+        $positions = [];
+        foreach ($items as $position => $item) {
+            $positions[$item['id']] ??= $position;
+        }
+        $index = ['items' => $items, 'positions' => $positions];
+        Cache::put($key, ['version' => $version, 'index' => $index], 3600);
+
+        return $index;
+    }
+
+    private function buildItems(string $module, array $entries): array
+    {
         if ($entries === []) {
             return [];
         }
@@ -99,13 +138,10 @@ final class HindiDictionaryDrills
      */
     public function findItem(string $module, string $itemId): ?array
     {
-        foreach ($this->itemsFor($module) as $item) {
-            if ($item['id'] === $itemId) {
-                return $item;
-            }
-        }
+        $index = $this->moduleIndex($module);
+        $position = $index['positions'][$itemId] ?? null;
 
-        return null;
+        return $position === null ? null : $index['items'][$position];
     }
 
     public static function answersMatch(string $expected, string $given): bool

@@ -152,31 +152,53 @@ class CourseStreamComparisonReport
 
         $blocks = [];
         $accessByBlock = [];
-        foreach ($blockNumbers as $n) {
-            $buyers = [];
-            $access = [];
-            $blockRevenue = 0.0;
+        $fullAccess = [];
+        $purchases = [];
+        $orderedNumbers = $blockNumbers;
+        sort($orderedNumbers, SORT_NUMERIC);
+        $knownNumbers = array_fill_keys($blockNumbers, true);
 
-            foreach ($payments as $p) {
-                if (! $p->user_id) {
-                    continue;
-                }
-                if (! $p->coversBlockHalf($n, 1) && ! $p->coversBlockHalf($n, 2)) {
-                    continue;
-                }
+        foreach ($payments as $payment) {
+            if (! $payment->user_id) {
+                continue;
+            }
 
-                $access[(int) $p->user_id] = true;
+            $userId = (int) $payment->user_id;
+            if ($payment->tariff === 'full') {
+                $fullAccess[$userId] = true;
 
-                // «Купил именно этот блок» — тариф блока или диапазон,
-                // но не `full`: тот покрывает все блоки сразу и своей
-                // выручки на блок не имеет.
-                if ($p->tariff !== 'full') {
-                    $buyers[(int) $p->user_id] = true;
-                    $blockRevenue += (float) $p->amount;
+                continue;
+            }
+
+            $covered = [];
+            if (preg_match('/^block_([0-9]+)(?:_h[12])?$/D', (string) $payment->tariff, $match)) {
+                $number = (int) $match[1];
+                if ((string) $number === $match[1] && isset($knownNumbers[$number])) {
+                    $covered[$number] = true;
                 }
             }
 
-            $existing = collect($report['blocks'])->firstWhere('number', $n);
+            $start = (int) $payment->start_block;
+            $end = (int) $payment->end_block ?: $start;
+            if ($start > 0 && $end >= $start) {
+                $length = count($orderedNumbers);
+                for ($i = $this->firstBlockAtOrAfter($orderedNumbers, $start); $i < $length && $orderedNumbers[$i] <= $end; $i++) {
+                    $covered[$orderedNumbers[$i]] = true;
+                }
+            }
+
+            foreach ($covered as $number => $_) {
+                $purchases[$number]['buyers'][$userId] = true;
+                $purchases[$number]['revenue'] = ($purchases[$number]['revenue'] ?? 0.0) + (float) $payment->amount;
+            }
+        }
+
+        $metadata = collect($report['blocks'])->keyBy('number');
+        foreach ($blockNumbers as $n) {
+            $buyers = $purchases[$n]['buyers'] ?? [];
+            $access = $buyers + $fullAccess;
+            $blockRevenue = $purchases[$n]['revenue'] ?? 0.0;
+            $existing = $metadata->get($n);
 
             $blocks[] = [
                 'number' => $n,
@@ -233,6 +255,24 @@ class CourseStreamComparisonReport
             ],
             $payers,
         ];
+    }
+
+    /** @param list<int> $numbers */
+    private function firstBlockAtOrAfter(array $numbers, int $start): int
+    {
+        $low = 0;
+        $high = count($numbers);
+
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+            if ($numbers[$middle] < $start) {
+                $low = $middle + 1;
+            } else {
+                $high = $middle;
+            }
+        }
+
+        return $low;
     }
 
     /**
