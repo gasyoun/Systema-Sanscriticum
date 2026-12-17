@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import Fuse from 'fuse.js';
+import FullFuse from 'fuse.js';
+import Fuse from 'fuse.js/basic';
 import { boot } from '../../resources/js/global-search-engine.js';
 
 const items = [
@@ -35,4 +36,23 @@ test('query and result limit both invalidate the one-entry cache', async (t) => 
     assert.deepEqual(engine.search('фонетика').map((item) => item.url), ['/prepodavately/phonetics']);
     assert.equal(engine.search('йога').length, 2);
     assert.equal(fuseSearch.mock.callCount(), 4);
+});
+
+test('lightweight Fuse preserves full-build ranking for the plain-text queries we use', async (t) => {
+    const corpus = [...items, { type: 'course', title: 'Чтение текстов', url: '/k/read', hint: 'Санскрит и фонетика' }];
+    const baseline = new FullFuse(corpus, {
+        threshold: 0.35,
+        ignoreLocation: true,
+        minMatchCharLength: 2,
+        keys: [
+            { name: 'title', weight: 0.75 },
+            { name: 'hint', weight: 0.25 },
+        ],
+    });
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ items: corpus }));
+    const engine = await boot('/search/index-test.json');
+
+    for (const query of ['йога', 'йга', 'санскрит', 'фонетика', 'нет совпадений']) {
+        assert.deepEqual(engine.search(query, 2), baseline.search(query, { limit: 2 }).map((hit) => hit.item));
+    }
 });

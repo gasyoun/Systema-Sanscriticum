@@ -3,7 +3,8 @@
  * public/search/index-{hash}.json (артикул SearchIndexBuilder::write()).
  * Грузится динамически из global-search.js — см. комментарий там.
  */
-import Fuse from 'fuse.js';
+// Поиск принимает обычную строку, поэтому расширенные режимы Fuse не нужны.
+import Fuse from 'fuse.js/basic';
 
 /**
  * @param {string} indexUrl — URL актуального index-{hash}.json (из манифеста).
