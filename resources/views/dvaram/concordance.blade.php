@@ -73,7 +73,14 @@
                             @if(! empty($topic['exceptions']['verdict']))
                                 <div><strong>Исключения ({{ $topic['exceptions']['verdict'] }})</strong></div>
                             @endif
-                            @foreach(['buhler' => 'Бюлер', 'whitney' => 'Уитни', 'zalizniak-1978' => 'Зализняк-1978', 'kochergina' => 'Кочергина'] as $k => $label)
+                            @foreach([
+                                'buhler' => 'Бюлер',
+                                'whitney' => 'Уитни',
+                                'zalizniak-1978' => 'Зализняк-1978',
+                                'kochergina' => 'Кочергина',
+                                'apte' => 'Apte 1885 (синтаксис)',
+                                'zalizniak-2004' => 'Зализняк, Конспект 2004',
+                            ] as $k => $label)
                                 @if(! empty($topic['exceptions'][$k]))
                                     <div><strong>{{ $label }}:</strong> {{ $topic['exceptions'][$k] }}</div>
                                 @endif
