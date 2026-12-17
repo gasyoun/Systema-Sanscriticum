@@ -10,6 +10,7 @@ use App\Models\Schedule;
 use App\Services\Schedule\FullSchedulePost;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class FullSchedulePostTest extends TestCase
@@ -191,6 +192,63 @@ class FullSchedulePostTest extends TestCase
         $posts = FullSchedulePost::forCourse($single);
         $this->assertCount(1, $posts);
         $this->assertStringNotContainsString(' — группа', $posts[0]->text());
+    }
+
+    /** @test */
+    public function it_batches_five_streams_and_keeps_direct_fallback_and_overview(): void
+    {
+        $course = Course::factory()->create(['title' => 'Программа']);
+        $streams = Group::factory()->count(5)->create();
+        $empty = Group::factory()->create();
+        $unattached = Group::factory()->create();
+        $course->groups()->attach([...$streams->modelKeys(), $empty->id]);
+
+        foreach ($streams as $i => $group) {
+            $group->update(['name' => 'Поток '.($i + 1)]);
+            Schedule::create([
+                'title' => 'Занятие',
+                'start' => '2030-07-14 19:00',
+                'group_id' => $group->id,
+                'course_id' => $course->id,
+            ]);
+        }
+
+        Schedule::create([
+            'title' => 'Обзор',
+            'start' => '2030-07-07 19:00',
+            'group_id' => $streams->first()->id,
+            'is_overview' => true,
+        ]);
+        Schedule::create(['title' => 'Без группы', 'start' => '2030-08-01 19:00', 'course_id' => $course->id]);
+        Schedule::create([
+            'title' => 'Чужая группа',
+            'start' => '2030-08-08 19:00',
+            'group_id' => $unattached->id,
+            'course_id' => $course->id,
+        ]);
+
+        $course = $course->fresh();
+        $expectedOrder = $course->groups()->get()->whereIn('id', $streams->modelKeys())->pluck('name')->all();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $posts = FullSchedulePost::forCourse($course, fn () => 'Название витрины');
+            $this->assertCount(3, DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        $this->assertCount(6, $posts);
+        foreach ($expectedOrder as $i => $name) {
+            $this->assertStringContainsString('«Название витрины» — группа '.$name, $posts[$i]->text());
+            $this->assertStringContainsString('14 июля', $posts[$i]->text());
+        }
+        $this->assertStringContainsString('Обзорное занятие', $posts[array_search('Поток 1', $expectedOrder, true)]->text());
+        $fallback = $posts[5]->text();
+        $this->assertStringNotContainsString('— группа', $fallback);
+        $this->assertStringNotContainsString('14 июля', $fallback);
+        $this->assertStringContainsString('1 августа', $fallback);
+        $this->assertStringContainsString('8 августа', $fallback);
     }
 
     /** @test */

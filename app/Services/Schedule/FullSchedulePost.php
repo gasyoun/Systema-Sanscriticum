@@ -87,31 +87,38 @@ final class FullSchedulePost
      */
     public static function forCourse(Course $course, ?callable $titleMapper = null): array
     {
-        $multi = $course->groups()->count() > 1;
+        $groups = $course->groups;
+        $multi = $groups->count() > 1;
+        $groupIds = $groups->modelKeys();
+
+        $sessionsByGroup = $groupIds === []
+            ? collect()
+            : Schedule::query()->whereIn('group_id', $groupIds)->orderBy('start')->get()->groupBy('group_id');
 
         $posts = [];
-        $covered = collect();
-
         $heading = $titleMapper !== null ? (string) $titleMapper($course->title) : $course->title;
 
-        foreach ($course->groups as $group) {
-            $sessions = Schedule::query()->where('group_id', $group->id)->orderBy('start')->get();
-            if ($sessions->isEmpty()) {
+        foreach ($groups as $group) {
+            $sessions = $sessionsByGroup->get($group->id);
+            if ($sessions === null) {
                 continue;
             }
 
+            // compose() reads the first session's group name for multi-stream posts.
+            $sessions->first()->setRelation('group', $group);
             $post = self::compose($heading, $sessions, $multi);
             if ($post !== null) {
                 $posts[] = $post;
-                $covered = $covered->merge($sessions->pluck('id'));
             }
         }
 
-        // Фолбэк: занятия привязаны к курсу напрямую, без группы (или группа
-        // не в course.groups) — встречается на старых курсах.
+        // A directly linked session is an orphan if its group is absent or not
+        // attached to the course. Sessions already shown in a stream stay there.
         $orphans = Schedule::query()
             ->where('course_id', $course->id)
-            ->whereNotIn('id', $covered->all())
+            ->when($groupIds !== [], fn ($query) => $query->where(
+                fn ($q) => $q->whereNull('group_id')->orWhereNotIn('group_id', $groupIds)
+            ))
             ->orderBy('start')
             ->get();
         if ($orphans->isNotEmpty()) {
