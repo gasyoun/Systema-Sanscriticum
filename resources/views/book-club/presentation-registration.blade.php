@@ -33,7 +33,7 @@
     <nav aria-label="Презентация и доставка книги">
         <ul>
             <li><a href="https://planeta.ru/campaigns/zazaz/news/147314">Анонс презентации на Planeta</a></li>
-            <li><a href="/knizhny-klub/dostavka">Оформить доставку книги</a></li>
+            <li><a href="/knizhny-klub/dostavka">Оформить доставку книги</a> · <a href="https://planeta.ru/campaigns/zazaz/news/147315">Новость о доставке на Planeta</a></li>
         </ul>
     </nav>
 
