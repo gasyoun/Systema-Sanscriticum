@@ -69,10 +69,20 @@ class PublicSchedulePageController extends Controller
         $teacher = $this->stringOrNull($request->query('teacher'));
 
         if (config('features.schedule_full_post', false)) {
+            $now = now();
+            $defaultDurationStart = $now->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS);
+            // Match the timetable: a session may belong to a course or one of its groups,
+            // and stays on the page until its explicit or inferred end.
+            $upcomingSession = fn ($query) => $query->whereNotNull('start')
+                ->where(fn ($time) => $time->where('end', '>=', $now)
+                    ->orWhere(fn ($withoutEnd) => $withoutEnd->whereNull('end')
+                        ->where('start', '>=', $defaultDurationStart)));
+
             $courses = Course::query()
                 ->where('is_active', true)
                 ->where('is_visible', true)
-                ->whereHas('schedules', fn ($q) => $q->where('start', '>=', now()))
+                ->where(fn ($query) => $query->whereHas('schedules', $upcomingSession)
+                    ->orWhereHas('groups.schedules', $upcomingSession))
                 ->when($direction !== null, fn ($query) => $query->whereHas(
                     'categories',
                     fn ($c) => $c->where('slug', $direction),
