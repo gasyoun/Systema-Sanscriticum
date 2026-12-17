@@ -57,6 +57,8 @@ class StaffArchiveAccessTest extends TestCase
 
     private Lesson $lessonB;
 
+    private Lesson $homeworkLesson;
+
     private Course $groupless;
 
     private Lesson $grouplessLesson;
@@ -104,6 +106,16 @@ class StaffArchiveAccessTest extends TestCase
         $this->lessonB = Lesson::factory()->create(
             $paid + ['title' => 'Урок потока B', 'group_id' => $this->groupB->id, 'transcript_file' => self::TRANSCRIPT_PATH]
         );
+        // Урок с открытым ДЗ (без записи: автооткрытие ДЗ не откладывает приём).
+        $this->homeworkLesson = Lesson::factory()->create([
+            'course_id' => $this->course->id,
+            'title' => 'Урок с домашним заданием',
+            'group_id' => $this->groupB->id,
+            'block_number' => 1,
+            'is_free' => false,
+            'homework_enabled' => true,
+            'homework_prompt' => 'Задание',
+        ]);
 
         // Курс вообще без групп (такой на проде — «Ликбез по лингвистике, 1 поток»).
         $this->groupless = Course::factory()->create(['title' => 'Курс без групп']);
@@ -163,13 +175,17 @@ class StaffArchiveAccessTest extends TestCase
             $this->assertTrue(StaffArchiveAccess::allows($staff));
             $this->assertSame(['full'], StaffArchiveAccess::lessonKeys($staff));
 
-            foreach ([$this->course, $this->groupless] as $course) {
-                $this->actingAs($staff)->get(route('student.course', $course->slug))
-                    ->assertOk()
-                    ->assertSee('Урок потока A', false)
-                    ->assertSee('Урок потока B', false)
-                    ->assertSee('Урок курса без групп', false)
-                    ->assertDontSee('🔒', false);
+            $expected = [
+                [$this->course, ['Общий урок', 'Урок потока A', 'Урок потока B']],
+                [$this->groupless, ['Урок курса без групп']],
+            ];
+
+            foreach ($expected as [$course, $titles]) {
+                $response = $this->actingAs($staff)->get(route('student.course', $course->slug))->assertOk();
+                foreach ($titles as $title) {
+                    $response->assertSee($title, false);
+                }
+                $response->assertDontSee('🔒', false);
             }
         }
     }
@@ -182,7 +198,7 @@ class StaffArchiveAccessTest extends TestCase
 
         $this->assertTrue($this->lessonB->isVisibleToGroupsOf($admin));
         $this->assertSame(
-            3,
+            4,
             $this->course->lessons()->forUserGroups($admin)->count(),
             'Персонал видит уроки всех групп курса.'
         );
@@ -253,7 +269,7 @@ class StaffArchiveAccessTest extends TestCase
             ->assertOk()
             ->json('lessons');
 
-        $this->assertCount(3, $lessons);
+        $this->assertCount(4, $lessons);
         foreach ($lessons as $lesson) {
             $this->assertFalse($lesson['locked'], 'Урок '.$lesson['id'].' закрыт для персонала.');
             $this->assertFalse($lesson['recording_locked'], 'Запись урока '.$lesson['id'].' закрыта для персонала.');
@@ -282,10 +298,10 @@ class StaffArchiveAccessTest extends TestCase
             ->assertRedirect();
 
         $this->actingAs($admin)
-            ->post(route('student.homework.store', [$this->course->slug, $this->lessonB->id]), ['action' => 'submit', 'body' => 'Сдача персоналом'])
+            ->post(route('student.homework.store', [$this->course->slug, $this->homeworkLesson->id]), ['action' => 'submit', 'body' => 'Сдача персоналом'])
             ->assertRedirect();
         $this->assertNotNull(
-            HomeworkSubmission::where('user_id', $admin->id)->where('lesson_id', $this->lessonB->id)->first()
+            HomeworkSubmission::where('user_id', $admin->id)->where('lesson_id', $this->homeworkLesson->id)->first()
         );
     }
 
@@ -316,9 +332,17 @@ class StaffArchiveAccessTest extends TestCase
         $this->enableFlag();
         $admin = $this->staffUser(Roles::SUPER_ADMIN);
 
+        // Выключенный курс закрыт тем же правилом, что и остальным: страница 404, в списках его нет.
         $this->actingAs($admin)->get(route('student.course', $this->inactive->slug))->assertNotFound();
-        $this->assertFalse(app(LessonGate::class)->canWatch($admin, $this->inactiveLesson->fresh()));
+        $catalog = app(RecordingsCatalog::class)->forUser($admin->fresh());
+        $listed = $catalog['shelves'][RecordingsCatalog::SHELF_OWNED]->pluck('course.id')->all();
+        $this->assertNotContains($this->inactive->id, $listed);
+
+        // Урок без курса не открывается никому.
         $this->assertFalse(app(LessonGate::class)->canWatch($admin, $this->orphan->fresh()));
+        $this->actingAs($admin)
+            ->get(route('student.lesson.transcript', ['bezymyannyi-kurs', $this->orphan->id]))
+            ->assertNotFound();
     }
 
     /** @test */
