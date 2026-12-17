@@ -114,7 +114,8 @@ Route::view('/uptime', 'uptime')->name('uptime.show');
 // ВАЖНО: до catch-all /{slug}.
 // ═══════════════════════════════════════════════════════════════
 Route::get('/poisk', [SearchController::class, 'form'])->name('search.form');
-Route::get('/poisk/{q}', [SearchController::class, 'results'])->name('search.results');
+// The final parameter must accept slashes: Laravel matches after decoding %2F.
+Route::get('/poisk/{q}', [SearchController::class, 'results'])->where('q', '.+')->name('search.results');
 
 // ═══════════════════════════════════════════════════════════════
 // СТАТЬИ (блог) — ВАЖНО: должно быть до catch-all /{slug}
