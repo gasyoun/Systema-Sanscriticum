@@ -189,7 +189,7 @@ trait StudentCourseContentConcerns
 
         $this->trackLessonView($user, $course, $lesson, $prana);
 
-        ['lessons' => $lessons, 'currentNote' => $currentNote]
+        ['lessons' => $lessons, 'currentNote' => $currentNote, 'completedLessonIds' => $completedLessonIds]
             = $this->buildLessonNavigationAndNote($user, $course, $lesson);
 
         ['hasRecognizedVideo' => $hasRecognizedVideo, 'videoResumeEnabled' => $videoResumeEnabled,
@@ -213,7 +213,7 @@ trait StudentCourseContentConcerns
         // Передаем переменную $transcriptSentences в шаблон
         // H4396: youtubeId/rutubeId больше не передаются в вью — сырые ID не
         // должны попадать в HTML, плеер грузит серверные ворота записи.
-        return view('student.lesson', compact('course', 'lesson', 'lessons', 'currentNote', 'unlockedTariffs', 'transcriptSentences', 'homeworkOpen', 'homeworkSubmission', 'upcomingSession', 'videoResumeEnabled', 'resumePosition', 'resumeDuration', 'kinescopeEmbedUrl', 'hindiDrillsUrl', 'recordingAccess', 'lywUrl'));
+        return view('student.lesson', compact('course', 'lesson', 'lessons', 'currentNote', 'completedLessonIds', 'unlockedTariffs', 'transcriptSentences', 'homeworkOpen', 'homeworkSubmission', 'upcomingSession', 'videoResumeEnabled', 'resumePosition', 'resumeDuration', 'kinescopeEmbedUrl', 'hindiDrillsUrl', 'recordingAccess', 'lywUrl'));
     }
 
     /**
@@ -546,7 +546,16 @@ trait StudentCourseContentConcerns
             $currentNote = $progressRow->pivot->notes;
         }
 
-        return compact('lessons', 'currentNote');
+        // A direct grant can open a current lesson outside the group-filtered
+        // navigation. Preserve its completion badge, too.
+        $navigationIds = $lessons->modelKeys();
+        $navigationIds[] = $lesson->id;
+        $completedLessonIds = array_fill_keys(
+            $user->completedLessons()->whereIntegerInRaw('lessons.id', $navigationIds)->pluck('lessons.id')->all(),
+            true,
+        );
+
+        return compact('lessons', 'currentNote', 'completedLessonIds');
     }
 
     private function buildLessonVideoData($user, Course $course, Lesson $lesson): array

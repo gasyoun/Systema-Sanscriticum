@@ -501,7 +501,7 @@
 
             {{-- === КНОПКА: Завершить / Пройден (мини-курсы: с переходом дальше) === --}}
             @php
-                $isLessonCompleted = auth()->user()->completedLessons->contains($lesson->id);
+                $isLessonCompleted = isset($completedLessonIds[$lesson->id]);
                 // Следующий урок по списку курса — среди открытых текущему студенту
                 // (то же правило доступа, что у карточек на странице курса:
                 // бесплатный/превью — открыт всем, остальное по оплаченным ключам).
@@ -593,7 +593,7 @@
                         // Проверяем доступ к уроку (та же логика, что в контроллере)
                         $isUnlocked = $hasFull || $unlockedBlocksSet->contains((string)$l->block_number);
                         $isCurrent = $l->id === $lesson->id;
-                        $isCompleted = auth()->user()->completedLessons->contains($l->id);
+                        $isCompleted = isset($completedLessonIds[$l->id]);
                     @endphp
 
                     @if($isUnlocked && !$isCurrent)
