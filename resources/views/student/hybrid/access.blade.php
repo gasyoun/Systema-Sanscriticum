@@ -112,14 +112,24 @@
                              одному блоку. Кнопки блоков — штатный чекаут тарифа block_N
                              (DebtPaymentResolver), bundle — как в старом кабинете:
                              GET на bundle-тариф или POST-фолбэк pay-bundle. --}}
+                        @php
+                            // 17-12-2026: тариф, закрытый гейтом BuhlerBlockClubGate
+                            // (блок 13+ Бюлера без «Шикши»/«Ария»), кнопкой не рисуем —
+                            // чекаут возвращал на эту же страницу без пояснения, и кнопка
+                            // «просто перезагружала» кабинет. Вместо неё — цена
+                            // приглушенной плашкой и пояснение под кнопками.
+                            $gate = $opts['club_gate'] ?? null;
+                            $gatedBlocks = is_array($gate) ? array_map('intval', $gate['blocks'] ?? []) : [];
+                            $showWhole = ! is_array($gate) || empty($gate['whole']);
+                        @endphp
                         <div class="mt-3 flex flex-wrap gap-2" data-testid="debt-pay-per-block">
-                            @if (! empty($opts['full']))
+                            @if (! empty($opts['full']) && $showWhole)
                                 <a href="{{ $opts['full']['url'] }}" data-track-event="access.renewal.start" data-track-kind="full"
                                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-bold">
                                     Оплатить курс
                                 </a>
                             @endif
-                            @if (! empty($opts['bundle']))
+                            @if (! empty($opts['bundle']) && $showWhole)
                                 @php $bundleLabel = 'Оплатить все блоки — '.number_format((float) $opts['bundle']['amount'], 0, ',', ' ').' ₽'; @endphp
                                 @if (($opts['bundle']['method'] ?? 'POST') === 'GET')
                                     <a href="{{ $opts['bundle']['url'] }}" data-track-event="access.renewal.start" data-track-kind="bundle"
@@ -137,19 +147,32 @@
                                 @endif
                             @endif
                         </div>
-                        @php $hasWhole = ! empty($opts['bundle']) || ! empty($opts['full']); @endphp
+                        @php $hasWhole = $showWhole && (! empty($opts['bundle']) || ! empty($opts['full'])); @endphp
                         @if (! empty($opts['blocks']))
                             @if ($hasWhole)
                                 <p class="mt-3 text-xs font-bold uppercase tracking-widest text-gray-400">Или по одному блоку</p>
                             @endif
                             <div class="mt-2 flex flex-wrap gap-2">
                                 @foreach ($opts['blocks'] as $b)
-                                    <a href="{{ $b['url'] }}" data-track-event="access.renewal.start" data-track-kind="block"
-                                       class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold {{ $hasWhole ? 'border border-brand/40 text-brand hover:bg-orange-50' : 'bg-brand hover:bg-brand-hover text-white' }}">
-                                        Блок №{{ $b['number'] }}@if (isset($b['amount'])) — {{ number_format((float) $b['amount'], 0, ',', ' ') }} ₽@endif
-                                    </a>
+                                    @if (in_array((int) $b['number'], $gatedBlocks, true))
+                                        <span aria-disabled="true"
+                                              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 text-gray-400 text-sm font-bold cursor-not-allowed">
+                                            Блок №{{ $b['number'] }}@if (isset($b['amount'])) — {{ number_format((float) $b['amount'], 0, ',', ' ') }} ₽@endif
+                                        </span>
+                                    @else
+                                        <a href="{{ $b['url'] }}" data-track-event="access.renewal.start" data-track-kind="block"
+                                           class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold {{ $hasWhole ? 'border border-brand/40 text-brand hover:bg-orange-50' : 'bg-brand hover:bg-brand-hover text-white' }}">
+                                            Блок №{{ $b['number'] }}@if (isset($b['amount'])) — {{ number_format((float) $b['amount'], 0, ',', ' ') }} ₽@endif
+                                        </a>
+                                    @endif
                                 @endforeach
                             </div>
+                        @endif
+                        @if (is_array($gate))
+                            <p class="mt-3 rounded-xl border border-amber-100 bg-amber-50/60 px-4 py-3 text-sm text-gray-700" data-testid="debt-club-gate" role="status">
+                                {{ $gate['message'] }}
+                                <a href="{{ $gate['url'] }}" class="ml-1 font-bold text-brand underline hover:no-underline">Оформить подписку</a>
+                            </p>
                         @endif
                         @if (! empty($opts['unpriced_blocks']))
                             <p class="mt-3 text-sm text-gray-500">

@@ -456,7 +456,7 @@ trait StudentDashboardConcerns
     ): array {
         foreach ($debts as $debt) {
             $opts = $debtPayOptions[$debt->course_id] ?? null;
-            $cta = is_array($opts) ? $this->continueLearningDebtCta($opts) : null;
+            $cta = is_array($opts) ? $this->continueLearningDebtCta($opts, $debt) : null;
 
             if ($cta !== null) {
                 $action = [
@@ -616,7 +616,7 @@ trait StudentDashboardConcerns
         ];
     }
 
-    private function continueLearningDebtCta(array $opts): ?array
+    private function continueLearningDebtCta(array $opts, object $debt): ?array
     {
         if (($opts['type'] ?? null) === 'arrangement') {
             if (! empty($opts['next'])) {
@@ -637,7 +637,18 @@ trait StudentDashboardConcerns
         }
 
         if (($opts['type'] ?? null) === 'tariff') {
-            if (! empty($opts['full'])) {
+            // 17-12-2026: тарифы, закрытые гейтом (блок 13+ Бюлера без «Шикши»),
+            // не предлагаем — кнопка возвращала на эту же страницу с отказом.
+            // Закрыто всё — ведём на карточку долга: там пояснение и план.
+            $gate = $opts['club_gate'] ?? null;
+            $wholeOpen = ! is_array($gate) || empty($gate['whole']);
+            $gatedBlocks = is_array($gate) ? array_map('intval', $gate['blocks'] ?? []) : [];
+            $openBlocks = array_values(array_filter(
+                $opts['blocks'] ?? [],
+                fn (array $b) => ! in_array((int) $b['number'], $gatedBlocks, true),
+            ));
+
+            if ($wholeOpen && ! empty($opts['full'])) {
                 return [
                     'label' => 'Оплатить курс',
                     'url' => $opts['full']['url'],
@@ -645,7 +656,7 @@ trait StudentDashboardConcerns
                 ];
             }
 
-            if (! empty($opts['bundle'])) {
+            if ($wholeOpen && ! empty($opts['bundle'])) {
                 return [
                     'label' => config('features.debt_pay_per_block') ? 'Оплатить все блоки' : 'Оплатить блоки',
                     'url' => $opts['bundle']['url'],
@@ -653,10 +664,18 @@ trait StudentDashboardConcerns
                 ];
             }
 
-            if (! empty($opts['blocks'][0])) {
+            if (! empty($openBlocks[0])) {
                 return [
-                    'label' => 'Оплатить блок №'.$opts['blocks'][0]['number'],
-                    'url' => $opts['blocks'][0]['url'],
+                    'label' => 'Оплатить блок №'.$openBlocks[0]['number'],
+                    'url' => $openBlocks[0]['url'],
+                    'method' => 'GET',
+                ];
+            }
+
+            if (! empty($opts['blocks'])) {
+                return [
+                    'label' => 'Как оплатить',
+                    'url' => route('student.access').'#debt-course-'.$debt->course_id,
                     'method' => 'GET',
                 ];
             }

@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\PaymentPromise;
 use App\Models\Tariff;
 use App\Models\User;
+use App\Services\Checkout\BuhlerBlockClubGate;
 use App\Services\CuratorNotifier;
 use App\Services\Payments\TochkaPaymentService;
 use App\Services\Prana\PranaService;
@@ -165,6 +166,7 @@ class DebtPaymentController extends Controller
         $unpriced = [];
         foreach ($blocks as $n) {
             $tariff = Tariff::query()
+                ->with('course')
                 ->where('course_id', $course->id)
                 ->where('is_active', true)
                 ->where('type', 'block')
@@ -176,6 +178,15 @@ class DebtPaymentController extends Controller
 
                 continue;
             }
+
+            // 17-12-2026: гейт Бюлера (блок 13+ — только после «Шикши»/«Ария»)
+            // стоит на GET-чекауте и payment.create, а этот фолбэк шёл мимо —
+            // многоблочный долг 12+13 уходил одним платежом.
+            $refusal = app(BuhlerBlockClubGate::class)->refusal($user, $tariff);
+            if ($refusal !== null) {
+                return $this->backToDebts('error', $refusal);
+            }
+
             $amount += (float) $tariff->calculateFinalPriceForUser($user);
         }
 

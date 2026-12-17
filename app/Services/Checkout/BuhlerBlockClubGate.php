@@ -28,30 +28,42 @@ final class BuhlerBlockClubGate
 {
     public function guard(?User $user, Tariff $tariff, bool $isGift = false): void
     {
+        $refusal = $this->refusal($user, $tariff, $isGift);
+
+        if ($refusal !== null) {
+            throw ValidationException::withMessages(['tariff_id' => $refusal]);
+        }
+    }
+
+    /**
+     * Причина отказа или null, если тариф студенту продаётся. Тот же расчёт,
+     * что в guard(), только без исключения: кабинету нужно показать пояснение
+     * вместо кнопки, которая молча возвращает назад (17-12-2026).
+     */
+    public function refusal(?User $user, Tariff $tariff, bool $isGift = false): ?string
+    {
         if ($isGift || ! (bool) config('features.buhler_block_club_gate')) {
-            return;
+            return null;
         }
 
         if ($user === null) {
-            return;
+            return null;
         }
 
         $course = $tariff->course;
         if (! $course instanceof Course || $course->slug !== BuhlerLessonPages::COURSE_SLUG) {
-            return;
+            return null;
         }
 
         if (! $this->unlocksFromMinBlock($tariff)) {
-            return;
+            return null;
         }
 
         if ($this->hasTimelyPaidPlan($user)) {
-            return;
+            return null;
         }
 
-        throw ValidationException::withMessages([
-            'tariff_id' => 'Сначала оплатите подписку «Шикша» или «Арий» до 19.12.2026 — только после этого открывается оплата блока 13 и следующих блоков Бюлера.',
-        ]);
+        return 'Сначала оплатите подписку «Шикша» или «Арий» до 19.12.2026 — только после этого открывается оплата блока 13 и следующих блоков Бюлера.';
     }
 
     private function unlocksFromMinBlock(Tariff $tariff): bool
