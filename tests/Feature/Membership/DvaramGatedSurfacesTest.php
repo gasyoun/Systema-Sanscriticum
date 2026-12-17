@@ -45,6 +45,30 @@ final class DvaramGatedSurfacesTest extends MembershipTestCase
         $this->assertTrue(VisualDcsEntitlement::hasFullAccess($club));
     }
 
+    public function test_kosha_filter_preserves_total_and_first_hundred_in_source_order(): void
+    {
+        $club = User::factory()->create();
+        $this->payClub($club, 1, MembershipTier::Club);
+
+        $payload = json_decode(file_get_contents(resource_path('data/kosha_dictionary.json')), true, 512, JSON_THROW_ON_ERROR);
+        $expected = array_values(array_filter($payload['items'], static fn (array $row): bool => in_array('MW', explode(' ', $row['dicts']), true)
+            && (str_contains(mb_strtolower($row['iast']), 'a') || str_contains(mb_strtolower($row['slp1']), 'a'))
+        ));
+        $this->assertGreaterThan(100, count($expected));
+
+        $this->actingAs($club)
+            ->get('/dvaram/kosha?q=A&dict=mw')
+            ->assertOk()
+            ->assertViewHas('dict', 'MW')
+            ->assertViewHas('matchCount', count($expected))
+            ->assertViewHas('items', array_slice($expected, 0, 100));
+
+        $this->get('/dvaram/kosha?q=not-a-lemma&dict=MW')
+            ->assertOk()
+            ->assertViewHas('matchCount', 0)
+            ->assertViewHas('items', []);
+    }
+
     public function test_top_user_proxies_samudra_with_signed_headers(): void
     {
         $top = User::factory()->create();
