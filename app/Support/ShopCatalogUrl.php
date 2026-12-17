@@ -8,13 +8,15 @@ namespace App\Support;
  * Каталог /online: словесные пути вместо query string (H3xxx — /online?cat[0]=3
  * читался как плохой SEO-слаг). Один канонический путь на состояние фильтров:
  * facet-пары в фиксированном порядке, категории — через categories.slug
- * (уже есть, ASCII), препод/поиск — сырой текст с '-' вместо пробелов
- * (транслитерация необратима: Latin-слаг нельзя развернуть обратно в
- * кириллицу для точного LIKE/=).
+ * (уже есть, ASCII), преподаватель и обычный поиск — текст с '-' вместо
+ * пробелов. Необратимые поисковые строки используют poisk-tekst;
+ * существующий poisk по-прежнему читает дефисы как пробелы.
  */
 class ShopCatalogUrl
 {
     public const FACET_ORDER = ['kategoriya', 'format', 'uroven', 'prepodavatel', 'poisk'];
+
+    public const EXACT_SEARCH = 'poisk-tekst';
 
     /**
      * Разбирает хвост /online/{facets} на сырые значения по ключу.
@@ -23,7 +25,7 @@ class ShopCatalogUrl
      *
      * @return array<string, string>|null
      */
-    public static function parse(string $facets): ?array
+    public static function parse(string $facets, bool $allowExactSearch = false): ?array
     {
         $segments = array_values(array_filter(explode('/', trim($facets, '/')), fn ($s) => $s !== ''));
 
@@ -36,11 +38,28 @@ class ShopCatalogUrl
             $key = $segments[$i];
             $value = $segments[$i + 1];
 
-            if (! in_array($key, self::FACET_ORDER, true) || array_key_exists($key, $result) || $value === '') {
+            if ($allowExactSearch && $key === self::EXACT_SEARCH) {
+                if (! preg_match('/^[A-Za-z0-9_-]+$/D', $value)) {
+                    return null;
+                }
+                $decoded = base64_decode(strtr($value, '-_', '+/'), true);
+                if ($decoded === false || ! mb_check_encoding($decoded, 'UTF-8') || self::encodeExactSearch($decoded) !== $value) {
+                    return null;
+                }
+                $value = $decoded;
+            } elseif (! in_array($key, self::FACET_ORDER, true)) {
+                return null;
+            }
+
+            if (array_key_exists($key, $result) || $value === '') {
                 return null;
             }
 
             $result[$key] = $value;
+        }
+
+        if (isset($result['poisk'], $result[self::EXACT_SEARCH])) {
+            return null;
         }
 
         return $result;
@@ -81,7 +100,15 @@ class ShopCatalogUrl
         }
 
         if ($search !== null && $search !== '') {
-            $facets['poisk'] = self::encodeWords($search);
+            $legacy = self::encodeWords($search);
+            // Keep existing readable links whenever the legacy format round-trips.
+            if (self::decodeWords($legacy) === $search
+                && strpbrk($legacy, '/?#%\\') === false
+                && ! in_array($legacy, ['.', '..'], true)) {
+                $facets['poisk'] = $legacy;
+            } else {
+                $facets[self::EXACT_SEARCH] = self::encodeExactSearch($search);
+            }
         }
 
         if ($facets === []) {
@@ -89,13 +116,19 @@ class ShopCatalogUrl
         }
 
         $path = '/online';
-        foreach (self::FACET_ORDER as $key) {
+        foreach ([...self::FACET_ORDER, self::EXACT_SEARCH] as $key) {
             if (isset($facets[$key])) {
                 $path .= '/'.$key.'/'.$facets[$key];
             }
         }
 
         return $path;
+    }
+
+    /** Unpadded base64url keeps exact UTF-8 in one path segment, even with slashes. */
+    private static function encodeExactSearch(string $search): string
+    {
+        return rtrim(strtr(base64_encode($search), '+/', '-_'), '=');
     }
 
     /** Пробелы -> '-' для пути; лишние пробелы схлопываются. Кириллица не трогается. */
