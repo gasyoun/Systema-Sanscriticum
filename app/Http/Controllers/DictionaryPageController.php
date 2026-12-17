@@ -7,6 +7,7 @@ use App\Models\DictionaryWord;
 use App\Services\SanskritGlossary;
 use App\Support\CdslLinks;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /**
@@ -73,16 +74,27 @@ class DictionaryPageController extends Controller
             ->values();
 
         // Related headwords from the same dictionaries (cheap internal linking; feeds P1-b).
-        $related = DictionaryWord::query()
-            ->whereIn('dictionary_id', $entries->pluck('dictionary_id')->unique())
-            ->whereNotNull('slug')
-            ->where('slug', '!=', $slug)
-            ->inRandomOrder()
-            ->limit(12)
-            ->get(['slug', 'iast', 'devanagari', 'cyrillic'])
-            ->unique('slug')
-            ->take(8)
-            ->values();
+        $dictionaryIds = $entries->pluck('dictionary_id')->unique()->sort()->values()->all();
+        $identity = hash('sha256', serialize([$slug, $dictionaryIds]));
+        // A fixed number of slots bounds cache growth even when many headwords are visited.
+        $key = 'slovar:related:v1:'.substr($identity, 0, 3);
+        $cached = Cache::get($key);
+        if (($cached['identity'] ?? null) === $identity) {
+            $related = collect($cached['words']);
+        } else {
+            $related = DictionaryWord::query()
+                ->whereIn('dictionary_id', $dictionaryIds)
+                ->whereNotNull('slug')
+                ->where('slug', '!=', $slug)
+                ->inRandomOrder()
+                ->limit(12)
+                ->get(['slug', 'iast', 'devanagari', 'cyrillic'])
+                ->unique('slug')
+                ->take(8)
+                ->values();
+
+            Cache::put($key, ['identity' => $identity, 'words' => $related->all()], 300);
+        }
 
         // H344 — корпусная Sa→Ru глосса из вендорного фида (за фича-флагом, по умолч. OFF).
         // Enrich по каноническому (самому «богатому») слову; null, когда флаг выкл /

@@ -8,6 +8,7 @@ use App\Enums\MembershipTier;
 use App\Models\User;
 use App\Support\VisualDcsEntitlement;
 use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 final class DvaramGatedSurfacesTest extends MembershipTestCase
@@ -67,6 +68,28 @@ final class DvaramGatedSurfacesTest extends MembershipTestCase
             ->assertOk()
             ->assertViewHas('matchCount', 0)
             ->assertViewHas('items', []);
+    }
+
+    public function test_concordance_cached_search_preserves_unicode_matches_and_lesson_filter(): void
+    {
+        $club = User::factory()->create();
+        $this->payClub($club, 1, MembershipTier::Club);
+        $this->actingAs($club);
+        Cache::put('grammar-concordance:search-index:v1', ['version' => 'old', 'topics' => []], 60);
+
+        $url = '/dvaram/concordance?q='.rawurlencode('ВИСАРГА');
+        $cold = $this->get($url)->assertOk()->viewData('lessons');
+        $this->assertNotEmpty($cold);
+        $this->get($url)->assertOk()->assertViewHas('lessons', $cold);
+
+        $lesson = (string) $cold[0]['lesson'];
+        $this->get($url.'&lesson='.rawurlencode($lesson))
+            ->assertOk()
+            ->assertViewHas('lessons', array_values(array_filter(
+                $cold,
+                fn (array $row): bool => (string) $row['lesson'] === $lesson
+            )));
+        $this->get($url.'&lesson=nonexistent')->assertOk()->assertViewHas('lessons', []);
     }
 
     public function test_top_user_proxies_samudra_with_signed_headers(): void
