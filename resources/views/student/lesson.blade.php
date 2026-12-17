@@ -142,6 +142,9 @@
     $kinescopeEmbedUrl = $recordingAllowed ? ($kinescopeEmbedUrl ?? null) : null;
     $kinescopePilotActive = !empty($kinescopeEmbedUrl);
     $gateKinescope = $kinescopePilotActive ? $gateUrl('kinescope') : null;
+    // Показываем только выбранный плеер уже в серверном HTML: до запуска
+    // Alpine (или без JS страницы) другие iframe и плейсхолдер не перекрывают его.
+    $initialPlayer = $kinescopePilotActive ? 'kinescope' : ($hasRutube ? 'rutube' : ($hasYoutube ? 'youtube' : ($hasVk ? 'vk' : 'none')));
 
     // --- ПАРСЕР ТАЙМКОДОВ ---
     // function_exists-guard: вью включается дважды в одном PHP-процессе (например,
@@ -185,7 +188,7 @@
 <div class="lesson-layout relative"
      data-lesson-ai-scope
      x-data="{
-         player: '{{ $kinescopePilotActive ? 'kinescope' : ($hasRutube ? 'rutube' : ($hasYoutube ? 'youtube' : ($hasVk ? 'vk' : 'none'))) }}',
+         player: '{{ $initialPlayer }}',
          currentTime: 0,
          videoDuration: {{ $resumeDuration ?? 'null' }},
          videoResumeEnabled: {{ $videoResumeEnabled ? 'true' : 'false' }},
@@ -308,6 +311,7 @@
                 @if($hasYoutube)
                     <iframe x-show="player === 'youtube'"
                             id="youtube-player"
+                            @style(['display: none' => $initialPlayer !== 'youtube'])
                             src="{{ $gateYoutube }}"
                             class="w-full h-full absolute inset-0"
                             allowfullscreen
@@ -318,6 +322,7 @@
                 @if($hasRutube)
                     <iframe x-show="player === 'rutube'"
                             id="rutube-player"
+                            @style(['display: none' => $initialPlayer !== 'rutube'])
                             src="{{ $gateRutube }}"
                             class="w-full h-full absolute inset-0"
                             allowfullscreen
@@ -328,6 +333,7 @@
                 @if($hasVk)
                     <iframe x-show="player === 'vk'"
                             id="vk-player"
+                            @style(['display: none' => $initialPlayer !== 'vk'])
                             src="{{ $gateVk }}"
                             class="w-full h-full absolute inset-0"
                             allowfullscreen
@@ -338,6 +344,7 @@
                 @if($kinescopePilotActive)
                     <iframe x-show="player === 'kinescope'"
                             id="kinescope-player"
+                            @style(['display: none' => $initialPlayer !== 'kinescope'])
                             src="{{ $gateKinescope }}"
                             class="w-full h-full absolute inset-0"
                             allowfullscreen
@@ -367,7 +374,7 @@
                     </div>
                 @endif
 
-                <div x-show="player === 'none'" class="absolute inset-0 flex items-center justify-center bg-[#19191C] px-6">
+                <div x-show="player === 'none'" @style(['display: none' => $initialPlayer !== 'none']) class="absolute inset-0 flex items-center justify-center bg-[#19191C] px-6">
                     @if(!$recordingAllowed)
                         <div class="text-center text-white max-w-lg px-6" data-membership-recording-gate>
                             <i class="fas fa-lock text-4xl text-brand mb-4"></i>
