@@ -109,6 +109,50 @@ class KnownWordsTest extends TestCase
         $this->assertTrue($queue->doesntContain(fn (SrsCard $c) => $c->id === $candidate->id));
     }
 
+    public function test_source_queue_does_not_hydrate_unrelated_cards(): void
+    {
+        Config::set('srs.known_words.enabled', true);
+        $user = User::factory()->create();
+        $type = $this->noteType();
+        $history = $this->deck($type, 'history-deck');
+        $active = $this->deck($type, 'active-deck');
+        $word = $this->word('satya');
+        $twin = $this->card($history, $word, 'twin');
+        $candidate = $this->card($active, $word, 'candidate');
+        $this->stateWithInterval($user, $twin, 30);
+        $otherWord = $this->word('karma');
+        for ($i = 0; $i < 25; $i++) {
+            $unrelated = $this->card($history, $i % 2 === 0 ? $otherWord : null, 'unrelated '.$i);
+            $this->stateWithInterval($user, $unrelated, 30);
+        }
+
+        $loaded = [];
+        SrsCard::retrieved(static function (SrsCard $card) use (&$loaded): void {
+            $loaded[] = $card->id;
+        });
+
+        $this->assertTrue(app(KnownWords::class)->filterQueue($user, collect([$candidate]))->isEmpty());
+        $this->assertSame([$twin->id], $loaded);
+    }
+
+    public function test_front_candidates_preserve_php_unicode_matching_and_do_not_hide_self(): void
+    {
+        Config::set('srs.known_words.enabled', true);
+        $user = User::factory()->create();
+        $type = $this->noteType();
+        $history = $this->deck($type, 'history-deck');
+        $active = $this->deck($type, 'active-deck');
+        $twin = $this->card($history, null, '  ŚĀSTRA ');
+        $candidate = $this->card($active, null, 'śāstra');
+        $self = $this->card($active, null, 'sāstra');
+        $this->stateWithInterval($user, $twin, 30);
+        $this->stateWithInterval($user, $self, 30);
+
+        $filtered = app(KnownWords::class)->filterQueue($user, collect([$candidate, $self]));
+
+        $this->assertSame([$self->id], $filtered->pluck('id')->all());
+    }
+
     public function test_immature_twin_is_shown(): void
     {
         Config::set('srs.known_words.enabled', true);
