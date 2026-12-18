@@ -1060,6 +1060,9 @@ document.addEventListener('DOMContentLoaded', function () {
                                         <span class="text-xs text-slate-500 line-through tabular-nums">{{ $opt['base_price_formatted'] }} ₽</span>
                                     @endif
                                 </div>
+                                @if(in_array($opt['months'], [3, 12], true))
+                                    <span class="mt-1 block text-xs text-slate-300">{{ $opt['blocks_label'] }}</span>
+                                @endif
                             </button>
                         @endforeach
                     </div>
@@ -1094,7 +1097,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     <div class="sr-only">
                         @foreach($longCourseTerms as $opt)
-                            <a href="{{ $opt['checkout_url'] }}">{{ $opt['label'] }} — {{ $opt['final_price_formatted'] }} ₽</a>
+                            <a href="{{ $opt['checkout_url'] }}">
+                                {{ $opt['label'] }}
+                                @if(in_array($opt['months'], [3, 12], true))
+                                    · {{ $opt['blocks_label'] }}
+                                @endif
+                                — {{ $opt['final_price_formatted'] }} ₽
+                            </a>
                             @if($opt['hint'])
                                 <span>{{ $opt['hint'] }}</span>
                             @endif
