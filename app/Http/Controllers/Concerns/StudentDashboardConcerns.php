@@ -775,10 +775,13 @@ trait StudentDashboardConcerns
                 ->whereNotNull('lesson_date')->orderBy('lesson_date')->get();
             $groupCursor = TextbookScale::cursor($lessons, $family);
 
-            // Позиция студента: записи уроков до даты его последнего факта в этой группе.
+            // Позиция студента: записи уроков до даты его последнего факта в одной из групп курса.
             $studentCursor = 0;
+            $groupSchedules = Schedule::query()
+                ->whereIn('group_id', $course->groups->modelKeys())
+                ->select('id');
             $fact = $user->attendances()
-                ->whereIn('schedule_id', Schedule::where('group_id', $course->groups->pluck('id'))->pluck('id'))
+                ->whereIn('schedule_id', $groupSchedules)
                 ->latest('created_at')->first();
             if ($fact) {
                 $factDay = $fact->created_at->copy()->startOfDay();
