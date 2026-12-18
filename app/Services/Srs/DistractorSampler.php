@@ -6,7 +6,7 @@ namespace App\Services\Srs;
 
 use App\Models\SrsCard;
 use App\Models\SrsDeck;
-use Illuminate\Support\Collection;
+use SplPriorityQueue;
 
 /**
  * Sample wrong multiple-choice answers from the same deck (Memrise P2).
@@ -25,31 +25,50 @@ final class DistractorSampler
         }
 
         $correctLen = mb_strlen($correctAnswer);
+        $correctKey = mb_strtolower($correctAnswer);
 
-        /** @var Collection<int, SrsCard> $others */
+        $seen = [];
+        $seenNumeric = [];
+        $best = new SplPriorityQueue;
+        $sequence = 0;
+
         $others = SrsCard::query()
+            ->select(['id', 'fields'])
             ->where('deck_id', $deck->id)
             ->where('id', '!=', $correct->id)
-            ->get();
+            ->orderBy('id')
+            ->cursor();
 
-        $candidates = $others
-            ->map(fn (SrsCard $c) => CardFace::answer($c))
-            ->filter(fn (string $a) => $a !== '' && mb_strtolower($a) !== mb_strtolower($correctAnswer))
-            ->unique(fn (string $a) => mb_strtolower($a))
-            ->values();
+        foreach ($others as $card) {
+            $answer = CardFace::answer($card);
+            $key = mb_strtolower($answer);
+            if ($answer === '' || $key === $correctKey) {
+                continue;
+            }
 
-        if ($candidates->isEmpty()) {
-            return [];
+            // Collection::unique compared numeric strings loosely (e.g. "01" and
+            // "1e0"). Keep those exact PHP comparisons, including overflow cases.
+            if (is_numeric($key)) {
+                if (in_array($key, $seenNumeric)) {
+                    continue;
+                }
+                $seenNumeric[] = $key;
+            } else {
+                if (isset($seen[$key])) {
+                    continue;
+                }
+                $seen[$key] = true;
+            }
+
+            // The heap discards the farthest/latest answer. Sequence preserves
+            // the stable source order when two unique answers are equally close.
+            $best->insert($answer, [abs(mb_strlen($answer) - $correctLen), $sequence++]);
+            if ($best->count() > $count) {
+                $best->extract();
+            }
         }
 
-        $sorted = $candidates
-            ->sortBy(fn (string $a) => abs(mb_strlen($a) - $correctLen))
-            ->values();
-
-        $picked = $sorted->take($count)->all();
-
-        // If the deck is thin, pad is impossible — return what we have.
-        return array_values($picked);
+        return array_reverse(iterator_to_array($best, false));
     }
 
     /**

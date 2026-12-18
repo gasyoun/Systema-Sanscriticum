@@ -58,7 +58,7 @@ class ShopController extends Controller
         $category = null;
 
         if ($facets !== null) {
-            $parsed = ShopCatalogUrl::parse($facets);
+            $parsed = ShopCatalogUrl::parse($facets, allowExactSearch: true);
             abort_if($parsed === null, 404);
 
             if (isset($parsed['kategoriya'])) {
@@ -86,7 +86,9 @@ class ShopController extends Controller
                 $initial['initialTeacherId'] = (string) $teacher->id;
             }
 
-            if (isset($parsed['poisk'])) {
+            if (isset($parsed[ShopCatalogUrl::EXACT_SEARCH])) {
+                $initial['initialSearch'] = $parsed[ShopCatalogUrl::EXACT_SEARCH];
+            } elseif (isset($parsed['poisk'])) {
                 $initial['initialSearch'] = ShopCatalogUrl::decodeWords($parsed['poisk']);
             }
 
@@ -383,7 +385,7 @@ class ShopController extends Controller
                 'title' => $item->course_title,
                 'url' => $item->course && $item->course->is_visible
                     ? route('shop.course.show', $item->course->slug)
-                    : ($item->course_title ? '/online/poisk/'.ShopCatalogUrl::encodeWords($item->course_title) : null),
+                    : ($item->course_title ? ShopCatalogUrl::build(search: $item->course_title) : null),
             ])
             ->filter(fn (array $course) => filled($course['title']))
             ->values();
