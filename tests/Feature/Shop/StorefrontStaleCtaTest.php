@@ -13,6 +13,7 @@ use App\Support\NextIntroSession;
 use App\Support\StorefrontEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class StorefrontStaleCtaTest extends TestCase
@@ -51,6 +52,57 @@ class StorefrontStaleCtaTest extends TestCase
         $this->assertStringContainsString('webinar-grammatika', $html);
         $this->assertStringNotContainsString('17 июня', $html);
         $this->assertStringNotContainsString('17 июня, 18:00', $html);
+    }
+
+    public function test_homepage_links_to_the_same_finished_course_page_without_inviting_enrollment(): void
+    {
+        $landing = LandingPage::create([
+            'title' => 'Завершённый курс',
+            'slug' => 'finished-promo-fixture',
+            'is_active' => true,
+            'is_listed' => true,
+            'button_text' => 'Записаться',
+            'content' => [['type' => 'course_finished_block', 'data' => []]],
+        ]);
+
+        $response = $this->get('/')->assertOk();
+        $page = new Crawler($response->getContent());
+        $card = $page->filter('a[href="'.url('/'.$landing->slug).'"]');
+
+        $this->assertCount(1, $card);
+        $this->assertStringContainsString('О курсе', $card->text());
+        $this->assertStringNotContainsString('Записаться', $card->text());
+        $this->assertStringNotContainsString('Смотреть запись', $card->text());
+    }
+
+    public function test_finished_block_does_not_override_enrollment_or_custom_ctas(): void
+    {
+        $finished = [['type' => 'course_finished_block', 'data' => []]];
+        $examples = [
+            [
+                'content' => [...$finished, ['type' => 'status_block', 'data' => []]],
+                'button_text' => 'Записаться',
+            ],
+            [
+                'content' => $finished,
+                'button_text' => 'Записаться',
+                'webinar_date' => now()->addDay(),
+            ],
+            [
+                'content' => $finished,
+                'button_text' => 'Смотреть программу',
+            ],
+            [
+                'content' => [['type' => 'price_block', 'data' => []]],
+                'button_text' => 'Записаться',
+            ],
+        ];
+
+        foreach ($examples as $attrs) {
+            $landing = new LandingPage($attrs + ['title' => 'Курс санскрита']);
+
+            $this->assertSame($attrs['button_text'], $landing->storefrontButtonText());
+        }
     }
 
     /** @test */
