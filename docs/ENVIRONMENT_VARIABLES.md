@@ -154,6 +154,15 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `CLIP_MARKETING_ENABLED` | feature-flag | `false` | config/features.php:1124 |
 | `CLUB_COURSE_SLUG` | optional | `'club'` | config/membership.php:178 |
 | `CLUB_DEFAULT_TERM_MONTHS` | optional | `1` | config/membership.php:193 |
+| `CLUB_DM_WAVE_ACCOUNT` | optional | `'support'` | config/club_dm.php:32 |
+| `CLUB_DM_WAVE_COHORT` | optional | `storage_path('app/club-dm-wave/cohort.csv')` | config/club_dm.php:38 |
+| `CLUB_DM_WAVE_ENABLED` | feature-flag | `false` | config/club_dm.php:23 |
+| `CLUB_DM_WAVE_EXCLUDED` | optional | `storage_path('app/club-dm-wave/excluded.csv')` | config/club_dm.php:40 |
+| `CLUB_DM_WAVE_LINK` | optional | `'https://samskrte.ru/klub'` | config/club_dm.php:35 |
+| `CLUB_DM_WAVE_MONTHS` | optional | `6` | config/club_dm.php:29 |
+| `CLUB_DM_WAVE_PER_RUN` | optional | `10` | config/club_dm.php:26 |
+| `CLUB_DM_WAVE_STATE` | optional | `storage_path('app/club-dm-wave/state.json')` | config/club_dm.php:39 |
+| `CLUB_DM_WAVE_TEMPLATE` | optional | `"Намасте, {name}!\n\n" ."Вы недавно оплачивали наши курсы, поэтому …` | config/club_dm.php:51 |
 | `CLUB_GRACE_DAYS` | optional | `3` | config/membership.php:186 |
 | `CLUB_MAX_TERM_MONTHS` | optional | `12` | config/membership.php:199 |
 | `CLUB_MEMBERSHIP` | optional | `false` | config/features.php:1681 |
