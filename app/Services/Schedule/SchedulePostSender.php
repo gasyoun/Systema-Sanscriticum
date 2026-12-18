@@ -90,7 +90,10 @@ final class SchedulePostSender
 
         $last = SchedulePost::query()->where('group_id', $group->id)->first();
         $due = self::dueMilestones($group, $post, $last);
-        $scheduleHash = hash('sha256', $post->telegramHtml());
+        // Время-независимый отпечаток: telegramHtml() содержит строку
+        // «Прошло занятий: N…» и отбрасывает прошедшие занятия, поэтому его
+        // хэш менялся сам собой каждую неделю и свип считал это правкой.
+        $scheduleHash = $post->scheduleVersionHash();
 
         // До начала курса первый пост не шлём: расписанию положены вехи старта
         // и финиша, а не публикация «на всякий случай» за месяцы до занятий.
