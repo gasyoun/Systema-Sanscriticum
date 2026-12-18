@@ -1,0 +1,29 @@
+{
+  "upstream": "gasyoun/Systema-Sanscriticum",
+  "source_commit": "3a5bf45325f28e4476d7fd81f3bbd9c503111f51",
+  "patch_file": "dusk-windows.patch",
+  "only_target": "docs/DUSK_LOCAL_WINDOWS.md",
+  "original_blob_sha256": "b55c563b7434f5b43a4373af31a7072bb569cf77bef987b8d4d2a6fa81d2662d",
+  "result_sha256": "6d456976dfb00f5f98ca6d5f17965202232a15229b93b8f16efa6e573b803d39",
+  "patch_sha256": "83856a5349ae445ae74929d5592cfdea5dc9045512bd556fd8538cace57b277f",
+  "git_apply_check": "pass",
+  "git_apply_result_matches_expected": "pass",
+  "smoke_test_example_and_three_optional_commands": "pass",
+  "no_inline_hash_comments_on_dusk_commands": "pass",
+  "no_package_readd_or_scaffold_install_as_commands": "pass",
+  "verified_test_paths_at_source_sha": [
+    "tests/Browser/SmokeTest.php",
+    "tests/Browser/TeacherGuideScreenshotsTest.php",
+    "tests/Browser/VisualDcsLearnerEvidenceTest.php",
+    "tests/Browser/VisualDcsReducedMotionTest.php"
+  ],
+  "dusk_locked": "v8.9.0",
+  "php_or_windows_test_run": false,
+  "price_filter_model_only": [
+    "current: 0",
+    "whole_only: 0",
+    "live_whole: 3000"
+  ],
+  "open_prs_scanned": 77,
+  "price_check_scope": "Synthetic SQLite filter model, not an integration test or production pricing data."
+}
