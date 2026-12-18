@@ -57,12 +57,16 @@
         var savedAt = null;
         var timer = null;
         var inFlight = false;
+        var pendingText = null;
         var queued = false;
         var lastError = null;
         var destroyed = false;
 
         function isDirty() {
-            return getText() !== lastSaved;
+            // Undo can return to lastSaved while a different value is still
+            // on its way to the server. Keep the navigation guard until the
+            // pending write has settled and the intended text is confirmed.
+            return getText() !== lastSaved || (inFlight && pendingText !== lastSaved);
         }
 
         function emit() {
@@ -120,6 +124,7 @@
                 return Promise.resolve(true);
             }
             inFlight = true;
+            pendingText = snapshot;
             lastError = null;
             emit();
 
@@ -158,6 +163,7 @@
 
         function settle() {
             inFlight = false;
+            pendingText = null;
             // После успеха: если за время полёта снова набирали текст —
             // немедленно отправляем свежий. После ошибки авто-ретраев нет
             // (не долбим мёртвую сеть/419): ждём ввода или кнопку «Повторить».

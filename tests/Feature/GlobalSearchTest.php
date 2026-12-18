@@ -171,6 +171,25 @@ class GlobalSearchTest extends TestCase
     }
 
     /** @test */
+    public function poisk_preserves_a_slash_in_the_query_and_finds_the_matching_course(): void
+    {
+        $title = 'Йога / санскрит';
+        Course::create(['title' => $title, 'slug' => 'yoga-slash-sanskrit', 'is_visible' => true]);
+        $query = 'йога / санскрит';
+        $canonical = '/poisk/'.rawurlencode($query);
+
+        $this->get('/poisk?q='.rawurlencode($query))
+            ->assertStatus(301)
+            ->assertRedirect($canonical);
+
+        $this->get($canonical)
+            ->assertOk()
+            ->assertViewHas('q', $query)
+            ->assertSee($title)
+            ->assertSee('/k/yoga-slash-sanskrit', false);
+    }
+
+    /** @test */
     public function poisk_form_page_renders(): void
     {
         $this->get('/poisk')->assertOk()->assertSee('Поиск');
