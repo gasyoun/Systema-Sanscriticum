@@ -77,6 +77,37 @@ class CourseCatalogBadgeTest extends TestCase
     }
 
     /** @test */
+    public function priority_covers_share_one_budget_across_sections_without_counting_placeholders(): void
+    {
+        foreach ([
+            ['Live Two', 'live', 'covers/live-two.jpg'],
+            ['Live One', 'live', 'covers/live-one.jpg'],
+            ['Live Placeholder', 'live', null],
+            ['Recorded Three', 'recorded', 'covers/recorded-three.jpg'],
+            ['Recorded Two', 'recorded', 'covers/recorded-two.jpg'],
+            ['Recorded One', 'recorded', 'covers/recorded-one.jpg'],
+        ] as [$title, $format, $imagePath]) {
+            Course::factory()->create([
+                'title' => $title,
+                'format' => $format,
+                'image_path' => $imagePath,
+                'is_visible' => true,
+            ]);
+        }
+
+        $html = $this->get(route('shop.index'))->assertOk()->getContent();
+        $document = new \DOMDocument;
+        @$document->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($document);
+
+        foreach (['Live One', 'Live Two', 'Recorded One', 'Recorded Two'] as $title) {
+            $this->assertSame(1, $xpath->query('//img[@alt="'.$title.'" and @loading="eager" and @fetchpriority="high"]')->length);
+        }
+        $this->assertSame(0, $xpath->query('//img[@alt="Live Placeholder"]')->length);
+        $this->assertSame(1, $xpath->query('//img[@alt="Recorded Three" and @loading="lazy" and not(@fetchpriority)]')->length);
+    }
+
+    /** @test */
     public function catalog_card_ignores_a_non_4x3_badge_format(): void
     {
         $course = Course::factory()->create([

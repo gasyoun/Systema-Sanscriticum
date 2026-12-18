@@ -132,6 +132,23 @@ class StudentAgentServiceTest extends TestCase
         $this->assertFalse($result['budget']['cost_evaluable']);
     }
 
+    public function test_dictionary_lookup_treats_percent_underscore_and_escape_character_literally(): void
+    {
+        config()->set('features.student_agent', true);
+        $student = User::factory()->create();
+        $dictionary = Dictionary::create(['name' => 'MW', 'is_active' => true]);
+        foreach (['agnixḥ' => 'огонь', 'agni_ḥ' => 'литерал', 'soma' => 'скидка 50%', 'vāyu' => 'ветер!'] as $iast => $translation) {
+            DictionaryWord::create(['dictionary_id' => $dictionary->id, 'iast' => $iast, 'translation' => $translation]);
+        }
+
+        $agent = $this->agent();
+        foreach (['%' => 'soma', '_' => 'agni_ḥ', '!' => 'vāyu', 'agni_ḥ' => 'agni_ḥ', '50%' => 'soma'] as $term => $iast) {
+            $result = $agent->handle($student, 'dictionary_lookup', ['query' => $term]);
+            $this->assertTrue($result['ok']);
+            $this->assertSame([$iast], array_column($result['data']['hits'], 'iast'));
+        }
+    }
+
     public function test_homework_hint_prefers_teacher_comment_over_llm(): void
     {
         config()->set('features.student_agent', true);

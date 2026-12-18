@@ -111,6 +111,48 @@ class SrsTestModesTest extends TestCase
         $this->assertDatabaseHas('srs_review_logs', ['user_id' => $user->id, 'card_id' => $ids[0]]);
     }
 
+    public function test_typing_grades_the_compared_card_and_only_builds_two_queues(): void
+    {
+        config(['srs.known_words.enabled' => false, 'srs.fuzz' => false]);
+        $user = User::factory()->create();
+        $deck = $this->makeDeckWithCards(1000);
+        $ids = $deck->cards()->orderBy('id')->pluck('id');
+        foreach ($ids->chunk(100) as $chunk) {
+            SrsReviewState::insert($chunk->map(fn (int $id) => [
+                'user_id' => $user->id,
+                'card_id' => $id,
+                'due' => now()->subDays(10)->addSeconds($id),
+            ])->all());
+        }
+
+        $component = Livewire::actingAs($user)
+            ->withQueryParams(['mode' => 'typing'])
+            ->test(SrsReview::class, ['slug' => $deck->slug])
+            ->assertViewHas('remaining', 1000)
+            ->assertViewHas('card', fn (SrsCard $card) => $card->id === $ids[0])
+            ->set('typedAnswer', 'бог');
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $component->call('submitTyping')
+                ->assertViewHas('remaining', 999)
+                ->assertViewHas('card', fn (SrsCard $card) => $card->id === $ids[1]);
+            $dueQueries = collect(DB::getQueryLog())
+                ->filter(fn (array $query) => str_contains($query['query'], 'srs_review_states') && str_contains($query['query'], '"due" <='));
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        $this->assertCount(2, $dueQueries);
+        $this->assertDatabaseHas('srs_review_logs', [
+            'user_id' => $user->id,
+            'card_id' => $ids[0],
+            'rating' => Rating::Good->value,
+        ]);
+        $this->assertDatabaseMissing('srs_review_logs', ['user_id' => $user->id, 'card_id' => $ids[1]]);
+    }
+
     public function test_card_face_resolves_translation_ru(): void
     {
         $noteType = SrsNoteType::create([

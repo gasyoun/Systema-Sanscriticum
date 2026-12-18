@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -40,6 +41,18 @@ class DictionaryWord extends Model
     public function dictionary()
     {
         return $this->belongsTo(Dictionary::class);
+    }
+
+    public function scopeWhereLiteralSubstring(Builder $query, string $term): Builder
+    {
+        $pattern = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+
+        return $query->where(static function (Builder $query) use ($pattern): void {
+            $query->whereRaw("devanagari LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("iast LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("cyrillic LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("translation LIKE ? ESCAPE '!'", [$pattern]);
+        });
     }
 
     /**
