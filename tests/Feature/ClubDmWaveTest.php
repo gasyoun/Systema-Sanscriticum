@@ -382,6 +382,10 @@ class ClubDmWaveTest extends TestCase
         $this->assertStringContainsString('2 000', (string) $message->text);
         $this->assertStringContainsString('5 000', (string) $message->text);
         $this->assertStringContainsString('https://example.test/klub', (string) $message->text);
+        $this->assertStringContainsString('https://t.me/samskrte/717', (string) $message->text);
+        $this->assertStringContainsString('отдел заботы', (string) $message->text);
+        $this->assertStringContainsString('на грани закрытия', (string) $message->text);
+        $this->assertStringContainsString('Часть этого функционала ещё дорабатываем.', (string) $message->text);
         $this->assertStringNotContainsString('{', (string) $message->text);
 
         $state = json_decode((string) file_get_contents($this->statePath), true);
