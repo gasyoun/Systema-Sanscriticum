@@ -1039,16 +1039,37 @@ document.addEventListener('DOMContentLoaded', function () {
             @endif
 
             @if(! empty($longCourseTerms))
+                @php
+                    // Use the archive label only for the same one-month tariff shown on a finished block card.
+                    $storefrontTerms = array_map(static function (array $option) use ($blockGroups, $finishedBlockNumbers, $currentBlockNumber, $purchasedKeys): array {
+                        if ($option['months'] !== 1) {
+                            return $option;
+                        }
+
+                        $group = $blockGroups->first(fn (array $block): bool => (int) ($block['whole']?->id ?? 0) === $option['tariff_id']);
+                        if ($group === null || $group['number'] === $currentBlockNumber
+                            || ! in_array($group['number'], $finishedBlockNumbers, true)
+                            || in_array($group['whole']->accessKey(), $purchasedKeys, true)
+                            || $group['halves']->contains(fn ($half): bool => in_array($half->accessKey(), $purchasedKeys, true))) {
+                            return $option;
+                        }
+
+                        $option['label'] = 'Записи блока '.$group['number'];
+                        $option['cta'] = 'Купить записи блока '.$group['number'];
+
+                        return $option;
+                    }, $longCourseTerms);
+                @endphp
                 <div class="mb-8 max-w-3xl rounded-2xl border border-[#38BDF8]/30 bg-gradient-to-b from-[#161E31] to-[#101521] p-6"
                      data-testid="long-course-term-selector"
-                     x-data="{ selected: 0, options: {{ Js::from($longCourseTerms) }} }">
+                     x-data="{ selected: 0, options: {{ Js::from($storefrontTerms) }} }">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                         <span class="text-xs font-black uppercase tracking-widest text-[#38BDF8]">Выбор срока оплаты</span>
                         <span class="text-xs text-slate-400" x-text="options[selected].blocks_label">{{ $longCourseTerms[0]['blocks_label'] }}</span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
-                        @foreach($longCourseTerms as $idx => $opt)
+                        @foreach($storefrontTerms as $idx => $opt)
                             <button type="button"
                                     @click="selected = {{ $idx }}"
                                     :class="selected === {{ $idx }} ? 'bg-[#38BDF8]/15 border-[#38BDF8] text-white' : 'bg-[#0E131F] border-[#1F2636] text-slate-300 hover:border-slate-500'"
@@ -1088,12 +1109,12 @@ document.addEventListener('DOMContentLoaded', function () {
                            href="{{ $longCourseTerms[0]['checkout_url'] }}"
                            class="inline-flex justify-center items-center px-6 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-bold transition-all whitespace-nowrap"
                            x-text="options[selected].cta">
-                            {{ $longCourseTerms[0]['cta'] }}
+                            {{ $storefrontTerms[0]['cta'] }}
                         </a>
                     </div>
 
                     <div class="sr-only">
-                        @foreach($longCourseTerms as $opt)
+                        @foreach($storefrontTerms as $opt)
                             <a href="{{ $opt['checkout_url'] }}">{{ $opt['label'] }} — {{ $opt['final_price_formatted'] }} ₽</a>
                             @if($opt['hint'])
                                 <span>{{ $opt['hint'] }}</span>
