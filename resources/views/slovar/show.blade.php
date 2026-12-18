@@ -61,7 +61,8 @@
     {{-- ═════ Толкования по словарям (каноническая сборка, решение D3) ═════ --}}
     <div class="space-y-4 max-w-3xl mx-auto">
         @foreach($entries->sortByDesc(fn ($w) => mb_strlen((string) $w->translation)) as $entry)
-            <article class="bg-[#161b28] border border-gray-700/60 rounded-2xl p-6">
+            <article id="dictionary-entry-{{ $entry->id }}"
+                     class="scroll-mt-24 bg-[#161b28] border border-gray-700/60 target:border-brand rounded-2xl p-6">
                 <div class="flex items-baseline justify-between gap-4 mb-2">
                     <h2 class="text-sm font-black uppercase tracking-widest text-gray-500">
                         {{ $entry->dictionary?->name ?? 'Словарь' }}
