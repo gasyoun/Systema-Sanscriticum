@@ -12,7 +12,7 @@
       • живой push  → Echo private-канал support.conversation.{id}, событие
                      .chat.message (ответы куратора, Phase 5). Echo включается
                      только когда VITE_REVERB_APP_KEY задан (guard в
-                     resources/js/bootstrap.js) — до деплоя Reverb виджет
+                     resources/js/support-chat-loader.js) — до деплоя Reverb виджет
                      работает на light-poll фолбэке, ничего не ломается.
       • presence   → POST {{ route('support.presence') }} с первого захода, если
                      включен флаг support_visitor_presence (H1197, Jivo-паритет
@@ -239,6 +239,7 @@
     }
 </style>
 
+@vite('resources/js/support-chat-loader.js')
 <script>
 (function () {
     var root = document.getElementById('scw-root');
@@ -288,7 +289,9 @@
     var conversationId = null;
     var seen = {};              // id -> true, дедуп сообщений
     var loaded = false;         // история подтянута
-    var subscribed = false;     // Echo-подписка активна
+    var subscribed = false;
+    var subscriptionId = null;
+    var unsubscribe = null;
     var pollTimer = null;       // фолбэк-опрос без Echo
     var isOpen = false;
 
@@ -380,20 +383,36 @@
     }
 
     function subscribeLive() {
-        if (subscribed || !conversationId || !window.Echo) return;
-        try {
-            window.Echo.private('support.conversation.' + conversationId)
-                .listen('.chat.message', function (e) {
-                    appendMessage(e);
-                    if (!isOpen && e.role !== 'user') renderBadge(true);
-                });
-            subscribed = true;
-            stopPolling(); // живой push вместо опроса
-        } catch (err) { /* Echo не поднят — остаемся на фолбэке */ }
+        if (!conversationId || subscriptionId === conversationId || !window.loadSupportChatTransport) return;
+
+        if (unsubscribe) unsubscribe();
+        unsubscribe = null;
+        subscribed = false;
+        var id = subscriptionId = conversationId;
+        if (isOpen) startPolling();
+
+        window.loadSupportChatTransport().then(function (transport) {
+            if (subscriptionId !== id) return;
+            unsubscribe = transport.subscribe(id, function (e) {
+                if (subscriptionId !== id) return;
+                appendMessage(e);
+                if (!isOpen && e.role !== 'user') renderBadge(true);
+            }, function (active) {
+                if (subscriptionId !== id) return;
+                subscribed = active;
+                if (active) stopPolling();
+                else if (isOpen) startPolling();
+            });
+        }).catch(function () {
+            if (subscriptionId !== id) return;
+            subscriptionId = null;
+            subscribed = false;
+            if (isOpen) startPolling();
+        });
     }
 
     function startPolling() {
-        if (pollTimer || window.Echo) return; // с Echo опрос не нужен
+        if (pollTimer || subscribed) return;
         pollTimer = setInterval(function () { if (isOpen) loadHistory(true); }, 12000);
     }
     function stopPolling() {
@@ -483,6 +502,7 @@
     function closePanel() {
         isOpen = false;
         panel.hidden = true;
+        stopPolling();
         toggle.setAttribute('aria-expanded', 'false');
         try { localStorage.setItem(STORE_KEY, '0'); } catch (e) {}
     }
@@ -552,6 +572,7 @@
         .catch(function () { sendBtn.disabled = false; alert('Сеть недоступна. Попробуйте еще раз.'); });
     }
 
+    document.addEventListener('support-chat-transport-ready', subscribeLive);
     toggle.addEventListener('click', function () { isOpen ? closePanel() : openPanel(); });
     closeBtn.addEventListener('click', closePanel);
     form.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
@@ -564,6 +585,7 @@
     var wasOpen = false;
     try { wasOpen = localStorage.getItem(STORE_KEY) === '1'; } catch (e) {}
     if (wasOpen) openPanel();
+    else subscribeLive();
 
     // Presence-beacon стартует с первого захода (не только при открытой панели) —
     // чтобы проактив куратора долетел до молчащего посетителя (H1197, Pillar 2).

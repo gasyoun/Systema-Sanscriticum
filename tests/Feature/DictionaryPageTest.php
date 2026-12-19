@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Dictionary;
 use App\Models\DictionaryWord;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class DictionaryPageTest extends TestCase
@@ -80,6 +81,33 @@ class DictionaryPageTest extends TestCase
             ->assertSee('Словарь Кочергиной')
             ->assertSee('Словарь Моньер-Вильямса')
             ->assertSee('law, duty, righteousness, virtue and merit');
+    }
+
+    public function test_related_words_skip_random_query_when_warm_and_respect_deactivation(): void
+    {
+        $word = $this->makeWord();
+        $newDictionary = Dictionary::create(['name' => 'Другой словарь', 'is_active' => true]);
+        DictionaryWord::create(['dictionary_id' => $newDictionary->id, 'iast' => 'sat', 'translation' => 'truth']);
+        DictionaryWord::create(['dictionary_id' => $newDictionary->id, 'iast' => 'dharma', 'translation' => 'law']);
+
+        DB::enableQueryLog();
+        try {
+            $cold = $this->get('/slovar/sat')->assertOk()->viewData('related');
+            $this->assertSame(['dharma'], $cold->pluck('slug')->all());
+            $this->assertStringContainsString('random()', strtolower(implode(' ', array_column(DB::getQueryLog(), 'query'))));
+            DB::flushQueryLog();
+
+            $warm = $this->get('/slovar/sat')->assertOk()->viewData('related');
+            $this->assertSame(['dharma'], $warm->pluck('slug')->all());
+            $this->assertStringNotContainsString('random()', strtolower(implode(' ', array_column(DB::getQueryLog(), 'query'))));
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        $newDictionary->update(['is_active' => false]);
+        $this->get('/slovar/sat')->assertOk()->assertViewHas('related', fn ($words) => $words->isEmpty());
+        $word->dictionary->update(['is_active' => false]);
+        $this->get('/slovar/sat')->assertNotFound();
     }
 
     public function test_unknown_slug_is_404(): void

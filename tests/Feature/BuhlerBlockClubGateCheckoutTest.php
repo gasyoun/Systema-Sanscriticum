@@ -53,6 +53,25 @@ final class BuhlerBlockClubGateCheckoutTest extends TestCase
         $this->assertSame(0, Payment::count());
     }
 
+    public function test_checkout_page_refusal_is_visible_after_the_redirect_back(): void
+    {
+        config()->set('features.cabinet_hybrid', true);
+
+        $response = $this->actingAs($this->student)
+            ->from(route('student.access'))
+            ->get(route('checkout.show', $this->tariff));
+
+        // Раньше отказ жил только в $errors, которые кабинет не рисует: кнопка
+        // оплаты «просто перезагружала» страницу (17-12-2026).
+        $response->assertRedirect(route('student.access'));
+        $response->assertSessionHas('error', fn (string $message) => str_contains($message, 'Шикша'));
+        $response->assertSessionHas('error_action', [
+            'label' => 'Оформить подписку',
+            'url' => route('membership.landing'),
+        ]);
+        $response->assertSessionHasErrors('tariff_id');
+    }
+
     public function test_payment_create_refuses_before_creating_a_payment(): void
     {
         $response = $this->actingAs($this->student)->post(route('payment.create'), [

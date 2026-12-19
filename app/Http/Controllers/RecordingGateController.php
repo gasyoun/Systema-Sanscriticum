@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
+use App\Services\Access\StaffArchiveAccess;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\RecordingAccessPolicy;
 use App\Support\KinescopePilot;
@@ -70,8 +71,10 @@ class RecordingGateController extends Controller
             }
 
             // Оплата: те же ключи, что у страницы (H4396 expiry-предикат
-            // внутри общего getUserUnlockedTariffs).
-            $unlocked = StudentController::getUserUnlockedTariffs($user->id, $course->slug);
+            // внутри общего getUserUnlockedTariffs; персоналу с доступом к
+            // архиву — ключ StaffArchiveAccess, как в LessonGate).
+            $unlocked = StaffArchiveAccess::lessonKeys($user)
+                ?? StudentController::getUserUnlockedTariffs($user->id, $course->slug);
 
             if (! $hasLessonGrant && ! $clubLesson && ! $lesson->isUnlockedBy($unlocked)) {
                 abort(404);

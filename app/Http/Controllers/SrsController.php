@@ -157,41 +157,55 @@ class SrsController extends Controller
                 $q->whereIn('visibility', ['system', 'public'])
                     ->orWhere('user_id', $userId);
             })
+            ->has('cards')
             ->withCount('cards')
             ->orderByRaw("CASE WHEN visibility = 'system' THEN 0 ELSE 1 END")
             ->orderBy('name')
             ->get();
 
+        if ($decks->isEmpty()) {
+            return view('student.srs-stats', ['stats' => collect()]);
+        }
+
+        $deckIds = $decks->modelKeys();
+        $reviewedByDeck = SrsReviewState::query()
+            ->join('srs_cards', 'srs_cards.id', '=', 'srs_review_states.card_id')
+            ->where('srs_review_states.user_id', $userId)
+            ->whereIntegerInRaw('srs_cards.deck_id', $deckIds)
+            ->groupBy('srs_cards.deck_id')
+            ->selectRaw('srs_cards.deck_id, COUNT(*) AS reviewed_count')
+            ->pluck('reviewed_count', 'deck_id');
+
+        $logs = SrsReviewLog::query()->where('user_id', $userId)->whereIntegerInRaw('deck_id', $deckIds);
+        $totals = (clone $logs)
+            ->select('deck_id')
+            ->selectRaw('COUNT(*) AS total_count, SUM(CASE WHEN rating >= ? THEN 1 ELSE 0 END) AS correct_count', [Rating::Good->value])
+            ->groupBy('deck_id')
+            ->get()
+            ->keyBy('deck_id');
+
+        $rankedErrors = (clone $logs)
+            ->where('rating', '<', Rating::Good->value)
+            ->select('srs_review_logs.*')
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY deck_id ORDER BY reviewed_at DESC, id DESC) AS deck_rank');
+
+        $errorsByDeck = SrsReviewLog::query()
+            ->fromSub($rankedErrors->toBase(), 'ranked_errors')
+            ->where('deck_rank', '<=', 10)
+            ->orderBy('deck_rank')
+            ->with('card')
+            ->get()
+            ->groupBy('deck_id');
+
         $stats = $decks
-            ->map(function (SrsDeck $deck) use ($userId) {
+            ->map(function (SrsDeck $deck) use ($reviewedByDeck, $totals, $errorsByDeck) {
                 $totalCards = $deck->cards_count;
-
-                $reviewedCards = SrsReviewState::query()
-                    ->where('user_id', $userId)
-                    ->whereHas('card', fn ($q) => $q->where('deck_id', $deck->id))
-                    ->count();
-
-                $totalReviews = SrsReviewLog::query()
-                    ->where('user_id', $userId)
-                    ->where('deck_id', $deck->id)
-                    ->count();
-
-                $correct = SrsReviewLog::query()
-                    ->where('user_id', $userId)
-                    ->where('deck_id', $deck->id)
-                    ->where('rating', '>=', Rating::Good->value)
-                    ->count();
-
+                $reviewedCards = (int) $reviewedByDeck->get($deck->id, 0);
+                $total = $totals->get($deck->id);
+                $totalReviews = (int) ($total?->total_count ?? 0);
+                $correct = (int) ($total?->correct_count ?? 0);
                 $incorrect = $totalReviews - $correct;
-
-                $errors = SrsReviewLog::query()
-                    ->where('user_id', $userId)
-                    ->where('deck_id', $deck->id)
-                    ->where('rating', '<', Rating::Good->value)
-                    ->with('card')
-                    ->latest('reviewed_at')
-                    ->limit(10)
-                    ->get();
+                $errors = $errorsByDeck->get($deck->id, collect());
 
                 return [
                     'deck' => $deck,
@@ -204,9 +218,7 @@ class SrsController extends Controller
                     'accuracy_pct' => $totalReviews > 0 ? (int) round($correct / $totalReviews * 100) : 0,
                     'errors' => $errors,
                 ];
-            })
-            ->filter(fn (array $s) => $s['total_cards'] > 0)
-            ->values();
+            });
 
         return view('student.srs-stats', ['stats' => $stats]);
     }

@@ -118,18 +118,20 @@ class SendHomeworkReviewerDigest extends Command
         $base = HomeworkSubmission::where('course_id', $course->id)
             ->where('status', '!=', HomeworkSubmission::STATUS_DRAFT);
 
-        $submitted = (clone $base)->where('last_activity_at', '>=', $since)->count();
+        $counts = (clone $base)
+            ->selectRaw(
+                'COUNT(CASE WHEN last_activity_at >= ? THEN 1 END) AS submitted_count, '
+                .'COUNT(CASE WHEN reviewed_at >= ? THEN 1 END) AS reviewed_count, '
+                .'COUNT(CASE WHEN status = ? THEN 1 END) AS waiting_count',
+                [$since, $since, HomeworkSubmission::STATUS_SUBMITTED],
+            )
+            ->toBase()
+            ->first();
 
-        $reviewed = (clone $base)
-            ->whereNotNull('reviewed_at')
-            ->where('reviewed_at', '>=', $since)
-            ->count();
-
-        $waitingQuery = (clone $base)
+        $waiting = (int) $counts->waiting_count;
+        $waitingRows = $waiting === 0 ? [] : $base
             ->where('status', HomeworkSubmission::STATUS_SUBMITTED)
-            ->orderBy('last_activity_at');
-
-        $waitingRows = (clone $waitingQuery)
+            ->orderBy('last_activity_at')
             ->with(['user', 'lesson'])
             ->limit(10)
             ->get()
@@ -141,9 +143,9 @@ class SendHomeworkReviewerDigest extends Command
             ->all();
 
         return [
-            'submitted' => $submitted,
-            'reviewed' => $reviewed,
-            'waiting' => (clone $waitingQuery)->count(),
+            'submitted' => (int) $counts->submitted_count,
+            'reviewed' => (int) $counts->reviewed_count,
+            'waiting' => $waiting,
             'waiting_rows' => $waitingRows,
             'reviewers' => $reviewerNames,
         ];

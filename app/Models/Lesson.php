@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\RecordingKind;
+use App\Services\Access\StaffArchiveAccess;
 use App\Services\HomeworkAutoOpener;
 use App\Services\Srs\LessonFlashCardsSync;
 use App\Support\HomeworkAutoOpenScope;
@@ -557,10 +558,16 @@ class Lesson extends Model
     /**
      * Уроки, видимые студенту по членству в группах: без группы (group_id NULL —
      * общие для всех групп курса) ИЛИ привязанные к группе студента. Нужно для
-     * курсов, разнесённых на 2 независимых потока.
+     * курсов, разнесённых на 2 независимых потока. Персоналу с доступом к архиву
+     * ({@see StaffArchiveAccess}) видны все группы курса.
      */
     public function scopeForUserGroups(Builder $query, $user): Builder
     {
+        // Персонал с доступом к архиву видит уроки всех групп курса.
+        if (StaffArchiveAccess::allows($user)) {
+            return $query;
+        }
+
         $groupIds = $user?->groups->pluck('id')->all() ?? [];
 
         return $query->where(function (Builder $q) use ($groupIds) {
@@ -571,10 +578,13 @@ class Lesson extends Model
         });
     }
 
-    /** Доступен ли урок студенту по группе (NULL = всем; иначе — только своей группе). */
+    /**
+     * Доступен ли урок по группе (NULL = всем; иначе — только своей группе).
+     * Персоналу с доступом к архиву — любая группа.
+     */
     public function isVisibleToGroupsOf($user): bool
     {
-        if ($this->group_id === null) {
+        if ($this->group_id === null || StaffArchiveAccess::allows($user)) {
             return true;
         }
 

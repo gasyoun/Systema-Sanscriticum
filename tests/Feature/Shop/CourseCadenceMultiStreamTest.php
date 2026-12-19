@@ -140,6 +140,38 @@ class CourseCadenceMultiStreamTest extends TestCase
         $this->assertStringNotContainsString('осталось 3 занятия из 6', $html);
     }
 
+    public function test_a_batch_keeps_direct_and_shared_group_sessions_without_duplicates(): void
+    {
+        [$first, $second, $noCalendar] = Course::factory()->count(3)->create();
+        $group = Group::create(['name' => 'Общий поток']);
+        $first->groups()->attach($group->id);
+        $second->groups()->attach($group->id);
+
+        foreach ([
+            [$first->id, $group->id],
+            [null, $group->id],
+            [$second->id, null],
+        ] as $index => [$courseId, $groupId]) {
+            $start = Carbon::parse('2026-08-25 11:30')->addWeeks($index);
+            Schedule::create([
+                'title' => 'Занятие',
+                'course_id' => $courseId,
+                'group_id' => $groupId,
+                'start' => $start,
+                'end' => $start->copy()->addHour(),
+            ]);
+        }
+
+        $batch = CourseCadence::forMany(collect([$first, $second, $noCalendar]));
+
+        $this->assertSame(2, $batch[$first->id]->total());
+        // total() reports the longest stream. The direct-only row still belongs
+        // to the second course's calendar and is reported as a separate stream.
+        $this->assertSame(2, $batch[$second->id]->total());
+        $this->assertCount(2, $batch[$second->id]->streams());
+        $this->assertFalse($batch[$noCalendar->id]->hasCalendar());
+    }
+
     /** @test */
     public function the_late_buyer_notice_names_the_streams(): void
     {

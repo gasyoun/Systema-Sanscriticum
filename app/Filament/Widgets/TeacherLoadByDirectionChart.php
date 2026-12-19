@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Widgets;
 
 use App\Models\Category;
+use App\Models\Group;
 use App\Models\Teacher;
 use App\Support\RoleGate;
 use App\Support\Roles;
@@ -32,16 +33,15 @@ class TeacherLoadByDirectionChart extends ChartWidget
 
     protected function getData(): array
     {
-        $teachers = Teacher::query()->orderBy('name')->get();
-        $directions = Category::query()->orderBy('sort_order')->get();
+        $teachers = Teacher::query()->orderBy('name')->get(['id', 'name']);
+        $directions = Category::query()->orderBy('sort_order')->get(['id', 'name']);
+        $counts = $teachers->isEmpty() || $directions->isEmpty() ? [] : $this->countsByDirection();
 
         $palette = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
 
-        $datasets = $directions->values()->map(function (Category $direction, int $index) use ($teachers, $palette) {
+        $datasets = $directions->values()->map(function (Category $direction, int $index) use ($teachers, $palette, $counts) {
             $data = $teachers->map(
-                fn (Teacher $teacher) => $teacher->groupsLed()
-                    ->filter(fn ($group) => $group->directions()->contains('id', $direction->id))
-                    ->count()
+                fn (Teacher $teacher): int => $counts[$direction->id][$teacher->id] ?? 0
             )->all();
 
             return [
@@ -55,6 +55,37 @@ class TeacherLoadByDirectionChart extends ChartWidget
             'datasets' => $datasets,
             'labels' => $teachers->pluck('name')->all(),
         ];
+    }
+
+    /** @return array<int, array<int, int>> Число групп по направлению и преподавателю. */
+    private function countsByDirection(): array
+    {
+        $groups = Group::query()
+            ->with(['courses:id,teacher_id', 'courses.teachers:id', 'courses.categories:id'])
+            ->get(['id']);
+
+        $counts = [];
+        foreach ($groups as $group) {
+            // Вклад группы — один раз для каждого её преподавателя (включая
+            // со-преподавателей) и каждого направления, даже с разных курсов.
+            $teacherIds = [];
+            foreach ($group->courses as $course) {
+                if ($course->teacher_id !== null) {
+                    $teacherIds[$course->teacher_id] = true;
+                }
+                foreach ($course->teachers as $teacher) {
+                    $teacherIds[$teacher->id] = true;
+                }
+            }
+
+            foreach ($group->directions() as $direction) {
+                foreach ($teacherIds as $teacherId => $_) {
+                    $counts[$direction->id][$teacherId] = ($counts[$direction->id][$teacherId] ?? 0) + 1;
+                }
+            }
+        }
+
+        return $counts;
     }
 
     protected function getType(): string
