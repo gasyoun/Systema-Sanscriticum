@@ -38,7 +38,8 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: mbstring, xml, pdo, sqlite, pdo_sqlite, redis, curl, zip, pcntl, posix
-          coverage: none
+          coverage: pcov
+          ini-values: pcov.directory=${{ github.workspace }}/app
 
       - name: Legacy hash call gate (app/ + config/)
         # Fail-closed before composer install: no vendor, DB or secrets needed.
@@ -99,6 +100,14 @@ jobs:
           JSON
           touch public/build/assets/app.css public/build/assets/app.js public/build/assets/fonts.css public/build/assets/alpine-standalone.js public/build/assets/article.css public/build/assets/global-search.js public/build/assets/lesson-mindmap.js public/build/assets/support-chat-loader.js
 
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned Clover reader
+        run: |
+          python3 -m pip install --only-binary=:all: --require-hashes -r scripts/coverage-requirements.txt
+
       - name: Laravel Pint format check
         # Scope = the commits THIS change adds, not everything that differs from
         # the base tip. `pull_request.base.sha` is the base branch as it stood when
@@ -133,14 +142,21 @@ jobs:
           echo "Pint scope base: $PINT_BASE_SHA"
           echo "Files in scope: $(git diff --name-only "$PINT_BASE_SHA" | wc -l)"
           ./vendor/bin/pint --test --diff="$PINT_BASE_SHA"
+          echo "CHANGE_BASE=$PINT_BASE_SHA" >> "$GITHUB_ENV"
+          python3 scripts/test_check_pr_changes.py
+          python3 scripts/check_pr_changes.py "$PINT_BASE_SHA"
 
       - name: PHPUnit tests
         # --no-interaction is a Laravel artisan flag but PHPUnit 10 rejects it
-        # GUIDE_SHOTS_OPTIONAL: Playwright не в CI (решение 15 плана гидов).
+        # GUIDE_SHOTS_OPTIONAL: browser smoke does not generate guide screenshots.
         # Нет кадров — skip файловой проверки, не красный прогон и не фейковые PNG.
         env:
           GUIDE_SHOTS_OPTIONAL: "1"
-        run: php artisan test --parallel
+        run: php artisan test --parallel --coverage-clover=storage/app/pr-coverage.xml
+
+      - name: Coverage on changed PHP statements
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/check_pr_changes.py "$CHANGE_BASE" storage/app/pr-coverage.xml
 
   production-profile:
     # H5060 — production no-dev runtime parity gate. PRs #2577/#2646/#2648
@@ -229,6 +245,19 @@ jobs:
 
       - name: Vite build
         run: npm run build
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, xml, pdo, sqlite, pdo_sqlite, redis, curl, zip, pcntl, posix
+          coverage: none
+
+      - name: Browser smoke (isolated SQLite)
+        run: |
+          mkdir -p bootstrap/cache storage/framework/{cache/data,sessions,views} storage/logs storage/app
+          composer install --no-interaction --prefer-dist --no-progress
+          npx --no-install playwright install --with-deps chromium
+          node tests/Browser/smoke.mjs
 
   lila-inline-js:
     name: Lila inline JS gate (node --check)

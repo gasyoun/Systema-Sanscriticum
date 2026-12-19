@@ -990,6 +990,13 @@ class ProbeCabinetHealth extends Command
     private function reportToTelegram(bool $criticalHealthy, array $criticalFails, array $softFails): void
     {
         $token = (string) config('services.telegram.bot_token', '');
+        $criticalIds = $this->parseChatIds(config('cabinet_probe.telegram_chat_id', ''));
+        $state = app(CabinetProbeAlertState::class);
+        // A persistent host finding (including alert-lane itself) must not
+        // prevent the next pulse from proving recovery.
+        if ($criticalHealthy && ! $this->option('dry')) {
+            $this->sendLaneHeartbeat($token, $criticalIds, $state);
+        }
         $hasSoftWebhook = trim((string) config('cabinet_probe.soft_webhook_url', '')) !== '';
         if ($token === '' && ! $hasSoftWebhook) {
             $this->comment('TELEGRAM_BOT_TOKEN пуст — TG выключен.');
@@ -1000,13 +1007,11 @@ class ProbeCabinetHealth extends Command
             $this->comment('TELEGRAM_BOT_TOKEN пуст — soft-webhook only.');
         }
 
-        $criticalIds = $this->parseChatIds(config('cabinet_probe.telegram_chat_id', ''));
         $softIds = $this->parseChatIds(config('cabinet_probe.telegram_soft_chat_id', ''));
         if ($softIds === []) {
             $softIds = $criticalIds;
         }
 
-        $state = app(CabinetProbeAlertState::class);
         $force = (bool) $this->option('force-alert');
         $reminderHours = max(0, (int) config('cabinet_probe.telegram_soft_reminder_hours', 24));
 
@@ -1049,7 +1054,7 @@ class ProbeCabinetHealth extends Command
                     .implode("\n", $lines)."\n\n"
                     .$this->telegramRunbook();
                 $sent = $token !== '' && $softIds !== []
-                    ? $this->sendTelegram($token, $softIds, $text)
+                    ? $this->sendTelegram($token, $softIds, $text) > 0
                     : false;
 
                 $webhook = ['attempted' => false, 'ok' => false, 'detail' => 'skipped'];
@@ -1095,14 +1100,6 @@ class ProbeCabinetHealth extends Command
         }
 
         if ($criticalHealthy) {
-            // H8835: пульс канала алертов. Тихая здоровая система не доставляет
-            // ничего, поэтому «последняя доставка была N часов назад» — норма, а
-            // не сигнал. Без явного пульса провал доставки нечем опровергнуть:
-            // единственное доказательство жизни канала — сообщение по нему.
-            // Раз в `lane_heartbeat_hours` часов; 0 = выключено (phpunit.xml).
-            if (! $this->option('dry')) {
-                $this->sendLaneHeartbeat($token, $criticalIds, $state);
-            }
             $wasHttpDown = $state->getBool(CabinetProbeAlertState::HTTP_DOWN);
             $state->forget(
                 CabinetProbeAlertState::HTTP_DOWN,
@@ -1267,44 +1264,46 @@ class ProbeCabinetHealth extends Command
         if ($hours === 0) {
             return; // 0 = выключено (phpunit.xml); в проде дефолт 6 ч
         }
-        $lastDelivered = $state->getTime(CabinetProbeAlertState::LAST_DELIVERED_AT);
-        if ($lastDelivered !== null && $lastDelivered->diffInHours(now(), absolute: true) < $hours) {
+        $last = $state->getTime(CabinetProbeAlertState::LAST_HEARTBEAT_PARTIAL_AT)
+            ?? $state->getTime(CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT);
+        if (! $this->option('force-alert') && $last !== null && $last->gt(now()->subHours($hours)) && $last->lte(now())) {
             return;
         }
 
-        if ($token === '' || $chatIds === []) {
-            $state->put([
-                CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => now(),
-                CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT => now(),
-                CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat skipped: token empty or no chat ids',
-            ]);
-
-            return;
+        $chatIds = array_unique($chatIds);
+        $expected = count($chatIds);
+        $sent = 0;
+        if ($token !== '' && $expected > 0) {
+            $text = "🫀 <b>Кабинет: пульс канала алертов</b>\n\n"
+                ."Это плановая проверка доставки в этот чат.\n"
+                .$this->telegramUrlBlock()
+                ."\n\n".now()->utc()->format('Y-m-d H:i').' UTC';
+            $sent = $this->sendTelegram($token, $chatIds, $text);
         }
 
-        $text = "🫀 <b>Кабинет: пульс канала алертов</b>\n\n"
-            ."Это плановая проверка доставки. Если вы её видите — тревоги дойдут.\n"
-            .$this->telegramUrlBlock()
-            ."\n\n".now()->utc()->format('Y-m-d H:i').' UTC';
-
-        if ($this->sendTelegram($token, $chatIds, $text)) {
-            $state->put([
-                CabinetProbeAlertState::LAST_DELIVERED_AT => now(),
-                CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT => now(),
-                CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat delivered to '.count($chatIds).' chat(s)',
-            ]);
-
-            return;
+        $complete = $sent > 0 && $sent === $expected;
+        $partial = $sent > 0 && ! $complete;
+        $detail = $token === '' || $expected === 0
+            ? 'heartbeat skipped: token empty or no chat ids'
+            : "heartbeat delivered to {$sent}/{$expected} chats";
+        $updates = [
+            CabinetProbeAlertState::LAST_HEARTBEAT_PARTIAL_AT => $partial ? now() : null,
+            CabinetProbeAlertState::LAST_HEARTBEAT_DETAIL => $detail,
+            CabinetProbeAlertState::LAST_DELIVERY_DETAIL => $detail,
+        ];
+        if ($sent > 0) {
+            $updates[CabinetProbeAlertState::LAST_DELIVERED_AT] = now();
         }
-
-        $state->put([
-            CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT => now(),
-            CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT => now(),
-            CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'heartbeat not delivered to '.count($chatIds).' chat(s)',
-        ]);
-        Log::error('cabinet:probe alert-lane heartbeat failed — the alert channel is blind', [
-            'chat_ids' => count($chatIds),
-        ]);
+        if ($complete) {
+            $updates[CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT] = now();
+            $updates[CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT] = null;
+        } else {
+            $updates[CabinetProbeAlertState::LAST_DELIVERY_FAILED_AT] = now();
+            $updates[CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT] = now();
+            Log::warning('cabinet:probe incomplete Telegram heartbeat', ['detail' => $detail]);
+        }
+        $state->put($updates);
+        $this->reportLanePulse($complete);
     }
 
     /**
@@ -1323,21 +1322,21 @@ class ProbeCabinetHealth extends Command
         return $tg.'; '.$wh.$detail;
     }
 
-    private function sendTelegram(string $token, array $chatIds, string $text): bool
+    private function sendTelegram(string $token, array $chatIds, string $text): int
     {
         if ($chatIds === []) {
             $this->comment('TG chat_id пуст.');
 
-            return false;
+            return 0;
         }
 
         if ($this->option('dry')) {
             $this->comment('--dry: TG → '.implode(',', $chatIds));
 
-            return false;
+            return 0;
         }
 
-        $any = false;
+        $delivered = 0;
         foreach ($chatIds as $chatId) {
             try {
                 $response = Http::timeout((int) config('cabinet_probe.timeout', 15))
@@ -1347,18 +1346,37 @@ class ProbeCabinetHealth extends Command
                         'parse_mode' => 'HTML',
                         'disable_web_page_preview' => true,
                     ]);
-                if ($response->successful() && ($response->json('ok') ?? false)) {
-                    $any = true;
+                if ($response->successful() && $response->json('ok') === true) {
+                    $delivered++;
                     $this->info('TG → '.$chatId);
                 } else {
-                    Log::warning('cabinet:probe tg fail', ['chat_id' => $chatId, 'body' => $response->body()]);
+                    Log::warning('cabinet:probe tg fail', ['chat_id' => $chatId, 'status' => $response->status()]);
                 }
             } catch (Throwable $e) {
-                Log::warning('cabinet:probe tg error', ['chat_id' => $chatId, 'error' => $e->getMessage()]);
+                Log::warning('cabinet:probe tg error', ['chat_id' => $chatId, 'exception' => $e::class]);
             }
         }
 
-        return $any;
+        return $delivered;
+    }
+
+    private function reportLanePulse(bool $ok): void
+    {
+        $url = trim((string) config('cabinet_probe.lane_ping_url', ''));
+        if ($url === '' || rtrim($url, '/') === rtrim((string) config('cabinet_probe.ping_url'), '/')) {
+            return;
+        }
+
+        try {
+            $target = $ok ? $url : rtrim($url, '/').'/fail';
+            $result = app(EgressPinger::class)->send($target, $ok ? 'ok' : 'Telegram heartbeat failed', 5);
+            if (! $result->delivered) {
+                Log::warning('cabinet:probe lane monitor unreachable', ['status' => $result->status]);
+            }
+        } catch (Throwable) {
+            // The monitor URL is a credential. Never log the exception message.
+            Log::warning('cabinet:probe lane monitor failed');
+        }
     }
 
     /**
