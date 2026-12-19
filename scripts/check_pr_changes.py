@@ -39,9 +39,10 @@ def check(base, report=None):
             print(f"Over 5 MiB: {path!r}. Store large assets outside Git.")
         return bool(oversized)
 
+    root = Path.cwd().resolve()
     coverage = {}
     for file in ET.parse(report, forbid_dtd=True).iter("file"):
-        path = Path(file.attrib["name"]).resolve().relative_to(Path.cwd()).as_posix()
+        path = Path(file.attrib["name"]).resolve().relative_to(root).as_posix()
         coverage[path] = {int(line.attrib["num"]): int(line.attrib["count"])
                           for line in file.findall("line") if line.get("type") == "stmt"}
 
