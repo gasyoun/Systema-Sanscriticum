@@ -71,6 +71,8 @@ final class TelegramBusinessStoryPublicationResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                ->with('duplicateOf:id,source_message_id,source_post,cta_url'))
             ->columns([
                 Tables\Columns\TextColumn::make('id')->sortable(),
                 Tables\Columns\TextColumn::make('source_chat_id')->label('Источник')->searchable(),
@@ -80,12 +82,8 @@ final class TelegramBusinessStoryPublicationResource extends Resource
                     ->url(fn (TelegramBusinessStoryPublication $record): ?string => self::sourceUrl($record))
                     ->openUrlInNewTab()->limit(35),
                 Tables\Columns\TextColumn::make('near_match_url')->label('Похожее видео')
-                    ->state(fn (TelegramBusinessStoryPublication $record): ?string => self::sourceUrl(
-                        TelegramBusinessStoryPublication::find($record->duplicate_of_id),
-                    ))
-                    ->url(fn (TelegramBusinessStoryPublication $record): ?string => self::sourceUrl(
-                        TelegramBusinessStoryPublication::find($record->duplicate_of_id),
-                    ))
+                    ->state(fn (TelegramBusinessStoryPublication $record): ?string => self::sourceUrl($record->duplicateOf))
+                    ->url(fn (TelegramBusinessStoryPublication $record): ?string => self::sourceUrl($record->duplicateOf))
                     ->openUrlInNewTab()->limit(35),
                 Tables\Columns\TextColumn::make('cta_url')->label('Ссылка')->url(fn (TelegramBusinessStoryPublication $record): ?string => $record->cta_url)->limit(45),
                 Tables\Columns\TextColumn::make('status')->label('Статус')->badge()
