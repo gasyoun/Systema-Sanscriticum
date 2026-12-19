@@ -105,7 +105,8 @@ jobs:
           python-version: "3.12"
 
       - name: Install pinned Clover reader
-        run: python3 -m pip install --only-binary=:all: --require-hashes -r scripts/coverage-requirements.txt
+        run: |
+          python3 -m pip install --only-binary=:all: --require-hashes -r scripts/coverage-requirements.txt
 
       - name: Laravel Pint format check
         # Scope = the commits THIS change adds, not everything that differs from
