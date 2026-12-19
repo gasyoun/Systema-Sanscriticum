@@ -484,6 +484,32 @@ class CabinetProbeTest extends TestCase
         $this->assertNotNull($state->getTime(CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT));
     }
 
+    public function test_incomplete_heartbeat_notifies_monitor_without_repeating_messages(): void
+    {
+        $this->seedManager();
+        $lane = self::PING.'-telegram';
+        config([
+            'cabinet_probe.ping_url' => '',
+            'cabinet_probe.lane_ping_url' => $lane,
+            'cabinet_probe.lane_heartbeat_hours' => 6,
+            'cabinet_probe.telegram_chat_id' => '111,222',
+            'services.telegram.bot_token' => 'test-bot-token',
+        ]);
+        Http::fake([
+            'https://api.telegram.org/*' => Http::sequence()
+                ->push(['ok' => true])->push(['ok' => false], 400),
+            '*' => Http::response(),
+        ]);
+        Artisan::call('cabinet:probe');
+        Http::assertSent(fn ($r) => $r->url() === $lane.'/fail');
+        $this->travel(15)->minutes();
+        Artisan::call('cabinet:probe');
+        Http::assertSentCount(3);
+        $state = app(CabinetProbeAlertState::class);
+        $this->assertNotNull($state->getTime(CabinetProbeAlertState::LAST_DELIVERED_AT));
+        $this->assertNull($state->getTime(CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT));
+    }
+
     public function test_recovery_sends_telegram_once(): void
     {
         $this->seedManager();

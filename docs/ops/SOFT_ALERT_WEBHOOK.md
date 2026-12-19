@@ -13,8 +13,9 @@ After updating the bot or chat IDs, refresh configuration through the normal
 deployment and run `php artisan cabinet:probe --force-alert` in a planned
 notification window. This sends real messages and bypasses cooldowns.
 Verify receipt in the intended chat, the external check, and `guards:verify`.
-One successful chat suffices for the pulse. Verify additional recipients
-individually. A successful soft webhook cannot confirm Telegram delivery.
+The external monitor requires delivery to every distinct chat. Partial
+delivery raises a warning and waits until the next interval before retrying,
+so the working chats do not receive a new pulse every scheduler tick. A successful soft webhook cannot confirm Telegram delivery.
 
 The monthly restore drill checks gzip integrity after a verified scratch
 restore. Record the snapshot timestamp, the latest recovered business record,
