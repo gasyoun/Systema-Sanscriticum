@@ -97,15 +97,17 @@ cat > "$TMP/bin/restic" <<STUB
 #!/usr/bin/env bash
 echo "restic \$*" >> "\${RESTIC_TEST_ARGS_LOG:?}"
 case "\${STUB_MODE:-ok}" in
-  fail-snap) echo '{"id":"deadbeef"}'; exit 1 ;;
+  unordered)
+    case " \$* " in *" snapshots "*) echo '[{"id":"aaaaaaaabbbbbbbbaaaaaaaabbbbbbbbaaaaaaaabbbbbbbbaaaaaaaabbbbbbbb","time":"2026-01-01T00:00:00Z"},{"id":"ccccccccddddddddccccccccddddddddccccccccddddddddccccccccdddddddd","time":"2026-01-02T00:00:00Z"}]'; exit 0 ;; esac ;;
+  fail-snap) echo '[{"id":"deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef","time":"2026-01-01T00:00:00Z"}]'; exit 1 ;;
   fail-restore)
-    case " \$* " in *" snapshots "*) echo '{"id":"cafebabe"}'; exit 0 ;; esac
+    case " \$* " in *" snapshots "*) echo '[{"id":"cafebabecafebabecafebabecafebabecafebabecafebabecafebabecafebabe","time":"2026-01-01T00:00:00Z"}]'; exit 0 ;; esac
     echo "stub restore explosion" >&2
     exit 7 ;;
 esac
 case " \$* " in
   *" snapshots "*)
-    echo '{"id":"deadbeef"}'
+    echo '[{"id":"deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef","time":"2026-01-01T00:00:00Z"}]'
     exit 0 ;;
   *" restore "*)
     tgt=""
@@ -156,7 +158,8 @@ run_drill() {
       export STUB_MODE="${RESTIC_TEST_STUB_MODE:-ok}"
       export STUB_FIXTURE="${RESTIC_TEST_FIXTURE:-$TMP/var-backups-dump.sql.gz}"
     fi
-    export RESTIC_RUN_SCRIPT="$TMP/no-run-script"
+    if [[ "$OSTYPE" == msys* || "$OSTYPE" == cygwin* ]]; then export RESTIC_DRILL_PYTHON=python; fi
+    export RESTIC_RUN_SCRIPT="$TMP/fixture-run-script"
     bash "$TARGET"
   ) > "$ART/run.out" 2> "$ART/run.err"
   echo "$?" > "$ART/exit"
@@ -195,6 +198,14 @@ for mode in corrupt empty; do
   check "$mode: P1" "$(has 'P1:' "$ART/pages.log")"
   check "$mode: scratch cleaned" "$(scratch_clean)"
 done
+
+new_case "unordered"
+RESTIC_TEST_STUB_MODE=unordered run_drill
+check "newest full snapshot id, independent of JSON order" "$(has 'restore ccccccccddddddddccccccccddddddddccccccccddddddddccccccccdddddddd ' "$ART/restic-args.log")"
+gzip -c < /dev/null > "$TMP/no-data.gz"
+new_case "empty-payload"
+RESTIC_TEST_FIXTURE="$TMP/no-data.gz" run_drill
+check "empty gzip payload fails" "$(has '1' "$ART/exit")"
 
 # ── 2. missing password file ──────────────────────────────────────────────────
 new_case "password-file-missing"
@@ -257,6 +268,18 @@ ENV
 run_drill
 check "7a legacy literal: drill proceeds" "$(lacks 'SKIPPED-NO-ACCESS' "$ART/report.md")"
 check "7b legacy literal: restic invoked with resolved repo" "$(has "-r $TMP/fake-repo" "$ART/restic-args.log" 2)"
+
+new_case "legacy-script"
+printf 'export RESTIC_REPOSITORY=%s\nexport RESTIC_PASSWORD="%s"\n' "$TMP/fake-repo" "$PW_LEGACY_SECRET" > "$TMP/fixture-run-script"
+: > "$TMP/drill.env"
+run_drill
+check "literal fallback reaches restore" "$(has '0' "$ART/exit")"
+new_case "missing-credentials"
+printf 'export RESTIC_REPOSITORY=%s\n' "$TMP/fake-repo" > "$TMP/fixture-run-script"
+run_drill
+check "missing credentials: nonzero exit" "$(has '1' "$ART/exit")"
+check "missing credentials: page" "$(has 'P1:' "$ART/pages.log")"
+check "missing credentials: no restic" "$(file_empty "$ART/restic-args.log")"
 
 # ── 9. real restic: encrypted scratch fixture restores to matching sha256 ─────
 real_checked=0

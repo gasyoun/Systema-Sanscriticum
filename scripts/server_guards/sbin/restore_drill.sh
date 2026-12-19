@@ -13,12 +13,13 @@
 # Secret values are never echoed, logged or passed in argv: restic reads them from env/file.
 #
 # v1 scope unchanged (files+manifest, no DB load): restore the newest systema snapshot's
-# include-mask sample into a scratch dir, verify at least one gzip file + gzip -t on every gzip.
+# include-mask sample into a scratch dir, verify non-empty, intact gzip streams.
 # A full scratch-DB restore (06-08-2026 precedent) is the v2 step — NOT this change.
 # Report-only: never touches live data. The scratch dir is its own mktemp and is removed by a
 # trap on EVERY exit path; sibling restic_drill.* dirs of other runs are never touched.
 #
 # Portable knobs (defaults are the prod paths; test_restore_drill.sh drives them):
+#   RESTIC_DRILL_PYTHON   Python 3.11+ for Restic JSON timestamps (default python3)
 #   RESTIC_DRILL_ENV       creds env file       (default /root/.restic-systema.env)
 #   RESTIC_RUN_SCRIPT      backup lane script   (default /usr/local/sbin/systema-restic-run.sh)
 #   RESTIC_DRILL_LANE_LIB  hermes lane library  (default /home/hermes/bin/lane_lib.sh)
@@ -94,11 +95,15 @@ if [ -n "$PW_PATH" ]; then
   unset RESTIC_PASSWORD
 fi
 
-# Legacy literal fallback: only if NO usable password file, pull export RESTIC_PASSWORD=
-# from the run script the same way the pre-H6307 drill did (value stays in env, never echoed).
-if [ -z "$PW_PATH" ] && [ -z "${RESTIC_PASSWORD:-}" ] && [ -f "$RUN" ]; then
-  # shellcheck disable=SC2046  # intended word-split of a single matched export line
-  eval "$(grep -oE 'export RESTIC_PASSWORD=[^ ]+' "$RUN" | head -1 | sed 's/export //')" 2>/dev/null || true
+# Only read a literal assignment. Never execute fragments of the backup script.
+if [ -z "$PF_ERR" ] && [ -z "$PW_PATH" ] && [ -z "${RESTIC_PASSWORD:-}" ] && [ -f "$RUN" ]; then
+  literal=$(sed -nE 's/^[[:space:]]*export[[:space:]]+RESTIC_PASSWORD=([^[:space:]]+)[[:space:]]*$/\1/p' "$RUN" | head -1)
+  case "$literal" in
+    \"*\") literal=${literal:1:-1} ;;
+    \'*\') literal=${literal:1:-1} ;;
+  esac
+  export RESTIC_PASSWORD="$literal"
+  unset literal
 fi
 
 {
@@ -115,20 +120,39 @@ fi
     [ -n "$PW_PATH" ] && echo "GREEN — пароль взят из RESTIC_PASSWORD_FILE (значение не печатается)"
     snap=""
     if snapshots=$(nice -n 19 restic -r "$REPO" snapshots --latest 1 --json 2>/dev/null); then
-      snap=$(printf '%s' "$snapshots" | grep -oE '"id"[[:space:]]*:[[:space:]]*"[a-f0-9]{8}' | head -1 | cut -d'"' -f4)
+      # --latest 1 may still return one record per group. Compare UTC
+      # instants, not JSON order, and restore the exact full snapshot ID.
+      if selected=$("${RESTIC_DRILL_PYTHON:-python3}" -c '
+import datetime as dt, json, re, sys
+def stamp(row):
+    t = dt.datetime.fromisoformat(row["time"].replace("Z", "+00:00"))
+    if t.utcoffset() is None or not re.fullmatch("[0-9a-f]{64}", row["id"]):
+        raise ValueError()
+    return t
+rows = json.load(sys.stdin)
+latest = max(rows, key=stamp)
+age = (dt.datetime.now(dt.timezone.utc) - stamp(latest)).total_seconds()
+if age < 0:
+    sys.exit(1)
+print(latest["id"], int(age))
+' <<< "$snapshots" 2>/dev/null); then
+        read -r snap age <<< "$selected"
+        echo "snapshot_age_seconds=$age"
+      fi
     fi
     if [ -n "$snap" ]; then
       echo "GREEN — свежайший снапшот ${snap} отвечает; восстанавливаю файлы в scratch"
       # restore: scratch-only target, --verify on, mask from INCLUDE. Exit status is taken
-      # from restic itself (plain if on a command substitution), never from a pipe.
-      if rlog=$("${NICE[@]}" restic -r "$REPO" restore "$snap" --target "$SCRATCH" --include "$INCLUDE" --verify 2>&1); then
-        echo "$rlog" | tail -3
+      # from restic itself. Keep remote paths and credentials out of the report.
+      if "${NICE[@]}" restic -r "$REPO" restore "$snap" --target "$SCRATCH" --include "$INCLUDE" --verify >/dev/null 2>&1; then
         if find "$SCRATCH" -type f -name '*.gz' -print0 > "$SCRATCH/.samples" && [ -s "$SCRATCH/.samples" ]; then
           n=0
           while IFS= read -r -d '' sample; do
-            if ! gzip -t -- "$sample" 2>/dev/null; then
-              echo "FAIL — повреждён gzip: $(basename "$sample")"
-              page_or_queue "P1" "Restore drill: corrupt gzip in snapshot $snap"
+            # Read the complete stream once, including its CRC. A valid
+            # gzip container can still contain zero bytes of backup data.
+            if ! bytes=$(set -o pipefail; gzip -dc -- "$sample" 2>/dev/null | wc -c) || [ "$bytes" -eq 0 ]; then
+              echo "FAIL — пустой или повреждённый gzip: $(basename "$sample")"
+              page_or_queue "P1" "Restore drill: empty or corrupt gzip in snapshot $snap"
               n=0
               break
             fi
@@ -144,7 +168,6 @@ fi
           page_or_queue "P1" "Restore drill: no gzip files in snapshot $snap"
         fi
       else
-        echo "$rlog" | tail -3
         echo "FAIL — restic restore завершился ошибкой (снапшот ${snap}); сверить руками"
         page_or_queue "P1" "Restore drill: restore failed on snapshot ${snap} — восстановимость под вопросом"
       fi
