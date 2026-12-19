@@ -100,6 +100,13 @@ jobs:
           JSON
           touch public/build/assets/app.css public/build/assets/app.js public/build/assets/fonts.css public/build/assets/alpine-standalone.js public/build/assets/article.css public/build/assets/global-search.js public/build/assets/lesson-mindmap.js public/build/assets/support-chat-loader.js
 
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned Clover reader
+        run: python3 -m pip install --only-binary=:all: --require-hashes -r scripts/coverage-requirements.txt
+
       - name: Laravel Pint format check
         # Scope = the commits THIS change adds, not everything that differs from
         # the base tip. `pull_request.base.sha` is the base branch as it stood when

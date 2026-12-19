@@ -4,7 +4,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
+
+from defusedxml import ElementTree as ET
 
 
 def git(*args):
@@ -19,7 +20,14 @@ def changed_lines(diff):
 
 
 def check(base, report=None):
-    files = git("diff", "--name-only", "-z", "--diff-filter=ACMRT", base, "HEAD").split("\0")[:-1]
+    entries = iter(git("diff", "-M", "--name-status", "-z", "--diff-filter=AMRT", base, "HEAD").split("\0")[:-1])
+    files = {}
+    for status in entries:
+        source = next(entries)
+        if status.startswith("R"):
+            files[next(entries)] = source
+        else:
+            files[source] = None
     if not report:
         oversized = []
         for path in files:
@@ -32,7 +40,7 @@ def check(base, report=None):
         return bool(oversized)
 
     coverage = {}
-    for file in ET.parse(report).iter("file"):
+    for file in ET.parse(report, forbid_dtd=True).iter("file"):
         path = Path(file.attrib["name"]).resolve().relative_to(Path.cwd()).as_posix()
         coverage[path] = {int(line.attrib["num"]): int(line.attrib["count"])
                           for line in file.findall("line") if line.get("type") == "stmt"}
@@ -42,7 +50,13 @@ def check(base, report=None):
     for path in files:
         if not path.startswith("app/") or not path.endswith(".php"):
             continue
-        lines = changed_lines(git("diff", "-U0", "--no-color", base, "HEAD", "--", ":(literal)" + path))
+        # A pathspec containing only the destination hides the old blob,
+        # turning a pure rename into a whole-file addition.
+        if files[path]:
+            revisions = (f"{base}:{files[path]}", f"HEAD:{path}", "--")
+        else:
+            revisions = (base, "HEAD", "--", ":(literal)" + path)
+        lines = changed_lines(git("diff", "-U0", "--no-color", *revisions))
         if not lines:
             continue
         if path not in coverage:
