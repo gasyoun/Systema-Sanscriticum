@@ -13,7 +13,7 @@
 # Secret values are never echoed, logged or passed in argv: restic reads them from env/file.
 #
 # v1 scope unchanged (files+manifest, no DB load): restore the newest systema snapshot's
-# include-mask sample into a scratch dir, verify nonzero file count + gzip -t on one sample.
+# include-mask sample into a scratch dir, verify at least one gzip file + gzip -t on every gzip.
 # A full scratch-DB restore (06-08-2026 precedent) is the v2 step — NOT this change.
 # Report-only: never touches live data. The scratch dir is its own mktemp and is removed by a
 # trap on EVERY exit path; sibling restic_drill.* dirs of other runs are never touched.
@@ -43,9 +43,16 @@ else
   hb_mark() { :; }
 fi
 OUT="$BRIEF_DIR/drill_latest.md"
-SCRATCH="$(mktemp -d "$TMP_BASE/restic_drill.XXXXXX")"
+result=1
+SECONDS=0
+SCRATCH="$(mktemp -d "$TMP_BASE/restic_drill.XXXXXX")" || {
+  page_or_queue "P1" "Restore drill: cannot create scratch directory"
+  hb_mark "restore_drill" 1
+  exit 1
+}
 cleanup() { rm -rf "$SCRATCH"; }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 1' INT TERM
 
 # ionice is Linux-only; degrade silently on hosts without it.
 NICE=(nice -n 19)
@@ -82,6 +89,10 @@ if [ -z "${RESTIC_PASSWORD_FILE:-}" ] && [ -f "$RUN" ]; then
   RESTIC_PASSWORD_FILE="$(grep -oE 'RESTIC_PASSWORD_FILE=[^ ]+' "$RUN" | head -1 | cut -d= -f2- | tr -d '"')"
 fi
 resolve_password_file || true
+if [ -n "$PW_PATH" ]; then
+  export RESTIC_PASSWORD_FILE
+  unset RESTIC_PASSWORD
+fi
 
 # Legacy literal fallback: only if NO usable password file, pull export RESTIC_PASSWORD=
 # from the run script the same way the pre-H6307 drill did (value stays in env, never echoed).
@@ -97,30 +108,40 @@ fi
     echo "FAIL — RESTIC_PASSWORD_FILE задан (${PF_ERR}), пароль недоступен — гарантия восстановления мертва; сверить руками"
     page_or_queue "P1" "Restore drill: RESTIC_PASSWORD_FILE broken (${PF_ERR}) — бэкапы могут быть ненастоящими"
   elif [ -z "$REPO" ] || { [ -z "$PW_PATH" ] && [ -z "${RESTIC_PASSWORD:-}" ]; }; then
+    page_or_queue "P1" "Restore drill: no repository or credentials"
     echo "SKIPPED-NO-ACCESS — не нашёл REPO/PASSWORD в ${DRILL_ENV} или ${RUN}; сверить руками"
   else
     [ -n "$PW_WARN" ] && echo "$PW_WARN"
     [ -n "$PW_PATH" ] && echo "GREEN — пароль взят из RESTIC_PASSWORD_FILE (значение не печатается)"
-    snap=$(nice -n 19 restic -r "$REPO" snapshots --latest 1 --json 2>/dev/null | grep -oE '"id":"[a-f0-9]{8}' | head -1 | cut -d'"' -f4)
+    snap=""
+    if snapshots=$(nice -n 19 restic -r "$REPO" snapshots --latest 1 --json 2>/dev/null); then
+      snap=$(printf '%s' "$snapshots" | grep -oE '"id"[[:space:]]*:[[:space:]]*"[a-f0-9]{8}' | head -1 | cut -d'"' -f4)
+    fi
     if [ -n "$snap" ]; then
       echo "GREEN — свежайший снапшот ${snap} отвечает; восстанавливаю файлы в scratch"
       # restore: scratch-only target, --verify on, mask from INCLUDE. Exit status is taken
       # from restic itself (plain if on a command substitution), never from a pipe.
       if rlog=$("${NICE[@]}" restic -r "$REPO" restore "$snap" --target "$SCRATCH" --include "$INCLUDE" --verify 2>&1); then
         echo "$rlog" | tail -3
-        n=$(find "$SCRATCH" -type f | wc -l | tr -d ' ')
-        if [ "$n" -gt 0 ]; then
-          echo "GREEN — файлов восстановлено: $n (маска $INCLUDE)"
-          sample=$(find "$SCRATCH" -type f | head -1)
-          if [ -n "$sample" ] && gzip -t "$sample" 2>/dev/null; then
+        if find "$SCRATCH" -type f -name '*.gz' -print0 > "$SCRATCH/.samples" && [ -s "$SCRATCH/.samples" ]; then
+          n=0
+          while IFS= read -r -d '' sample; do
+            if ! gzip -t -- "$sample" 2>/dev/null; then
+              echo "FAIL — повреждён gzip: $(basename "$sample")"
+              page_or_queue "P1" "Restore drill: corrupt gzip in snapshot $snap"
+              n=0
+              break
+            fi
+            n=$((n + 1))
             echo "GREEN — целостность сэмпла OK: $(basename "$sample") sha256=$(sha256sum "$sample" | cut -d' ' -f1)"
-          elif [ -n "$sample" ]; then
-            echo "GREEN — сэмпл не .gz, целостность по факту наличия: $(basename "$sample") sha256=$(sha256sum "$sample" | cut -d' ' -f1)"
-          else
-            echo "WARN — файлов >0, но сэмпл не выбран для проверки"
+          done < "$SCRATCH/.samples"
+          if [ "$n" -gt 0 ]; then
+            echo "GREEN — файлов восстановлено: $n (маска $INCLUDE)"
+            result=0
           fi
         else
-          echo "WARN — 0 файлов по include-маске; для v2 нужен полный restore-прогон"
+          echo "FAIL — нет gzip-файлов по include-маске"
+          page_or_queue "P1" "Restore drill: no gzip files in snapshot $snap"
         fi
       else
         echo "$rlog" | tail -3
@@ -132,9 +153,10 @@ fi
       page_or_queue "P1" "Restore drill: restic не ответил — бэкапы могут быть ненастоящими"
     fi
   fi
-} > "$OUT"
+  echo "drill_seconds=$SECONDS result=$result"
+} > "$OUT" || result=1
 
 chown hermes:hermes "$OUT" 2>/dev/null || true
-hb_mark "restore_drill" 0
+hb_mark "restore_drill" "$result"
 # SCRATCH removal is trap-guaranteed (success, failure, signal) and confined to this run.
-exit 0
+exit "$result"

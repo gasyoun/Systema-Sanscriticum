@@ -108,6 +108,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `CABINET_PROBE_HOMEWORK_LESSON_ID` | optional | `0` | config/cabinet_probe.php:172 |
 | `CABINET_PROBE_KANVA_COURSE_ID` | optional | `0` | config/cabinet_probe.php:239 |
 | `CABINET_PROBE_LANE_HEARTBEAT_HOURS` | optional | `6` | config/cabinet_probe.php:61 |
+| `CABINET_PROBE_LANE_PING_URL` | optional | `''` | config/cabinet_probe.php:259 |
 | `CABINET_PROBE_PAYMENT_URL` | optional | `'https://enter.tochka.com/uapi/acquiring/v1.0/payments_with_receipt',` | config/cabinet_probe.php:94 |
 | `CABINET_PROBE_PING_URL` | optional | `''` | config/cabinet_probe.php:20 |
 | `CABINET_PROBE_SCHEDULE_LINKS_HORIZON_DAYS` | optional | `14` | config/cabinet_probe.php:147 |

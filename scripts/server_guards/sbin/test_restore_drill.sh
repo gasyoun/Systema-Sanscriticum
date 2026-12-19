@@ -78,7 +78,7 @@ mkdir -p "$TMP/bin" "$TMP/scratch-base" "$TMP/art" "$TMP/brief"
 cat > "$TMP/lane_lib.sh" <<'LIB'
 BRIEF_DIR="${RESTIC_TEST_BRIEF_DIR:?no brief dir}"
 page_or_queue() { echo "P$1: $2" >> "$BRIEF_DIR/pages.log"; }
-hb_mark() { :; }
+hb_mark() { echo "$2" > "$BRIEF_DIR/status"; }
 LIB
 
 # Secret material — values must NEVER appear in any captured artifact.
@@ -97,7 +97,7 @@ cat > "$TMP/bin/restic" <<STUB
 #!/usr/bin/env bash
 echo "restic \$*" >> "\${RESTIC_TEST_ARGS_LOG:?}"
 case "\${STUB_MODE:-ok}" in
-  fail-snap) exit 1 ;;
+  fail-snap) echo '{"id":"deadbeef"}'; exit 1 ;;
   fail-restore)
     case " \$* " in *" snapshots "*) echo '{"id":"cafebabe"}'; exit 0 ;; esac
     echo "stub restore explosion" >&2
@@ -116,6 +116,7 @@ case " \$* " in
     done
     if [ -n "\$tgt" ] && [ -n "\${STUB_FIXTURE:-}" ]; then
       mkdir -p "\$tgt/var/backups"
+      if [ "\$STUB_MODE" = empty ]; then exit 0; fi
       cp "\$STUB_FIXTURE" "\$tgt/var/backups/dump.sql.gz"
     fi
     echo "restored 1 files"
@@ -129,7 +130,7 @@ ART=""
 new_case() {
   ART="$TMP/art/$1"
   mkdir -p "$ART"
-  rm -f "$TMP/brief/pages.log"
+  rm -f "$TMP/brief/pages.log" "$TMP/brief/status"
   : > "$TMP/brief/drill_latest.md"
 }
 
@@ -155,8 +156,11 @@ run_drill() {
       export STUB_MODE="${RESTIC_TEST_STUB_MODE:-ok}"
       export STUB_FIXTURE="${RESTIC_TEST_FIXTURE:-$TMP/var-backups-dump.sql.gz}"
     fi
+    export RESTIC_RUN_SCRIPT="$TMP/no-run-script"
     bash "$TARGET"
   ) > "$ART/run.out" 2> "$ART/run.err"
+  echo "$?" > "$ART/exit"
+  cp "$TMP/brief/status" "$ART/status"
   cp "$TMP/brief/drill_latest.md" "$ART/report.md"
   if [ -f "$TMP/brief/pages.log" ]; then cp "$TMP/brief/pages.log" "$ART/pages.log"
   else : > "$ART/pages.log"; fi
@@ -180,6 +184,18 @@ check "1c file contract: restores from the resolved repo" "$(has "-r $TMP/fake-r
 check "1d file contract: fresh snapshot answered (GREEN line)" "$(has 'свежайший снапшот deadbeef' "$ART/report.md")"
 check "1e file contract: scratch cleaned on success" "$(scratch_clean)"
 
+check "valid archive: exit OK" "$(has '0' "$ART/exit")"
+check "valid archive: heartbeat OK" "$(has '0' "$ART/status")"
+printf 'broken' > "$TMP/bad.gz"
+for mode in corrupt empty; do
+  new_case "$mode"
+  RESTIC_TEST_STUB_MODE="$mode" RESTIC_TEST_FIXTURE="$TMP/bad.gz" run_drill
+  check "$mode: nonzero exit" "$(has '1' "$ART/exit")"
+  check "$mode: failed heartbeat" "$(has '1' "$ART/status")"
+  check "$mode: P1" "$(has 'P1:' "$ART/pages.log")"
+  check "$mode: scratch cleaned" "$(scratch_clean)"
+done
+
 # ── 2. missing password file ──────────────────────────────────────────────────
 new_case "password-file-missing"
 write_env <<ENV
@@ -192,8 +208,8 @@ check "2b missing file: P1 page fired" "$(has 'P1:' "$ART/pages.log")"
 check "2c missing file: restic never invoked" "$(file_empty "$ART/restic-args.log")"
 
 # ── 3. unreadable password file (skip when root: root reads anything) ─────────
-if [ "$(id -u)" = "0" ]; then
-  skip "3 unreadable-file case (running as root — -r is always true; CI runs non-root)"
+if [ -r "$TMP/pw-unreadable" ]; then
+  skip "3 unreadable-file case (chmod 000 still readable on this host)"
 else
   new_case "password-file-unreadable"
   write_env <<ENV
@@ -213,6 +229,7 @@ export RESTIC_REPOSITORY=$TMP/fake-repo
 export RESTIC_PASSWORD_FILE=$TMP/pw-file
 ENV
 RESTIC_TEST_STUB_MODE=fail-snap run_drill
+check "snapshot failure status" "$(has '1' "$ART/status")"
 check "4a snap failure: loud FAIL" "$(has 'не ответил списком снапшотов' "$ART/report.md")"
 check "4b snap failure: P1 page fired" "$(has 'P1:' "$ART/pages.log")"
 check "4c snap failure: cleanup confined — own scratch gone" "$(scratch_clean)"
@@ -225,6 +242,7 @@ export RESTIC_REPOSITORY=$TMP/fake-repo
 export RESTIC_PASSWORD_FILE=$TMP/pw-file
 ENV
 RESTIC_TEST_STUB_MODE=fail-restore run_drill
+check "restore failure exit" "$(has '1' "$ART/exit")"
 check "5a restore failure: loud FAIL naming the snapshot" "$(has 'restore завершился ошибкой' "$ART/report.md")"
 check "5b restore failure: P1 page fired" "$(has 'P1:' "$ART/pages.log")"
 check "5c restore failure: scratch cleaned on failure path" "$(scratch_clean)"
@@ -241,6 +259,7 @@ check "7a legacy literal: drill proceeds" "$(lacks 'SKIPPED-NO-ACCESS' "$ART/rep
 check "7b legacy literal: restic invoked with resolved repo" "$(has "-r $TMP/fake-repo" "$ART/restic-args.log" 2)"
 
 # ── 9. real restic: encrypted scratch fixture restores to matching sha256 ─────
+real_checked=0
 if command -v restic >/dev/null 2>&1; then
   new_case "real-restic-fixture-hash"
   REAL_REPO="$TMP/real-repo"
@@ -256,6 +275,7 @@ export RESTIC_REPOSITORY=$REAL_REPO
 export RESTIC_PASSWORD_FILE=$TMP/real-pw
 ENV
     RESTIC_TEST_REAL_RESTIC=1 RESTIC_TEST_INCLUDE='**/var/backups/*.gz' run_drill
+    real_checked=1
     check "9a real restic: fixture restored through the drill" "$(has 'файлов восстановлено: 1' "$ART/report.md")"
     check "9b real restic: scratch fixture hash matches the source fixture" "$(has "sha256=$EXPECTED_SHA" "$ART/report.md")"
     check "9c real restic: gzip integrity check ran" "$(has 'целостность сэмпла OK' "$ART/report.md")"
@@ -267,6 +287,9 @@ else
 fi
 
 # ── 8. no password value anywhere in captured artifacts (sweep last) ──────────
+if [ "${REQUIRE_RESTIC:-0}" = 1 ]; then
+  check "real restic required" "$real_checked"
+fi
 leaks=0
 for secret in "$PW_FILE_SECRET" "$PW_LEGACY_SECRET"; do
   for f in "$TMP"/art/*/*; do

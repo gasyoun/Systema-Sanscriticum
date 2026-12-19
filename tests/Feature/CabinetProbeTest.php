@@ -35,6 +35,7 @@ class CabinetProbeTest extends TestCase
 
         config()->set('cabinet_probe.ping_url', self::PING);
         config()->set('cabinet_probe.timeout', 5);
+        config()->set('cabinet_probe.lane_ping_url', '');
         config()->set('cabinet_probe.telegram_chat_id', ''); // TG off unless a test enables it
         config()->set('cabinet_probe.telegram_soft_chat_id', '');
         config()->set('cabinet_probe.soft_webhook_url', ''); // fixtures must never open real ops-soft-alert issues
@@ -452,6 +453,35 @@ class CabinetProbeTest extends TestCase
         ]);
         Artisan::call('cabinet:probe', ['--force-alert' => true]);
         Http::assertSent(fn ($r) => str_contains($r->url(), 'sendMessage'));
+    }
+
+    public function test_lane_pulse_survives_sticky_soft_failure_and_recent_webhook_delivery(): void
+    {
+        $this->seedManager();
+        $lane = self::PING.'-telegram';
+        config([
+            'cabinet_probe.lane_ping_url' => $lane,
+            'cabinet_probe.lane_heartbeat_hours' => 6,
+            'cabinet_probe.telegram_chat_id' => '999001',
+            'features.cabinet_hybrid' => true,
+            'cabinet_probe.hybrid_surfaces' => [
+                ['name' => 'student.missing', 'label' => 'hybrid /library', 'severity' => 'soft'],
+            ],
+        ]);
+        $state = app(CabinetProbeAlertState::class);
+        $state->put([CabinetProbeAlertState::LAST_DELIVERED_AT => now()]);
+        Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => true]), '*' => Http::response()]);
+        Artisan::call('cabinet:probe');
+        Http::assertSent(fn ($r) => $r->url() === $lane.'/fail');
+        $this->assertNotNull($state->getTime(CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT));
+
+        $this->travel(15)->minutes();
+        config(['services.telegram.bot_token' => 'test-bot-token']);
+        Artisan::call('cabinet:probe');
+        Artisan::call('cabinet:probe');
+        Http::assertSent(fn ($r) => $r->url() === $lane);
+        $this->assertCount(1, Http::recorded(fn ($r) => str_contains((string) ($r['text'] ?? ''), 'пульс канала')));
+        $this->assertNotNull($state->getTime(CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT));
     }
 
     public function test_recovery_sends_telegram_once(): void
