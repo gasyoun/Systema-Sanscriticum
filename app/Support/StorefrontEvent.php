@@ -122,6 +122,23 @@ class StorefrontEvent
         return $badge;
     }
 
+    /**
+     * Display-only evidence from the same landing row. A status subscription
+     * or upcoming webinar makes a finished block ambiguous, not a sales rule.
+     */
+    public static function coursePresentation(LandingPage $landing, ?Carbon $now = null): string
+    {
+        foreach ($landing->content ?? [] as $block) {
+            if (is_array($block) && ($block['type'] ?? null) === 'course_finished_block') {
+                return $landing->hasStatusBlock() || self::isUpcoming($landing, $now)
+                    ? 'conflict'
+                    : 'finished';
+            }
+        }
+
+        return 'unspecified';
+    }
+
     public static function storefrontButtonText(LandingPage $landing, ?Carbon $now = null): string
     {
         $dated = (string) $landing->title.' '.($landing->webinar_label ?? '');
@@ -129,6 +146,10 @@ class StorefrontEvent
             return $landing->webinar_recording_url ? 'Смотреть запись' : 'Подробнее';
         }
 
-        return $landing->button_text ?: 'Записаться';
+        $buttonText = $landing->button_text ?: 'Записаться';
+
+        return $buttonText === 'Записаться' && self::coursePresentation($landing, $now) === 'finished'
+            ? 'О курсе'
+            : $buttonText;
     }
 }
