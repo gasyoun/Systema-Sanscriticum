@@ -62,7 +62,7 @@
         ])
     </div>
     <a href="{{ route('shop.waitlist') }}#wl-{{ $item->slug }}"
-       class="inline-block mt-4 text-xs text-slate-500 hover:text-slate-300 transition-colors">
+       class="inline-block mt-4 text-xs text-slate-400 hover:text-slate-300 transition-colors">
         Список ожидания: что это и какие курсы ещё собираются
     </a>
 </div>
