@@ -78,10 +78,10 @@ class LectureClipResource extends Resource
                 Tables\Columns\TextColumn::make('lesson.title')->label('Лекция')->searchable()->wrap(),
                 Tables\Columns\TextColumn::make('title')->label('Клип')->searchable()->wrap(),
                 Tables\Columns\TextColumn::make('start_seconds')->label('Начало')->formatStateUsing(
-                    fn (int $state): string => gmdate('i:s', $state)
+                    fn (int $state): string => self::formatOffset($state)
                 ),
                 Tables\Columns\TextColumn::make('end_seconds')->label('Конец')->formatStateUsing(
-                    fn (int $state): string => gmdate('i:s', $state)
+                    fn (int $state): string => self::formatOffset($state)
                 ),
                 Tables\Columns\IconColumn::make('vk_video_id')->label('В VK')
                     ->boolean()
@@ -96,6 +96,15 @@ class LectureClipResource extends Resource
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
             ]);
+    }
+
+    private static function formatOffset(int $seconds): string
+    {
+        $minutesAndSeconds = gmdate('i:s', $seconds);
+
+        return $seconds < 3600
+            ? $minutesAndSeconds
+            : sprintf('%02d:%s', intdiv($seconds, 3600), $minutesAndSeconds);
     }
 
     public static function getPages(): array
