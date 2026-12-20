@@ -53,12 +53,44 @@ class BookClubShipmentExportTest extends TestCase
      */
     private function readCsv(string $path): array
     {
-        $rows = array_map(
-            fn (string $line) => str_getcsv($line),
-            array_values(array_filter(explode("\n", trim(File::get($path))))),
-        );
+        $handle = fopen($path, 'rb');
+        $this->assertIsResource($handle);
+
+        $rows = [];
+        try {
+            while (($row = fgetcsv($handle, escape: '')) !== false) {
+                $rows[] = $row;
+            }
+        } finally {
+            fclose($handle);
+        }
 
         return $rows;
+    }
+
+    public function test_export_preserves_multiline_quoted_book_title_in_one_csv_field(): void
+    {
+        $title = "Том 1, \"Учебное издание\"\nВторая строка";
+        $this->book->update(['title' => $title]);
+        $order = $this->order([
+            'mode' => BookClubOrder::MODE_PURCHASE,
+            'book_id' => $this->book->id,
+            'books_count' => 1,
+        ]);
+
+        $this->artisan('book-club:export-shipment', [
+            '--country' => 'RU',
+            '--out' => $this->outDir,
+        ])->assertExitCode(0);
+
+        $rows = $this->readCsv($this->outDir.'/yandex-ru.csv');
+        $this->assertCount(2, $rows);
+        [$header, $parcel] = $rows;
+        $columns = array_flip($header);
+        $this->assertCount(count($header), $parcel);
+        $this->assertSame("BC-{$order->id}-1", $parcel[$columns['order_id']]);
+        $this->assertSame($title, $parcel[$columns['item_name']]);
+        $this->assertSame('1', $parcel[$columns['item_count']]);
     }
 
     public function test_export_splits_paid_orders_into_three_cohorts(): void
