@@ -9,6 +9,7 @@ use App\Livewire\SrsReview;
 use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
+use App\Models\SrsReviewState;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -86,7 +87,58 @@ class SrsReviewTest extends TestCase
         $this->makeSystemDeck(withCard: false);
 
         Livewire::actingAs($user)->test(SrsReview::class)
-            ->assertSee('На сегодня все');
+            ->assertSee('В этой колоде пока нет карточек')
+            ->assertDontSee('На сегодня все')
+            ->assertDontSee('Следующее запланированное повторение');
+    }
+
+    public function test_completed_deck_shows_nearest_scheduled_review_for_this_user(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 20)->setTime(9, 0));
+        $user = User::factory()->create();
+        $deck = $this->makeSystemDeck();
+        $firstCard = $deck->cards()->firstOrFail();
+        $secondCard = $deck->cards()->create([
+            'direction' => 'front_back',
+            'fields' => ['iast' => 'dharma', 'translation' => 'порядок'],
+        ]);
+        $otherDeck = $deck->replicate(['slug']);
+        $otherDeck->slug = 'other-deck';
+        $otherDeck->save();
+        $otherDeckCard = $otherDeck->cards()->create([
+            'direction' => 'front_back',
+            'fields' => ['iast' => 'artha', 'translation' => 'смысл'],
+        ]);
+
+        foreach ([
+            [$user, $firstCard, now()->addDays(3)],
+            [$user, $secondCard, now()->addDay()],
+            [User::factory()->create(), $secondCard, now()->addHour()],
+            [$user, $otherDeckCard, now()->addMinutes(30)],
+        ] as [$owner, $card, $due]) {
+            SrsReviewState::create(['user_id' => $owner->id, 'card_id' => $card->id, 'due' => $due]);
+        }
+
+        Livewire::actingAs($user)->test(SrsReview::class, ['slug' => $deck->slug])
+            ->assertSee('На сегодня все')
+            ->assertSee('Следующее запланированное повторение')
+            ->assertSee('21.12.2026, 09:00')
+            ->assertDontSee('В этой колоде пока нет карточек')
+            ->assertDontSee('20.12.2026, 09:30')
+            ->assertDontSee('20.12.2026, 10:00')
+            ->assertDontSee('23.12.2026, 09:00');
+    }
+
+    public function test_nonempty_deck_with_no_scheduled_review_does_not_guess_a_date(): void
+    {
+        config(['srs.new_per_day' => 0]);
+        $user = User::factory()->create();
+        $this->makeSystemDeck();
+
+        Livewire::actingAs($user)->test(SrsReview::class)
+            ->assertSee('На сегодня все')
+            ->assertDontSee('В этой колоде пока нет карточек')
+            ->assertDontSee('Следующее запланированное повторение');
     }
 
     public function test_review_renders_audio_and_image_when_media_published(): void

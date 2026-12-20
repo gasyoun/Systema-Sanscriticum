@@ -72,6 +72,17 @@ class ReviewService
         return app(KnownWords::class)->filterQueue($user, $queue);
     }
 
+    /** Ближайший уже назначенный срок — без прогноза для новых карточек. */
+    public function nextScheduledReview(User $user, SrsDeck $deck): ?Carbon
+    {
+        return SrsReviewState::query()
+            ->where('user_id', $user->id)
+            ->where('due', '>', now())
+            ->whereHas('card', fn ($q) => $q->where('deck_id', $deck->id))
+            ->orderBy('due')
+            ->first()?->due;
+    }
+
     /**
      * Memrise P2 «Difficult words»: cards in this deck where the user has
      * lapses &gt; 0, ordered by most lapses then earliest due. Bypasses the

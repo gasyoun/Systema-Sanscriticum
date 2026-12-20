@@ -340,9 +340,18 @@
             @elseif($mode === 'difficult')
                 <h3 class="text-xl font-bold text-gray-900 mb-2">Сложных пока нет</h3>
                 <p class="text-gray-500">Карточки попадают сюда после ошибок (lapses &gt; 0). Повторите колоду в классике.</p>
+            @elseif($emptyDeck)
+                <h3 class="text-xl font-bold text-gray-900 mb-2">В этой колоде пока нет карточек</h3>
+                <p class="text-gray-500">Чтобы начать повторение, выберите колоду с карточками.</p>
             @else
                 <h3 class="text-xl font-bold text-gray-900 mb-2">На сегодня все!</h3>
                 <p class="text-gray-500">Вы повторили все карточки, которые были готовы. Загляните позже.</p>
+                @if($nextReviewDue !== null)
+                    <p class="mt-2 text-gray-500">
+                        Следующее запланированное повторение:
+                        <time datetime="{{ $nextReviewDue->toIso8601String() }}">{{ $nextReviewDue->format('d.m.Y, H:i T') }}</time>.
+                    </p>
+                @endif
             @endif
         </div>
     @endif

@@ -9,12 +9,14 @@ use App\Models\SrsDeck;
 use App\Services\Srs\AnswerMatcher;
 use App\Services\Srs\CardFace;
 use App\Services\Srs\DistractorSampler;
+use App\Services\Srs\KnownWords;
 use App\Services\Srs\Rating;
 use App\Services\Srs\ReviewService;
 use App\Services\Srs\SrsMedia;
 use App\Support\RecallContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -530,6 +532,24 @@ class SrsReview extends Component
         }
     }
 
+    /** @return array{emptyDeck: bool, nextReviewDue: ?Carbon} */
+    private function emptyReviewDetails(ReviewService $service, ?SrsDeck $deck, bool $queueEmpty): array
+    {
+        if (! $queueEmpty || $deck === null || $this->isGuest || $this->mode === 'difficult') {
+            return ['emptyDeck' => false, 'nextReviewDue' => null];
+        }
+
+        $hasCards = $deck->cards()->exists();
+
+        return [
+            'emptyDeck' => ! $hasCards,
+            // Не обещаем срок, если фильтр известных слов может скрыть эту карточку.
+            'nextReviewDue' => $hasCards && ! KnownWords::enabled()
+                ? $service->nextScheduledReview(auth()->user(), $deck)
+                : null,
+        ];
+    }
+
     public function render(): View
     {
         $deck = $this->currentDeck();
@@ -554,6 +574,8 @@ class SrsReview extends Component
                 'answerText' => $card ? CardFace::answer($card) : '',
                 'contextHtml' => $card ? RecallContext::html($card->fields ?? []) : '',
                 'modes' => self::MODES,
+                'emptyDeck' => false,
+                'nextReviewDue' => null,
             ]);
         }
 
@@ -570,6 +592,7 @@ class SrsReview extends Component
                 'promptText' => '',
                 'answerText' => '',
                 'modes' => self::MODES,
+                ...$this->emptyReviewDetails($service, $deck, $this->pairsQueueEmpty),
             ]);
         }
 
@@ -606,6 +629,7 @@ class SrsReview extends Component
             'answerText' => $card ? CardFace::answer($card) : '',
             'contextHtml' => $card ? RecallContext::html($card->fields ?? []) : '',
             'modes' => self::MODES,
+            ...$this->emptyReviewDetails($service, $deck, $card === null),
         ]);
     }
 }
