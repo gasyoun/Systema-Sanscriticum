@@ -87,7 +87,8 @@ final class MiniCourseProgress
             ->whereIn('course_quiz_id', $quizIds->values())
             ->whereIn('user_id', $userIds)
             ->orderBy('created_at')
-            ->get();
+            ->get(['id', 'user_id', 'course_quiz_id', 'score', 'total', 'passed', 'created_at'])
+            ->groupBy(['user_id', 'course_quiz_id']);
 
         $hw = HomeworkSubmission::query()
             ->where('course_id', $courseId)
@@ -112,11 +113,11 @@ final class MiniCourseProgress
             ->unique();
 
         return $users->map(function (object $row) use ($lessonsTotal, $completed, $quizIds, $attempts, $hw, $promos, $redeemedPromoIds): object {
-            $userAttempts = $attempts->where('user_id', $row->user_id);
+            $userAttempts = $attempts->get($row->user_id, collect());
             $quizByBlock = [];
 
             foreach ($quizIds as $block => $quizId) {
-                $own = $userAttempts->where('course_quiz_id', $quizId);
+                $own = $userAttempts->get($quizId, collect());
                 $best = $own->sortByDesc(fn ($a) => [$a->passed ? 1 : 0, $a->score, $a->id])->first();
                 $quizByBlock[$block] = [
                     'attempts' => $own->count(),

@@ -75,17 +75,22 @@ final class HindiTranscriptDrills
      */
     public function itemsFor(Lesson $lesson, bool $includeYoutubeNova3 = false): array
     {
-        $payload = $this->cachedPayload($lesson);
-        if ($payload === null) {
-            return [];
-        }
+        return $this->itemsWithSourceFor($lesson, $includeYoutubeNova3)['items'];
+    }
+
+    /**
+     * @return array{source: string, items: list<array<string, mixed>>}
+     */
+    public function itemsWithSourceFor(Lesson $lesson, bool $includeYoutubeNova3 = false): array
+    {
+        $payload = $this->cachedPayload($lesson) ?? ['source' => '', 'items' => []];
         if ($payload['source'] === self::SOURCE_YOUTUBE_NOVA3
             && ! $this->youtubeNova3StudentVisible()
             && ! $includeYoutubeNova3) {
-            return [];
+            $payload['items'] = [];
         }
 
-        return $payload['items'];
+        return $payload;
     }
 
     public function transcriptSource(Lesson $lesson): string
