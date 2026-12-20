@@ -199,8 +199,20 @@
                             {{-- ТЕКСТ ОТЗЫВА --}}
                             @if(!empty($review['text']))
                                 <div class="relative mb-6 flex-grow"
-                                     x-data="{ expanded: false, showButton: false }" 
-                                     x-init="$nextTick(() => { showButton = $refs.textNode.scrollHeight > $refs.textNode.clientHeight })">
+                                     x-data="{
+                                         expanded: false,
+                                         showButton: false,
+                                         syncDisclosure() {
+                                             if (this.expanded) return;
+                                             const text = this.$refs.textNode;
+                                             if (text) this.showButton = text.scrollHeight > text.clientHeight;
+                                         }
+                                     }"
+                                     x-init="$nextTick(() => {
+                                         syncDisclosure();
+                                         if (document.fonts) document.fonts.ready.then(() => syncDisclosure());
+                                     })"
+                                     @resize.window.debounce.350ms="syncDisclosure()">
                                     
                                     <div class="text-gray-600 text-[15px] leading-relaxed overflow-hidden transition-all duration-300"
                                          :class="expanded ? '' : 'line-clamp-4'"
@@ -211,7 +223,7 @@
                                     <div x-show="!expanded && showButton" class="absolute bottom-6 left-0 w-full h-10 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
 
                                     <button x-show="showButton" 
-                                            @click="expanded = !expanded"
+                                            @click="expanded = !expanded; $nextTick(() => syncDisclosure())"
                                             class="text-brand text-[11px] font-extrabold uppercase tracking-widest mt-2 hover:text-[#d6501f] transition-colors focus:outline-none">
                                         <span x-text="expanded ? 'Свернуть' : 'Читать полностью'"></span>
                                     </button>
