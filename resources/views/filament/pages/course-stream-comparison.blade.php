@@ -16,8 +16,10 @@
 <x-filament-panels::page>
     {{-- Выбор семьи потоков --}}
     <div class="max-w-md">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">Семья потоков</label>
+        <label for="course-stream-family" class="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">Семья потоков</label>
         <select
+            id="course-stream-family"
+            aria-describedby="course-stream-family-help"
             wire:model.live="family"
             class="fi-select-input block w-full rounded-lg border-gray-300 dark:border-white/10 dark:bg-white/5 text-sm"
         >
@@ -25,7 +27,7 @@
                 <option value="{{ $slug }}">{{ $label }}</option>
             @endforeach
         </select>
-        <p class="mt-1 text-xs text-gray-400">
+        <p id="course-stream-family-help" class="mt-1 text-xs text-gray-400">
             Семья — это ярлык, которым связаны потоки одной программы. Он проставляется в карточке курса,
             поле «Семья потоков»; пустой список означает, что ни одному курсу семья еще не назначена
             (команда <code>courses:backfill-families</code>).
