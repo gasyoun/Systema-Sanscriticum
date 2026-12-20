@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\BookClubOrderResource\Pages;
 
 use App\Filament\Resources\BookClubOrderResource;
+use App\Filament\Resources\BookClubOrderResource\Widgets\FulfillmentOverview;
 use App\Models\BookClubOrder;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
@@ -12,6 +13,11 @@ use Filament\Resources\Pages\ListRecords;
 class ListBookClubOrders extends ListRecords
 {
     protected static string $resource = BookClubOrderResource::class;
+
+    protected function getHeaderWidgets(): array
+    {
+        return [FulfillmentOverview::class];
+    }
 
     protected function getHeaderActions(): array
     {

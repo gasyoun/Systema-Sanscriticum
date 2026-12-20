@@ -6,6 +6,7 @@ namespace Tests\Feature\BookClub;
 
 use App\Filament\Resources\BookClubOrderResource;
 use App\Filament\Resources\BookClubOrderResource\Pages\ListBookClubOrders;
+use App\Filament\Resources\BookClubOrderResource\Widgets\FulfillmentOverview;
 use App\Filament\Resources\BookResource;
 use App\Filament\Resources\BookResource\Pages\ListBooks;
 use App\Models\Book;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -125,5 +127,78 @@ class BookClubShopAdminTest extends TestCase
         Livewire::test(ListBookClubOrders::class)
             ->assertOk()
             ->assertCanSeeTableRecords([$purchase, $campaign]);
+    }
+
+    public function test_fulfillment_overview_counts_each_order_once_without_contacts(): void
+    {
+        Mail::fake();
+        config(['features.book_club_shop' => true]);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($this->user(Roles::ADMIN));
+
+        $buyer = User::factory()->create(['email' => 'buyer-marker@example.test']);
+        $statuses = [
+            BookClubOrder::STATUS_PENDING,
+            BookClubOrder::STATUS_PENDING,
+            BookClubOrder::STATUS_PAID,
+            BookClubOrder::STATUS_PACKED,
+            BookClubOrder::STATUS_SHIPPED,
+            BookClubOrder::STATUS_CANCELLED,
+        ];
+        foreach ($statuses as $index => $status) {
+            BookClubOrder::create([
+                'user_id' => $buyer->id,
+                'mode' => BookClubOrder::MODE_DELIVERY_ONLY,
+                'status' => $status,
+                'planeta_email' => 'campaign-marker@example.test',
+                'planeta_order_number' => 'fixture-'.$index,
+                'recipient_name' => 'Имя-маркер',
+                'phone' => '+70000000001',
+                'country_code' => 'RU',
+                'city' => 'Город-маркер',
+                'postal_code' => '012345',
+                'address_line' => 'Адрес-маркер',
+                'amount' => 300,
+                'delivery_amount' => 300,
+            ]);
+        }
+
+        Livewire::test(ListBookClubOrders::class)->assertOk()->assertSee('Сводка по всем заказам клуба');
+
+        Livewire::test(FulfillmentOverview::class)
+            ->assertSeeTextInOrder([
+                'Всего заказов', '6',
+                'Ожидает оплаты', '2',
+                'Оплачен', '1',
+                'Собран', '1',
+                'Отправлен', '1',
+                'Отменён', '1',
+            ])
+            ->assertDontSee('buyer-marker@example.test')
+            ->assertDontSee('campaign-marker@example.test')
+            ->assertDontSee('Имя-маркер')
+            ->assertDontSee('+70000000001')
+            ->assertDontSee('Город-маркер')
+            ->assertDontSee('Адрес-маркер')
+            ->assertDontSee('012345');
+
+        $this->assertSame($statuses, BookClubOrder::query()->orderBy('id')->pluck('status')->all());
+        Mail::assertNothingOutgoing();
+    }
+
+    public function test_fulfillment_overview_applies_the_order_resource_gate_on_direct_render(): void
+    {
+        Mail::fake();
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        config(['features.book_club_shop' => true, 'features.book_club_delivery' => false]);
+        $this->actingAs($this->user(Roles::MANAGER));
+
+        Livewire::test(FulfillmentOverview::class)->assertStatus(403);
+
+        config(['features.book_club_shop' => false]);
+        $this->actingAs($this->user(Roles::ADMIN));
+
+        Livewire::test(FulfillmentOverview::class)->assertStatus(403);
+        Mail::assertNothingOutgoing();
     }
 }
