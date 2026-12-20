@@ -6,6 +6,10 @@
 @php
     $trustSinceYear = (int) config('trust.since_year');
     $trustGraduates = config('trust.graduates_count');
+    $guestBuhlerTerms = auth()->guest()
+        && ($course->slug ?? null) === \App\Support\BuhlerLessonPages::COURSE_SLUG
+        ? ($longCourseTerms ?? [])
+        : [];
 
     $trust = [
         [
@@ -33,8 +37,21 @@
                     <i class="{{ $item['icon'] }} text-[#38BDF8]"></i>
                 </div>
                 <div>
-                    <div class="text-base font-bold text-white mb-1">{{ $item['title'] }}</div>
-                    <p class="text-sm text-slate-400 leading-relaxed">{{ $item['text'] }}</p>
+                    @if($item['icon'] === 'fas fa-film' && $guestBuhlerTerms)
+                        <div data-testid="guest-buhler-purchase-summary">
+                            <div class="text-base font-bold text-white mb-1">Полная цена без подписки</div>
+                            <ul class="text-sm text-slate-300 space-y-1">
+                                @foreach($guestBuhlerTerms as $term)
+                                    <li>{{ $term['months'] }} мес. · {{ $term['blocks_label'] }} · {{ $term['base_price_formatted'] }} ₽</li>
+                                @endforeach
+                            </ul>
+                            <p class="mt-2 text-sm text-slate-400 leading-relaxed">Опубликованные записи оплаченных блоков остаются в личном кабинете бессрочно. Прошлые блоки вне выбранного тарифа продаются отдельно.</p>
+                            <a href="#tariffs" class="mt-2 inline-block text-sm font-semibold text-[#38BDF8] hover:text-white">К тарифам и записям</a>
+                        </div>
+                    @else
+                        <div class="text-base font-bold text-white mb-1">{{ $item['title'] }}</div>
+                        <p class="text-sm text-slate-400 leading-relaxed">{{ $item['text'] }}</p>
+                    @endif
                 </div>
             </div>
         @endforeach
