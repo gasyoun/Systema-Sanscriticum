@@ -3,7 +3,7 @@
 _Created: 10-07-2026 · Last updated: 12-08-2026_
 
 **Purpose.** A CEFR-shaped ladder for learning Sanskrit on
-[samskrtam.ru/sanskritHUB](https://samskrtam.ru/), where **every rung is powered by a real
+[Sanskrit-HUB at samskrtam.ru](https://samskrtam.ru/), where **every rung is powered by a real
 asset** we already have (or a clearly-named gap to build). This is the pedagogy spine that the
 paid courses sell and the free NLP layer serves. Asset IDs resolve in
 [`SANSKRIT_HUB_ASSET_PEDAGOGY_INDEX.md`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/SANSKRIT_HUB_ASSET_PEDAGOGY_INDEX.md)
