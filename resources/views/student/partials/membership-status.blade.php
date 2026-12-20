@@ -28,7 +28,17 @@
         : null;
     $showMembershipStatus = $planTier instanceof \App\Enums\MembershipTier
         && $planTier !== \App\Enums\MembershipTier::Free;
+    $buhlerXxxiSupplement = app(\App\Services\Membership\BuhlerXxxiSupplement::class)->lessonFor(auth()->user());
 @endphp
+@if($buhlerXxxiSupplement !== null)
+    <p class="mb-4">
+        <a class="font-bold text-brand hover:underline" href="{{ route('student.lesson.material', [
+            $buhlerXxxiSupplement->course->slug,
+            $buhlerXxxiSupplement->id,
+            \App\Services\Membership\BuhlerXxxiSupplement::FILENAME,
+        ]) }}">Бюлер XXXI: дополнительный материал (PDF)</a>
+    </p>
+@endif
 @if($showMembershipStatus)
 @php
     $labels = app(\App\Services\Membership\MembershipLabels::class);
