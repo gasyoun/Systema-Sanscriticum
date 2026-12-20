@@ -8,21 +8,24 @@
     <div class="bg-white rounded-xl border border-gray-200 p-5 space-y-2">
         <p class="text-sm text-gray-600">
             Обратный указатель поурочных разборов Бюлера ({{ $totalLessons }} уроков): где ещё тренируется каждая тема.
-            Клик по уроку открывает разбор с фильтром по этому уроку. Внутренние ссылки только (D6).
+            Выберите урок, чтобы открыть его разбор. Ссылки открываются внутри личного кабинета.
         </p>
         <p class="text-xs text-gray-500">
             <a href="{{ route('student.lesson-first') }}" class="text-indigo-600 hover:underline">← к поурочным разборам</a>
         </p>
     </div>
 
-    <form method="GET" action="{{ route('student.lesson-first-topics') }}" class="bg-white rounded-xl border border-gray-200 p-4 flex flex-col sm:flex-row gap-3">
-        <input
-            type="text"
-            name="q"
-            value="{{ $q }}"
-            placeholder="Поиск по теме..."
-            class="flex-1 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
-        />
+    <form method="GET" action="{{ route('student.lesson-first-topics') }}" class="bg-white rounded-xl border border-gray-200 p-4 flex flex-col sm:flex-row sm:items-end gap-3">
+        <div class="min-w-0 flex-1">
+            <label for="lesson-first-topic-search" class="block mb-1 text-sm font-medium text-gray-700">Поиск по теме</label>
+            <input
+                id="lesson-first-topic-search"
+                type="text"
+                name="q"
+                value="{{ $q }}"
+                class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+            />
+        </div>
         <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">
             Найти
         </button>
