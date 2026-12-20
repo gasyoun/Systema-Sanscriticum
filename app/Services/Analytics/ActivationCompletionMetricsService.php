@@ -378,23 +378,43 @@ final class ActivationCompletionMetricsService
      */
     private function groupCompletion(float $ratio): array
     {
-        $groupLessons = Lesson::query()
+        $groupLessonQuery = Lesson::query()
             ->whereNotNull('group_id')
-            ->get(['id', 'group_id'])
-            ->groupBy('group_id');
+            ->select('id', 'group_id');
+        $groupLessons = $groupLessonQuery->get()->groupBy('group_id');
 
         if ($groupLessons->isEmpty()) {
             return [];
         }
 
-        $members = DB::table('group_user')
+        $memberQuery = DB::table('group_user')
             ->join('users', 'users.id', '=', 'group_user.user_id')
             ->where(function ($q) {
                 $q->whereNull('users.role')->orWhereNotIn('users.role', array_keys(Roles::all()));
             })
-            ->select('group_user.group_id', 'group_user.user_id')
+            ->select('group_user.group_id', 'group_user.user_id');
+        $members = $memberQuery->get()->groupBy('group_id');
+
+        if ($groupLessons->keys()->intersect($members->keys())->isEmpty()) {
+            return [];
+        }
+
+        // Тот же пивот, что и у курсов. Считаем только свои уроки потока
+        // и только участников его знаменателя, но сразу для всех потоков.
+        $doneByGroup = [];
+        DB::table('lesson_user')
+            ->joinSub($groupLessonQuery, 'group_lessons', 'group_lessons.id', '=', 'lesson_user.lesson_id')
+            ->joinSub((clone $memberQuery)->distinct(), 'group_members', function ($join): void {
+                $join->on('group_members.group_id', '=', 'group_lessons.group_id')
+                    ->on('group_members.user_id', '=', 'lesson_user.user_id');
+            })
+            ->where('lesson_user.is_completed', true)
+            ->select('group_lessons.group_id', 'lesson_user.user_id', DB::raw('COUNT(*) as c'))
+            ->groupBy('group_lessons.group_id', 'lesson_user.user_id')
             ->get()
-            ->groupBy('group_id');
+            ->each(function ($row) use (&$doneByGroup): void {
+                $doneByGroup[(int) $row->group_id][(int) $row->user_id] = (int) $row->c;
+            });
 
         $groupNames = Group::query()->pluck('name', 'id');
 
@@ -406,17 +426,9 @@ final class ActivationCompletionMetricsService
                 continue;
             }
 
-            $lessonIds = $lessons->pluck('id')->all();
-            $needed = (int) ceil(count($lessonIds) * $ratio);
-
-            // Тот же пивот, что и у курсов: lesson_views.is_completed на проде мёртв.
-            $done = DB::table('lesson_user')
-                ->whereIn('lesson_id', $lessonIds)
-                ->whereIn('user_id', $denominator->all())
-                ->where('is_completed', true)
-                ->select('user_id', DB::raw('COUNT(*) as c'))
-                ->groupBy('user_id')
-                ->pluck('c', 'user_id');
+            $lessonsTotal = $lessons->count();
+            $needed = (int) ceil($lessonsTotal * $ratio);
+            $done = $doneByGroup[$groupId] ?? [];
 
             $completed = 0;
             foreach ($denominator as $userId) {
@@ -430,7 +442,7 @@ final class ActivationCompletionMetricsService
                 'name' => (string) ($groupNames[$groupId] ?? ('Поток #'.$groupId)),
                 'denominator' => $denominator->count(),
                 'reliable' => $denominator->count() >= $this->minDenominator(),
-                'lessons_total' => count($lessonIds),
+                'lessons_total' => $lessonsTotal,
                 'lessons_needed' => $needed,
                 'completed' => $completed,
                 'completed_pct' => $this->pct($completed, $denominator->count()),
