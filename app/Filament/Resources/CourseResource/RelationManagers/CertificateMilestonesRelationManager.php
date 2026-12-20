@@ -231,6 +231,8 @@ class CertificateMilestonesRelationManager extends RelationManager
 
                 Tables\Columns\IconColumn::make('auto_issue_enabled')
                     ->label('Авто')
+                    ->state(fn (CertificateMilestone $record): bool => $record->trigger_type !== CertificateMilestone::TRIGGER_MANUAL
+                        && $record->auto_issue_enabled)
                     ->boolean(),
 
                 Tables\Columns\IconColumn::make('is_active')
