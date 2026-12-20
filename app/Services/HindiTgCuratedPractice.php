@@ -81,11 +81,15 @@ final class HindiTgCuratedPractice
      */
     public function itemsFor(User $user, ?string $path = null): array
     {
+        $items = $this->scan($path)['accepted'];
+        $lessonIds = array_values(array_unique(array_filter(array_column($items, 'lesson_id'))));
+        $lessons = Lesson::query()->findMany($lessonIds)->keyBy('id');
+
         $out = [];
-        foreach ($this->scan($path)['accepted'] as $item) {
+        foreach ($items as $item) {
             $lessonId = $item['lesson_id'];
             if ($lessonId !== null) {
-                $lesson = Lesson::query()->find($lessonId);
+                $lesson = $lessons->get($lessonId);
                 if (! $lesson instanceof Lesson || ! $this->playlist->canAccessLesson($user, $lesson)) {
                     continue;
                 }
