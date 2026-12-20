@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CourseFavorite;
-use App\Models\CourseWaitlistItem;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -81,10 +80,11 @@ class CourseFavoriteController extends Controller
         }
 
         $favorites = CourseFavorite::query()
-            ->where('user_id', $user->getKey())
+            ->leftJoin('course_waitlist_items as waitlist_item', 'waitlist_item.slug', '=', 'course_favorites.waitlist_slug')
+            ->where('course_favorites.user_id', $user->getKey())
             ->with(['course:id,slug,title,is_visible'])
-            ->orderByDesc('id')
-            ->get();
+            ->orderByDesc('course_favorites.id')
+            ->get(['course_favorites.*', 'waitlist_item.course_title as waitlist_course_title']);
 
         // Ссылка живая только у видимого курса; у waitlist-сердечка —
         // страница ждуна (карточка там).
@@ -93,7 +93,7 @@ class CourseFavoriteController extends Controller
             'course_id' => $favorite->course_id,
             'waitlist_slug' => $favorite->waitlist_slug,
             'title' => $favorite->course?->title
-                ?? CourseWaitlistItem::query()->where('slug', $favorite->waitlist_slug)->value('course_title')
+                ?? $favorite->waitlist_course_title
                 ?? $favorite->waitlist_slug,
             'url' => $favorite->course && $favorite->course->is_visible
                 ? route('shop.course.show', $favorite->course->slug)

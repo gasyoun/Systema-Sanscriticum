@@ -21,7 +21,7 @@
         <div class="flex items-center justify-between gap-4 p-5">
             <div class="min-w-0">
                 <div class="text-[11px] font-black uppercase tracking-widest text-brand mb-1">Смотреть пробный урок</div>
-                <div class="text-lg font-bold text-white truncate">{{ $course->previewLesson->title }}</div>
+                <div class="text-lg font-bold text-white wrap-anywhere">{{ $course->previewLesson->title }}</div>
             </div>
             <i class="fas fa-arrow-right text-slate-500 group-hover:text-brand group-hover:translate-x-1 transition-all shrink-0"></i>
         </div>

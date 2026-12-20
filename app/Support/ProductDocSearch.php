@@ -15,9 +15,10 @@ use Illuminate\Support\Collection;
 final class ProductDocSearch
 {
     /**
+     * @param  Collection<int, ProductDoc>|null  $docs  Active catalog documents already loaded in catalog order.
      * @return Collection<int, array{doc: ProductDoc, field: string, heading: string, href: string}>
      */
-    public static function search(?User $user, string $q): Collection
+    public static function search(?User $user, string $q, ?Collection $docs = null): Collection
     {
         unset($user);
 
@@ -29,9 +30,13 @@ final class ProductDocSearch
         $hits = collect();
         $lower = mb_strtolower($needle);
 
-        $docs = ProductDoc::query()->active()->orderBy('sort_order')->orderBy('title')->get();
+        $docs ??= ProductDoc::query()->active()->orderBy('sort_order')->orderBy('title')->get();
 
         foreach ($docs as $doc) {
+            if (! $doc->is_active) {
+                continue;
+            }
+
             foreach (['title', 'description', 'audience', 'slug'] as $field) {
                 $value = (string) ($doc->{$field} ?? '');
                 if ($value !== '' && mb_stripos($value, $needle) !== false) {
