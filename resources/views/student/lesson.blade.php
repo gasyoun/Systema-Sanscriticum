@@ -2,6 +2,7 @@
 
 @section('title', $lesson->title)
 @section('header', '')
+@section('lesson-skip-link', '1')
 
 @section('content')
 
@@ -478,7 +479,7 @@
                     </span>
                 @endif
             </div>
-            <h1 class="text-lg md:text-xl font-extrabold text-[#1A1A1A] leading-tight">
+            <h1 id="lesson-heading" tabindex="-1" class="text-lg md:text-xl font-extrabold text-[#1A1A1A] leading-tight">
                 {{ $lesson->title }}
             </h1>
         </div>

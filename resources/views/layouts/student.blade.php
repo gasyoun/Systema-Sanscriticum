@@ -25,6 +25,20 @@
          (152-ФЗ). План: docs/METRIKA_GOALS_SHOP_CABINET_2026-09-18.md. --}}
     @include('partials.cabinet-metrika')
     <style>
+        .lesson-skip-link {
+            position: fixed;
+            top: max(.5rem, env(safe-area-inset-top));
+            left: max(.5rem, env(safe-area-inset-left));
+            z-index: 110;
+            padding: .75rem 1rem;
+            border: 2px solid currentColor;
+            border-radius: .5rem;
+            color: #101010;
+            background: #fff;
+        }
+        .lesson-skip-link:not(:focus) { clip-path: inset(50%); }
+        #lesson-heading:focus { outline: 2px solid currentColor; outline-offset: .25rem; }
+
         [x-cloak] { display: none !important; }
         body { font-family: 'Nunito Sans', sans-serif; }
 
@@ -97,6 +111,10 @@
 
 {{-- x-data определяет, открыто ли меню при загрузке (на ПК открыто, на мобилке закрыто) --}}
 <body class="h-full flex overflow-hidden bg-[#F4F1EA]" x-data="{ sidebarOpen: window.innerWidth >= 1024 }">
+
+    @hasSection('lesson-skip-link')
+        <a class="lesson-skip-link" href="#lesson-heading">Перейти к содержанию урока</a>
+    @endif
 
     {{-- H4118: глобальные Livewire-индикаторы загрузки/оффлайна (кабинет, не Filament) --}}
     <div class="lw-loading" wire:loading></div>
