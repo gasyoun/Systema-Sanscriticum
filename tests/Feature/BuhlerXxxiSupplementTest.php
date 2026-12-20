@@ -21,7 +21,9 @@ final class BuhlerXxxiSupplementTest extends TestCase
     use RefreshDatabase;
 
     private Course $club;
+
     private Course $buhler;
+
     private Lesson $lesson;
 
     protected function setUp(): void
