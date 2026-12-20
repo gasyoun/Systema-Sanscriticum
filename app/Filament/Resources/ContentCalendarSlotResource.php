@@ -310,7 +310,7 @@ class ContentCalendarSlotResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['publications', 'rubric']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['publications:id,content_calendar_slot_id,status', 'rubric']))
             ->defaultSort('slot_date')
             ->columns([
                 Tables\Columns\TextColumn::make('slot_date')->label('Дата')->date('d.m.Y')->sortable(),
