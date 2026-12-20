@@ -121,6 +121,10 @@
       }
     ]
   });
+  var instruction = document.querySelector("#app .task");
+  if (instruction && SgxLocale.get() === "en" && instruction.textContent === I18N.en.task) {
+    instruction.setAttribute("lang", "en");
+  }
 </script>
 </body>
 </html>

@@ -2,7 +2,27 @@
 {{-- что и Telegram-пост. Принимает $fullSchedulePosts — list<FullSchedulePost>. --}}
 @if(!empty($fullSchedulePosts))
 <section id="full-schedule" class="mb-16 lg:mb-20" x-data="{ open: false }" data-collapse-section>
-    @include('shop.partials.collapse-header', ['title' => $fullScheduleTitle ?? 'Полное расписание курса', 'bodyId' => 'full-schedule-body'])
+    @php($fullScheduleHeading = $fullScheduleTitle ?? 'Полное расписание курса')
+
+    @push('head')
+        <noscript>
+            <style>
+                #full-schedule > h2, #full-schedule-body .fs-toggle { display: none !important; }
+                #full-schedule-body[x-cloak] { display: block !important; }
+
+                /* Tailwind preflight hides [hidden] with a layered important rule. */
+                @layer base {
+                    #full-schedule-body .fs-past[hidden] { display: inline !important; }
+                }
+            </style>
+        </noscript>
+    @endpush
+
+    <noscript>
+        <h2 class="mb-8 text-3xl font-bold text-white">{{ $fullScheduleHeading }}</h2>
+    </noscript>
+
+    @include('shop.partials.collapse-header', ['title' => $fullScheduleHeading, 'bodyId' => 'full-schedule-body'])
 
     <div id="full-schedule-body" x-show="open" x-cloak
          x-transition:enter="transition ease-out duration-300"
