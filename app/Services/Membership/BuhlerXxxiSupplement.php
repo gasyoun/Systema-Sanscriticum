@@ -49,7 +49,7 @@ final class BuhlerXxxiSupplement
             ->whereNull('revoked_at')
             ->where('starts_at', '<=', $now)
             ->where('ends_at', '>', $now)
-            ->whereHas('payment', fn (Builder $q) => $q->where('user_id', $user->id)->paid()->real())
+            ->whereHas('payment', fn (Builder $q) => $q->where('user_id', $user->id)->where('amount', '>', 0)->paid()->real())
             ->with('payment')
             ->get()
             ->contains(fn (ClubMembership $period): bool => $period->payment instanceof Payment
