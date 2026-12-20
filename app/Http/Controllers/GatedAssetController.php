@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\User;
 use App\Services\Access\LessonGate;
+use App\Services\Membership\BuhlerXxxiSupplement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -51,6 +52,20 @@ class GatedAssetController extends Controller
 
     public function material(Request $request, string $slug, int $lessonId, string $file): StreamedResponse
     {
+        if ($file === BuhlerXxxiSupplement::FILENAME) {
+            $lesson = app(BuhlerXxxiSupplement::class)->lessonFor($request->user());
+            abort_unless(
+                $lesson !== null && (int) $lesson->id === $lessonId && $lesson->course->slug === $slug,
+                404
+            );
+
+            return Storage::disk('local')->download(BuhlerXxxiSupplement::PATH, $file, [
+                'Content-Type' => 'application/pdf',
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+
         [$course, $lesson] = $this->resolveAccessible($request, $slug, $lessonId);
 
         return $this->streamListedFile((array) ($lesson->attachments ?? []), $file);
