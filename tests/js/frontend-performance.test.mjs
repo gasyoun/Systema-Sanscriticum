@@ -7,38 +7,102 @@ const read = (file) => readFileSync(new URL('../../' + file, import.meta.url), '
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 test('mindmap waits for viewport, then renders exactly once', async () => {
-    const { near, node, script, calls } = mindmap();
-    assert.equal(calls.add, 0);
+    const { near, node, scripts, calls } = mindmap();
+    assert.equal(scripts.length, 0);
     near(false);
-    assert.equal(calls.add, 0);
+    assert.equal(scripts.length, 0);
     near(true);
     near(true);
-    script.onload();
+    scripts[0].onload();
     await tick();
-    assert.equal(calls.add, 1);
+    assert.equal(scripts.length, 1);
     assert.equal(calls.render, 1);
     assert.equal(node.innerHTML, '<svg/>');
 });
 
-test('failed Mermaid fetch or rendering keeps the source visible', async () => {
-    for (const fetchFails of [true, false]) {
-        const { near, node, script } = mindmap({ failRender: !fetchFails });
-        near(true);
-        if (fetchFails) script.onerror();
-        else script.onload();
-        await tick();
-        assert.equal(node.innerHTML, 'mindmap\n  root');
-    }
+test('failed Mermaid fetch is retried once on demand while the source stays readable', async () => {
+    const { near, node, scripts, calls, retryButton } = mindmap();
+    near(true);
+    scripts[0].onerror();
+    await tick();
+
+    assert.equal(node.innerHTML, 'mindmap\n  root');
+    assert.equal(scripts.length, 1, 'no automatic refetch');
+    const retry = retryButton();
+    assert.equal(retry?.textContent, 'Повторить загрузку схемы');
+    assert.equal(retry.type, 'button');
+    assert.equal(scripts[0].removed, true);
+    retry.click();
+    retry.click();
+    assert.equal(retry.attributes['aria-disabled'], 'true');
+    assert.equal(scripts.length, 2, 'two activations share one pending attempt');
+    assert.equal(node.innerHTML, 'mindmap\n  root');
+
+    scripts[1].onload();
+    await tick();
+    assert.equal(node.innerHTML, '<svg/>');
+    assert.equal(calls.render, 1);
+    assert.equal(retry.removed, true);
 });
 
-function mindmap({ failRender = false } = {}) {
+test('failed Mermaid initialization does not keep a rejected engine promise', async () => {
+    const { near, node, scripts, calls, retryButton } = mindmap({
+        initialize(call) { if (call === 1) throw Error('engine unavailable'); },
+    });
+    near(true);
+    scripts[0].onload();
+    await tick();
+    assert.equal(node.innerHTML, 'mindmap\n  root');
+    const retry = retryButton();
+    assert.ok(retry, 'initialization failure shows a retry button');
+    retry.click();
+    assert.equal(scripts.length, 2);
+    scripts[1].onload();
+    await tick();
+    assert.equal(calls.initialize, 2);
+    assert.equal(calls.render, 1);
+    assert.equal(node.innerHTML, '<svg/>');
+});
+
+test('repeated render errors preserve the fallback and reuse the initialized engine', async () => {
+    const { near, node, scripts, calls, retryButton } = mindmap({
+        render(call) { if (call < 3) throw Error('renderer unavailable'); },
+    });
+    near(true);
+    scripts[0].onload();
+    await tick();
+    assert.equal(node.innerHTML, 'mindmap\n  root');
+    const retry = retryButton();
+    assert.ok(retry, 'render failure shows a retry button');
+    retry.click();
+    retry.click();
+    await tick();
+    assert.equal(calls.render, 2, 'only one render for both activations');
+    assert.equal(node.innerHTML, 'mindmap\n  root');
+    assert.equal(retry.attributes['aria-disabled'], undefined, 'can try again after rejection');
+
+    retry.click();
+    await tick();
+    assert.equal(scripts.length, 1, 'do not redownload an initialized engine');
+    assert.equal(calls.render, 3);
+    assert.equal(node.innerHTML, '<svg/>');
+});
+
+function mindmap({ initialize, render } = {}) {
     let observe;
     let active = true;
-    const calls = { add: 0, render: 0 };
-    const script = {};
+    const calls = { initialize: 0, render: 0 };
+    const scripts = [];
+    const elements = [];
+    let content = 'mindmap\n  root';
     const node = {
         dataset: { mermaidSrc: '/vendor/mermaid/mermaid.min.js' },
-        textContent: 'mindmap\n  root', innerHTML: 'mindmap\n  root', isConnected: true,
+        isConnected: true,
+        get textContent() { return content; },
+        set textContent(value) { content = value; },
+        get innerHTML() { return content; },
+        set innerHTML(value) { content = value; },
+        after(...controls) { elements.push(...controls); },
     };
     class Observer {
         constructor(callback) { observe = callback; }
@@ -49,22 +113,42 @@ function mindmap({ failRender = false } = {}) {
         window: {
             IntersectionObserver: Observer,
             mermaid: {
-                initialize: (options) => assert.equal(options.startOnLoad, false),
-                async render() {
+                initialize(options) {
+                    assert.equal(options.startOnLoad, false);
+                    calls.initialize++;
+                    initialize?.(calls.initialize);
+                },
+                async render(_id, source) {
+                    assert.equal(source, 'mindmap\n  root');
                     calls.render++;
-                    if (failRender) throw Error('bad diagram');
+                    render?.(calls.render);
                     return { svg: '<svg/>' };
                 },
             },
         },
         IntersectionObserver: Observer,
         document: {
-            head: { append: () => { calls.add++; } },
+            head: { append: script => scripts.push(script) },
             querySelector: () => node,
-            createElement: () => script,
+            createElement(tag) {
+                return {
+                    tag,
+                    attributes: {},
+                    setAttribute(name, value) { this.attributes[name] = value; },
+                    removeAttribute(name) { delete this.attributes[name]; },
+                    addEventListener(event, callback) { this[event] = callback; },
+                    remove() { this.removed = true; },
+                };
+            },
         },
     });
-    return { near: (isIntersecting) => active && observe([{ isIntersecting }]), node, script, calls };
+    return {
+        near: (isIntersecting) => active && observe([{ isIntersecting }]),
+        node,
+        scripts,
+        calls,
+        retryButton: () => elements.find(element => element.tag === 'button'),
+    };
 }
 
 test('lead form guard remains the only common bootstrap listener', () => {
