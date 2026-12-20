@@ -87,19 +87,20 @@
   width: 100%; border-collapse: separate; border-spacing: 6px;
   background: transparent;
 }
-.tablex table.grid td {
+.tablex table.grid :is(td, th) {
   background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px;
   padding: 10px 12px; min-width: 88px; min-height: 48px; vertical-align: middle;
   text-align: center;
 }
-.tablex table.grid td.fixed {
+.tablex table.grid :is(td, th).fixed {
   background: color-mix(in srgb, var(--accent) 10%, var(--panel));
   font-weight: 700; border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
 }
-.tablex table.grid td.fixed .fixed-text {
+.tablex table.grid :is(td, th).fixed .fixed-text {
   font-family: var(--deva); font-size: 17px;
 }
-.tablex table.grid td.head-row .fixed-text { font-family: var(--sans); font-size: 14px; }
+.tablex table.grid :is(td, th).head-row .fixed-text { font-family: var(--sans); font-size: 14px; }
+.tablex table.grid .grammar-label { display: block; font-family: var(--sans); font-weight: 400; }
 .tablex table.grid td.empty {
   background: var(--ground); border-style: dashed; min-height: 52px;
 }

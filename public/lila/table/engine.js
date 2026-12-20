@@ -10,6 +10,7 @@
      fixedRows: 1,   // top N rows are headers (default 1)
      fixedCols: 1,   // left N cols are headers (default 1)
      cells: [ ["h","h2",...], ["rowh","answer",...], ... ],
+     rowHeaderLabels: ["", "1-е лицо, единственное число", ...], // optional, one header row/column
      shuffle: true
    }
    ============================================================ */
@@ -48,6 +49,7 @@
     var fixedRows = (typeof cfg.fixedRows === "number") ? cfg.fixedRows : 1;
     var fixedCols = (typeof cfg.fixedCols === "number") ? cfg.fixedCols : 1;
     var doShuffle = cfg.shuffle !== false;
+    var namedHeaders = Array.isArray(cfg.rowHeaderLabels) && fixedRows === 1 && fixedCols === 1;
 
     container.classList.add("tablex");
     container.innerHTML = "";
@@ -239,13 +241,26 @@
         var tr = document.createElement("tr");
         for (var c = 0; c < nC; c++) {
           var val = String(cells[r][c] == null ? "" : cells[r][c]).trim();
-          var td = document.createElement("td");
-          if (isFixed(r, c)) {
+          var fixed = isFixed(r, c);
+          var td = document.createElement(namedHeaders && fixed ? "th" : "td");
+          if (fixed) {
             td.className = "fixed" + (r < fixedRows ? " head-row" : "") + (c < fixedCols ? " head-col" : "");
             td.innerHTML = '<span class="fixed-text">' + esc(val) + "</span>";
+            if (namedHeaders) {
+              if (r === 0 && c > 0) td.setAttribute("scope", "col");
+              if (r > 0 && c === 0) {
+                td.setAttribute("scope", "row");
+                var label = cfg.rowHeaderLabels[r];
+                if (label) {
+                  var grammar = el("small", "grammar-label");
+                  grammar.textContent = label;
+                  td.appendChild(grammar);
+                }
+              }
+            }
           } else {
             td.className = "empty fillable";
-            td.setAttribute("aria-label", "Ячейка " + (r + 1) + "," + (c + 1));
+            if (!namedHeaders) td.setAttribute("aria-label", "Ячейка " + (r + 1) + "," + (c + 1));
             var slot = { r: r, c: c, answer: val, td: td, placed: null, ms: null, wrong: 0 };
             slots.push(slot);
             wireSlot(slot);
