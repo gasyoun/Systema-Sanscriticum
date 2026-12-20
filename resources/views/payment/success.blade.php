@@ -70,6 +70,21 @@
 
             @auth
                 @if($confirmed)
+                    @php
+                        $returnCourse = $payment?->course;
+                        $learner = auth()->user();
+                        // Navigation only: use the same course list as the cabinet; the destination keeps its own checks.
+                        $opensCourse = $membershipPlan === null
+                            && filled($returnCourse?->slug)
+                            && (int) $payment->user_id === (int) $learner->id
+                            && \App\Models\Course::query()
+                                ->openInCabinet($learner)
+                                ->whereKey($returnCourse->id)
+                                ->exists();
+                        $learningUrl = $opensCourse
+                            ? route('student.course', $returnCourse->slug)
+                            : route('student.dashboard');
+                    @endphp
                     {{-- Состояние 1: вебхук уже подтвердил оплату --}}
                     <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
                         <i class="fas fa-check text-2xl text-green-600"></i>
@@ -89,18 +104,22 @@
                             Подписка активна до {{ $membershipPlan['ends_at']->translatedFormat('d F Y') }}.
                             Что входит и как продлить — на главной кабинета.
                         </p>
+                    @elseif($opensCourse)
+                        <p class="text-gray-600 leading-relaxed mb-2">
+                            На странице курса будут видны открытые занятия и материалы.
+                        </p>
                     @else
                         <p class="text-gray-600 leading-relaxed mb-2">
-                            Доступ открыт — материалы уже ждут вас в личном кабинете.
+                            Проверьте доступ к занятиям и материалам в личном кабинете.
                         </p>
                     @endif
                     <p class="text-sm text-gray-400 mb-8">
                         Кассовый чек придет на почту, указанную при оплате.
                     </p>
 
-                    <a href="{{ route('student.dashboard') }}"
+                    <a data-testid="payment-learning-next-step" href="{{ $learningUrl }}"
                        class="inline-flex justify-center items-center py-4 px-8 rounded-2xl shadow-lg shadow-orange-200/70 text-lg font-extrabold text-white bg-gradient-to-r from-brand to-brand-hover hover:shadow-xl hover:shadow-orange-300/60 hover:-translate-y-0.5 transition-all duration-200">
-                        Перейти к обучению
+                        {{ $opensCourse ? 'Открыть курс' : 'Перейти к обучению' }}
                     </a>
 
                     {{-- Рекомендация школы (H1294): просьба в момент максимума
