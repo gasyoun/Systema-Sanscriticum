@@ -52,7 +52,7 @@ final class BuhlerXxxiSupplementTest extends TestCase
         $this->assertNotContains(BuhlerXxxiSupplement::PATH, (array) $this->lesson->attachments);
         $this->get($this->uri())->assertRedirect();
 
-        foreach (['top', 'block', 'manual', 'conditional', 'unpaid', 'future', 'grace-only', 'revoked', 'different payer', 'wrong sku'] as $case) {
+        foreach (['top', 'block', 'manual', 'conditional', 'unpaid', 'future', 'grace-only', 'revoked', 'different payer', 'wrong sku', 'zero amount'] as $case) {
             $user = User::factory()->create();
             $this->makeFixture($user, $case);
             $this->actingAs($user)->get($this->uri())
@@ -120,7 +120,7 @@ final class BuhlerXxxiSupplementTest extends TestCase
         $payment = $case === 'manual' ? null : Payment::withoutEvents(fn () => Payment::create([
             'user_id' => $owner->id,
             'course_id' => $case === 'block' ? $this->buhler->id : $this->club->id,
-            'amount' => 1,
+            'amount' => $case === 'zero amount' ? 0 : 1,
             'tariff' => match ($case) {
                 'block' => 'block_7',
                 'top', 'wrong sku' => 'membership_top_1m',
