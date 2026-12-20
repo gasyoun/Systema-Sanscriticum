@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Email;
 
+use App\Console\Commands\ScanBounces;
 use App\Models\SuppressedEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -46,7 +47,7 @@ class ScanBouncesTest extends TestCase
 
         $this->assertSame(
             ['student.one@example.test', 'student.two@example.test'],
-            \App\Console\Commands\ScanBounces::failedRecipientsFromHeaders($raw),
+            ScanBounces::failedRecipientsFromHeaders($raw),
         );
     }
 }

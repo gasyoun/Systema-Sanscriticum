@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\StudentController;
 use App\Mail\PaypalClaimStudentAckMail;
 use App\Models\Course;
 use App\Models\Payment;
@@ -143,7 +144,7 @@ class PaypalSupplementClaimTest extends TestCase
         );
         $this->assertNotContains(
             $tariff->accessKey(),
-            \App\Http\Controllers\StudentController::getUserUnlockedTariffs($user->id, $tariff->course->slug),
+            StudentController::getUserUnlockedTariffs($user->id, $tariff->course->slug),
         );
     }
 
