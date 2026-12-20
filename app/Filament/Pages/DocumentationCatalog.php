@@ -34,6 +34,9 @@ class DocumentationCatalog extends Page
 
     public string $q = '';
 
+    /** @var Collection<int, ProductDoc>|null */
+    private ?Collection $catalogBooks = null;
+
     /**
      * @return array<string, array<string, string>>
      */
@@ -69,7 +72,7 @@ class DocumentationCatalog extends Page
      */
     public function books(): Collection
     {
-        return ProductDoc::query()
+        return $this->catalogBooks ??= ProductDoc::query()
             ->active()
             ->orderBy('sort_order')
             ->orderBy('title')
@@ -85,7 +88,7 @@ class DocumentationCatalog extends Page
             return collect();
         }
 
-        return ProductDocSearch::search(auth()->user(), $this->q);
+        return ProductDocSearch::search(auth()->user(), $this->q, $this->books());
     }
 
     public function isSuperAdmin(): bool
