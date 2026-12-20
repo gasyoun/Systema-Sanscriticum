@@ -7,12 +7,12 @@ namespace App\Support;
 /**
  * Cologne CDSL entry-display link-out for /slovar pages (H3762, wave 1).
  *
- * URL shape is the canonical one from SHARED_CODE.md row 22 / csl-atlas
- * scripts/lib/cologne-links.mjs entryUrl() — a real deep link (main_webtc.js
- * fires getWord() on ready when `key` is non-empty), NOT a pre-filled form:
+ * The entry page expects the input scheme in input or lowercase translit.
+ * The former parameter transLit falls back to Harvard–Kyoto, misreading
+ * SLP1 headwords such as Darma (dharma). The entry page runs getWord on load:
  *
  *   https://www.sanskrit-lexicon.uni-koeln.de/scans/{DICT}Scan/2020/web/webtc/
- *     indexcaller.php?key={slp1}&transLit=slp1&filter=roman
+ *     indexcaller.php?key={slp1}&input=slp1&filter=roman
  *
  * Wave 1 scope (MG ruling 30-08-2026): link-out only — no content fetching,
  * no new tables, no sync jobs. MW at minimum; further dictionaries where the
@@ -57,7 +57,7 @@ final class CdslLinks
                 'code' => $code,
                 'label' => $dict['label'],
                 'url' => self::BASE.'/'.$dict['dir'].'Scan/2020/web/webtc/indexcaller.php?key='
-                    .rawurlencode($key).'&transLit=slp1&filter=roman',
+                    .rawurlencode($key).'&input=slp1&filter=roman',
             ];
         }
 
