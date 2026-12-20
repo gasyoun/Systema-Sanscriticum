@@ -1,6 +1,6 @@
 /* ============================================================
    Sort-into-groups exercise engine.
-   Renders a drag-and-drop / tap-to-place sorting drill from a
+   Renders a drag-and-drop / tap-to-place / keyboard sorting drill from a
    plain config object. No dependencies, no network.
 
    Usage:
@@ -56,6 +56,9 @@
     container.style.setProperty("--cols", Math.min(groups.length, 4));
 
     if (cfg.task) container.appendChild(el("p", "task", esc(cfg.task)));
+    container.appendChild(el("p", "keyboard-help",
+      "Клавиатура: Tab — перейти к карточке, Enter или пробел — выбрать. " +
+      "Затем Tab — перейти к нужной группе, Enter или пробел — поместить карточку."));
 
     // toolbar
     var toolbar = el("div", "toolbar");
@@ -81,6 +84,7 @@
     // board
     var board = el("div", "board");
     var zones = [];
+    var destinations = [];
     groups.forEach(function (g, gi) {
       var bucket = el("section", "bucket grp-" + (gi % 8));
       bucket.setAttribute("aria-label", g.label || ("Группа " + (gi + 1)));
@@ -91,6 +95,10 @@
       bucket.innerHTML = inner;
       var drop = el("div", "drop");
       drop.dataset.gi = gi;
+      var destination = destinationButton("Поместить сюда",
+        "Поместить в группу: " + (g.label || ("Группа " + (gi + 1))), drop);
+      destinations.push(destination);
+      bucket.appendChild(destination);
       bucket.appendChild(drop);
       board.appendChild(bucket);
       zones.push(drop);
@@ -102,6 +110,7 @@
     trayWrap.appendChild(el("p", "tray-label", "Карточки"));
     var tray = el("div", "drop");
     tray.dataset.gi = "tray";
+    trayWrap.appendChild(destinationButton("Вернуть в лоток", "Вернуть в лоток", tray));
     trayWrap.appendChild(tray);
     container.appendChild(trayWrap);
 
@@ -145,13 +154,34 @@
       timerEl.textContent = timerText(now() - timerStart);
     }
 
+    function destinationButton(text, label, drop) {
+      var button = el("button", "ghost destination", text);
+      button.type = "button";
+      button.setAttribute("aria-label", label);
+      button.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (!selected) return;
+        var card = selected;
+        place(card, drop);
+        // A native button's keyboard activation has no pointer click count.
+        if (e.detail === 0) {
+          var next = drop === tray ? card : tray.querySelector(".card") || checkBtn;
+          next.focus();
+        }
+      });
+      return button;
+    }
     function clearSelection() {
-      if (selected) selected.classList.remove("selected");
+      if (selected) {
+        selected.classList.remove("selected");
+        selected.setAttribute("aria-pressed", "false");
+      }
       selected = null;
     }
     function selectCard(c) {
       if (selected === c) { clearSelection(); return; }
       clearSelection(); selected = c; c.classList.add("selected");
+      c.setAttribute("aria-pressed", "true");
     }
     function clearMark(c) {
       c.classList.remove("correct", "wrong");
@@ -182,6 +212,7 @@
       c.setAttribute("draggable", "true");
       c.setAttribute("tabindex", "0");
       c.setAttribute("role", "button");
+      c.setAttribute("aria-pressed", "false");
       c.dataset.gi = correctGi;
       c.dataset.qid = qid;
       var label = (item.text || "") + (item.hint ? (" — " + item.hint) : "");
@@ -199,7 +230,11 @@
       c.addEventListener("dragend", function () { c.classList.remove("dragging"); dragged = null; });
       c.addEventListener("click", function (ev) { ev.stopPropagation(); selectCard(c); });
       c.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectCard(c); }
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectCard(c);
+          if (selected === c) destinations[0].focus();
+        }
       });
       return c;
     }
