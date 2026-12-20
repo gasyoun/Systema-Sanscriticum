@@ -18,6 +18,8 @@ use App\Services\OpenLessonCards\OpenLessonFunnelReport;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -92,6 +94,31 @@ class BotFunnelPageTest extends TestCase
             ->assertSee('Нажали «Участвовать»')
             ->assertSee('50% от предыдущего шага')
             ->assertSee('заблокировали: 1');
+    }
+
+    public function test_funnel_widget_reads_all_counters_in_one_query(): void
+    {
+        Http::preventStrayRequests();
+        $this->seedFunnel();
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            Livewire::test(BotFunnelStatsWidget::class)
+                ->assertSuccessful()
+                ->assertSee('/start: 3 · заблокировали: 1')
+                ->assertSee('50% от предыдущего шага')
+                ->assertSee('100% от предыдущего шага');
+
+            $reads = collect(DB::getQueryLog())->pluck('query')->filter(
+                fn (string $sql): bool => str_contains(strtolower($sql), 'bot_subscribers'),
+            );
+            $this->assertCount(1, $reads);
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
     }
 
     public function test_lessons_widget_counts_delivered_cards_and_answers(): void
