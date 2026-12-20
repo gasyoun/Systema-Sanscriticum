@@ -109,27 +109,18 @@ final class StartChteniyaProgress
                 $byLemma[$key]['student_ids'][$row->user_id] = true;
             });
 
+        $addedByLemma = self::addedCounts($byLemma);
+
         return collect($byLemma)
-            ->map(function (array $row): array {
-                $studentIds = array_keys($row['student_ids']);
-                $added = SrsCard::query()
-                    ->whereIn('deck_id', function ($query) use ($studentIds): void {
-                        $query->select('id')
-                            ->from('srs_decks')
-                            ->where('slug', StartChteniyaSrsDeck::DECK_SLUG)
-                            ->whereIn('user_id', $studentIds);
-                    })
-                    ->get(['fields'])
-                    ->filter(fn (SrsCard $card): bool => ($card->fields['lemma_slp1'] ?? null) === $row['lemma_slp1']
-                        && ($card->fields['pack'] ?? null) === $row['pack'])
-                    ->count();
+            ->map(function (array $row, string $key) use ($addedByLemma): array {
+                $added = $addedByLemma[$key] ?? 0;
 
                 return [
                     'pack' => $row['pack'],
                     'lemma_slp1' => $row['lemma_slp1'],
                     'surface' => $row['surface'],
                     'lookups' => $row['lookups'],
-                    'students' => count($studentIds),
+                    'students' => count($row['student_ids']),
                     'added' => $added,
                     'stalled_score' => $row['lookups'] - $added,
                 ];
@@ -137,5 +128,44 @@ final class StartChteniyaProgress
             ->sortByDesc('stalled_score')
             ->values()
             ->take($limit);
+    }
+
+    /**
+     * @param  array<string, array{pack: string, lemma_slp1: mixed, student_ids: array<int, true>}>  $byLemma
+     * @return array<string, int>
+     */
+    private static function addedCounts(array $byLemma): array
+    {
+        $studentIds = [];
+        foreach ($byLemma as $row) {
+            $studentIds += $row['student_ids'];
+        }
+
+        $added = [];
+        foreach (array_chunk(array_keys($studentIds), 500) as $studentBatch) {
+            SrsCard::query()
+                ->join('srs_decks', 'srs_decks.id', '=', 'srs_cards.deck_id')
+                ->where('srs_decks.slug', StartChteniyaSrsDeck::DECK_SLUG)
+                ->whereIn('srs_decks.user_id', $studentBatch)
+                ->select('srs_cards.id', 'srs_cards.fields', 'srs_decks.user_id as student_id')
+                ->eachById(function (SrsCard $card) use ($byLemma, &$added): void {
+                    $pack = $card->fields['pack'] ?? null;
+                    $lemma = $card->fields['lemma_slp1'] ?? null;
+                    if (! is_string($pack) || ! is_scalar($lemma)) {
+                        return;
+                    }
+
+                    $key = $pack.'|'.$lemma;
+                    $row = $byLemma[$key] ?? null;
+                    if ($row !== null
+                        && $row['pack'] === $pack
+                        && $row['lemma_slp1'] === $lemma
+                        && isset($row['student_ids'][$card->student_id])) {
+                        $added[$key] = ($added[$key] ?? 0) + 1;
+                    }
+                }, column: 'srs_cards.id', alias: 'id');
+        }
+
+        return $added;
     }
 }
