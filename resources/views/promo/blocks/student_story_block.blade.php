@@ -67,7 +67,7 @@
                                 </div>
                             @endif
                         </div>
-                        <div>
+                        <div class="min-w-0 break-words">
                             @if(!empty($story['name']))
                                 <h3 class="font-extrabold text-[#101010] text-lg leading-tight">{{ $story['name'] }}</h3>
                             @endif
