@@ -77,7 +77,7 @@ class SanskritGlossary
         return [
             'glosses' => array_values(array_filter((array) $entry['g'], 'is_string')),
             'pos_raw' => $posRaw,
-            'pos_label' => $posRaw ? (self::POS_RU[$posRaw] ?? null) : null,
+            'pos_label' => is_string($posRaw) ? (self::POS_RU[strtoupper($posRaw)] ?? null) : null,
             'freq' => (int) ($entry['n'] ?? 0),
             'slp1' => $entry['slp1'] ?? null,
         ];

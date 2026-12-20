@@ -40,14 +40,13 @@
 
                         {{-- Залитый номер-бейдж --}}
                         <div class="flex-shrink-0 flex items-center justify-center w-11 h-11 md:w-12 md:h-12 rounded-2xl
-                                    bg-brand text-white text-lg font-black shadow-sm
+                                    bg-brand text-[#101010] text-lg font-black shadow-sm
                                     group-hover:rotate-6 transition-transform duration-300">
                             {{ sprintf('%02d', $index + 1) }}
                         </div>
 
                         <div class="min-w-0 flex-1">
-                            <h3 class="text-lg md:text-2xl font-bold text-[#101010] leading-tight transition-colors duration-300
-                                       group-hover:text-brand">
+                            <h3 class="text-lg md:text-2xl font-bold text-[#101010] leading-tight">
                                 {{ $topic['title'] }}
                             </h3>
 
