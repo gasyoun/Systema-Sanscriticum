@@ -33,18 +33,18 @@ class CourseBlockParticipantsReport
      */
     public function forCourse(Course $course): array
     {
-        $groupIds = $course->groups()->pluck('groups.id');
+        $groupRows = $course->groups()
+            ->withCount('users')
+            ->orderBy('name')
+            ->get();
 
         // Участники = уникальные пользователи во всех группах курса + по группам.
         $participantsTotal = DB::table('group_user')
-            ->whereIn('group_id', $groupIds)
+            ->whereIn('group_id', $groupRows->modelKeys())
             ->distinct()
             ->count('user_id');
 
-        $groups = $course->groups()
-            ->withCount('users')
-            ->orderBy('name')
-            ->get()
+        $groups = $groupRows
             ->map(fn ($g): array => ['name' => $g->name, 'count' => (int) $g->users_count])
             ->all();
 
