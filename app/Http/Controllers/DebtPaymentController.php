@@ -277,14 +277,11 @@ class DebtPaymentController extends Controller
             return $this->backToDebts('error', 'Не удалось определить сумму к оплате. Обратитесь к куратору.');
         }
 
-        // Анти-дубль: свежий незавершённый self-service заказ по этому курсу уже
-        // висит (двойной клик / back) → не создаём второй payment-link, иначе
-        // студент может оплатить долг дважды.
+        // Анти-дубль: свежий незавершённый заказ по этому курсу уже висит
+        // (двойной клик / back, в том числе обычный чекаут магазина, у которого
+        // is_self_service = false) → не создаём второй payment-link.
         $hasRecentPending = Payment::query()
-            ->where('user_id', $user->id)
-            ->where('course_id', $courseId)
-            ->where('status', 'pending')
-            ->where('is_self_service', true)
+            ->hasOtherPendingOrderForCourse($user->id, $courseId)
             ->where('created_at', '>=', now()->subMinutes(self::PENDING_HOLD_MINUTES))
             ->exists();
 
@@ -320,10 +317,7 @@ class DebtPaymentController extends Controller
             User::query()->whereKey($user->getKey())->lockForUpdate()->first();
 
             $existsUnderLock = Payment::query()
-                ->where('user_id', $user->id)
-                ->where('course_id', $courseId)
-                ->where('status', 'pending')
-                ->where('is_self_service', true)
+                ->hasOtherPendingOrderForCourse($user->id, $courseId)
                 ->where('created_at', '>=', now()->subMinutes(self::PENDING_HOLD_MINUTES))
                 ->exists();
 

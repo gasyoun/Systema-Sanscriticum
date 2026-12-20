@@ -465,6 +465,33 @@ class DebtSelfServiceTest extends TestCase
         $this->assertSame(1, Payment::where('user_id', $user->id)->where('status', 'pending')->count());
     }
 
+    /** @test */
+    public function a_fresh_shop_checkout_blocks_a_debt_payment_for_the_same_course(): void
+    {
+        $user = User::factory()->create();
+        $course = $this->courseWithCurrentBlock2();
+
+        Payment::create([
+            'user_id' => $user->id, 'course_id' => $course->id,
+            'amount' => 5000, 'tariff' => 'block_2', 'status' => 'pending',
+            'is_conditional' => false, 'is_self_service' => false,
+        ]);
+
+        $promise = PaymentPromise::create([
+            'user_id' => $user->id, 'course_id' => $course->id,
+            'promised_at' => now()->addDays(5)->toDateString(), 'amount' => 5000,
+            'status' => PaymentPromise::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('student.dashboard'))
+            ->post(route('student.debt.promise.pay', $promise))
+            ->assertRedirect(route('student.dashboard').'#debts')
+            ->assertSessionHas('error');
+
+        $this->assertSame(1, Payment::where('user_id', $user->id)->where('status', 'pending')->count());
+    }
+
     // ---- Phase 2: custom partial (greedy) ------------------------------
 
     /** @test */

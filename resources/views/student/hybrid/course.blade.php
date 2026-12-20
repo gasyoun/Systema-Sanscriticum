@@ -14,8 +14,7 @@
 @endphp
 
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 font-nunito"
-     x-data="hybridCourseTabs()"
-     x-init="init()">
+     x-data="hybridCourseTabs()">
 
     <p class="text-sm text-gray-500 mb-4">
         <a href="{{ route('student.dashboard') }}" class="hover:text-brand font-bold">← Сегодня</a>

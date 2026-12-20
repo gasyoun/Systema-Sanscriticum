@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Group;
 use App\Models\MarketingSetting;
 use App\Models\Payment;
+use App\Models\PromoCode;
 use App\Models\Tariff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -110,5 +111,44 @@ class PlainPendingRecheckTest extends TestCase
 
         $this->assertSame(1, Payment::where('user_id', $user->id)->where('tariff', 'deposit')->count());
         $this->assertSame(2, Payment::where('user_id', $user->id)->count());
+    }
+
+    /** @test */
+    public function stale_session_promo_does_not_skip_the_pending_recheck(): void
+    {
+        $user = User::factory()->create();
+        $course = Course::factory()->create();
+        $group = Group::factory()->create();
+        $course->groups()->attach($group->id);
+        $tariff = Tariff::factory()->for($course)->create(['price' => 10000]);
+
+        $this->checkout($user, $tariff)->assertRedirect('https://pay.tochka.com/redirect/abc');
+
+        $this->actingAs($user)
+            ->withSession(['promo_code' => 'NO-SUCH-CODE'])
+            ->post(route('payment.create'), ['oferta_accepted' => '1', 'pd_consent' => '1', 'tariff_id' => $tariff->id])
+            ->assertSessionHasErrors('tariff_id');
+
+        $this->assertSame(1, Payment::where('user_id', $user->id)->count());
+    }
+
+    /** @test */
+    public function live_session_promo_does_not_skip_the_pending_recheck(): void
+    {
+        $user = User::factory()->create();
+        $course = Course::factory()->create();
+        $group = Group::factory()->create();
+        $course->groups()->attach($group->id);
+        $tariff = Tariff::factory()->for($course)->create(['price' => 10000]);
+        $promo = PromoCode::create(['code' => 'SALE20', 'type' => 'percent', 'value' => 20, 'is_active' => true]);
+
+        $this->checkout($user, $tariff)->assertRedirect('https://pay.tochka.com/redirect/abc');
+
+        $this->actingAs($user)
+            ->withSession(['promo_code' => $promo->code])
+            ->post(route('payment.create'), ['oferta_accepted' => '1', 'pd_consent' => '1', 'tariff_id' => $tariff->id])
+            ->assertSessionHasErrors('tariff_id');
+
+        $this->assertSame(1, Payment::where('user_id', $user->id)->count());
     }
 }

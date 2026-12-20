@@ -140,6 +140,18 @@ class WebhookController extends Controller
                         'payment_id' => $payment->id,
                         'bank_status' => $statusFromBank,
                     ]);
+                } elseif (in_array($normalizedBankStatus, $failureStatuses, true)
+                    && in_array($payment->status, Payment::PAID_STATUSES, true)
+                ) {
+                    // Уже оплаченный заказ нельзя откатить статусом отказа.
+                    // Иначе подписанный rejected/canceled снимает доступ, возвращает
+                    // прану и группы после того, как банк уже списал деньги.
+                    $decision = PaymentWebhookEvent::DECISION_REJECTED_PAID_FAILURE;
+                    $apply = false;
+                    Log::warning("⛔ Вебхук: отказ банка для уже оплаченного заказа №{$payment->id} — статус {$payment->status} сохранён.", [
+                        'payment_id' => $payment->id,
+                        'bank_status' => $statusFromBank,
+                    ]);
                 } elseif (in_array($normalizedBankStatus, $successStatuses, true)) {
                     // (b) Воскрешение: платёж был оплачен и затем отменён/возвращён.
                     // Повторный/переигранный success-JWT не должен воскрешать доступ,

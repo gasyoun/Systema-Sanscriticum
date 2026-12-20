@@ -42,6 +42,23 @@ final class DepositController extends Controller
         // Только запись в БД — в транзакции. HTTP-вызов в Tochka делается ПОСЛЕ
         // commit, иначе медленный/упавший эквайринг держит row-lock на payments.
         $payment = DB::transaction(function () use ($user, $course, $amount): Payment {
+            User::query()->whereKey($user->id)->lockForUpdate()->first();
+
+            // Повторная отправка не плодит вторую бронь: обе ссылки можно
+            // оплатить, и каждая paid-бронь становится отдельным кредитом.
+            $existing = Payment::query()
+                ->where('user_id', $user->id)
+                ->where('course_id', $course->id)
+                ->where('tariff', 'deposit')
+                ->where('status', 'pending')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing !== null) {
+                return $existing;
+            }
+
             // Lead-матчинг по email — берём самого свежего непомеченного.
             // Помечается converted_at только при `paid`-вебхуке через PaymentObserver-цепочку
             // (см. Payment::processDeposit + Lead::markConverted), а не здесь, иначе
@@ -83,7 +100,9 @@ final class DepositController extends Controller
                 payment: $payment,
             );
         } catch (ConnectionException $e) {
-            $payment->update(['status' => 'failed']);
+            if ($payment->wasRecentlyCreated) {
+                $payment->update(['status' => 'failed']);
+            }
 
             Log::error('Tochka недоступна (deposit)', [
                 'payment_id' => $payment->id,
@@ -99,7 +118,9 @@ final class DepositController extends Controller
             return redirect()->away($response['Data']['paymentLink']);
         }
 
-        $payment->update(['status' => 'failed']);
+        if ($payment->wasRecentlyCreated) {
+            $payment->update(['status' => 'failed']);
+        }
 
         Log::error('Ошибка Точка Эквайринг (deposit)', [
             'payment_id' => $payment->id,

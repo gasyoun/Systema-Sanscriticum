@@ -202,6 +202,28 @@ class DepositTest extends TestCase
     }
 
     /** @test */
+    public function second_deposit_submit_reuses_the_open_pending_reservation(): void
+    {
+        MarketingSetting::create(['deposit_enabled' => true]);
+        $course = Course::factory()->create(['deposit_amount' => 1000]);
+        $user = User::factory()->create();
+
+        Http::fake([
+            'enter.tochka.com/*' => Http::response([
+                'Data' => [
+                    'paymentLink' => 'https://pay.tochka.com/redirect/abc',
+                    'paymentLinkId' => 'tochka_tx_dup',
+                ],
+            ], 200),
+        ]);
+
+        $this->actingAs($user)->post(route('deposit.create', $course->slug))->assertRedirect();
+        $this->actingAs($user)->post(route('deposit.create', $course->slug))->assertRedirect();
+
+        $this->assertSame(1, Payment::query()->where('user_id', $user->id)->where('tariff', 'deposit')->count());
+    }
+
+    /** @test */
     public function existing_lead_marked_converted_on_deposit(): void
     {
         MarketingSetting::create(['deposit_enabled' => true]);

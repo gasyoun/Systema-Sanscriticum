@@ -87,8 +87,7 @@
              x-data="webinarTranscript({
                  player: '{{ $defaultPlayer }}',
                  storageKey: '{{ $storageKey }}',
-             })"
-             x-init="init()">
+             })">
 
             {{-- ВИДЕО --}}
             @if($hasVideo)

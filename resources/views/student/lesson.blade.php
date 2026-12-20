@@ -9,7 +9,8 @@
      (truth — lesson_open в activity_events через TrackLessonViewJob). --}}
 <span data-metrika-goal="lesson_open" hidden></span>
 
-<div x-data="lessonHeartbeat({ lessonId: {{ $lesson->id }} })" x-init="init()" class="hidden"></div>
+{{-- Alpine 3 сам вызывает init() у x-data. Повторный x-init="init()" запускал второй тикер. --}}
+<div x-data="lessonHeartbeat({ lessonId: {{ $lesson->id }} })" class="hidden"></div>
 
 @if(($recordingAccess->allowed ?? true) && !empty($kinescopeEmbedUrl))
     {{-- Kinescope Player SDK (H1451 W3) — enables W2 video-resume kinescope adapter --}}

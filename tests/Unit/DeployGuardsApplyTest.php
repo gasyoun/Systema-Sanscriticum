@@ -79,6 +79,15 @@ final class DeployGuardsApplyTest extends TestCase
         $fixture = $this->repoRoot().'/scripts/server_guards/sbin/test_deploy_guards_apply.sh';
         $this->assertFileExists($fixture);
 
+        // scripts/server_guards_apply.sh читает конфиг через declare -A.
+        // Системный bash macOS — 3.2 и этой формы не знает; прод и CI — bash 4+.
+        $probeOut = [];
+        $probeRc = 0;
+        exec('bash -c '.escapeshellarg('declare -A __guard_probe=()'), $probeOut, $probeRc);
+        if ($probeRc !== 0) {
+            $this->markTestSkipped('server_guards_apply.sh requires bash 4+ (declare -A)');
+        }
+
         $output = [];
         $rc = 0;
         exec('bash '.escapeshellarg($fixture).' 2>&1', $output, $rc);

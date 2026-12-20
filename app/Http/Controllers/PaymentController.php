@@ -373,6 +373,23 @@ class PaymentController extends Controller
                 } else {
                     $promo = null;
                 }
+
+                // Сессия с промокодом пропускала plain-recheck выше. Живой код
+                // проверяет только pending с ТЕМ ЖЕ кодом, неприменимый — ничего.
+                // В обоих случаях второй заказ на курс с чужим свежим pending
+                // создавался молча.
+                if (! $isGift && $courseId) {
+                    $hasFreshPending = Payment::query()
+                        ->hasOtherPendingOrderForCourse($user->id, $courseId)
+                        ->where('created_at', '>=', now()->subMinutes(self::PENDING_HOLD_MINUTES))
+                        ->exists();
+
+                    if ($hasFreshPending) {
+                        throw ValidationException::withMessages([
+                            'tariff_id' => 'У вас уже есть незавершённый заказ по этому курсу. Завершите оплату или подождите несколько минут, прежде чем начинать новый.',
+                        ]);
+                    }
+                }
             }
 
             $finalPrice = max(0, $finalPrice);

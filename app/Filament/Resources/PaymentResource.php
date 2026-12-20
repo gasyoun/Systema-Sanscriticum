@@ -835,8 +835,10 @@ class PaymentResource extends Resource
                         .($record->claimMeta('paypal_payer') ?: '—')
                         .', дата '.($record->claimMeta('paid_on') ?: '—')
                         .', сумма '.($record->foreignAmountLabel() ?: '—')
-                        .'. После подтверждения студенту откроется доступ и (для новых аккаунтов) уйдёт пароль на email.')
-                    ->action(fn (Payment $record) => $record->update(['status' => 'paid'])),
+                        .($record->claimMeta('supplement')
+                            ? '. Это доплата за блок: подтверждение закроет заявку и не откроет доступ.'
+                            : '. После подтверждения студенту откроется доступ и (для новых аккаунтов) уйдёт пароль на email.'))
+                    ->action(fn (Payment $record) => $record->confirmPendingPaypalClaim()),
 
                 // Выборочная сверка авто-доверенной заявки: платеж нашли в личном
                 // PayPal — снимаем с очереди «без сверки» (verified_at).

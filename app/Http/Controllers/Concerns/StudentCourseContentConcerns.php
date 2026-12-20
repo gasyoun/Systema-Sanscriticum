@@ -368,6 +368,10 @@ trait StudentCourseContentConcerns
             abort(403, 'Этот урок относится к другой группе курса.');
         }
 
+        if (MiniCourseDrip::lockedAtFor($user, $course, $lesson) !== null) {
+            abort(403, 'Этот урок ещё не открыт.');
+        }
+
         if ($lesson->is_free) {
             return;
         }

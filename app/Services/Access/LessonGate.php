@@ -10,6 +10,7 @@ use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
 use App\Models\User;
 use App\Services\Membership\ClubEntitlement;
+use App\Support\MiniCourseDrip;
 
 /**
  * H3315 — единый гейт «может ли студент смотреть этот урок»: ТА ЖЕ цепочка,
@@ -37,6 +38,12 @@ final class LessonGate
 
         // Осиротевший урок (без курса) смотреть нельзя — консервативно.
         if (! ($course instanceof Course)) {
+            return false;
+        }
+
+        // Дрип мини-курса сильнее is_free: закрытый урок нельзя открыть
+        // прямой ссылкой, стенограммой или heartbeat.
+        if (MiniCourseDrip::lockedAtFor($user, $course, $lesson) !== null) {
             return false;
         }
 

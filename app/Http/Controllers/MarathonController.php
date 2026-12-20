@@ -310,16 +310,7 @@ class MarathonController extends Controller
 
         $amount = (float) config('marathon.paid_track_price');
 
-        $payment = DB::transaction(function () use ($user, $lead, $amount): Payment {
-            return Payment::create([
-                'user_id' => $user->id,
-                'lead_id' => $lead->id,
-                'course_id' => null,
-                'amount' => $amount,
-                'tariff' => 'marathon_paid',
-                'status' => 'pending',
-            ]);
-        });
+        $payment = $this->pendingMarathonPayment($user, $lead, $enrollment, $amount);
 
         // Purpose должен включать «Заказ №{id}» — иначе вебхук Tochka не найдёт платёж.
         $purpose = 'Заказ №'.$payment->id.' | Марафон «с проверкой»';
@@ -334,7 +325,9 @@ class MarathonController extends Controller
                 payment: $payment,
             );
         } catch (ConnectionException $e) {
-            $payment->update(['status' => 'failed']);
+            if ($payment->wasRecentlyCreated) {
+                $payment->update(['status' => 'failed']);
+            }
 
             Log::error('Tochka недоступна (marathon_paid)', [
                 'payment_id' => $payment->id,
@@ -350,7 +343,9 @@ class MarathonController extends Controller
             return redirect()->away($response['Data']['paymentLink']);
         }
 
-        $payment->update(['status' => 'failed']);
+        if ($payment->wasRecentlyCreated) {
+            $payment->update(['status' => 'failed']);
+        }
 
         Log::error('Ошибка Точка Эквайринг (marathon_paid)', [
             'payment_id' => $payment->id,
@@ -527,16 +522,7 @@ class MarathonController extends Controller
 
         $amount = (float) config('marathon.paid_track_price');
 
-        $payment = DB::transaction(function () use ($user, $lead, $amount): Payment {
-            return Payment::create([
-                'user_id' => $user->id,
-                'lead_id' => $lead->id,
-                'course_id' => null,
-                'amount' => $amount,
-                'tariff' => 'marathon_paid',
-                'status' => 'pending',
-            ]);
-        });
+        $payment = $this->pendingMarathonPayment($user, $lead, $enrollment, $amount);
 
         $purpose = 'Заказ №'.$payment->id.' | Марафон «с проверкой» (деванагари)';
 
@@ -549,7 +535,9 @@ class MarathonController extends Controller
                 payment: $payment,
             );
         } catch (ConnectionException $e) {
-            $payment->update(['status' => 'failed']);
+            if ($payment->wasRecentlyCreated) {
+                $payment->update(['status' => 'failed']);
+            }
 
             Log::error('Tochka недоступна (marathon_paid_january)', [
                 'payment_id' => $payment->id,
@@ -565,7 +553,9 @@ class MarathonController extends Controller
             return redirect()->away($response['Data']['paymentLink']);
         }
 
-        $payment->update(['status' => 'failed']);
+        if ($payment->wasRecentlyCreated) {
+            $payment->update(['status' => 'failed']);
+        }
 
         Log::error('Ошибка Точка Эквайринг (marathon_paid_january)', [
             'payment_id' => $payment->id,
@@ -825,5 +815,37 @@ class MarathonController extends Controller
         return $channel instanceof TelegramDeliveryChannel
             ? $channel->buildDeepLink($lead->magnet_token)
             : null;
+    }
+
+    /**
+     * Повторная отправка формы до оплаты банка не должна плодить второй pending
+     * того же лида: обе ссылки можно оплатить, а paid_at ставится один раз.
+     */
+    private function pendingMarathonPayment(User $user, Lead $lead, MarathonEnrollment $enrollment, float $amount): Payment
+    {
+        return DB::transaction(function () use ($user, $lead, $enrollment, $amount): Payment {
+            MarathonEnrollment::query()->whereKey($enrollment->id)->lockForUpdate()->first();
+
+            $existing = Payment::query()
+                ->where('lead_id', $lead->id)
+                ->where('tariff', 'marathon_paid')
+                ->where('status', 'pending')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing !== null) {
+                return $existing;
+            }
+
+            return Payment::create([
+                'user_id' => $user->id,
+                'lead_id' => $lead->id,
+                'course_id' => null,
+                'amount' => $amount,
+                'tariff' => 'marathon_paid',
+                'status' => 'pending',
+            ]);
+        });
     }
 }

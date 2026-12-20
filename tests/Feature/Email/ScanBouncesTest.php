@@ -37,4 +37,16 @@ class ScanBouncesTest extends TestCase
 
         $this->assertSame(0, SuppressedEmail::query()->count());
     }
+
+    public function test_bounce_headers_yield_the_failed_recipient(): void
+    {
+        $raw = "From: mailer-daemon@example.test\r\n"
+            ."X-Failed-Recipients: Student.One@Example.Test\r\n"
+            ."Final-Recipient: rfc822; student.two@example.test\r\n";
+
+        $this->assertSame(
+            ['student.one@example.test', 'student.two@example.test'],
+            \App\Console\Commands\ScanBounces::failedRecipientsFromHeaders($raw),
+        );
+    }
 }

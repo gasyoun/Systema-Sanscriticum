@@ -6,10 +6,12 @@ namespace Tests\Feature\Filament;
 
 use App\Mail\MiniCourseLessonOpenedMail;
 use App\Models\Course;
+use App\Models\CourseQuiz;
 use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\MiniCourseDripEmail;
 use App\Models\User;
+use App\Services\Access\LessonGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -56,6 +58,9 @@ class MiniCourseDripTest extends TestCase
                 'course_id' => $this->course->id,
                 'title' => $title,
                 'is_free' => true,
+                'block_number' => $i < 2 ? 1 : 2,
+                'youtube_url' => 'https://youtu.be/dQw4w9WgXcQ',
+                'sort_order' => $i + 1,
             ]);
         }
 
@@ -106,6 +111,34 @@ class MiniCourseDripTest extends TestCase
             ->get(route('student.lesson', [$this->course->slug, $this->lessons[4]->id]))
             ->assertOk()
             ->assertSee('откроется');
+    }
+
+    /** @test */
+    public function locked_lesson_cannot_be_opened_around_the_lesson_page(): void
+    {
+        $locked = $this->lessons[2];
+
+        $this->assertFalse(app(LessonGate::class)->canWatch($this->student, $locked));
+
+        $this->actingAs($this->student)
+            ->get(route('student.recording.gate', [$this->course->slug, $locked->id, 'youtube']))
+            ->assertNotFound();
+
+        $this->actingAs($this->student)
+            ->post(route('student.lesson.complete', [$this->course->slug, $locked->id]))
+            ->assertForbidden();
+
+        CourseQuiz::create([
+            'course_id' => $this->course->id,
+            'block_number' => 1,
+            'title' => 'Квиз этапа',
+            'pass_score' => 60,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->student)
+            ->get(route('student.course.quiz', [$this->course->slug, 1]))
+            ->assertNotFound();
     }
 
     /** @test */
