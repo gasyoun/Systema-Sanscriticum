@@ -203,12 +203,12 @@ class CourseDesignAssets extends Page implements HasTable
                         // одинаково работает на MySQL и SQLite.
                         true: fn (Builder $query): Builder => $query->where(function (Builder $q): void {
                             foreach (self::formats() as $format) {
-                                $q->orWhereDoesntHave('designAssets', fn (Builder $a) => $a->where('format', $format)->whereNotNull('path'));
+                                $q->orWhereDoesntHave('designAssets', fn (Builder $a) => $a->where('format', $format)->whereRaw("TRIM(path) <> ''"));
                             }
                         }),
                         false: fn (Builder $query): Builder => $query->where(function (Builder $q): void {
                             foreach (self::formats() as $format) {
-                                $q->whereHas('designAssets', fn (Builder $a) => $a->where('format', $format)->whereNotNull('path'));
+                                $q->whereHas('designAssets', fn (Builder $a) => $a->where('format', $format)->whereRaw("TRIM(path) <> ''"));
                             }
                         }),
                         blank: fn (Builder $query): Builder => $query,
