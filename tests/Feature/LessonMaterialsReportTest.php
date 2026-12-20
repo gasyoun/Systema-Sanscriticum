@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Support\LessonMaterialsReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -46,6 +47,43 @@ class LessonMaterialsReportTest extends TestCase
         $this->assertSame(1, $r['transcript']);
         $this->assertSame(1, $r['homework']);
         $this->assertSame(1, $r['flashcards']);
+    }
+
+    public function test_overall_uses_one_read_for_empty_data_and_overlapping_materials(): void
+    {
+        $read = function (): array {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            try {
+                $report = LessonMaterialsReport::overall();
+                $this->assertCount(1, DB::getQueryLog());
+
+                return $report;
+            } finally {
+                DB::disableQueryLog();
+                DB::flushQueryLog();
+            }
+        };
+
+        $this->assertSame([
+            'total' => 0, 'withMaterials' => 0, 'percent' => 0,
+            'video' => 0, 'attachments' => 0, 'transcript' => 0, 'homework' => 0, 'flashcards' => 0,
+        ], $read());
+
+        $this->seedLessons();
+        Lesson::factory()->for(Course::factory())->create([
+            'video_url' => 'https://example.invalid/video',
+            'attachments' => ['lesson-materials/overlap.pdf'],
+            'transcript_file' => 'transcripts/overlap.json',
+            'homework_enabled' => true,
+            'homework_prompt' => '',
+            'flash_cards' => [],
+        ]);
+
+        $this->assertSame([
+            'total' => 8, 'withMaterials' => 4, 'percent' => 50,
+            'video' => 2, 'attachments' => 2, 'transcript' => 2, 'homework' => 1, 'flashcards' => 1,
+        ], $read());
     }
 
     /** @test */
