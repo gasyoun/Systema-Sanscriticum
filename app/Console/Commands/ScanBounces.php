@@ -94,10 +94,12 @@ class ScanBounces extends Command
             $messageNumbers = imap_search($mailbox, 'UNSEEN SUBJECT "Undelivered"') ?: [];
 
             foreach ($messageNumbers as $messageNumber) {
-                $headerInfo = imap_headerinfo($mailbox, $messageNumber);
-                $failedRecipients = $headerInfo->Xfailedrecipients ?? null;
-                if (is_string($failedRecipients) && $failedRecipients !== '') {
-                    $bounced[] = mb_strtolower(trim($failedRecipients));
+                // imap_headerinfo() отдаёт только стандартные поля RFC. Заголовка
+                // X-Failed-Recipients там нет, поэтому прежний разбор всегда
+                // возвращал пустой список. Сырые заголовки читаем целиком.
+                $rawHeaders = (string) imap_fetchheader($mailbox, $messageNumber);
+                foreach (self::failedRecipientsFromHeaders($rawHeaders) as $email) {
+                    $bounced[] = $email;
                 }
             }
 
@@ -105,5 +107,29 @@ class ScanBounces extends Command
         } finally {
             imap_close($mailbox);
         }
+    }
+
+    /**
+     * Адреса из заголовков недоставки: X-Failed-Recipients и Final-Recipient.
+     *
+     * @return list<string>
+     */
+    public static function failedRecipientsFromHeaders(string $rawHeaders): array
+    {
+        $unfolded = preg_replace("/\r\n[ \t]+/", ' ', $rawHeaders) ?? $rawHeaders;
+        $emails = [];
+
+        if (preg_match_all('/^(?:X-Failed-Recipients|Final-Recipient)\s*:\s*(?:rfc822\s*;\s*)?(.+)$/mi', $unfolded, $matches)) {
+            foreach ($matches[1] as $line) {
+                foreach (preg_split('/\s*,\s*/', trim($line)) ?: [] as $candidate) {
+                    $email = mb_strtolower(trim($candidate, " \t<>"));
+                    if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        $emails[] = $email;
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($emails));
     }
 }

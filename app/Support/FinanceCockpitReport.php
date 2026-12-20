@@ -80,7 +80,12 @@ class FinanceCockpitReport
             ->real()
             ->schoolReceived()
             ->whereNotIn('tariff', self::NON_REVENUE_TARIFFS)
-            ->whereBetween('created_at', [$start, $end])
+            // Касса — по моменту оплаты. created_at — дата открытия чекаута:
+            // заказ, созданный в прошлом месяце и оплаченный в этом, иначе
+            // попадал бы в прошлый месяц. Легаси-строки без first_paid_at
+            // по-прежнему считаются по created_at.
+            ->whereRaw('COALESCE(first_paid_at, created_at) >= ?', [$start])
+            ->whereRaw('COALESCE(first_paid_at, created_at) <= ?', [$end])
             ->sum('amount');
     }
 

@@ -10,6 +10,7 @@ use App\Models\CourseQuizAttempt;
 use App\Services\Membership\ClubEntitlement;
 use App\Support\CourseFinalRewards;
 use App\Support\CourseStageQuiz;
+use App\Support\MiniCourseDrip;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -28,6 +29,7 @@ class CourseStageQuizController extends Controller
     {
         $user = $request->user();
         [$course, $quiz] = $this->resolveAccessibleQuiz($user, $slug, $block);
+        abort_if(MiniCourseDrip::quizLockedAtFor($user, $course, $block) !== null, 404);
 
         $bestAttempt = $quiz->bestAttemptFor($user);
 
@@ -46,6 +48,7 @@ class CourseStageQuizController extends Controller
     {
         $user = $request->user();
         [$course, $quiz] = $this->resolveAccessibleQuiz($user, $slug, $block);
+        abort_if(MiniCourseDrip::quizLockedAtFor($user, $course, $block) !== null, 404);
 
         $rules = [];
         foreach ($quiz->questions as $question) {

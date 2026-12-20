@@ -588,6 +588,38 @@ PEM;
         $this->assertFalse($user->fresh()->groups->contains($group->id));
     }
 
+    /**
+     * Отказ банка после успешной оплаты не снимает paid и не забирает группу.
+     *
+     * @test
+     */
+    public function failure_status_does_not_reverse_an_already_paid_payment(): void
+    {
+        $this->useTestKey();
+        [$payment, $user, $group] = $this->makePendingPayment();
+
+        $this->postJwt($this->sign([
+            'purpose' => "Заказ №{$payment->id}",
+            'status' => 'APPROVED',
+        ]))->assertOk();
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertTrue($user->fresh()->groups->contains($group->id));
+
+        $this->postJwt($this->sign([
+            'purpose' => "Заказ №{$payment->id}",
+            'status' => 'REJECTED',
+        ]))->assertOk();
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertTrue($user->fresh()->groups->contains($group->id));
+        $this->assertDatabaseHas('payment_webhook_events', [
+            'payment_id' => $payment->id,
+            'bank_status' => 'REJECTED',
+            'decision' => PaymentWebhookEvent::DECISION_REJECTED_PAID_FAILURE,
+        ]);
+    }
+
     /** @return array<string, array{0: string}> */
     public static function failureStatusProvider(): array
     {

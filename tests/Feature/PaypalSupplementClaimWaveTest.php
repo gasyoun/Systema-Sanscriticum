@@ -230,4 +230,30 @@ class PaypalSupplementClaimWaveTest extends TestCase
         $this->assertArrayNotHasKey('amount_check', $invoice->claim_meta);
         $this->assertSame(1, Payment::count());
     }
+
+    #[Test]
+    public function supplement_does_not_close_an_unrelated_pending_of_the_same_amount(): void
+    {
+        $tariff = $this->blockTariff();
+        $user = User::factory()->create();
+        $deposit = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $tariff->course_id,
+            'amount' => 2000.00,
+            'tariff' => 'deposit',
+            'status' => 'pending',
+        ]);
+
+        $this->submit($user, $tariff, 22, 'EUR', ['paypal_txn' => 'TXSUPNODEPOSIT'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('pending', $deposit->fresh()->status);
+        $this->assertSame(2, Payment::count());
+        $this->assertDatabaseHas('payments', [
+            'user_id' => $user->id,
+            'status' => 'pending',
+            'provider' => Payment::PROVIDER_PAYPAL,
+            'amount' => 2000,
+        ]);
+    }
 }

@@ -44,6 +44,21 @@ final class TrialController extends Controller
         $user = $this->resolveUser($request);
 
         $payment = DB::transaction(function () use ($user, $course, $amount): Payment {
+            User::query()->whereKey($user->id)->lockForUpdate()->first();
+
+            $existing = Payment::query()
+                ->where('user_id', $user->id)
+                ->where('course_id', $course->id)
+                ->where('tariff', 'trial')
+                ->where('status', 'pending')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing !== null) {
+                return $existing;
+            }
+
             // Lead-матчинг по email — converted_at ставится только на paid-вебхуке.
             $lead = Lead::where('email', $user->email)
                 ->whereNull('converted_at')
@@ -87,7 +102,9 @@ final class TrialController extends Controller
                 payment: $payment,
             );
         } catch (ConnectionException $e) {
-            $payment->update(['status' => 'failed']);
+            if ($payment->wasRecentlyCreated) {
+                $payment->update(['status' => 'failed']);
+            }
 
             Log::error('Tochka недоступна (trial)', [
                 'payment_id' => $payment->id,
@@ -103,7 +120,9 @@ final class TrialController extends Controller
             return redirect()->away($response['Data']['paymentLink']);
         }
 
-        $payment->update(['status' => 'failed']);
+        if ($payment->wasRecentlyCreated) {
+            $payment->update(['status' => 'failed']);
+        }
 
         Log::error('Ошибка Точка Эквайринг (trial)', [
             'payment_id' => $payment->id,

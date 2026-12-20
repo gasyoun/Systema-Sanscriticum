@@ -11,6 +11,7 @@ use App\Services\Access\StaffArchiveAccess;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\RecordingAccessPolicy;
 use App\Support\KinescopePilot;
+use App\Support\MiniCourseDrip;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,6 +51,12 @@ class RecordingGateController extends Controller
         $course = Course::resolveBySlugOrFail($slug);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
         $user = $request->user();
+
+        // Дрип мини-курса не обходится is_free: записанный студент не получает
+        // ролик закрытого урока по прямой ссылке. Гость без записи дрип не видит.
+        if ($user !== null && MiniCourseDrip::lockedAtFor($user, $course, $lesson) !== null) {
+            abort(404);
+        }
 
         // Бесплатные поверхности (free/preview) — гостю включительно.
         $public = (bool) $lesson->is_free || (bool) $lesson->is_preview;

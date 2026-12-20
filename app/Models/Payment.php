@@ -357,6 +357,9 @@ class Payment extends Model
      */
     public const TARIFF_B2B_GROUP = 'b2b_group';
 
+    /** Доплата за уже частично оплаченный блок. Ключ не открывает доступ. */
+    public const TARIFF_SUPPLEMENT = 'supplement';
+
     /**
      * B2B-платёж за группу — чисто денежная строка. Плательщик (представитель
      * юрлица) НЕ студент: доступ ему не выдаётся, учеников группы открывают
@@ -418,6 +421,27 @@ class Payment extends Model
     /**
      * Scalar from claim_meta JSON (PayPal / company invoice), or null.
      */
+    /**
+     * Ручное подтверждение PayPal-заявки. Доплата закрывается без выдачи
+     * доступа: её tariff раньше совпадал с ключом блока, и paid открывал блок
+     * за одну доплату.
+     */
+    public function confirmPendingPaypalClaim(): void
+    {
+        if ($this->claimMeta('supplement')) {
+            self::withoutEvents(function (): void {
+                $this->forceFill([
+                    'status' => 'paid',
+                    'tariff' => self::TARIFF_SUPPLEMENT,
+                ])->save();
+            });
+
+            return;
+        }
+
+        $this->update(['status' => 'paid']);
+    }
+
     public function claimMeta(string $key, mixed $default = null): mixed
     {
         $meta = $this->claim_meta;

@@ -78,6 +78,41 @@ final class MiniCourseDrip
     }
 
     /**
+     * Квиз этапа закрыт, пока закрыт хотя бы один урок этого этапа.
+     * Итоговый квиз (номер больше последнего этапа) ждёт последний урок курса.
+     */
+    public static function quizLockedAtFor(User $user, Course $course, int $blockNumber): ?Carbon
+    {
+        if (! self::isMiniCourse($course) || $user->isAdminLike()) {
+            return null;
+        }
+
+        $lessons = Lesson::where('course_id', $course->id)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        if ($lessons->isEmpty()) {
+            return null;
+        }
+
+        $maxBlock = (int) $lessons->max('block_number');
+        $relevant = $blockNumber > $maxBlock
+            ? $lessons->slice(-1)
+            : $lessons->where('block_number', $blockNumber);
+
+        $latest = null;
+        foreach ($relevant as $lesson) {
+            $lockedAt = self::lockedAtFor($user, $course, $lesson);
+            if ($lockedAt !== null && ($latest === null || $lockedAt->gt($latest))) {
+                $latest = $lockedAt;
+            }
+        }
+
+        return $latest;
+    }
+
+    /**
      * Карта «lesson_id => дата открытия» только для ЗАКРЫТЫХ уроков курса —
      * для чипов на странице курса.
      */

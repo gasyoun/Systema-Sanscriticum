@@ -37,6 +37,10 @@ window.lessonHeartbeat = function (config) {
         videoDuration: null,
 
         init() {
+            if (this.intervalId) {
+                return;
+            }
+
             if (!this.lessonId || !this.csrfToken) {
                 console.warn('Heartbeat: lessonId или csrfToken не заданы');
                 return;

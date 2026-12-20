@@ -74,6 +74,27 @@ class MarathonPaidCheckoutTest extends TestCase
             && $request['Data']['ttl'] > 0 && $request['Data']['ttl'] <= 60);
     }
 
+    public function test_second_paid_checkout_reuses_the_open_pending_payment(): void
+    {
+        $this->paidTrackEnrollment();
+        $this->confirmIntroSession();
+
+        Http::fake(['*' => Http::response([
+            'Data' => ['paymentLink' => 'https://pay.tochka/marathon1', 'paymentLinkId' => 'pl_marathon1'],
+        ], 200)]);
+
+        $payload = [
+            'contact' => 'payer@example.test',
+            'email' => 'payer@example.test',
+        ];
+
+        $this->post(route('marathon.pay'), $payload)->assertRedirect('https://pay.tochka/marathon1');
+        $this->travel(6)->seconds();
+        $this->post(route('marathon.pay'), $payload)->assertRedirect('https://pay.tochka/marathon1');
+
+        $this->assertSame(1, Payment::query()->where('tariff', 'marathon_paid')->count());
+    }
+
     public function test_paid_checkout_closes_at_intake_cutoff_without_creating_payment(): void
     {
         $this->paidTrackEnrollment();

@@ -11,6 +11,7 @@ use App\Models\LessonAccessGrant;
 use App\Services\Access\StaffArchiveAccess;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\RecordingAccessPolicy;
+use App\Support\MiniCourseDrip;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -90,10 +91,14 @@ class CabinetController extends Controller
         $recordings = app(RecordingAccessPolicy::class);
 
         $payload = $lessons->map(function ($lesson) use ($user, $course, $club, $recordings, $unlockedTariffs, $grantedLessonIds, $completedIds): array {
-            $unlocked = $lesson->is_free
+            $dripLocked = MiniCourseDrip::lockedAtFor($user, $course, $lesson) !== null;
+
+            $unlocked = ! $dripLocked && (
+                $lesson->is_free
                 || in_array($lesson->id, $grantedLessonIds, true)
                 || $lesson->isUnlockedBy($unlockedTariffs)
-                || $club->coversLesson($user, $course, $lesson);
+                || $club->coversLesson($user, $course, $lesson)
+            );
 
             $recording = $recordings->decide(
                 $user,

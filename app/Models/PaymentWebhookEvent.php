@@ -45,6 +45,12 @@ class PaymentWebhookEvent extends Model
     public const DECISION_REJECTED_CHARGE = 'rejected_charge';
 
     /**
+     * Точка прислала отказ по заказу, который уже оплачен. Статус не
+     * откатываем: иначе снимается доступ и возвращается прана после списания.
+     */
+    public const DECISION_REJECTED_PAID_FAILURE = 'rejected_paid_failure';
+
+    /**
      * Подпись валидна и грант был бы применён, но sentinel_breaker (H4930,
      * features.money_mutation_breaker) заморожен — N+1-я мутация в окне
      * отказана и прокричана денежным каналом; доступ НЕ выдан, ждём
@@ -57,6 +63,7 @@ class PaymentWebhookEvent extends Model
         self::DECISION_REJECTED_RESURRECTION,
         self::DECISION_REJECTED_AMOUNT_MISMATCH,
         self::DECISION_REJECTED_CHARGE,
+        self::DECISION_REJECTED_PAID_FAILURE,
         self::DECISION_HOLD_NOT_CAPTURED,
         self::DECISION_BREAKER_REFUSED,
     ];

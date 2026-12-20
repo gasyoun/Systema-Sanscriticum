@@ -107,6 +107,27 @@ class CompanyInvoiceTest extends TestCase
     }
 
     /** @test */
+    public function second_invoice_submit_reuses_the_open_pending_invoice(): void
+    {
+        $tariff = $this->blockTariff();
+        $payload = [
+            'name' => 'Анна',
+            'email' => 'anna@example.test',
+            'company_name' => 'ООО Ромашка',
+            'inn' => '7707083893',
+            'legal_address' => 'Москва',
+        ];
+
+        $this->post(route('invoice.claim.store', $tariff), $payload)->assertRedirect();
+        $payment = Payment::query()->where('provider', Payment::PROVIDER_INVOICE)->sole();
+
+        $this->post(route('invoice.claim.store', $tariff), $payload)
+            ->assertRedirect(route('invoice.print', $payment));
+
+        $this->assertSame(1, Payment::query()->where('provider', Payment::PROVIDER_INVOICE)->count());
+    }
+
+    /** @test */
     public function print_page_is_owner_only(): void
     {
         $tariff = $this->blockTariff();

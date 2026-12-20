@@ -250,4 +250,28 @@ class RevenueScheduleTest extends TestCase
         $this->assertSame(0.0, $this->service->recognizedForMonth('2026-01'));
         $this->assertSame(1, RevenueSchedule::where('payment_id', $payment->id)->count());
     }
+
+    /** @test */
+    public function cash_revenue_follows_payment_date_not_checkout_creation(): void
+    {
+        $course = $this->course();
+        $u = User::factory()->create();
+
+        $this->pay($course, [
+            'user_id' => $u->id,
+            'amount' => 8000,
+            'tariff' => 'full',
+            'created_at' => '2026-01-31 18:00:00',
+            'first_paid_at' => '2026-02-02 11:00:00',
+        ]);
+
+        $this->assertSame(0.0, $this->report->revenueForWindow(
+            Carbon::parse('2026-01-01')->startOfMonth(),
+            Carbon::parse('2026-01-01')->endOfMonth(),
+        ));
+        $this->assertSame(8000.0, $this->report->revenueForWindow(
+            Carbon::parse('2026-02-01')->startOfMonth(),
+            Carbon::parse('2026-02-01')->endOfMonth(),
+        ));
+    }
 }

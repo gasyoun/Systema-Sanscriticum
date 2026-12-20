@@ -116,6 +116,22 @@ class TrialPurchaseTest extends TestCase
     }
 
     /** @test */
+    public function second_trial_submit_reuses_the_open_pending_payment(): void
+    {
+        [$course] = $this->courseWithTrial(500);
+        $user = User::factory()->create();
+
+        Http::fake(['*' => Http::response([
+            'Data' => ['paymentLink' => 'https://pay.tochka/abc', 'paymentLinkId' => 'pl_dup'],
+        ], 200)]);
+
+        $this->actingAs($user)->post(route('trial.create', $course->slug))->assertRedirect('https://pay.tochka/abc');
+        $this->actingAs($user)->post(route('trial.create', $course->slug))->assertRedirect('https://pay.tochka/abc');
+
+        $this->assertSame(1, Payment::query()->where('user_id', $user->id)->where('tariff', 'trial')->count());
+    }
+
+    /** @test */
     public function guest_trial_stores_optional_signup_source_and_rejects_unknown_values(): void
     {
         [$course] = $this->courseWithTrial(500);

@@ -14,6 +14,7 @@ use App\Services\HomeworkImagePdfService;
 use App\Services\HomeworkService;
 use App\Services\Payments\B2bGroupEntitlement;
 use App\Support\HomeworkFrameGate;
+use App\Support\MiniCourseDrip;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -331,6 +332,10 @@ class HomeworkController extends Controller
         // поток — сабмишен попадал в чужую очередь проверки и в уведомления.
         if (! $lesson->isVisibleToGroupsOf($user)) {
             abort(403, 'Этот урок относится к другой группе курса.');
+        }
+
+        if (MiniCourseDrip::lockedAtFor($user, $course, $lesson) !== null) {
+            abort(403, 'Этот урок ещё не открыт.');
         }
 
         // Персонал с доступом к архиву (StaffArchiveAccess) — «плеер пускает ⇒

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\StudentController;
 use App\Mail\PaypalClaimStudentAckMail;
 use App\Models\Course;
 use App\Models\Payment;
@@ -130,7 +131,21 @@ class PaypalSupplementClaimTest extends TestCase
         $this->assertSame('pending', $payment->status);
         $this->assertSame(2000.0, (float) $payment->amount);
         $this->assertSame(26.0, (float) $payment->foreign_amount);
+        $this->assertSame(Payment::TARIFF_SUPPLEMENT, $payment->tariff);
         $this->assertStringContainsString('доплата', mb_strtolower($payment->payer_note));
+
+        $payment->confirmPendingPaypalClaim();
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertSame(Payment::TARIFF_SUPPLEMENT, $payment->fresh()->tariff);
+        $this->assertFalse(
+            $user->fresh()->courses()->where('courses.id', $tariff->course_id)->exists(),
+            'Подтверждение доплаты не должно записывать студента на курс.',
+        );
+        $this->assertNotContains(
+            $tariff->accessKey(),
+            StudentController::getUserUnlockedTariffs($user->id, $tariff->course->slug),
+        );
     }
 
     /** @test */

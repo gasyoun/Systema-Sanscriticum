@@ -637,13 +637,7 @@ final class PaypalClaimController extends Controller
 
         $proofPath = $request->file('proof')?->store('paypal-proofs', 'local') ?: null;
 
-        $invoice = Payment::query()
-            ->where('user_id', $user->id)
-            ->where('course_id', $tariff->course_id)
-            ->where('amount', self::SUPPLEMENT_RUB)
-            ->where('status', 'pending')
-            ->orderBy('id')
-            ->first();
+        $invoice = $this->openSupplementInvoice($user, $tariff, lock: false);
 
         if ($invoice !== null) {
             $claimMeta = array_filter([
@@ -688,7 +682,7 @@ final class PaypalClaimController extends Controller
                 'amount' => self::SUPPLEMENT_RUB,
                 'foreign_amount' => (float) $request->validated('foreign_amount'),
                 'foreign_currency' => $request->validated('foreign_currency'),
-                'tariff' => $tariff->accessKey(),
+                'tariff' => Payment::TARIFF_SUPPLEMENT,
                 'start_block' => null,
                 'end_block' => null,
                 'status' => 'pending',
@@ -762,15 +756,7 @@ final class PaypalClaimController extends Controller
         if ($amountCheck['auto_confirm']) {
             try {
                 $invoice = DB::transaction(function () use ($user, $tariff, $request, $claimMeta, $replayKey, $currency, $claimed): ?Payment {
-                    $invoice = Payment::query()
-                        ->where('user_id', $user->id)
-                        ->where('course_id', $tariff->course_id)
-                        ->where('amount', self::SUPPLEMENT_RUB)
-                        ->where('status', 'pending')
-                        ->whereNull('claim_replay_key')
-                        ->orderBy('id')
-                        ->lockForUpdate()
-                        ->first();
+                    $invoice = $this->openSupplementInvoice($user, $tariff, lock: true);
 
                     if ($invoice === null) {
                         return null;
@@ -827,7 +813,7 @@ final class PaypalClaimController extends Controller
                     'amount' => self::SUPPLEMENT_RUB,
                     'foreign_amount' => $claimed,
                     'foreign_currency' => $currency,
-                    'tariff' => $tariff->accessKey(),
+                    'tariff' => Payment::TARIFF_SUPPLEMENT,
                     'start_block' => null,
                     'end_block' => null,
                     'status' => 'pending',
@@ -856,6 +842,32 @@ final class PaypalClaimController extends Controller
         return redirect()
             ->route('paypal.claim.show', $tariff)
             ->with('success', $success);
+    }
+
+    /**
+     * Открытый счёт именно доплаты, а не любой pending на 2 000 ₽.
+     * Месяц клуба и бронь депозита тоже бывают по 2 000 ₽: закрыть их
+     * формой доплаты значило бы пометить чужой заказ paid без выдачи доступа.
+     */
+    private function openSupplementInvoice(User $user, Tariff $tariff, bool $lock): ?Payment
+    {
+        $query = Payment::query()
+            ->where('user_id', $user->id)
+            ->where('course_id', $tariff->course_id)
+            ->where('amount', self::SUPPLEMENT_RUB)
+            ->where('status', 'pending')
+            ->whereNull('claim_replay_key')
+            ->where(function ($inner): void {
+                $inner->where('claim_meta->supplement', true)
+                    ->orWhere('payer_note', 'like', '%Доплата%');
+            })
+            ->orderBy('id');
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        return $query->first();
     }
 
     /** Pre-H3821 behavior: manual config array, block tariffs only. Unchanged while the flag is dark. */

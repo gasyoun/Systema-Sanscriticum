@@ -66,7 +66,7 @@
         </div>
         @endif
 
-        <div x-data="videoSwitch({{ \Illuminate\Support\Js::from($sources) }})" x-init="init()" class="max-w-4xl mx-auto">
+        <div x-data="videoSwitch({{ \Illuminate\Support\Js::from($sources) }})" class="max-w-4xl mx-auto">
 
             {{-- Переключатель плееров (если источников больше одного) --}}
             <div class="flex flex-wrap gap-2 justify-center mb-5" x-show="keys.length > 1">

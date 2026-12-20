@@ -63,6 +63,22 @@ final class CompanyInvoiceController extends Controller
         ], fn ($v) => $v !== null && $v !== '');
 
         $payment = DB::transaction(function () use ($user, $tariff, $request, $startBlock, $endBlock, $claimMeta): Payment {
+            User::query()->whereKey($user->id)->lockForUpdate()->first();
+
+            $existing = Payment::query()
+                ->where('user_id', $user->id)
+                ->where('course_id', $tariff->course_id)
+                ->where('tariff', $tariff->accessKey())
+                ->where('provider', Payment::PROVIDER_INVOICE)
+                ->where('status', 'pending')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing !== null) {
+                return $existing;
+            }
+
             return Payment::create([
                 'user_id' => $user->id,
                 'course_id' => $tariff->course_id,
@@ -76,6 +92,12 @@ final class CompanyInvoiceController extends Controller
                 'payer_note' => $this->buildNote($request),
             ]);
         });
+
+        if (! $payment->wasRecentlyCreated) {
+            return redirect()
+                ->route('invoice.print', $payment)
+                ->with('success', 'Счет по этому тарифу уже сформирован. Оплатите его по реквизитам — повторный счет не создаём.');
+        }
 
         $curators->companyInvoiceReceived($payment);
 
