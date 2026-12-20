@@ -95,6 +95,19 @@ final class BuhlerXxxiSupplementTest extends TestCase
             ->assertOk()->assertStreamedContent('ORDINARY_FIXTURE');
     }
 
+    public function test_global_membership_toggle_remains_closed_even_when_the_file_is_ready(): void
+    {
+        $user = User::factory()->create();
+        $this->makeFixture($user, 'club');
+        Storage::disk('local')->put(BuhlerXxxiSupplement::READY, 'ready');
+        Storage::disk('local')->put(BuhlerXxxiSupplement::PATH, 'FIXTURE_PRIVATE_PDF');
+        config()->set('features.club_membership', false);
+
+        $this->actingAs($user)->get($this->uri())
+            ->assertNotFound()->assertDontSee('FIXTURE_PRIVATE_PDF');
+        $this->assertStringNotContainsString($this->uri(), view('student.partials.membership-status')->render());
+    }
+
     private function uri(): string
     {
         return route('student.lesson.material', [$this->buhler->slug, $this->lesson->id, BuhlerXxxiSupplement::FILENAME]);
