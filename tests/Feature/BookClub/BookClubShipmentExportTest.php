@@ -93,6 +93,35 @@ class BookClubShipmentExportTest extends TestCase
         $this->assertSame('1', $parcel[$columns['item_count']]);
     }
 
+    public function test_export_keeps_postal_codes_as_text_in_both_delivery_cohorts(): void
+    {
+        $ruOrder = $this->order(['postal_code' => '012345']);
+        $foreignOrder = $this->order([
+            'country_code' => 'GB',
+            'city' => 'Test City',
+            'postal_code' => 'AB1 2CD',
+            'address_line' => '1 Example Street',
+        ]);
+
+        $this->artisan('book-club:export-shipment', [
+            '--out' => $this->outDir,
+            '--sender-index' => '000123',
+        ])->assertExitCode(0);
+
+        $ru = $this->readCsv($this->outDir.'/yandex-ru.csv');
+        $this->assertCount(2, $ru);
+        $ruFields = array_combine($ru[0], $ru[1]);
+        $this->assertSame("BC-{$ruOrder->id}-1", $ruFields['order_id']);
+        $this->assertSame('012345', $ruFields['postal_code']);
+
+        $post = $this->readCsv($this->outDir.'/pochta-abroad.csv');
+        $this->assertCount(2, $post);
+        $postFields = array_combine($post[0], $post[1]);
+        $this->assertSame("BC-{$foreignOrder->id}-1", $postFields['ORDERNUM']);
+        $this->assertSame('GB, Test City, AB1 2CD, 1 Example Street', $postFields['ADDRESSLINE']);
+        $this->assertSame('000123', $postFields['INDEXFROM']);
+    }
+
     public function test_export_splits_paid_orders_into_three_cohorts(): void
     {
         $pvz = $this->order([
