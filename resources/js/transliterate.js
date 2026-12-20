@@ -1,7 +1,7 @@
 /**
  * H1463 — /transliterate playground (vanilla JS, no React/Alpine).
  * Ports the live convert path from csl-guides Transliterator.js:
- *   slp1 = to_slp1(text);  devanagari = slp1_to_devanagari(slp1)
+ *   slp1 = to_slp1(text.normalize('NFC'));  devanagari = slp1_to_devanagari(slp1)
  * Never use iast_to_devanagari (display-only, wrong abugida).
  *
  * Grok 4.5 (grok-4.5) via xAI — Claude/Opus verify transcoder path after.
@@ -17,7 +17,8 @@ function $(id) {
 function update() {
   const input = $('hub-transliterate-input');
   const text = input ? input.value : '';
-  const slp1 = text ? to_slp1(text) : '';
+  // Compose IAST for lookup without changing the displayed input.
+  const slp1 = text ? to_slp1(text.normalize('NFC')) : '';
   const devanagari = slp1 ? slp1_to_devanagari(slp1) : '';
 
   const elDeva = $('hub-result-deva');
