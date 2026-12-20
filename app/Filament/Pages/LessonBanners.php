@@ -7,6 +7,7 @@ namespace App\Filament\Pages;
 use App\Models\Course;
 use App\Models\LessonBanner;
 use App\Models\LessonBannerTemplate;
+use App\Models\Schedule;
 use App\Services\Banners\LessonBannerRenderer;
 use App\Services\Banners\LessonBannerService;
 use App\Services\Banners\LessonBannerTemplateStore;
@@ -22,6 +23,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -218,12 +220,19 @@ class LessonBanners extends Page implements HasTable
             ->query(fn () => LessonBanner::query()
                 ->with(['schedule.group:id,name'])
                 ->whereHas('schedule', fn ($q) => $q->where('start', '>=', now()->subDay())))
-            ->defaultSort('id')
+            ->defaultSort('schedule.start', 'asc')
             ->columns([
                 TextColumn::make('schedule.start')
                     ->label('Занятие')
                     ->dateTime('d.m.Y H:i')
-                    ->sortable(),
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query
+                        ->orderBy(
+                            Schedule::query()->withTrashed()
+                                ->select('start')
+                                ->whereColumn('schedules.id', 'lesson_banners.schedule_id'),
+                            $direction,
+                        )
+                        ->orderBy('lesson_banners.id')),
                 TextColumn::make('schedule.group.name')
                     ->label('Группа')
                     ->searchable(),
