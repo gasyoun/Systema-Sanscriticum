@@ -9,6 +9,7 @@ use App\Models\Lesson;
 use App\Models\User;
 use App\Services\Access\LessonGate;
 use App\Services\Membership\BuhlerXxxiSupplement;
+use App\Support\BuhlerLessonPages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -52,7 +53,7 @@ class GatedAssetController extends Controller
 
     public function material(Request $request, string $slug, int $lessonId, string $file): StreamedResponse
     {
-        if ($file === BuhlerXxxiSupplement::FILENAME) {
+        if ($slug === BuhlerLessonPages::COURSE_SLUG && $file === BuhlerXxxiSupplement::FILENAME) {
             $lesson = app(BuhlerXxxiSupplement::class)->lessonFor($request->user());
             abort_unless(
                 $lesson !== null && (int) $lesson->id === $lessonId && $lesson->course->slug === $slug,
