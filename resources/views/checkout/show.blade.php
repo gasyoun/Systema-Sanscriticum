@@ -700,7 +700,7 @@ document.addEventListener('alpine:init', () => {
                     <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:gap-6 text-xs text-gray-400 font-medium pt-2">
                         <span class="flex items-center gap-1.5"><i class="fas fa-shield-halved text-gray-300"></i> SSL-шифрование</span>
                         <span class="flex items-center gap-1.5"><i class="fas fa-credit-card text-gray-300"></i> Visa · MasterCard · МИР</span>
-                        <a href="{{ route('refund.show') }}" target="_blank" class="flex items-center gap-1.5 hover:text-gray-600 transition-colors underline decoration-gray-200 underline-offset-2"><i class="fas fa-rotate text-gray-300"></i> Возврат: до начала — 100%</a>
+                        <a href="{{ route('refund.show') }}" target="_blank" class="flex items-center gap-1.5 text-gray-600 hover:text-gray-700 transition-colors underline decoration-gray-200 underline-offset-2"><i class="fas fa-rotate text-gray-300"></i> Возврат: до начала — 100%</a>
                     </div>
                 </div>
 
