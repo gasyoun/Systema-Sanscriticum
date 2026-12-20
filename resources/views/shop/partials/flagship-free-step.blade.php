@@ -15,7 +15,7 @@
         </div>
         <a href="{{ $step['cta_url'] }}"
            data-analytics="flagship-free-step-cta"
-           class="md:flex-shrink-0 inline-flex justify-center items-center py-3 px-5 bg-brand hover:bg-brand-hover text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-brand/20">
+           class="md:flex-shrink-0 inline-flex justify-center items-center py-3 px-5 bg-[#A94D1F] hover:bg-[#8B3E19] text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-brand/20">
             {{ $step['cta_label'] }}
             <i class="fas fa-arrow-right ml-2 text-xs"></i>
         </a>
