@@ -11,7 +11,9 @@ use App\Models\PaymentPromise;
 use App\Models\SupportConversation;
 use App\Models\User;
 use App\Services\WorkQueueReport;
+use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -121,5 +123,42 @@ class WorkQueueReportTest extends TestCase
         ])->forceFill(['created_at' => now()->subHour()])->save();
 
         $this->assertCount(0, $this->report()->unansweredSupport());
+    }
+
+    public function test_work_queue_shows_whole_hours_for_unanswered_support_under_a_day(): void
+    {
+        config(['features.crm_cockpit' => true]);
+        $this->travelTo(now()->setDate(2026, 12, 19)->setTime(12, 0));
+        $manager = User::factory()->create(['role' => Roles::MANAGER]);
+
+        foreach ([2, 3, 4, 23, 24, 192] as $hours) {
+            $student = User::factory()->create(['name' => 'Ожидание '.$hours]);
+            $sentAt = now()->subHours($hours)->subMinutes($hours === 4 ? 59 : 0);
+            SupportConversation::create([
+                'user_id' => $student->id,
+                'status' => SupportConversation::STATUS_OPEN,
+                'last_message_at' => $sentAt,
+            ]);
+            ChatMessage::create([
+                'user_id' => $student->id,
+                'role' => 'user',
+                'text' => 'Синтетическое обращение',
+                'is_read' => false,
+            ])->forceFill(['created_at' => $sentAt])->save();
+        }
+
+        $response = $this->actingAs($manager)->get('/admin/work-queue');
+        $response->assertOk();
+        $rows = new Crawler($response->getContent());
+        $waiting = $rows->filter('[wire\\:key^="support-"] .wq-main')
+            ->each(fn ($row) => [$row->filter('.wq-name')->text(), $row->filter('.wq-meta')->text()]);
+        $this->assertSame([
+            ['Ожидание 3', 'ждет 3 ч'],
+            ['Ожидание 4', 'ждет 4 ч'],
+            ['Ожидание 23', 'ждет 23 ч'],
+            ['Ожидание 24', 'ждет 1 день'],
+            ['Ожидание 192', 'ждет 1 неделю'],
+        ], $waiting);
+        $response->assertSeeText('Поддержка без ответа от 3 ч');
     }
 }
