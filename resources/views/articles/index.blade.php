@@ -73,7 +73,11 @@
             <div class="articles-empty">
                 <i class="far fa-folder-open"></i>
                 <p>
-                    @if($search || $categorySlug)
+                    @if($articles->total() > 0)
+                        На этой странице нет статей.
+                        <br>
+                        <a href="{{ $articles->url(1) }}" style="color: var(--art-accent); font-weight: 600;">К первой странице результатов</a>
+                    @elseif(filled($search) || $categorySlug)
                         По вашему запросу ничего не найдено.
                         <br>
                         <a href="{{ route('articles.index') }}" style="color: var(--art-accent); font-weight: 600;">Сбросить фильтры</a>
@@ -84,10 +88,10 @@
             </div>
         @else
             {{-- Подсказка о текущих фильтрах --}}
-            @if($search || $categorySlug)
+            @if(filled($search) || $categorySlug)
                 <div style="margin-bottom: 20px; font-size: .9rem; color: var(--art-text-muted);">
                     Найдено: <strong>{{ $articles->total() }}</strong>
-                    @if($search)
+                    @if(filled($search))
                         по запросу «<strong>{{ $search }}</strong>»
                     @endif
                     @if($categorySlug && ($activeCategory = $categories->firstWhere('slug', $categorySlug)))

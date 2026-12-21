@@ -72,13 +72,14 @@ class MyMaterials extends Page implements HasTable
                 TextColumn::make('title')->label('Курс')->searchable()->wrap()->limit(70),
 
                 BadgeColumn::make('submission_status')->label('Статус заявки')
-                    ->getStateUsing(fn (Course $record): string => $record->openMaterialSubmission()?->statusLabel() ?? 'Не подано')
+                    ->getStateUsing(fn (Course $record): string => self::submissionForDisplay($record)?->statusLabel() ?? 'Не подано')
                     ->color(function (Course $record): string {
-                        $status = $record->openMaterialSubmission()?->status;
+                        $status = self::submissionForDisplay($record)?->status;
 
                         return match ($status) {
                             CourseMaterialSubmission::STATUS_ACCEPTED => 'warning',
                             CourseMaterialSubmission::STATUS_IN_PROGRESS => 'info',
+                            CourseMaterialSubmission::STATUS_PUBLISHED => 'success',
                             default => 'gray',
                         };
                     }),
@@ -100,6 +101,16 @@ class MyMaterials extends Page implements HasTable
             ])
             ->defaultPaginationPageOption(25)
             ->paginated([25, 50, 'all']);
+    }
+
+    private static function submissionForDisplay(Course $record): ?CourseMaterialSubmission
+    {
+        $submissions = $record->materialSubmissions->sortByDesc('id');
+
+        return $submissions->first(fn (CourseMaterialSubmission $submission): bool => ! $submission->isPublished())
+            ?? $submissions->where('status', CourseMaterialSubmission::STATUS_PUBLISHED)
+                ->sortByDesc('published_at')
+                ->first();
     }
 
     private function coursesQuery(): Builder
