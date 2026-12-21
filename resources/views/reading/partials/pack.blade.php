@@ -48,8 +48,8 @@
         </div>
     </div>
 
-    {{-- H2107 — student progress panel: opt-in, same $srsAdd gate as the add-to-SRS button. --}}
-    @if($srsAdd)
+    {{-- H2107 — student progress panel: only where lookup tracking supplies its numbers. --}}
+    @if($lookupTrack ?? $srsAdd)
         <p class="mt-3 text-gray-500 text-xs">
             Разобрано слов: <b class="text-brand">{{ $lookup_percent ?? 0 }}%</b> ·
             в колоде: <b class="text-brand">{{ $unique_lemmas ?? 0 }}</b> лемм
