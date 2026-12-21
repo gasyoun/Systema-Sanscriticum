@@ -55,7 +55,7 @@
     {{-- Прогресс студентов (меньше всего прошедшие — сверху) --}}
     <x-filament::section>
         <x-slot name="heading">Прогресс студентов</x-slot>
-        <x-slot name="description">Кому нужна помощь — наверху списка.</x-slot>
+        <x-slot name="description">Прогресс по каждому начатому курсу. Кому нужна помощь — наверху списка.</x-slot>
 
         @if ($progress->isEmpty())
             <p class="text-gray-400 text-sm">Пока нет данных о просмотрах уроков.</p>
@@ -65,6 +65,7 @@
                     <thead>
                         <tr class="text-left text-gray-500 border-b border-gray-200 dark:border-white/10">
                             <th class="py-2 pr-4">Студент</th>
+                            <th class="py-2 pr-4">Курс</th>
                             <th class="py-2 pr-4">Прогресс</th>
                             <th class="py-2 pr-4">Пройдено</th>
                             <th class="py-2">Последний визит</th>
@@ -74,6 +75,7 @@
                         @foreach ($progress as $row)
                             <tr class="border-b border-gray-100 dark:border-white/5">
                                 <td class="py-2 pr-4 font-medium">{{ $row['name'] }}</td>
+                                <td class="py-2 pr-4">{{ $row['course_title'] }}</td>
                                 <td class="py-2 pr-4 w-48">
                                     <div class="flex items-center gap-2">
                                         <div class="flex-1 h-2 rounded-full bg-gray-100 dark:bg-white/10 overflow-hidden">

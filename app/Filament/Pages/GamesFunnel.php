@@ -90,7 +90,7 @@ class GamesFunnel extends Page
     public function getLigatureRowsProperty(): array
     {
         $rows = array_values(array_filter(
-            GameEvent::difficulty(now()->subDays(max(1, $this->days))),
+            GameEvent::difficulty(now()->subDays(max(1, $this->days)), 'ligatures'),
             static fn (array $r): bool => ($r['drill'] ?? '') === 'ligatures',
         ));
 
