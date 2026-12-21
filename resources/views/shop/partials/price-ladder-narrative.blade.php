@@ -127,10 +127,16 @@
                         все блоки закреплены сразу, следить за оплатой каждого не нужно.
                     </p>
                 @endif
-                <a href="{{ $ladder['catalogUrl'] }}/format/live"
-                   class="inline-flex items-center px-5 py-2.5 bg-brand hover:bg-brand/85 text-white text-xs font-bold rounded-xl transition-all shadow-[0_0_15px_rgba(232,92,36,0.3)]">
-                    Живые курсы
-                </a>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+                    <a href="{{ $ladder['catalogUrl'] }}/format/live"
+                       class="inline-flex items-center px-5 py-2.5 bg-brand hover:bg-brand/85 text-white text-xs font-bold rounded-xl transition-all shadow-[0_0_15px_rgba(232,92,36,0.3)]">
+                        Живые курсы
+                    </a>
+                    <a href="{{ route('shop.index.facets', ['facets' => 'format/enrolling']) }}"
+                       class="text-[#38BDF8] text-xs font-bold underline underline-offset-2 hover:text-white">
+                        Набор и донабор
+                    </a>
+                </div>
             </div>
         </div>
     </div>
