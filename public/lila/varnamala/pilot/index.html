@@ -60,8 +60,9 @@
 <script src="/lila/gate.js" defer></script>
 <script src="/lila/telemetry.js" data-drill="varnamala" data-band="pilot" defer></script>
 <script src="/lila/locale.js"></script>
-<!-- Rive web runtime (v2 canvas/webgl family). Global: window.rive -->
-<script src="https://unpkg.com/@rive-app/canvas@2.26.4/rive.js"></script>
+<!-- Rive is optional: let the CSS exercise start even if the CDN is slow.
+     The engine checks for the runtime again on the next interaction. -->
+<script async src="https://unpkg.com/@rive-app/canvas@2.26.4/rive.js"></script>
 <script src="../data.js"></script>
 <script src="../rive-bridge.js"></script>
 <script src="../engine.js"></script>
