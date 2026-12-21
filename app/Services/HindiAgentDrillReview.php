@@ -41,12 +41,13 @@ final class HindiAgentDrillReview
                 ->orderBy('id')
                 ->get();
             foreach ($lessons as $lesson) {
-                $tItems = $this->transcript->itemsFor($lesson, true);
+                $transcript = $this->transcript->itemsWithSourceFor($lesson, true);
+                $tItems = $transcript['items'];
                 $aItems = $this->attachments->itemsFor($lesson);
                 if ($tItems === [] && $aItems === []) {
                     continue;
                 }
-                $source = $this->transcript->transcriptSource($lesson);
+                $source = $transcript['source'];
                 if ($source === '') {
                     $source = $tItems !== [] ? 'zoom-or-n8n' : 'attachment';
                 }

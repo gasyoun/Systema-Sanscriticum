@@ -28,8 +28,13 @@ final class CourseListHeading
         }
 
         $ids = $courses->pluck('id');
-        $min = Lesson::query()->whereIn('course_id', $ids)->min('lesson_date');
-        $max = Lesson::query()->whereIn('course_id', $ids)->max('lesson_date');
+        $dates = Lesson::query()
+            ->whereIn('course_id', $ids)
+            ->toBase()
+            ->selectRaw('MIN(lesson_date) AS first_lesson_date, MAX(lesson_date) AS last_lesson_date')
+            ->first();
+        $min = $dates?->first_lesson_date;
+        $max = $dates?->last_lesson_date;
 
         $range = '';
         if ($min && $max) {

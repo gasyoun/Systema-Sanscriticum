@@ -245,9 +245,9 @@ trait SchedulesSupportAndPayments
         }
 
         // Письма о клубе по подписке из @rusamskrtam. Тот же контур, что у
-        // debts:dm-wave: утверждённая когорта, потолок per_run, pending-очередь
+        // debts:dm-wave: утвержденная когорта, потолок per_run, pending-очередь
         // и доставка ближайшим заходом telegram-support:sync. Регистрируем
-        // только при включённом флаге — выключенная волна не сбой и не должна
+        // только при включенном флаге — выключенная волна не сбой и не должна
         // звать onFailure каждый час.
         if ((bool) config('club_dm.enabled')) {
             $schedule->command('club:dm-wave --apply')

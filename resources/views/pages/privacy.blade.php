@@ -12,6 +12,12 @@
 
 @push('head')
     <meta name="robots" content="index, follow">
+    <style>
+        footer a:is(.text-gray-500, [href^="mailto:"]) { color: var(--color-gray-600); }
+        @media (hover: hover) {
+            footer a:is(.text-gray-500, [href^="mailto:"]):hover { color: #a83c13; }
+        }
+    </style>
 @endpush
 
 @section('content')
