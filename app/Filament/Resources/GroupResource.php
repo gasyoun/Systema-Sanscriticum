@@ -161,7 +161,9 @@ class GroupResource extends Resource
                 Tables\Columns\TextColumn::make('vacation_resume_date')
                     ->label('Каникулы')
                     ->date('d.m.Y')
-                    ->placeholder('—')
+                    ->placeholder(fn (Group $record): string => $record->isOnVacationWithUnknownResume()
+                        ? 'Дата выхода уточняется'
+                        : '—')
                     ->badge()
                     ->color(fn ($state): string => $state ? 'warning' : 'gray'),
 

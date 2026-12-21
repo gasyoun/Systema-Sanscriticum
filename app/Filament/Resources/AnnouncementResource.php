@@ -11,6 +11,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class AnnouncementResource extends Resource
 {
@@ -121,6 +122,10 @@ class AnnouncementResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->select([
+                'id', 'title', 'is_published', 'send_to_email', 'send_to_telegram',
+                'send_to_vk', 'scheduled_at', 'created_at',
+            ]))
             ->columns([
                 Tables\Columns\TextColumn::make('title')
                     ->label('Заголовок')
