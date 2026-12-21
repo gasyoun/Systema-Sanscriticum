@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Consent;
 
 use Illuminate\Support\Facades\File;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -89,5 +90,11 @@ class AnalyticsConsentGateTest extends TestCase
 
         $footer = (string) view('partials.footer-docs');
         $this->assertStringContainsString('ssConsent.reopen()', $footer);
+
+        $trigger = (new Crawler($footer))->filter('[data-cookie-settings]');
+        $this->assertCount(1, $trigger);
+        $this->assertSame('button', $trigger->nodeName());
+        $this->assertSame('button', $trigger->attr('type'));
+        $this->assertSame('Настройки cookie', $trigger->text());
     }
 }
