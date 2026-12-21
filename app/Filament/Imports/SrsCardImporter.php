@@ -61,6 +61,7 @@ class SrsCardImporter extends Importer
                 }),
 
             ImportColumn::make('direction')
+                ->ignoreBlankState()
                 ->label('Направление (front_back|back_front)')
                 ->rules(['nullable', 'in:front_back,back_front']),
 

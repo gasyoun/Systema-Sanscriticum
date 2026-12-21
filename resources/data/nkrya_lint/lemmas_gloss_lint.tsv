@@ -118,7 +118,7 @@ hitopadesa-0	grah	gṛhīta	3	взять	ok			4	взять:V:4:611.30
 hitopadesa-0	grantha	granthād	9	книги	ok			4	книга:S:4:494.52			
 hitopadesa-0	grāhay	grāhayituṃ	42	обучить	flag	soft_rare		2	обучить:V:2:8.38			
 hitopadesa-0	guru	guru	39	гуру	flag	soft_rare		2	гуру:S:2:1.41			
-hitopadesa-0	guṇa	guṇa	10	гуны	flag	rare		1	гун:S:1:0.98			
+hitopadesa-0	guṇa	guṇa	10	качества	ok			4	качество:S:4:203.77			
 hitopadesa-0	guṇavat	guṇavān	23	добродетельный	flag	soft_rare		2	добродетельный:A:2:7.77			
 hitopadesa-0	guṇin	guṇi	16	элемент	ok			4	элемент:S:4:109.84			
 hitopadesa-0	gāmin	gāminām	12	не приносящий жертвы	ok	phrase		3	приносить:V:3:74.52 жертва:S:3:90.20			
@@ -241,7 +241,7 @@ hitopadesa-0	paṇḍita	paṇḍita	40	мудрые	ok			3	мудрый:A:3:29.
 hitopadesa-0	phalavat	phalavatī	42	плод	ok			3	плод:S:3:54.32			
 hitopadesa-0	phena	phena	1	пена	ok			3	пена:S:3:16.93			
 hitopadesa-0	pitṛ	pitā	21	отец	ok			4	отец:S:4:631.89			
-hitopadesa-0	piṇḍa	piṇḍāt	34	пинд	flag	rare		1	пинд:S:1:0.07			
+hitopadesa-0	piṇḍa	piṇḍāt	34	тело	ok			4	тело:S:4:279.27			
 hitopadesa-0	prabhu	prabhu	11	владыка	ok			3	владыка:S:3:29.85			
 hitopadesa-0	pramāṇa	pramāṇam	47	источник знания	ok	phrase		4	источник:S:4:102.99 знание:S:4:129.48			
 hitopadesa-0	prasāda	prasādāt	1	милость	ok			3	милость:S:3:59.76			
@@ -269,7 +269,7 @@ hitopadesa-0	pātra	pātra	6	сосуд	ok			3	сосуд:S:3:25.97
 hitopadesa-0	pāṭaliputra	pāṭaliputra	10	name of a town	not_russian	not_russian						
 hitopadesa-0	pāṭava	pāṭavaṃ	2	Ваджроли	ok	name						
 hitopadesa-0	pāṭhay	pāṭhyamānaṃ	10	чтения	ok			3	чтение:S:3:80.53			
-hitopadesa-0	pīḍā	pīḍā	12	самоистязание	flag	rare		1	самоистязание:S:1:0.37			
+hitopadesa-0	pīḍā	pīḍā	12	мучение	ok			3	мучение:S:3:15.54			
 hitopadesa-0	pūjay	pūjyate	23	почтить	flag	soft_rare		2	почтить:V:2:5.27			
 hitopadesa-0	pūrva	pūrva	31	прежде	ok							
 hitopadesa-0	ratha	rathasya	30	колесница	flag	soft_rare		2	колесница:S:2:7.14			
@@ -400,7 +400,7 @@ hitopadesa-0	vyabhicārin	vyabhicāriṇī	22	изменять	ok			3	измен
 hitopadesa-0	vyāpāra	vyāpāra	42	деятельность	ok			4	деятельность:S:4:201.28			
 hitopadesa-0	vā	vā	12	или	ok							
 hitopadesa-0	vāc	vācāṃ	2	речь	ok			4	речь:S:4:275.07			
-hitopadesa-0	vādin	vādinī	20	говорящий	flag	rare		1	говорящий:A:1:0.87			
+hitopadesa-0	vādin	vādinī	20	утверждающий	ok			3	утверждать:V:3:95.14			
 hitopadesa-0	vṛddha	vṛddha	7	старый	ok			4	старый:A:4:470.32			
 hitopadesa-0	yad	yad	1	что	ok							
 hitopadesa-0	yadi	yadi	16	если	ok							
@@ -825,7 +825,7 @@ subhashita-beginner	ugra	madhuram		грозный	ok			3	грозный:A:3:35.3
 subhashita-beginner	upaskf	upakāriṣu		окажу помощь	ok	phrase		3	оказать:V:3:44.21 помощь:S:4:254.27			
 subhashita-beginner	utpad	utpadyante		возникает	flag	inflected	возникать	3	возникать:V:3:92.07			
 subhashita-beginner	vA	vān		или	ok							
-subhashita-beginner	vARi	vāṇī		нежноголосая	flag	rare			нежноголосый:A:-:-			
+subhashita-beginner	vARi	vāṇī		нежный голос	ok	phrase		3	нежный:A:3:66.13 голос:S:4:486.98			
 subhashita-beginner	vac	vaktāraḥ		сказал	flag	inflected	сказать	5	сказать:V:5:2472.22			
 subhashita-beginner	vad	vada		говорят	ok			5	говорить:V:5:2148.62			
 subhashita-beginner	valg	valganti		приплясывая	flag	inflected,soft_rare	приплясывать	2	приплясывать:V:2:2.45			
