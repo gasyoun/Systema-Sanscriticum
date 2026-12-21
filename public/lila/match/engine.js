@@ -18,7 +18,8 @@
        ...   // 2+ pairs
      ]
    }
-    Correct pairing is positional: pairs[i].left ↔ pairs[i].right.
+    Correct pairing is positional by default: pairs[i].left ↔ pairs[i].right.
+    Packs with indistinguishable left labels can opt in via acceptIdenticalLeftText.
 
     H4692 — difficulty telemetry: the engine times the round and, when it
     completes, exposes window.SGX_ROUND_RESULT = {hints, items:[{l, r, ms,
@@ -283,13 +284,20 @@
 
     function check() {
       var leftCards = board.querySelectorAll('.side-l .card');
+      var leftTextById = cfg.acceptIdenticalLeftText === true ? Object.create(null) : null;
+      if (leftTextById) {
+        Array.prototype.forEach.call(leftCards, function (lc) {
+          leftTextById[lc.dataset.pid] = lc.querySelector(".word").textContent;
+        });
+      }
       var allLinked = true, correct = 0;
       Array.prototype.forEach.call(leftCards, function (lc) {
         clearMark(lc);
         var id = lc.dataset.linkId;
         if (!id) { allLinked = false; return; }
         var partner = board.querySelector('.side-r .card[data-link-id="' + id + '"]');
-        var ok = partner && partner.dataset.pid === lc.dataset.pid;
+        var ok = partner && (partner.dataset.pid === lc.dataset.pid ||
+          (leftTextById && leftTextById[lc.dataset.pid] === leftTextById[partner.dataset.pid]));
         [lc, partner].forEach(function (c) {
           if (!c) return;
           clearMark(c);
