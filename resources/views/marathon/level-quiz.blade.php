@@ -47,6 +47,9 @@
                                 x-text="opt"></button>
                     </template>
                 </div>
+                <p role="status" class="text-sm font-semibold text-gray-800"
+                   :class="answered ? 'mb-4' : ''"
+                   x-text="answered ? (picked === step.correct ? 'Верно' : 'Неверно. Правильный ответ: ' + step.opts[step.correct]) : ''"></p>
                 <template x-if="answered">
                     <button type="button" @click="next()"
                             class="w-full px-6 py-3 bg-brand hover:bg-brand-hover text-white font-extrabold rounded-xl transition-colors">

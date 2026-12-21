@@ -116,7 +116,7 @@
     {{-- Тренд по неделям --}}
     <x-filament::section>
         <x-slot name="heading">Тренд посещаемости по неделям</x-slot>
-        <x-slot name="description">Последние {{ (int) config('attendance.default_window_days') }} дней. Столбик — доля пришедших или перешедших по ссылке от ожидавшихся. Нулевой столбик значит: занятие в календаре было, отметок Zoom/клика нет.</x-slot>
+        <x-slot name="description">Последние {{ (int) config('attendance.default_window_days') }} дней. Столбик — доля пришедших или перешедших по ссылке от ожидавшихся. 0% означает, что у ожидавшихся нет отметок Zoom или переходов по ссылке. «—» означает, что ожидаемых участников не было.</x-slot>
 
         @if ($weekly->isEmpty())
             <p class="text-gray-400 text-sm">В календаре занятий (Zoom-расписание) за последние {{ (int) config('attendance.default_window_days') }} дней нет строк. Уроки с датой в карточке курса сюда не попадают.</p>
@@ -124,15 +124,22 @@
             <div class="flex items-end gap-1 h-40" style="min-height: 10rem;">
                 @foreach ($weekly as $week => $row)
                     @php
+                        $hasExpected = $row['expected'] > 0;
+                        $summary = $hasExpected
+                            ? "{$row['rate']}% ({$row['attended']} из {$row['expected']})"
+                            : 'нет ожидаемых участников';
+                        $label = "Неделя с {$week}: {$summary}";
                         $bar = $row['rate'] > 0
                             ? max(8, (int) round($row['rate'] / $maxWeekly * 100))
                             : 6;
                     @endphp
                     <div class="flex-1 flex flex-col items-center justify-end h-full min-w-0"
-                         title="Неделя с {{ $week }}: {{ $row['rate'] }}% ({{ $row['attended'] }} из {{ $row['expected'] }})">
-                        <div class="text-[10px] tabular-nums text-gray-500 mb-1">{{ $row['rate'] }}%</div>
-                        <div class="w-full rounded-t {{ $row['rate'] > 0 ? 'bg-primary-500/80' : 'bg-gray-300 dark:bg-gray-600' }}"
-                             style="height: {{ $bar }}%"></div>
+                         role="img" aria-label="{{ $label }}" title="{{ $label }}">
+                        <div class="text-[10px] tabular-nums text-gray-500 mb-1">{{ $hasExpected ? $row['rate'].'%' : '—' }}</div>
+                        @if ($hasExpected)
+                            <div class="w-full rounded-t {{ $row['rate'] > 0 ? 'bg-primary-500/80' : 'bg-gray-300 dark:bg-gray-600' }}"
+                                 style="height: {{ $bar }}%"></div>
+                        @endif
                     </div>
                 @endforeach
             </div>
