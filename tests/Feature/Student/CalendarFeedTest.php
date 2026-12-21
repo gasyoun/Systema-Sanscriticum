@@ -60,6 +60,58 @@ class CalendarFeedTest extends TestCase
         return [$user, $group];
     }
 
+    public function test_invalid_end_uses_default_duration_and_keeps_lesson_until_that_end(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $start = Carbon::parse('2026-08-11 00:30:00', 'Europe/Moscow');
+        $schedule = Schedule::create([
+            'title' => 'Занятие после полуночи',
+            'start' => $start,
+            'end' => $start->copy()->subHour(),
+            'group_id' => $group->id,
+        ]);
+
+        $path = route('student.calendar.feed', [
+            'user' => $user->id,
+            'token' => $user->calendarFeedToken()->token,
+        ]);
+        $uid = 'UID:schedule-'.$schedule->id.'@';
+        $expectedEnd = $start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS)->utc()->format('Ymd\THis\Z');
+
+        $before = $this->get($path)->assertOk()->getContent();
+        $this->assertStringContainsString($uid, $before);
+        $this->assertStringContainsString('DTSTART:20260810T213000Z', $before);
+        $this->assertStringContainsString('DTEND:'.$expectedEnd, $before);
+
+        Carbon::setTestNow($start->copy()->addMinutes(30));
+        $schedule->update(['end' => $start]);
+        $ongoing = $this->get($path)->assertOk()->getContent();
+        $this->assertStringContainsString($uid, $ongoing);
+        $this->assertStringContainsString('DTEND:'.$expectedEnd, $ongoing);
+
+        Carbon::setTestNow($start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS)->addSecond());
+        $expired = $this->get($path)->assertOk()->getContent();
+        $this->assertStringNotContainsString($uid, $expired);
+    }
+
+    public function test_single_day_course_block_preserves_local_date_across_utc_midnight(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $course = Course::factory()->create();
+        $group->courses()->attach($course->id);
+        CourseBlock::factory()->for($course)->create([
+            'starts_at' => Carbon::parse('2027-01-01 00:30:00', 'Europe/Moscow'),
+            'ends_at' => null,
+        ]);
+
+        $response = $this->get(route('student.calendar.feed', [
+            'user' => $user->id,
+            'token' => $user->calendarFeedToken()->token,
+        ]))->assertOk();
+
+        $this->assertStringContainsString("DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102", $response->getContent());
+    }
+
     /** @test */
     public function feed_returns_valid_vcalendar_with_schedule_events_in_utc(): void
     {
