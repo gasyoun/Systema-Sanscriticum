@@ -67,7 +67,7 @@
                             <a href="{{ $item['url'] }}"
                                class="block bg-[#111622] border border-[#1F2636] rounded-xl px-5 py-4 hover:border-brand transition-all group">
                                 <span class="block font-semibold group-hover:text-brand transition-colors">{{ $item['title'] }}</span>
-                                @if($item['hint'])
+                                @if(filled($item['hint']))
                                     <span class="block text-xs text-slate-400 mt-1">{{ $item['hint'] }}</span>
                                 @endif
                             </a>
