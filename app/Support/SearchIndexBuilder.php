@@ -209,7 +209,7 @@ class SearchIndexBuilder
                     'type' => 'статья',
                     'title' => $title,
                     'url' => '/s/'.$article->slug,
-                    'hint' => $categoryName ?: ($article->subtitle ?: null),
+                    'hint' => $categoryName ?: ($subtitle !== '' ? $subtitle : null),
                 ];
             });
 
