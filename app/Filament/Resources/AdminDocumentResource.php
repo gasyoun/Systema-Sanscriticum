@@ -197,9 +197,12 @@ class AdminDocumentResource extends Resource
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ])
-            ->emptyStateHeading('Библиотека пуста')
-            ->emptyStateDescription('Добавьте таблицу, регламент или реестр, '
-                .'к которым возвращаетесь чаще всего.');
+            ->emptyStateHeading(fn (Table $table): string => $table->hasSearch() || $table->isFiltered()
+                ? 'Подходящих файлов не найдено'
+                : 'Библиотека пуста')
+            ->emptyStateDescription(fn (Table $table): string => $table->hasSearch() || $table->isFiltered()
+                ? 'Измените запрос или фильтры. Чтобы показать и устаревшие файлы, выберите «Все» в фильтре «Актуальность».'
+                : 'Добавьте таблицу, регламент или реестр, к которым возвращаетесь чаще всего.');
     }
 
     public static function getPages(): array
