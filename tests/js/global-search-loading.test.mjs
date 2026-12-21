@@ -31,6 +31,24 @@ function harness() {
     };
 }
 
+test('header and standalone search preserve slash queries and ordinary path URLs', () => {
+    const form = readFileSync(new URL('../../resources/views/search/form.blade.php', import.meta.url), 'utf8');
+    const submit = form.match(/@submit\.prevent="([^"]+)"/)?.[1];
+    assert.ok(submit, 'Expected inline search form submission');
+    const { field } = harness();
+    for (const [q, expected] of [
+        ['  a/b?c&d  ', '/poisk?q=a%2Fb%3Fc%26d'],
+        ['a b', '/poisk/a%20b'],
+        ['0', '/poisk/0'],
+    ]) {
+        field.q = q;
+        assert.equal(field.fullUrl(), expected);
+        const window = { location: {} };
+        runInNewContext(submit, { q, window });
+        assert.equal(window.location.href, expected);
+    }
+});
+
 test('during a slow load, only the newest query reaches the engine', async () => {
     const h = harness();
     const first = h.search('са');
