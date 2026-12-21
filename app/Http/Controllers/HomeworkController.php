@@ -114,6 +114,8 @@ class HomeworkController extends Controller
             $lastSubmissionComment = $existing->comments()
                 ->where('author_role', HomeworkComment::ROLE_STUDENT)
                 ->where('type', HomeworkComment::TYPE_SUBMISSION)
+                // У comments() порядок ленты — от старых к новым. Заменяем его, а не дополняем.
+                ->reorder('created_at', 'desc')
                 ->orderByDesc('id')
                 ->with('files')
                 ->first();
