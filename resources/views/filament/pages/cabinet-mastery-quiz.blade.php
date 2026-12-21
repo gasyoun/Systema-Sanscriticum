@@ -32,7 +32,7 @@
                 <div class="mt-3 space-y-2">
                     @foreach ($question['options'] as $key => $label)
                         <label class="flex cursor-pointer items-start gap-2 text-sm text-gray-700 dark:text-gray-200">
-                            <input type="radio" wire:model="answers.{{ $qid }}" value="{{ $key }}" class="mt-1">
+                            <input type="radio" name="answers[{{ $qid }}]" wire:model="answers.{{ $qid }}" value="{{ $key }}" class="mt-1">
                             <span>{{ $label }}</span>
                         </label>
                     @endforeach
