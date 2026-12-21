@@ -13,6 +13,13 @@ zero ipm) plus the approved negation rule's band-2 applications (sheet 3, H9097)
             policy-negation-glosses) — sheets 3+ card the rule's applications:
             band-2 negation rows whose wording the agent proposed and banded.
 
+Sheet 4 (H9221, 21-12-2026) cards the REWORD family only: the negation-class
+overflow rows plus the pre-sheet-3 legacy proposals (whose roots rows now key by
+root_iast — the pass-1 rank-number keys never matched the regenerated lint).
+The sheet-3 voter preference (band-2 measured dictionary current beats a
+colloquial pair) keeps those rows off the sheet — counted, not hidden. Swap
+cards pool for sheet 5.
+
 Approve = show the proposal on the card; Reject = keep the current gloss. Nothing is
 applied here — the seeds are generated fixtures; the upstream feeds carry the fix.
 
@@ -52,9 +59,9 @@ SOURCES = {
     "roots": ("Топ-570 корней (колода корней)", "root_iast",
               "database/seeders/data/roots_frequency_ru.tsv"),
 }
-SHEET_ID = "systema-sanscriticum-nkrya-gloss-lint_rare-swaps3_16-12-2026"
+SHEET_ID = "systema-sanscriticum-nkrya-gloss-lint_rare-swaps4_21-12-2026"
 MAX_CARDS = 10
-VERIFIER = "Claude Code Opus 5.5 (claude-opus-5-5)"
+VERIFIER = "GLM 5.3 Flash (zai-coding-plan/glm-5.3-flash)"
 NEG_PREFIX = ("не", "бес", "без")
 FLAG_RU = {"inflected": "не в словарной форме", "inflected_ambiguous": "форма неоднозначна",
            "phrase": "фраза", "rare": "полоса 1", "soft_rare": "полоса 2",
@@ -126,9 +133,37 @@ def measure(gloss):
             "complete": ev.misses == 0}
 
 
+def decided_ids():
+    """Card ids already put to the voter (sheets 2-3 decisions JSONs).
+
+    A decided row never re-cards: rejects stay rejected (the proposals file keeps
+    them as proposals; no status column exists — verdicts live here), approves
+    were applied upstream. Sheet-2 ids (pre-#796 regeneration) match by pack +
+    lemma + empty locus where the row survived; H9096's phantom-walk fix dropped
+    the rest of that pack's voted rows.
+    """
+    import glob, json
+    ids = set()
+    for p in glob.glob(str(REPO / "review" / "systema-sanscriticum-nkrya-gloss-lint"
+                               "_*_decisions.json")):
+        with open(p, encoding="utf-8") as f:
+            ids |= {d.get("id") for d in json.load(f).get("decisions", [])}
+    return ids
+
+
 def screen(all_rows, proposals):
+    # sheet 4 (H9221): the reword family only — the negation-class overflow rows and
+    # the pre-sheet-3 legacy proposals. Rules changed against sheet 3:
+    #   1) rows already decided on sheets 2-3 (decisions JSONs) never re-card;
+    #   2) the sheet-3 VOTER PREFERENCE (recorded in the report §sheet-3, 6 of 8
+    #      contested two-word cards rejected): when the current gloss is a measured
+    #      band-2 dictionary word and the proposal is a colloquial multi-word pair,
+    #      the compact current stays — the row is counted, not carded;
+    #   3) swap cards (rare rows with a sa_ru_glossary synonym) pool for sheet 5 —
+    #      sheet 4 cards the agent-wording family the handoff scopes.
+    voted = decided_ids()
     counts = {"deterministic": 0, "lookup": 0, "agent": 0, "human": 0}
-    cards, negation = [], []
+    cards, negation, pref_skip, swap_pool, already = [], [], 0, 0, 0
     for name, rows in all_rows.items():
         key_col = SOURCES[name][1]
         for r in rows:
@@ -136,21 +171,28 @@ def screen(all_rows, proposals):
             low = r["gloss_ru"].strip().lower()
             if flags & {"rare", "soft_rare"} and low.startswith(NEG_PREFIX):
                 negation.append((name, r))
+            if card_id(name, r) in voted:
+                already += 1                # sheets 2-3 decided it; counted, not re-carded
+                continue
             if "rare" in flags:
                 prop = proposals.get((name, r.get(key_col, ""), r["gloss_ru"]))
                 if r["synonym_proposal"]:
-                    cards.append(("swap", name, r, None))
+                    swap_pool += 1          # sheet 5's cards; counted, not hidden
                 elif prop:
                     cards.append(("reword", name, r, prop))
                 else:
                     counts["agent"] += 1          # rare, nothing to propose yet: report only
             elif "soft_rare" in flags:
-                # sheet 3 (H9097): applies the negation rule APPROVED on sheet 2
-                # (16-12 vote, card policy-negation-glosses) — a band-2 negation
-                # row whose wording the agent has proposed and banded becomes a
-                # reword card. Other band-2 rows stay notes, no vote (Q4).
+                # sheet 3 (H9097) carded band-2 negation rows that carry a banded
+                # proposal. Sheet 4 (H9221) applies the sheet-3 voter preference first:
+                # band-2 measured dictionary current + colloquial multi-word pair
+                # proposal -> keep the current (deterministic, no vote).
                 prop = proposals.get((name, r.get(key_col, ""), r["gloss_ru"]))
-                if low.startswith(NEG_PREFIX) and prop:
+                cur = rarest(r["nkrya_tokens"])
+                if (low.startswith(NEG_PREFIX) and prop and " " in prop["proposal"]
+                        and cur is not None and cur[1] == 2):
+                    pref_skip += 1          # voter preference (sheet-3 vote): no card
+                elif low.startswith(NEG_PREFIX) and prop:
                     cards.append(("reword", name, r, prop))
                 else:
                     counts["agent"] += 1          # band 2: a note, no vote (Q4)
@@ -158,7 +200,8 @@ def screen(all_rows, proposals):
                 counts["lookup"] += 1             # resolved by the Sanskrit part of speech
             elif "inflected" in flags:
                 counts["deterministic"] += 1      # dictionary form, no vote (Q2)
-    return counts, cards, negation
+    counts["deterministic"] += pref_skip
+    return counts, cards, negation, pref_skip, swap_pool, already
 
 
 def card_id(name, r):
@@ -233,7 +276,7 @@ def row_card(kind, name, r, prop):
                          "resources/data/nkrya_lint/nkrya_evidence_cache.tsv",
                          "resources/data/sa_ru_glossary.json" if kind == "swap"
                          else "resources/data/nkrya_lint/reword_proposals.tsv"],
-             "verified_date": "16-12-2026"}
+             "verified_date": "21-12-2026"}
     return item, stamp
 
 
@@ -241,13 +284,10 @@ def row_card(kind, name, r, prop):
 def build(out):
     from csl_pyutil import render_review_sheet
     all_rows = {n: read(n) for n in SOURCES}
-    counts, cand, negation = screen(all_rows, read_proposals())
-    # sheet 3 (H9097): the negation rule was APPROVED on sheet 2 (card
-    # policy-negation-glosses, decisions JSON in review/), so this sheet cards
-    # the rule's applications instead of re-asking the policy question —
-    # negation-class cards first (band 2 negation rows now carry banded
-    # proposals via screen's soft_rare branch), then the rest: swaps first,
-    # lemmas before roots.
+    counts, cand, negation, pref_skip, swap_pool, already = screen(all_rows, read_proposals())
+    # sheet 4 (H9221): the reword family only — negation-class cards first (the
+    # approved rule's band-1 remainder), then the legacy proposals: lemmas before
+    # roots. Swap cards pool for sheet 5 (screen()).
     neg_ids = {(n, r.get(SOURCES[n][1], "")) for n, r in negation}
     cand.sort(key=lambda c: ((c[1], c[2].get(SOURCES[c[1]][1], "")) not in neg_ids,
                              c[0] != "swap", c[1] != "lemmas",
@@ -276,14 +316,14 @@ def build(out):
     config = {
         "sheet_id": SHEET_ID,
         "title": "НКРЯ: редкие слова на карточках для начинающих — заменить?",
-        "subtitle": ("%d карточек — применения правила для слов с отрицанием a-/an- "
-                     "(одобрено на листе 2): слитное редкое слово заменяется "
-                     "формулировкой из частых слов.%s") % (
+        "subtitle": ("%d карточек — замены книжных редких слов: слово полосы 1 (реже "
+                     "одного на миллион) на формулировку из частых слов или частый "
+                     "словарный синоним.%s") % (
             len(items), (" Ещё %d таких строк — в следующем листе." % overflow) if overflow else ""),
         "footer": "H5285 · nkrya_gloss_lint.py · " + VERIFIER,
         "approve_label": "Заменить", "reject_label": "Оставить",
         "filters": [(n, SOURCES[n][0]) for n in SOURCES],
-        "generated": "16-12-2026",
+        "generated": "21-12-2026",
         "show_ids": True, "note_min_height_px": 88,
         # card ids are the Sanskrit lemma itself (SLP1/IAST); the only opaque ids a card could
         # mention are handoff numbers — none do, and the gate would demand a label if one did
@@ -295,8 +335,12 @@ def build(out):
     screening = {**counts, "evidence_path": BLOB + REPORT,
                  "rules": ["inflected -> dictionary form (grill Q2, no vote)",
                            "inflected_ambiguous -> Sanskrit part of speech (lookup)",
-                           "soft_rare band 2 -> note only (grill Q4), except negation rows "
-                           "with a banded agent wording: the rule approved on sheet 2 cards them",
+                           "%d rows already decided on sheets 2-3 (decisions files; "
+                           "rejects stay rejected) -> no card" % already,
+                           "%d band-2 negation rows keep the compact dictionary word over "
+                           "the colloquial pair (sheet-3 voter preference, 6/8 rejected "
+                           "16-12) -> no card" % pref_skip,
+                           "%d synonym swaps pooled for sheet 5" % swap_pool,
                            "rare without any proposal -> report only"]}
     page = render_review_sheet(items, config, screening=screening, manifest=manifest)
     page = page.replace("</body>", "<!-- ssb-evidence: %s -->\n</body>" %
