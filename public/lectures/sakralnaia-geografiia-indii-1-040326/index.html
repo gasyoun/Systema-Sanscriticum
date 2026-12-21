@@ -2529,6 +2529,8 @@
   }
 
   document.addEventListener('click', function(e) {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+
     // Ловим клики на ссылки §N в глоссарии и на ссылки термина из текста
     var a = e.target.closest(
       '.glossary-list .gterm-refs a[href^="#p"], ' +
