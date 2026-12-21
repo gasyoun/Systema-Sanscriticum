@@ -51,19 +51,18 @@
             'difficulty' => $filters['difficulty'],
         ]);
         $taxQs = $taxQuery !== [] ? '?'.http_build_query($taxQuery) : '';
-        $tabs = [
+        $languages = [
             'sa' => 'Санскрит',
             'hi' => 'Хинди',
             'all' => 'Все',
         ];
         $wordForLang = ['sa' => null, 'hi' => 'hindi', 'all' => 'vse'];
     @endphp
-    <div class="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Язык колод">
-        @foreach($tabs as $code => $label)
+    <nav class="mb-6 flex flex-wrap gap-2" aria-label="Язык колод">
+        @foreach($languages as $code => $label)
             @php $active = $lang === $code; $tabWord = $wordForLang[$code]; @endphp
             <a href="{{ ($tabWord ? route('srs.index.lang', ['word' => $tabWord]) : route('srs.index')).$taxQs }}"
-               role="tab"
-               aria-selected="{{ $active ? 'true' : 'false' }}"
+               @if($active) aria-current="page" @endif
                class="inline-flex items-center px-4 py-2 rounded-xl text-sm font-bold transition-colors
                       {{ $active
                           ? 'bg-brand text-white'
@@ -71,7 +70,7 @@
                 {{ $label }}
             </a>
         @endforeach
-    </div>
+    </nav>
 
     {{-- H7966 (трек А) — discovery-фильтры таксономии: тема / размер / сложность. --}}
     <form method="GET" action="{{ url($canonicalPath) }}" class="mb-6 flex flex-wrap items-end gap-3"
