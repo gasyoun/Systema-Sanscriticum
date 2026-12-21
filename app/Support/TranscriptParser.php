@@ -61,30 +61,29 @@ final class TranscriptParser
      */
     private static function parseFromDisk(string $disk, string $path): array
     {
-        // Ключ кэша включает диск и mtime: при перезаливке файла кэш инвалидируется сам.
+        // Версия разбора, диск и mtime отделяют старую разбивку и перезалитые файлы.
         $mtime = Storage::disk($disk)->lastModified($path);
-        $cacheKey = 'transcript_sentences:'.$disk.':'.hash('sha256', $path).':'.$mtime;
+        $cacheKey = 'transcript_sentences:v2:'.$disk.':'.hash('sha256', $path).':'.$mtime;
 
         return Cache::rememberForever($cacheKey, function () use ($disk, $path): array {
             $data = json_decode(Storage::disk($disk)->get($path), true);
-            $words = self::wordsFrom(is_array($data) ? $data : []);
+            $words = array_values(self::wordsFrom(is_array($data) ? $data : []));
 
             $sentences = [];
             $currentSentence = '';
             $sentenceStart = 0;
             $sentenceEnd = 0;
 
-            foreach ($words as $wordData) {
+            foreach ($words as $index => $wordData) {
                 if (empty($currentSentence)) {
                     $sentenceStart = $wordData['start'] ?? 0;
                 }
 
-                $word = $wordData['punctuated_word'] ?? $wordData['word'] ?? '';
+                $word = self::wordText($wordData);
                 $currentSentence .= $word.' ';
                 $sentenceEnd = $wordData['end'] ?? $sentenceStart;
 
-                // Слово кончается точкой/вопросом/восклицанием — закрываем предложение.
-                if (preg_match('/[.!?]$/', trim($word))) {
+                if (self::endsSentence($word, $words, $index)) {
                     $sentences[] = self::makeSentence($sentenceStart, $sentenceEnd, $currentSentence);
                     $currentSentence = '';
                 }
@@ -97,6 +96,30 @@ final class TranscriptParser
 
             return $sentences;
         });
+    }
+
+    private static function wordText(mixed $word): string
+    {
+        return $word['punctuated_word'] ?? $word['word'] ?? '';
+    }
+
+    private static function endsSentence(string $word, array $words, int $index): bool
+    {
+        $word = trim($word);
+
+        if (preg_match('/[.!?]\z/', $word)) {
+            return true;
+        }
+
+        if (! preg_match('/[.!?][»›”’"\']+\z/u', $word)) {
+            return false;
+        }
+
+        // «Стой!» — крикнул он. Тире и строчная буква продолжают прямую речь словами автора.
+        $next = self::wordText($words[$index + 1] ?? []);
+        $afterNext = self::wordText($words[$index + 2] ?? []);
+
+        return ! preg_match('/^[—–-]\s*\p{Ll}/u', trim($next).' '.trim($afterNext));
     }
 
     /**

@@ -173,11 +173,12 @@ class GameEvent extends Model
      *
      * @return list<array{drill: string, band: ?string, item: string, rounds: int, median_ms: int, avg_ms: int, wrong_rate: float}>
      */
-    public static function difficulty(\DateTimeInterface $since): array
+    public static function difficulty(\DateTimeInterface $since, ?string $drill = null): array
     {
         $events = static::query()
             ->where('event', self::ITEM_RESULT)
             ->where('created_at', '>=', $since)
+            ->when($drill !== null, fn ($query) => $query->where('drill', $drill))
             ->get(['drill', 'band', 'payload']);
 
         $acc = [];
