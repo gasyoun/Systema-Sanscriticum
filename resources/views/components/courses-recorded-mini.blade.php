@@ -84,7 +84,13 @@
             <div @if($hasSlider) class="overflow-hidden" @endif>
                 <div @if($hasSlider) class="flex transition-transform duration-500 ease-out" x-bind:style="`transform: translateX(-${slide * 100}%)`" @endif>
                     @foreach($chunks as $chunk)
-                        <div @if($hasSlider) class="w-full shrink-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6" @else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6" @endif>
+                        <div @if($hasSlider)
+                                 class="w-full shrink-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6"
+                                 x-bind:inert="slide !== {{ $loop->index }}"
+                                 @if(!$loop->first) inert @endif
+                             @else
+                                 class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6"
+                             @endif>
                             @foreach($chunk as $course)
                                 @php
                                     $minPrice = $course->tariffs

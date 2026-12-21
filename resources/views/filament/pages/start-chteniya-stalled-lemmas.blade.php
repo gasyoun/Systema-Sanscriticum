@@ -15,7 +15,7 @@
             <table class="w-full text-sm">
                 <thead>
                     <tr class="text-left text-gray-500 border-b border-gray-700/60">
-                        <th class="py-2 pr-4">Лемма</th>
+                        <th class="py-2 pr-4">Ключ леммы</th>
                         <th class="py-2 pr-4">Пакет</th>
                         <th class="py-2 pr-4">Открытий</th>
                         <th class="py-2 pr-4">Студентов</th>
@@ -25,7 +25,12 @@
                 <tbody>
                     @foreach($rows as $row)
                         <tr class="border-b border-gray-800/60">
-                            <td class="py-2 pr-4 font-semibold" lang="sa-Latn">{{ $row['surface'] }}</td>
+                            <td class="py-2 pr-4">
+                                <code class="font-semibold">{{ $row['lemma_slp1'] }}</code>
+                                @if(filled($row['surface']) && $row['surface'] !== $row['lemma_slp1'])
+                                    <div>В тексте: <span lang="sa-Latn">{{ $row['surface'] }}</span></div>
+                                @endif
+                            </td>
                             <td class="py-2 pr-4 text-gray-400">{{ $row['pack'] }}</td>
                             <td class="py-2 pr-4">{{ $row['lookups'] }}</td>
                             <td class="py-2 pr-4">{{ $row['students'] }}</td>
