@@ -14,8 +14,8 @@ use Tests\TestCase;
 /**
  * H3762 — Cologne CDSL link-out on /slovar entry pages.
  *
- * The IAST→SLP1 expectations are the sanskrit-util golden pairs; the URL shape
- * is SHARED_CODE.md row 22 (csl-atlas cologne-links.mjs entryUrl()).
+ * The IAST→SLP1 expectations are the sanskrit-util golden pairs. The
+ * dictionary's entry point reads the input scheme from the input parameter.
  */
 class SlovarCdslLinksTest extends TestCase
 {
@@ -91,20 +91,25 @@ class SlovarCdslLinksTest extends TestCase
         $this->assertCount(2, $links);
         $this->assertSame(['mw', 'pwg'], array_column($links, 'code'));
         $this->assertSame(
-            'https://www.sanskrit-lexicon.uni-koeln.de/scans/MWScan/2020/web/webtc/indexcaller.php?key=saMsAra&transLit=slp1&filter=roman',
+            'https://www.sanskrit-lexicon.uni-koeln.de/scans/MWScan/2020/web/webtc/indexcaller.php?key=saMsAra&input=slp1&filter=roman',
             $links[0]['url'],
         );
-        $this->assertStringContainsString('/PWGScan/2020/', $links[1]['url']);
+        $this->assertSame(
+            'https://www.sanskrit-lexicon.uni-koeln.de/scans/PWGScan/2020/web/webtc/indexcaller.php?key=saMsAra&input=slp1&filter=roman',
+            $links[1]['url'],
+        );
         $this->assertStringNotContainsString('AP90', implode(' ', array_column($links, 'url')));
     }
 
     public function test_word_page_renders_cdsl_block_for_resolvable_headword(): void
     {
-        $this->makeWord();
+        $this->makeWord(['iast' => 'dharma', 'devanagari' => 'धर्म', 'cyrillic' => 'дхарма', 'translation' => 'дхарма']);
 
-        $res = $this->get('/slovar/yoga')->assertOk();
+        $res = $this->get('/slovar/dharma')->assertOk();
         $res->assertSee('В словарях CDSL');
-        $res->assertSee('scans/MWScan/2020/web/webtc/indexcaller.php?key=yoga&amp;transLit=slp1&amp;filter=roman', false);
+        foreach (['MW', 'PWG'] as $dictionary) {
+            $res->assertSee('scans/'.$dictionary.'Scan/2020/web/webtc/indexcaller.php?key=Darma&amp;input=slp1&amp;filter=roman', false);
+        }
         $res->assertSee('rel="nofollow noopener"', false);
     }
 

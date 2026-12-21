@@ -110,7 +110,7 @@
             /* --- МОБИЛКА: Выезжает снизу --- */
             left-0 right-0 bottom-0 h-[85vh] 
          "
-         :class="isMobileFormOpen ? 'translate-y-0' : 'translate-y-full lg:translate-y-0'">
+         :class="isMobileFormOpen ? 'translate-y-0' : 'max-lg:invisible translate-y-full lg:translate-y-0'">
         
         <div class="w-full h-full bg-[#FBF3E7] rounded-t-[2rem] lg:rounded-[32px] shadow-[0_20px_50px_rgba(0,0,0,0.15)] flex flex-col relative overflow-hidden border border-[#e8dcc8]">
             
