@@ -51,7 +51,7 @@ cp .env.example .env         # then edit .env — set the real hosts
 ### Config-driven base URL (never hardcoded)
 
 The cabinet host is selected by `CAP_ENV` and read from `.env` (see
-[`.env.example`](.env.example)) — it is **not** hardcoded anywhere in source. Missing
+[`.env.example`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/mobile/.env.example)) — it is **not** hardcoded anywhere in source. Missing
 config fails the build loudly rather than shipping a wrong host.
 
 ```sh
