@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Shop;
 
+use App\Livewire\Shop\CourseCatalog;
 use App\Models\Category;
 use App\Models\Course;
 use App\Models\Teacher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -18,6 +20,56 @@ use Tests\TestCase;
 class CatalogPrettyUrlsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_livewire_search_share_link_preserves_a_literal_hyphen(): void
+    {
+        $term = 'Бхагавад-гита';
+        $matching = Course::factory()->create(['title' => 'Текст: Бхагавад-гита']);
+        $nonMatching = Course::factory()->create(['title' => 'Курс о Бхагавад гита']);
+
+        $catalog = Livewire::test(CourseCatalog::class)
+            ->set('search', $term)
+            ->assertSee($matching->title)
+            ->assertDontSee($nonMatching->title);
+
+        $expression = $catalog->effects['xjs'][0]['expression'];
+        $this->assertMatchesRegularExpression('/^history\.replaceState\(history\.state, "", (.+)\)$/', $expression);
+        preg_match('/^history\.replaceState\(history\.state, "", (.+)\)$/', $expression, $parts);
+        $path = json_decode($parts[1], true, flags: JSON_THROW_ON_ERROR);
+        // Browser navigation percent-encodes non-ASCII path segments.
+        $path = implode('/', array_map('rawurlencode', explode('/', $path)));
+
+        $this->get($path)
+            ->assertOk()
+            ->assertViewHas('initialSearch', $term)
+            ->assertSee($matching->title)
+            ->assertDontSee($nonMatching->title)
+            ->assertSee('<link rel="canonical" href="'.url('/online').'">', false);
+
+        $this->get('/online/poisk/'.rawurlencode($term))
+            ->assertOk()
+            ->assertViewHas('initialSearch', 'Бхагавад гита')
+            ->assertSee($nonMatching->title)
+            ->assertDontSee($matching->title);
+    }
+
+    public function test_exact_search_legacy_query_redirects_once_and_rejects_mixed_search_facets(): void
+    {
+        $term = 'Тест/раздел? часть #2';
+        $redirect = $this->get('/online?q='.rawurlencode($term))->assertStatus(301);
+        $path = $redirect->headers->get('Location');
+
+        $this->assertStringContainsString('/online/poisk-tekst/', $path);
+        $this->get($path)->assertOk()->assertViewHas('initialSearch', $term);
+        $this->get($path.'/poisk/other')->assertNotFound();
+        $this->get('/online/poisk-tekst/A')->assertNotFound();
+
+        $withBackslash = 'слово\\форма';
+        $backslashRedirect = $this->get('/online?q='.rawurlencode($withBackslash))->assertStatus(301);
+        $backslashPath = $backslashRedirect->headers->get('Location');
+        $this->assertStringContainsString('/online/poisk-tekst/', $backslashPath);
+        $this->get($backslashPath)->assertOk()->assertViewHas('initialSearch', $withBackslash);
+    }
 
     public function test_bare_catalog_is_indexable_and_self_canonical(): void
     {

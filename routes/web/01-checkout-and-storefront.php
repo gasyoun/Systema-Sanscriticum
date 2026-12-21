@@ -120,7 +120,7 @@ Route::get('/ga/{link}', TrackedLinkController::class)->name('tracked-link');
 // относительно /online/kursy/{slug} и т.п. не важен — совпадёт только
 // настоящий facet-путь. Парсинг/канонизация: App\Support\ShopCatalogUrl.
 Route::get('/online/{facets}', [ShopController::class, 'index'])
-    ->where('facets', '(kategoriya|format|uroven|prepodavatel|poisk)(/.+)*')
+    ->where('facets', '(kategoriya|format|uroven|prepodavatel|poisk|poisk-tekst)(/.+)*')
     ->name('shop.index.facets');
 
 // Клубное членство (H2645): публичный лендинг + прайсинг. Флаг
