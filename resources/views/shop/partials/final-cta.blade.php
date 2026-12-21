@@ -33,7 +33,7 @@
                 @endif
             </p>
             <a href="{{ $noTariffActions ? $catalogFallbackUrl : '#tariffs' }}"
-               class="inline-flex justify-center items-center px-10 py-4 text-base font-bold rounded-xl text-white bg-brand hover:bg-brand-hover transition-all hover:-translate-y-1 shadow-[0_0_30px_rgba(232,92,36,0.35)]">
+               class="inline-flex justify-center items-center px-10 py-4 text-base font-bold rounded-xl text-black bg-brand hover:bg-brand-hover transition-all hover:-translate-y-1 shadow-[0_0_30px_rgba(232,92,36,0.35)]">
                 {{ $ctaLabel }}
             </a>
         </div>
