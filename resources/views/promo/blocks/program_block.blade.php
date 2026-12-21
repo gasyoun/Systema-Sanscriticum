@@ -18,7 +18,8 @@
                     
                     {{-- Заголовок (Кнопка) --}}
                     <button @click="activeModule === {{ $index }} ? activeModule = null : activeModule = {{ $index }}"
-                            class="w-full flex items-center justify-between p-6 md:p-8 text-left focus:outline-none group transition-colors"
+                            :aria-expanded="activeModule === {{ $index }} ? 'true' : 'false'"
+                            class="w-full flex items-center justify-between p-6 md:p-8 text-left group transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-600"
                             :class="activeModule === {{ $index }} ? 'bg-orange-50/30' : ''">
                         
                         <div class="flex items-center gap-5 md:gap-7">
