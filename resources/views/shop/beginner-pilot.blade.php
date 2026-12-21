@@ -36,7 +36,7 @@
             <div class="rounded-xl border-2 border-brand bg-orange-50 p-5">
                 <h3 class="font-bold">Самостоятельно — бесплатно</h3>
                 <p>Два дня записей и вводные задания без личной проверки куратора. Начать можно сейчас.</p>
-                <a href="{{ route('marathon.show') }}#marathon-form" class="inline-flex mt-4 rounded-xl bg-brand px-5 py-3 text-white font-bold">Начать бесплатно →</a>
+                <a href="{{ route('marathon.show') }}#marathon-form" class="inline-flex mt-4 rounded-xl bg-[#c04514] px-5 py-3 text-white font-bold">Начать бесплатно →</a>
             </div>
             <div>
                 <h3 class="font-bold">С проверкой — {{ $offer['price'] }} ₽</h3>

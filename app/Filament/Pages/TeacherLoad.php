@@ -92,21 +92,12 @@ class TeacherLoad extends Page implements HasTable
                             return $query;
                         }
 
-                        return $query->where(function (Builder $q) use ($categoryId) {
-                            $q->whereHas(
-                                'courses',
-                                fn (Builder $q2) => $q2->whereHas(
-                                    'categories',
-                                    fn (Builder $q3) => $q3->where('categories.id', $categoryId)
-                                )
-                            )->orWhereHas(
-                                'coTaughtCourses',
-                                fn (Builder $q2) => $q2->whereHas(
-                                    'categories',
-                                    fn (Builder $q3) => $q3->where('categories.id', $categoryId)
-                                )
-                            );
-                        });
+                        // Shared groups display directions from all of their linked courses.
+                        $matchesDirection = fn (Builder $categories): Builder => $categories->whereKey($categoryId);
+
+                        return $query->where(fn (Builder $teachers) => $teachers
+                            ->whereHas('courses.groups.courses.categories', $matchesDirection)
+                            ->orWhereHas('coTaughtCourses.groups.courses.categories', $matchesDirection));
                     }),
             ]);
     }

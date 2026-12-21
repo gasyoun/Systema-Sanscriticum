@@ -34,7 +34,7 @@ class StuckStudentsWidget extends BaseWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(StuckStudentsReport::query()->orderBy('last_activity_at'))
+            ->query(StuckStudentsReport::query(withReworkCount: true)->orderBy('last_activity_at'))
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->label('Студент')

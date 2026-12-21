@@ -77,6 +77,30 @@ class UnsubscribeAndPrivacySettingsTest extends TestCase
         $this->assertDatabaseMissing('suppressed_emails', ['email' => 'reader@example.com']);
     }
 
+    public function test_unsubscribe_confirmation_points_to_the_public_newsletter_form_when_enabled(): void
+    {
+        config(['features.newsletter_subscribe' => true]);
+
+        $this->view('unsubscribe.show', ['email' => 'reader@example.test', 'done' => true])
+            ->assertSee('Снова включить анонсы на почту')
+            ->assertSee('форму «Подпишитесь на рассылку»')
+            ->assertSee('<a href="'.url('/').'">внизу главной страницы</a>', false);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Подпишитесь на рассылку')
+            ->assertSee('action="'.route('newsletter.subscribe').'"', false);
+    }
+
+    public function test_unsubscribe_confirmation_does_not_point_to_an_unavailable_newsletter_form(): void
+    {
+        config(['features.newsletter_subscribe' => false]);
+
+        $this->view('unsubscribe.show', ['email' => 'reader@example.test', 'done' => true])
+            ->assertSee('Снова включить анонсы на почту')
+            ->assertDontSee('форму «Подпишитесь на рассылку»');
+    }
+
     public function test_one_click_post_returns_200_without_csrf(): void
     {
         $user = $this->subscribedUser();

@@ -98,9 +98,9 @@ class StorageGrowthWidget extends Widget
                 'limit' => number_format((float) $snapshot['total_limit_mb'], 0, '.', ' ').' МБ',
                 'ratio' => ((int) round(
                     $snapshot['total_limit_mb'] > 0
-                        ? $snapshot['total_bytes'] / ($snapshot['total_limit_mb'] * 1048576)
+                        ? ($snapshot['total_bytes'] / ($snapshot['total_limit_mb'] * 1048576)) * 100
                         : 0
-                ) * 100).'%',
+                )).'%',
                 'level' => $snapshot['total_level'],
                 'eta' => $this->etaLabel(
                     (int) $snapshot['total_bytes'],

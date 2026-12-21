@@ -47,7 +47,7 @@
                      async save(rung) {
                          this.saving = true;
                          try {
-                             const r = await fetch(@json(route('placement.quiz.store')), {
+                             const r = await fetch(@js(route('placement.quiz.store')), {
                                  method: 'POST',
                                  headers: {
                                      'Content-Type': 'application/json',
