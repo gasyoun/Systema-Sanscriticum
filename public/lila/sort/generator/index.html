@@ -229,12 +229,19 @@
       JSON.stringify(cfg, null, 2) + ');\n' + '<\/script>\n</body>\n</html>\n';
   }
 
+  function readExportAsset(path) {
+    return fetch(path).then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.text();
+    });
+  }
+
   function download() {
     if (!lastConfig) return;
     setStatus("Собираю файл…");
     Promise.all([
-      fetch("../engine.css").then(function (r) { return r.text(); }),
-      fetch("../engine.js").then(function (r) { return r.text(); })
+      readExportAsset("../engine.css"),
+      readExportAsset("../engine.js")
     ]).then(function (parts) {
       var html = exportHtml(parts[0], parts[1]);
       var blob = new Blob([html], { type: "text/html;charset=utf-8" });
@@ -245,7 +252,7 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
       setStatus("Файл скачан — автономный HTML, готов к встраиванию.", "ok");
     }).catch(function () {
-      setStatus("Не удалось прочитать engine.css / engine.js (нужен http-доступ к папке).", "err");
+      setStatus("Не удалось собрать HTML: файлы упражнения недоступны. Попробуйте ещё раз.", "err");
     });
   }
 

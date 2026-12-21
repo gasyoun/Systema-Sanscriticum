@@ -713,7 +713,7 @@ function exFlash(zone, b, exId) {
   function render() {
     if (i >= deck.length) {
       var pct = Math.round(100 * known / deck.length);
-      zone.innerHTML = '<div class="quizq">Колода пройдена: знаете <b>' + known + ' / ' + deck.length + '</b></div>';
+      zone.innerHTML = '<div class="quizq">Колода пройдена: знаете <b>' + known + ' / ' + items.length + '</b></div>';
       var again = el('button', 'btn', 'Повторить');
       again.onclick = function () { deck = shuffle(items); i = 0; known = 0; render(); };
       zone.appendChild(again);

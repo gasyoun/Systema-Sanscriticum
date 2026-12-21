@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Student;
+
+use App\Models\Group;
+use App\Models\Schedule;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\DomCrawler\Crawler;
+use Tests\TestCase;
+
+class CalendarTravelTimezoneTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public static function travelZones(): array
+    {
+        return [
+            'India, ahead of Moscow' => ['Asia/Kolkata', '21:00', '23:00'],
+            'California, behind Moscow' => ['America/Los_Angeles', '10:30', '12:30'],
+        ];
+    }
+
+    #[DataProvider('travelZones')]
+    public function test_calendar_uses_the_travel_zone_through_the_selected_local_day(
+        string $zone,
+        string $moscowStart,
+        string $moscowEnd,
+    ): void {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Queue::fake();
+        config(['features.cabinet_hybrid' => false]);
+
+        $lastDay = CarbonImmutable::parse('2031-02-27 00:00', $zone);
+        $this->travelTo($lastDay->subDays(2)->setTime(12, 0));
+        $student = User::factory()->create(['timezone' => 'Europe/Moscow', 'tz_source' => 'manual']);
+        $group = Group::create(['name' => 'Учебная группа']);
+        $student->groups()->attach($group);
+
+        // Один и тот же урок остаётся видим в календаре по обе стороны полуночи.
+        $start = $lastDay->setTime(23, 30)->setTimezone('Europe/Moscow');
+        Schedule::create([
+            'group_id' => $group->id,
+            'title' => 'Вечернее занятие',
+            'start' => $start,
+            'end' => $start->addHours(2),
+        ]);
+
+        $dashboard = $this->actingAs($student)->get(route('student.dashboard'))->assertOk();
+        $form = (new Crawler($dashboard->getContent()))
+            ->filterXPath('//input[@name="tz_override_until"]/ancestor::form');
+        $this->post($form->attr('action'), [
+            'tz_override' => $zone,
+            'tz_override_until' => $lastDay->toDateString(),
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $travelHours = $moscowStart.' МСК · 23:30 ваше – '.$moscowEnd.' МСК · 01:30 ваше';
+        foreach ([
+            $lastDay->subDay()->setTime(12, 0),
+            $lastDay->setTime(12, 0),
+            $lastDay->endOfDay(),
+        ] as $when) {
+            $this->travelTo($when);
+            $this->assertSame($travelHours, $this->calendarHours(), $when->toIso8601String());
+        }
+
+        $this->travelTo($lastDay->addDay());
+        $this->assertSame($moscowStart.' – '.$moscowEnd, $this->calendarHours());
+    }
+
+    public function test_undated_override_and_unusable_legacy_zone_do_not_break_the_fallback(): void
+    {
+        $student = new User(['timezone' => 'Europe/Madrid', 'tz_override' => 'Asia/Kolkata']);
+        $this->assertSame('Asia/Kolkata', $student->effectiveTimezone());
+
+        $student->tz_override = 'Not/A_Timezone';
+        $student->tz_override_until = '2031-02-27';
+        $this->assertSame('Europe/Madrid', $student->effectiveTimezone());
+    }
+
+    private function calendarHours(): string
+    {
+        $page = $this->get(route('student.calendar'))->assertOk();
+        $card = (new Crawler($page->getContent()))->filterXPath('//h3[normalize-space(.)="Вечернее занятие"]/parent::div');
+
+        return $card->filterXPath('.//i[contains(@class, "fa-clock")]/parent::div')->text();
+    }
+}

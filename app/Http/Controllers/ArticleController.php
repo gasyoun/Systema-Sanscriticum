@@ -20,47 +20,58 @@ class ArticleController extends Controller
 {
     /**
      * Список статей: /s/{facets} — рубрика/поиск словами в пути (H3093-паттерн),
-     * без query string. Старые ?category=/?q= 301-редиректят на эквивалент;
-     * пагинация (?page=) остаётся query-параметром поверх пути.
+     * Старые ?category=/?q= обычно перенаправляются на эквивалентный маршрут.
+     * Поиск со слэшем сохраняется в ?q=; пагинация остаётся в ?page=.
      */
     public function index(Request $request, ?string $facets = null): View|RedirectResponse
     {
-        if ($request->hasAny(['category', 'q'])) {
-            $request->validate([
-                'q' => ['nullable', 'string', 'max:100'],
-                'category' => ['nullable', 'string', 'max:255', 'exists:article_categories,slug'],
-            ]);
-
-            $target = ArticlesCatalogUrl::build($request->input('category'), $request->input('q'));
-            if ($request->filled('page')) {
-                $target .= '?page='.(int) $request->input('page');
-            }
-
-            return redirect()->to($target, 301);
-        }
-
         $categorySlug = null;
         $categoryName = null;
         $search = null;
         $indexable = true;
 
-        if ($facets !== null) {
+        if ($request->hasAny(['category', 'q'])) {
+            $filters = $request->validate([
+                'q' => ['nullable', 'string', 'max:100'],
+                'category' => ['nullable', 'string', 'max:255', 'exists:article_categories,slug'],
+            ]);
+
+            $categorySlug = $filters['category'] ?? null;
+            $search = $filters['q'] ?? null;
+
+            // A literal slash cannot round-trip in a single poisk path segment.
+            if ($search === null || ! str_contains($search, '/')) {
+                $target = ArticlesCatalogUrl::build($categorySlug, $search);
+                if ($request->filled('page')) {
+                    $target .= '?page='.(int) $request->input('page');
+                }
+
+                return redirect()->to($target, 301);
+            }
+
+            $indexable = false;
+        } elseif ($facets !== null) {
             $parsed = ArticlesCatalogUrl::parse($facets);
             abort_if($parsed === null, 404);
 
-            if (isset($parsed['rubrika'])) {
-                $categorySlug = $parsed['rubrika'];
-                $categoryName = ArticleCategory::where('slug', $categorySlug)->value('name');
-                abort_if($categoryName === null, 404);
-            }
+            $categorySlug = $parsed['rubrika'] ?? null;
 
             if (isset($parsed['poisk'])) {
-                $search = ShopCatalogUrl::decodeWords($parsed['poisk']);
+                $poisk = $parsed['poisk'];
+                // Только дефисы в poisk — буквальный запрос, а не пробелы.
+                $search = preg_match('/\A-+\z/', $poisk) === 1
+                    ? $poisk
+                    : ShopCatalogUrl::decodeWords($poisk);
             }
 
             // Индексируем только «пусто» и «одна рубрика» — поиск (с рубрикой или без)
             // canonical-складывается вниз, как /online/{facets} для формата/уровня/поиска.
             $indexable = array_keys($parsed) === ['rubrika'];
+        }
+
+        if ($categorySlug !== null) {
+            $categoryName = ArticleCategory::where('slug', $categorySlug)->value('name');
+            abort_if($categoryName === null, 404);
         }
 
         // canonical всегда складывается до «пусто» или «одна рубрика», даже

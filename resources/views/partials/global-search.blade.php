@@ -9,7 +9,8 @@
      Клавиатура (GitHub-набор): Cmd/Ctrl+K и «/» фокусируют поле, ↑↓ ходят
      по топ-5, Enter — переход (выбранный результат или страница /poisk/{q}),
      Esc — закрыть. Мобайл: поле свёрнуто в иконку-лупу → полноэкранный оверлей.
-     No-JS/нет индекса: форма GET /poisk?q= … → 301 на path-style /poisk/{q}. --}}
+     No-JS/нет индекса: форма GET /poisk?q= … → 301 на path-style /poisk/{q};
+     запрос со слешем остаётся в ?q=. --}}
 
 @php
     $gsDark = ($variant ?? 'dark') === 'dark';
@@ -54,7 +55,10 @@
              this.open = this.results.length > 0;
              this.active = this.open ? 0 : -1;
          },
-         fullUrl() { return '/poisk/' + encodeURIComponent(this.q.trim()); },
+         fullUrl() {
+             const query = this.q.trim();
+             return (query.includes('/') || query === '.' || query === '..' ? '/poisk?q=' : '/poisk/') + encodeURIComponent(query);
+         },
          go(item) { if (item && item.url) { window.location.href = item.url; } },
          goFull() { if (this.q.trim()) { window.location.href = this.fullUrl(); } },
          focusInput() {
