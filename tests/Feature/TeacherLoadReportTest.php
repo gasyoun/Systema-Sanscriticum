@@ -170,4 +170,41 @@ class TeacherLoadReportTest extends TestCase
             ->assertSee('Teacher A')
             ->assertDontSee('Teacher B');
     }
+
+    public function test_direction_filter_matches_directions_shown_for_shared_groups(): void
+    {
+        $grammar = Category::factory()->create(['name' => 'Грамматика', 'sort_order' => 1]);
+        $vedic = Category::factory()->create(['name' => 'Ведийская литература', 'sort_order' => 2]);
+        $teacher = static fn (string $id): Teacher => Teacher::create([
+            'name' => 'Teacher '.$id,
+            'email' => $id.'@example.test',
+        ]);
+        $a = $teacher('a');
+        $b = $teacher('b');
+        $co = $teacher('co');
+        $ungrouped = $teacher('ungrouped');
+
+        $courseA = Course::factory()->create(['teacher_id' => $a->id]);
+        $courseA->categories()->attach($grammar);
+        $courseB = Course::factory()->create(['teacher_id' => $b->id]);
+        $courseB->categories()->attach($vedic);
+        $courseB->teachers()->attach($co);
+        Group::factory()->create()->courses()->attach([$courseA->id, $courseB->id]);
+        Course::factory()->create(['teacher_id' => $ungrouped->id])->categories()->attach($vedic);
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+
+        $page = Livewire::test(TeacherLoadPage::class)
+            ->assertCountTableRecords(4)
+            ->filterTable('direction', $vedic->id)
+            ->assertCanSeeTableRecords([$a, $b, $co])
+            ->assertCanNotSeeTableRecords([$ungrouped])
+            ->assertCountTableRecords(3);
+
+        $page->filterTable('direction', $grammar->id)
+            ->assertCanSeeTableRecords([$a, $b, $co])
+            ->assertCanNotSeeTableRecords([$ungrouped])
+            ->assertCountTableRecords(3);
+    }
 }

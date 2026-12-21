@@ -138,11 +138,22 @@ class CourseCatalog extends Component
     #[Computed]
     public function categories()
     {
-        return Category::query()
+        $hasFormatFilter = in_array($this->format, Course::FORMATS, true);
+        $categories = Category::query()
             ->where('is_visible', true)
             ->orderBy('sort_order')
-            ->withCount(['courses' => fn ($q) => PrivateArchiveEligibility::scopePublic($q->withOwnCatalogCard()->where('is_visible', true))])
+            ->withCount([
+                'courses' => fn ($q) => PrivateArchiveEligibility::scopePublic($q->withOwnCatalogCard()->where('is_visible', true))
+                    ->when($hasFormatFilter, fn ($q) => $q->where('format', $this->format)),
+            ])
             ->get();
+
+        // Если в выбранном формате нет подходящих тем, шаблон предлагает весь каталог.
+        if ($hasFormatFilter && ! $categories->contains(fn (Category $category) => $category->courses_count > 0)) {
+            return $categories->take(0);
+        }
+
+        return $categories;
     }
 
     #[Computed]

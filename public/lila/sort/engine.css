@@ -122,6 +122,14 @@
 }
 .sortx .bucket.over { border-color: var(--grp); }
 .sortx .bucket h2 { font-family: var(--serif); font-size: 18px; margin: 0 0 3px; font-weight: 600; text-wrap: balance; }
+.sortx button.group-target {
+  padding: 0; border: 0; border-radius: 2px; background: transparent; box-shadow: none;
+  color: inherit; font: inherit; text-align: inherit;
+}
+.sortx .placement-status {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
 .sortx .bucket .sub { font-size: 12px; letter-spacing: .04em; opacity: .82; margin: 0 0 12px; }
 .sortx .bucket img.grp-img { max-width: 100%; height: auto; border-radius: 6px; margin: 0 0 10px; display: block; }
 .sortx .drop { display: flex; flex-wrap: wrap; gap: 8px; min-height: 60px; align-content: flex-start; }

@@ -11,17 +11,29 @@
 {{--
     /otzyvy — все опубликованные отзывы «как у Glasp» (левая половина glasp.co/signup):
     градиент индиго → голубой, белые карточки без тени, колонки по 288 px медленно едут вверх.
-    Строго как у Glasp: текст целиком, без эффектов при наведении, лента не останавливается,
-    без звёзд оценки. Шапка и подвал сайта остаются (layouts.shop).
+    Текст целиком, без эффектов при наведении и без звёзд оценки.
+    Шапка и подвал сайта остаются (layouts.shop).
 
     Колонки собирает скрипт под ширину (floor(ширина / 288), по кругу — каждый отзыв ровно в
     одной колонке, на телефоне одна колонка). Все колонки едут с одной скоростью (~5 px/с, как
     у Glasp) бесшовно: колонка повторена дважды, длительность = высота набора / скорость.
-    Без JS и при prefers-reduced-motion — статичная сетка всех отзывов на том же фоне: она же
-    источник для скрипта, её видят поисковики и читалки.
+    По переключателю, без JS и при prefers-reduced-motion — статичная сетка всех отзывов
+    на том же фоне: она же источник для скрипта и доступна без анимации.
 --}}
 @section('content')
 <style>
+    .glx-controls { background: #e0e7ff; padding: 10px 12px; text-align: center; }
+    .glx-mode {
+        min-height: 44px;
+        border: 1px solid #3730a3;
+        border-radius: 8px;
+        padding: 8px 12px;
+        background: #fff;
+        color: #312e81;
+    }
+    .glx-mode[aria-pressed="true"] { background: #312e81; color: #fff; }
+    .glx-mode:focus { outline: 2px solid #111827; outline-offset: 3px; }
+
     .glx-stage {
         position: relative;
         background: linear-gradient(to right, #818CF8, #60A5FA);
@@ -56,6 +68,12 @@
 <section data-analytics="testimonials-library">
     <h1 class="sr-only">Отзывы учеников</h1>
 
+    <div class="glx-controls" data-glx-controls hidden>
+        <button type="button" class="glx-mode" aria-controls="glx-stage" aria-pressed="false">
+            Показывать отзывы без движения
+        </button>
+    </div>
+
     <div class="glx-stage" id="glx-stage">
         <div class="glx-source" data-glx-source>
             @foreach ($testimonials as $t)
@@ -78,8 +96,9 @@
                         </figcaption>
                         <blockquote class="glx-body">{{ $t->body }}</blockquote>
                         @if ($t->mediaLink())
-                            <a href="{{ $t->mediaLink() }}" target="_blank" rel="noopener" class="glx-media">
-                                <i class="fas fa-play-circle"></i> Смотреть/слушать отзыв
+                            <a href="{{ $t->mediaLink() }}" target="_blank" rel="noopener" class="glx-media"
+                                aria-label="Смотреть/слушать отзыв: {{ $t->author_name }}">
+                                <i class="fas fa-play-circle" aria-hidden="true"></i> Смотреть/слушать отзыв
                             </a>
                         @endif
                     </figure>
@@ -109,11 +128,6 @@
         // округлением, ширина колонки растягивается (≈288 px).
         function columnCount() {
             return Math.max(1, Math.min(items.length, Math.round(stage.clientWidth / COL_W)));
-        }
-        function hideCopy(node) {
-            // Повтор для бесконечной петли: не для читалок и не для Tab.
-            node.setAttribute('aria-hidden', 'true');
-            node.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
         }
         // Длительность каждой колонки — от её высоты: все едут с одной скоростью.
         function timeColumns(randomStart) {
@@ -150,7 +164,9 @@
                     set.className = 'glx-set';
                     list.forEach(function (item, k) {
                         const clone = item.cloneNode(true);
-                        if (copy || k >= bucket.length) hideCopy(clone);
+                        // Ссылки движутся за пределы видимой области: Tab работает в статичной сетке.
+                        clone.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
+                        if (copy || k >= bucket.length) clone.setAttribute('aria-hidden', 'true');
                         set.appendChild(clone);
                     });
                     track.appendChild(set);
@@ -162,12 +178,30 @@
         }
 
         build();
+        const controls = stage.parentElement.querySelector('[data-glx-controls]');
+        const toggle = controls.querySelector('button');
+        toggle.addEventListener('click', function () {
+            const staticView = !stage.classList.toggle('glx-live');
+            toggle.setAttribute('aria-pressed', String(staticView));
+            if (!staticView) {
+                build();
+                timeColumns(false);
+            }
+        });
+        controls.hidden = false;
+
         // Шрифт Inter приходит позже — высоты меняются, пересчитываем скорость без нового старта.
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { timeColumns(false); });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+            if (stage.classList.contains('glx-live')) timeColumns(false);
+        });
         let resizeTimer = 0;
         window.addEventListener('resize', function () {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(function () { build(); timeColumns(false); }, 200);
+            resizeTimer = setTimeout(function () {
+                if (!stage.classList.contains('glx-live')) return;
+                build();
+                timeColumns(false);
+            }, 200);
         });
     })();
 </script>
