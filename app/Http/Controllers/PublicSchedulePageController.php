@@ -322,6 +322,13 @@ class PublicSchedulePageController extends Controller
             $lessonsCount += count($post->lessons);
             $pastTotal += $post->pastCount;
 
+            if ($post->overview !== null && ! $post->overview['is_past']) {
+                $start = Carbon::parse($post->overview['start']);
+                if ($next === null || $start->lt($next)) {
+                    $next = $start;
+                }
+            }
+
             foreach ($post->lessons as $lesson) {
                 if ($lesson['is_past']) {
                     continue;
