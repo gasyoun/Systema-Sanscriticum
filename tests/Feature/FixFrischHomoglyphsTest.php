@@ -134,6 +134,6 @@ class FixFrischHomoglyphsTest extends TestCase
 
         // Cyrillic-homoglyph dirt used to suppress the CDSL link-out; the repair unlocks it.
         $this->get('/slovar/druma')->assertOk()
-            ->assertSee('indexcaller.php?key=druma&amp;transLit=slp1&amp;filter=roman', false);
+            ->assertSee('indexcaller.php?key=druma&amp;input=slp1&amp;filter=roman', false);
     }
 }
