@@ -7,6 +7,7 @@ use App\Models\CourseWaitlistItem;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -145,6 +146,60 @@ class TeachersPublicPagesTest extends TestCase
             ->assertSee('Санскрит с нуля')
             ->assertSee('/k/'.$visible->slug, false)
             ->assertDontSee('Скрытый курс без витрины');
+    }
+
+    public function test_course_picker_keeps_the_visitor_on_the_selected_teachers_courses(): void
+    {
+        $teacher = Teacher::factory()->create(['page_enabled' => true, 'page_slug' => 'current-teacher']);
+        $course = Course::factory()->live()->create(['teacher_id' => $teacher->id]);
+        $other = Course::factory()->live()->create();
+
+        $html = $this->get(route('teachers.show', $teacher->page_slug))->assertOk()->getContent();
+        $page = new Crawler($html);
+        $cta = $this->publicCoursePicker($page);
+        $this->assertSame('#teacher-courses', $cta->attr('href'));
+        $this->assertSame('К курсам преподавателя', $cta->text());
+
+        $list = $page->filter($cta->attr('href'));
+        $this->assertCount(1, $list);
+        $this->assertStringContainsString('Курсы преподавателя', $list->text());
+        $coursePath = route('shop.course.show', $course->slug);
+        $this->assertGreaterThan(0, $list->filter('a[href="'.$coursePath.'"]')->count());
+        $this->assertStringNotContainsString($other->title, $list->text());
+        $this->get($coursePath)->assertOk()->assertSee($course->title);
+    }
+
+    public function test_course_picker_keeps_an_archive_only_list_without_promising_live_groups(): void
+    {
+        $teacher = Teacher::factory()->create(['page_enabled' => true, 'page_slug' => 'recordings-teacher']);
+        Course::factory()->create(['teacher_id' => $teacher->id, 'format' => 'recorded']);
+
+        $html = $this->get(route('teachers.show', $teacher->page_slug))->assertOk()->getContent();
+        $page = new Crawler($html);
+        $cta = $this->publicCoursePicker($page);
+        $this->assertSame('#teacher-courses', $cta->attr('href'));
+        $this->assertStringContainsString('В записи', $page->filter($cta->attr('href'))->text());
+        $this->assertStringNotContainsString('живые группы', $cta->ancestors()->eq(1)->text());
+    }
+
+    public function test_course_picker_uses_an_explicit_full_catalog_link_when_the_list_is_empty(): void
+    {
+        $teacher = Teacher::factory()->create(['page_enabled' => true, 'page_slug' => 'no-public-courses']);
+        Course::factory()->hidden()->create(['teacher_id' => $teacher->id]);
+        Course::factory()->create(['teacher_id' => $teacher->id, 'is_active' => false]);
+
+        $html = $this->get(route('teachers.show', $teacher->page_slug))->assertOk()->getContent();
+        $page = new Crawler($html);
+        $cta = $this->publicCoursePicker($page);
+        $this->assertCount(0, $page->filter('#teacher-courses'));
+        $this->assertSame(route('shop.index'), $cta->attr('href'));
+        $this->assertSame('Все курсы', $cta->text());
+        $this->get($cta->attr('href'))->assertOk();
+    }
+
+    private function publicCoursePicker(Crawler $page): Crawler
+    {
+        return $page->filterXPath('//main//a[normalize-space(.) = "Не знаете, с чего начать?"]/preceding-sibling::a[1]');
     }
 
     public function test_public_page_url_is_null_while_disabled(): void
