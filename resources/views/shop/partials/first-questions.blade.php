@@ -31,7 +31,7 @@
             'icon' => 'fas fa-clock',
             'q' => 'У меня мало времени. Успею?',
             'a' => 'Записи каждого занятия остаются с вами бессрочно: можно заниматься в своем темпе, пропуск — не катастрофа.',
-            'href' => route('shop.index', ['format' => 'recorded']),
+            'href' => route('shop.index.facets', ['facets' => 'format/recorded']),
             'cta' => 'Курсы в записи',
         ],
         [
