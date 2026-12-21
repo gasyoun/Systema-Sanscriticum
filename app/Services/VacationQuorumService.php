@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\User;
 use App\Models\VacationQuorumPoll;
 use App\Services\Access\TelegramAdminNotifier;
+use App\Support\Plural;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -267,10 +268,11 @@ class VacationQuorumService
         ]);
 
         $this->notifier->notifyAdmins(sprintf(
-            '🗑 Группа «%s» распущена (%s) —%d занятий снято.',
+            '🗑 Группа «%s» распущена (%s). Снято с расписания: %d %s.',
             $group->name,
             $approver ? ('одобрил '.($approver->name ?? 'админ')) : 'одобрено в Filament',
-            $removed
+            $removed,
+            Plural::ru($removed, 'занятие', 'занятия', 'занятий')
         ));
 
         Log::info('VacationQuorum: group dissolved', [

@@ -28,7 +28,7 @@
                     <div class="absolute -top-10 -right-10 w-32 h-32 bg-gradient-to-bl from-orange-50 to-transparent rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-0"></div>
 
                     {{-- Значение (Уменьшенный и аккуратный шрифт) --}}
-                    <div class="relative z-10 text-2xl md:text-2xl font-extrabold text-[#101010] mb-3 group-hover:text-brand group-hover:scale-105 transition-transform duration-500 tracking-tight">
+                    <div class="relative z-10 max-w-full break-words text-2xl md:text-2xl font-extrabold text-[#101010] mb-3 group-hover:text-brand group-hover:scale-105 transition-transform duration-500 tracking-tight">
                         {{ $item['value'] }}
                     </div>
 
@@ -36,7 +36,7 @@
                     <div class="w-6 h-1 bg-gray-200 rounded-full mb-4 group-hover:w-12 group-hover:bg-brand/50 transition-all duration-500 relative z-10"></div>
 
                     {{-- Подпись --}}
-                    <p class="relative z-10 text-gray-500 text-xs md:text-sm font-bold uppercase tracking-widest leading-relaxed">
+                    <p class="relative z-10 max-w-full break-words text-gray-500 text-xs md:text-sm font-bold uppercase tracking-widest leading-relaxed">
                         {{ $item['label'] }}
                     </p>
                     

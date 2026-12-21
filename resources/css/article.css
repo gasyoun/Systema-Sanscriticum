@@ -196,6 +196,7 @@
  
 /* ── ARTICLE BODY ── */
 .article-page .article-body { min-width: 0; }
+.article-page .article-body pre { overflow-x: auto; }
  
 .article-page .article-intro {
     background: var(--art-bg-card); border-radius: 24px; padding: 36px 40px;

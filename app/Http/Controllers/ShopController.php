@@ -81,13 +81,23 @@ class ShopController extends Controller
             if (isset($parsed['prepodavatel'])) {
                 // Толерантный резолв (MG 02-09-2026): «Екатерина-Костина» и
                 // «Костина-Екатерина-Александровна» ведут на одного преподавателя.
-                $teacher = Teacher::resolveByName(ShopCatalogUrl::decodeWords($parsed['prepodavatel']));
+                $teacherName = ShopCatalogUrl::decodeWords($parsed['prepodavatel']);
+                $teacher = Teacher::resolveByName($teacherName);
+                // Сохраняем приоритет старых ссылок, затем проверяем двойные имена.
+                if ($teacher === null && str_contains($parsed['prepodavatel'], '-')) {
+                    $teacher = Teacher::whereRaw("REPLACE(name, '-', ' ') = ?", [$teacherName])->first();
+                }
                 abort_if($teacher === null, 404);
                 $initial['initialTeacherId'] = (string) $teacher->id;
             }
 
             if (isset($parsed['poisk'])) {
-                $initial['initialSearch'] = ShopCatalogUrl::decodeWords($parsed['poisk']);
+                $poisk = $parsed['poisk'];
+                // Сегмент только из ASCII-дефисов сохраняем буквально: иначе
+                // decodeWords() превратит его в пробелы и поиск расширится.
+                $initial['initialSearch'] = preg_match('/\A-+\z/', $poisk) === 1
+                    ? $poisk
+                    : ShopCatalogUrl::decodeWords($poisk);
             }
 
             // Индексируем только «пусто» и «одна категория» — остальные комбинации

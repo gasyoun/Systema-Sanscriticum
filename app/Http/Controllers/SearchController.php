@@ -11,7 +11,8 @@ use Illuminate\Http\Request;
  *
  * Канонический URL — path-style /poisk/{q} (вердикт MG 01-11-2026:
  * query-string плох для SEO); GET /poisk?q=… из no-JS-формы редиректится
- * сюда же 301-м.
+ * сюда же 301-м. Запрос со слешем остаётся в ?q=: %2F в path-сегменте
+ * декодируется до матчинга маршрута.
  *
  * Корпус — SearchIndexBuilder::build(), тот же, что у клиентского индекса
  * шапки: выдача дропдауна и полная страница видят одинаковые данные.
@@ -25,11 +26,15 @@ class SearchController extends Controller
         // No-JS форма шлёт GET /poisk?q=… — отдаём канонический path-style.
         $q = trim((string) $request->query('q', ''));
 
-        if ($q !== '') {
-            return $this->canonicalRedirect($q);
+        if ($q === '') {
+            return view('search.form');
         }
 
-        return view('search.form');
+        if (str_contains($q, '/')) {
+            return $this->results($request, $q);
+        }
+
+        return $this->canonicalRedirect($q);
     }
 
     public function results(Request $request, string $q)
@@ -40,8 +45,9 @@ class SearchController extends Controller
             return redirect()->route('search.form');
         }
 
+        $terms = preg_split('/[\s\p{Z}]+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $matched = collect(app(SearchIndexBuilder::class)->build())
-            ->filter(fn (array $item): bool => $this->matches($item, $q));
+            ->filter(fn (array $item): bool => $this->matches($item, $q) || $this->matchesCourseTerms($item, $terms));
 
         return view('search.results', [
             'q' => $q,
@@ -61,6 +67,22 @@ class SearchController extends Controller
         }
 
         return false;
+    }
+
+    /** @param  list<string>  $terms */
+    private function matchesCourseTerms(array $item, array $terms): bool
+    {
+        if ($item['type'] !== 'курс' || empty($item['hint']) || count($terms) < 2) {
+            return false;
+        }
+
+        foreach ($terms as $term) {
+            if (! $this->matches($item, $term)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     protected function canonicalRedirect(string $q): RedirectResponse

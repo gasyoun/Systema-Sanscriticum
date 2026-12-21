@@ -115,10 +115,14 @@
                 {{ $landing->storefrontTitle() }}
             </h3>
             
-            @if(\App\Support\StorefrontEvent::isUpcoming($landing))
+            @php
+                $now = now();
+                $eventAt = \App\Support\StorefrontEvent::eventAt($landing, $now);
+            @endphp
+            @if($eventAt?->gte($now))
                 <div class="flex items-center text-xs text-gray-500 mb-4 bg-gray-50 self-start px-3 py-1.5 rounded-lg border border-gray-100">
                     <i class="far fa-calendar-alt mr-2 text-brand"></i>
-                    Старт: <span class="font-bold text-gray-800 ml-1">{{ \Carbon\Carbon::parse($landing->webinar_date)->translatedFormat('d F Y') }}</span>
+                    Старт: <span class="font-bold text-gray-800 ml-1">{{ $eventAt->translatedFormat('d F Y') }}</span>
                 </div>
             @endif
 
