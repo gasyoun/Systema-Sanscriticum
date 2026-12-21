@@ -156,11 +156,11 @@ window.sendGoal = function(goalName) {
                     </div>
 
                     <div class="flex justify-center md:justify-end gap-4">
-                        <a href="https://vk.com/samskrtamru" target="_blank" rel="noopener noreferrer"
+                        <a href="https://vk.com/samskrtamru" target="_blank" rel="noopener noreferrer" aria-label="ВКонтакте"
                            class="w-12 h-12 flex items-center justify-center rounded-full bg-white border border-brand/20 text-brand hover:bg-brand hover:text-white hover:border-brand shadow-sm hover:shadow-md transition-all duration-300 group">
                             <i class="fab fa-vk text-xl group-hover:scale-110 transition-transform"></i>
                         </a>
-                        <a href="https://t.me/rusamskrtam" target="_blank" rel="noopener noreferrer"
+                        <a href="https://t.me/rusamskrtam" target="_blank" rel="noopener noreferrer" aria-label="Telegram"
                            class="w-12 h-12 flex items-center justify-center rounded-full bg-white border border-brand/20 text-brand hover:bg-brand hover:text-white hover:border-brand shadow-sm hover:shadow-md transition-all duration-300 group">
                             <i class="fab fa-telegram-plane text-xl group-hover:scale-110 transition-transform"></i>
                         </a>

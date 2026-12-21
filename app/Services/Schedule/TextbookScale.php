@@ -89,10 +89,10 @@ final class TextbookScale
     {
         $cursor = 0;
         foreach ($lessons as $lesson) {
-            $tl = $lesson->textbook_lesson ?? null;
-            if ($tl !== null && (int) $tl > $cursor && $family === 'kochergina') {
-                // Заполненная колонка — прямой приоритет (H4387-семантика).
-                $cursor = (int) $tl;
+            $tl = (int) ($lesson->textbook_lesson ?? 0);
+            if ($family === 'kochergina' && $tl > 0) {
+                // Явный номер заменяет разбор заголовка этой записи независимо от порядка.
+                $cursor = max($cursor, $tl);
 
                 continue;
             }
