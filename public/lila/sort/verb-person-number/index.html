@@ -27,10 +27,15 @@
   footer a { color: #a8451f; }
   @media (prefers-color-scheme: dark) { footer { border-color: #423628; color: #b3a488; } footer a { color: #e07a4e; } }
   :root[data-theme="dark"] footer { border-color: #423628; color: #b3a488; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; color: #a8451f; font: 600 14px/1.4 system-ui, sans-serif; text-underline-offset: .15em; }
+  .back:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .back { color: #e07a4e; } }
+  :root[data-theme="dark"] .back { color: #e07a4e; }
 </style>
 </head>
 <body>
 <div class="page">
+  <a class="back" href="../">Все упражнения-сортировки</a>
   <p class="eyebrow">संस्कृतम् · तिङन्तम्</p>
   <h1>Спряжение глаголов · лицо и число</h1>
   <div id="app"></div>
