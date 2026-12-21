@@ -83,9 +83,20 @@ class LessonMaterials extends Page implements HasTable
         return $table
             ->query(Lesson::query()->with('course'))
             ->groups([
-                Group::make('course.title')->label('Курс')->collapsible(),
+                Group::make('course_id')
+                    ->label('Курс')
+                    ->getTitleFromRecordUsing(fn (Lesson $record): string => $record->course
+                        ? $record->course->title.' (№'.$record->course_id.')'
+                        : 'Курс №'.$record->course_id)
+                    ->orderQueryUsing(fn (Builder $query, string $direction): Builder => $query
+                        ->orderBy(
+                            Course::query()->select('title')->whereColumn('lessons.course_id', 'courses.id'),
+                            $direction,
+                        )
+                        ->orderBy('lessons.course_id', $direction))
+                    ->collapsible(),
             ])
-            ->defaultGroup('course.title')
+            ->defaultGroup('course_id')
             ->defaultSort('lesson_date')
             ->columns([
                 TextColumn::make('title')->label('Урок')->searchable()->wrap()->limit(70)
