@@ -24,6 +24,8 @@ use Illuminate\Http\Request;
  */
 final class TeachingGlossaryController extends Controller
 {
+    private const TERM_LIMIT = 1500;
+
     public function __construct(private readonly ClubEntitlement $entitlement) {}
 
     public function index(Request $request): View
@@ -49,10 +51,15 @@ final class TeachingGlossaryController extends Controller
                 });
             })
             ->orderByDesc('corpus_freq')
-            ->limit(1500)
+            ->limit(self::TERM_LIMIT)
             ->get();
 
         $courses = TeachingGlossaryCourse::query()->orderByDesc('n_headwords')->get();
+
+        $loadedTermCount = $terms->count();
+        $totalTerms = $query === '' && $loadedTermCount < self::TERM_LIMIT
+            ? $loadedTermCount
+            : TeachingGlossaryTerm::query()->count();
 
         return view('teaching-glossary.index', [
             'terms' => $terms,
@@ -60,8 +67,8 @@ final class TeachingGlossaryController extends Controller
             'query' => $query,
             'activeCourse' => $inCourses,
             'stats' => [
-                'total' => TeachingGlossaryTerm::query()->count(),
-                'courses' => TeachingGlossaryCourse::query()->count(),
+                'total' => $totalTerms,
+                'courses' => $courses->count(),
             ],
         ]);
     }
