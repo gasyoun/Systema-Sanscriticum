@@ -83,7 +83,7 @@ final class RecordingsCatalog
                 'lapse' => $lapsed,
                 'ribbon' => $lapsed?->label,
                 'cta_url' => $lapsed?->renewal_url
-                    ?? ($total > 0
+                    ?? (! $lapsed || $total > 0
                         ? route('student.course', $course->slug)
                         : route('student.dashboard')),
                 'cta_label' => $lapsed ? 'Продлить доступ' : 'Открыть',

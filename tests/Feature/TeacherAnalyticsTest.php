@@ -15,8 +15,14 @@ use App\Models\User;
 use App\Models\WebinarAttendance;
 use App\Services\TeacherAnalytics;
 use App\Support\Roles;
+use DOMDocument;
+use DOMXPath;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -81,6 +87,48 @@ class TeacherAnalyticsTest extends TestCase
         $s1row = $progress->firstWhere('user_id', $s1->id);
         $this->assertSame(50, $s1row['percent']);
         $this->assertSame(2, $s1row['completed']);
+    }
+
+    public function test_teacher_progress_is_shown_per_started_course(): void
+    {
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        Http::preventStrayRequests();
+
+        $teacher = Teacher::create(['name' => 'Преподаватель фикстуры', 'email' => 'stats-teacher@example.test']);
+        $courseA = Course::factory()->create(['title' => 'Тестовый курс А', 'teacher_id' => $teacher->id]);
+        $courseB = Course::factory()->create(['title' => 'Тестовый курс Б', 'teacher_id' => $teacher->id]);
+        $lessonsA = Lesson::factory()->count(2)->for($courseA)->create();
+        $lessonsB = Lesson::factory()->count(4)->for($courseB)->create();
+        $alice = User::factory()->create(['name' => 'Тестовая Алиса']);
+        $boris = User::factory()->create(['name' => 'Тестовый Борис']);
+
+        $this->recordView($alice->id, $lessonsA[0], $courseA, true);
+        $this->recordView($alice->id, $lessonsA[1], $courseA, true);
+        $this->recordView($boris->id, $lessonsA[0], $courseA, false);
+        $this->recordView($boris->id, $lessonsB[0], $courseB, true);
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]));
+
+        $response = $this->get(TeacherAnalyticsPage::getUrl())->assertOk();
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+        $rows = [];
+        foreach ($xpath->query('//table[thead//th[normalize-space(.)="Прогресс"]]//tbody/tr') as $row) {
+            $rows[] = array_map(
+                fn ($cell): string => trim($cell->textContent),
+                iterator_to_array($xpath->query('./td[position() <= 4]', $row)),
+            );
+        }
+
+        $this->assertSame([
+            ['Тестовый Борис', 'Тестовый курс А', '0%', '0 / 2'],
+            ['Тестовый Борис', 'Тестовый курс Б', '25%', '1 / 4'],
+            ['Тестовая Алиса', 'Тестовый курс А', '100%', '2 / 2'],
+        ], $rows);
     }
 
     /** @test */
