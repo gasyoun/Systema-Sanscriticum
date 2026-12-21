@@ -119,6 +119,96 @@ class ReadingProgressTest extends TestCase
         $this->assertSame($expected, StartChteniyaProgress::lookupPercentFor($user->fresh(), $pack));
     }
 
+    public function test_lookup_percent_counts_all_token_occurrences_of_viewed_slp1(): void
+    {
+        $this->enableBothGates();
+        $user = $this->entitledUser();
+
+        $pack = json_decode(
+            (string) file_get_contents(resource_path('data/cohort_start_chteniya/hitopadesa-0.json')),
+            true,
+        );
+        $total = StartChteniyaProgress::lemmaBearingTokenCount($pack);
+
+        $target = null;
+        $occurrences = 0;
+        foreach ($pack['sentences'] as $sentenceIndex => $sentence) {
+            foreach ($sentence['tokens'] as $tokenIndex => $token) {
+                if (empty($token['lemma'])) {
+                    continue;
+                }
+
+                $lemma = trim((string) $token['lemma']);
+                $slp1 = trim((string) ($token['slp1'] ?? ''));
+                if (($slp1 !== '' ? $slp1 : $lemma) !== 'SAstra') {
+                    continue;
+                }
+
+                $occurrences++;
+                $target ??= [$sentenceIndex, $tokenIndex];
+            }
+        }
+        $this->assertNotNull($target);
+        $this->assertGreaterThan(1, $occurrences);
+
+        $this->actingAs($user)->post('/dvaram/reading/hitopadesa-0/lookup', [
+            'sentence' => $target[0],
+            'token' => $target[1],
+        ])->assertNoContent();
+
+        $event = ActivityEvent::query()
+            ->where('user_id', $user->id)
+            ->where('event_type', ActivityEvent::TYPE_READING_TOKEN_LOOKUP)
+            ->latest('id')
+            ->firstOrFail();
+        $this->assertSame('SAstra', $event->event_data['lemma_slp1']);
+
+        $expected = (int) round($occurrences / $total * 100);
+        $this->assertSame($expected, StartChteniyaProgress::lookupPercentFor($user->fresh(), $pack));
+    }
+
+    public function test_lookup_percent_uses_the_written_key_transformation_and_ignores_foreign_keys(): void
+    {
+        $user = User::factory()->create();
+        $pack = [
+            'slug' => 'synthetic-pack',
+            'sentences' => [[
+                'tokens' => [
+                    ['lemma' => 'rāma', 'slp1' => ' rAma '],
+                    ['lemma' => 'rāma', 'slp1' => ' rAma '],
+                    ['lemma' => 'rāma', 'slp1' => ' rAma '],
+                    ['lemma' => 'vana'],
+                    ['lemma' => 'deva', 'slp1' => 'deva'],
+                    ['lemma' => '', 'slp1' => 'no-lemma'],
+                ],
+            ]],
+        ];
+
+        foreach (['rAma', 'vana', 'not-in-pack'] as $lemmaSlp1) {
+            ActivityEvent::create([
+                'user_id' => $user->id,
+                'event_type' => ActivityEvent::TYPE_READING_TOKEN_LOOKUP,
+                'event_data' => [
+                    'pack' => 'synthetic-pack',
+                    'lemma_slp1' => $lemmaSlp1,
+                    'surface' => '',
+                ],
+                'created_at' => now(),
+            ]);
+        }
+
+        $this->assertSame(5, StartChteniyaProgress::lemmaBearingTokenCount($pack));
+        $this->assertSame(80, StartChteniyaProgress::lookupPercentFor($user, $pack));
+
+        ActivityEvent::create([
+            'user_id' => $user->id,
+            'event_type' => ActivityEvent::TYPE_READING_TOKEN_LOOKUP,
+            'event_data' => ['pack' => 'synthetic-pack', 'lemma_slp1' => 'deva'],
+            'created_at' => now(),
+        ]);
+        $this->assertSame(100, StartChteniyaProgress::lookupPercentFor($user, $pack));
+    }
+
     /** @test */
     public function unique_lemma_count_reflects_the_cohort_srs_deck(): void
     {
