@@ -163,13 +163,21 @@
                     </div>
 
                     @if($page->webinar_date && \App\Support\StorefrontEvent::isUpcoming($page))
+                        @php
+                            $webinarStart = $page->webinar_date->copy()->setTimezone(\App\Support\Timezone::APP_TZ);
+                            $webinarClock = $webinarStart->format('H:i');
+                            // Older records stored only a date and were migrated to midnight.
+                            $hasWebinarTime = $webinarClock !== '00:00';
+                        @endphp
                         <div class="absolute -bottom-6 -left-2 md:-left-8 bg-white p-5 md:p-6 rounded-2xl shadow-xl z-20 animate-bounce" style="animation-duration: 3s;">
-                            <p class="text-3xl font-extrabold text-brand leading-none mb-1">
-                                {{ $page->webinar_date->format('d') }} 
-                                <span class="text-gray-900 lowercase">
-                                    {{ $page->webinar_date->translatedFormat('M') }}
-                                </span>
-                            </p>
+                            <time datetime="{{ $hasWebinarTime ? $webinarStart->toIso8601String() : $webinarStart->toDateString() }}"
+                                  class="block text-3xl font-extrabold text-brand leading-none mb-1">
+                                {{ $webinarStart->format('d') }}
+                                <span class="text-gray-900 lowercase">{{ $webinarStart->translatedFormat('M') }}</span>
+                                @if($hasWebinarTime)
+                                    <span class="block mt-1 text-sm font-bold text-gray-900">{{ $webinarClock }} МСК</span>
+                                @endif
+                            </time>
                             <p class="text-[10px] text-gray-400 font-bold tracking-widest uppercase">
                                 {{ $page->webinar_label ?? 'Бесплатный вебинар' }}
                             </p>
