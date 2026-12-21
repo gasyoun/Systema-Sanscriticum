@@ -76,6 +76,12 @@ class CardsRelationManager extends RelationManager
                     ->label('Напр.')
                     ->badge(),
             ])
+            ->emptyStateHeading(fn (): string => $this->hasTableSearch()
+                ? 'Карточки по запросу не найдены'
+                : 'В этой колоде пока нет карточек')
+            ->emptyStateDescription(fn (): string => $this->hasTableSearch()
+                ? 'Попробуйте другое написание на деванагари или в IAST либо очистите поиск.'
+                : 'Нажмите «Добавить карточку», чтобы создать первую карточку.')
             ->headerActions([
                 Tables\Actions\CreateAction::make()->label('Добавить карточку'),
             ])

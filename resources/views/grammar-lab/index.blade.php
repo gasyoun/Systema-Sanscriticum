@@ -45,7 +45,13 @@
     @endif
 
     @if($topics->isEmpty())
-        <p class="text-sm text-gray-500">Темы еще не импортированы. Куратор запускает <code>php artisan grammar-lab:sync</code>.</p>
+        @if($cluster !== '')
+            <p class="text-sm text-gray-600">В этом разделе сейчас нет доступных тем.</p>
+            <a href="{{ route('student.grammar-lab.index') }}"
+               class="mt-2 inline-block text-sm font-bold text-brand underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">Показать все темы</a>
+        @else
+            <p class="text-sm text-gray-600">Пока нет доступных тем.</p>
+        @endif
     @else
         <ul class="space-y-3">
             @foreach($topics as $topic)

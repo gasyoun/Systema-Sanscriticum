@@ -36,7 +36,7 @@
         </h1>
 
         @php $total = $courses->count() + $teachers->count() + $articles->count(); @endphp
-        <p class="text-sm text-gray-500 mb-10">
+        <p class="text-sm text-gray-400 mb-10">
             {{ $total === 0 ? 'Ничего не найдено' : 'Найдено: '.$total }}
         </p>
 
@@ -60,7 +60,7 @@
             @if($group['items']->isNotEmpty())
                 <section class="mb-10">
                     <h2 class="text-lg font-bold mb-4">{{ $group['heading'] }}
-                        <span class="text-sm text-gray-500 font-normal">({{ $group['items']->count() }})</span>
+                        <span class="text-sm text-gray-400 font-normal">({{ $group['items']->count() }})</span>
                     </h2>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         @foreach($group['items'] as $item)
@@ -68,7 +68,7 @@
                                class="block bg-[#111622] border border-[#1F2636] rounded-xl px-5 py-4 hover:border-brand transition-all group">
                                 <span class="block font-semibold group-hover:text-brand transition-colors">{{ $item['title'] }}</span>
                                 @if($item['hint'])
-                                    <span class="block text-xs text-slate-500 mt-1">{{ $item['hint'] }}</span>
+                                    <span class="block text-xs text-slate-400 mt-1">{{ $item['hint'] }}</span>
                                 @endif
                             </a>
                         @endforeach
@@ -85,7 +85,7 @@
             <a href="{{ route('hub.sanskritorium') }}" class="text-gray-400 hover:text-brand transition-colors">Транслитерация</a>
             <a href="{{ route('trust-moat') }}" class="text-gray-400 hover:text-brand transition-colors">Почему проверяет человек</a>
         </div>
-        <p class="mt-4 text-xs text-gray-600">&copy; {{ date('Y') }} Общество ревнителей санскрита</p>
+        <p class="mt-4 text-xs text-gray-400">&copy; {{ date('Y') }} Общество ревнителей санскрита</p>
     </footer>
 
     @include('partials.cookie-consent')
