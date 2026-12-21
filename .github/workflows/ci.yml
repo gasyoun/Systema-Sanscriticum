@@ -92,10 +92,12 @@ jobs:
             "resources/css/fonts.css": { "file": "assets/fonts.css", "src": "resources/css/fonts.css", "isEntry": true },
             "resources/js/alpine-standalone.js": { "file": "assets/alpine-standalone.js", "src": "resources/js/alpine-standalone.js", "isEntry": true },
             "resources/css/article.css": { "file": "assets/article.css", "src": "resources/css/article.css", "isEntry": true },
-            "resources/js/global-search.js": { "file": "assets/global-search.js", "src": "resources/js/global-search.js", "isEntry": true }
+            "resources/js/global-search.js": { "file": "assets/global-search.js", "src": "resources/js/global-search.js", "isEntry": true },
+            "resources/js/lesson-mindmap.js": { "file": "assets/lesson-mindmap.js", "src": "resources/js/lesson-mindmap.js", "isEntry": true },
+            "resources/js/support-chat-loader.js": { "file": "assets/support-chat-loader.js", "src": "resources/js/support-chat-loader.js", "isEntry": true }
           }
           JSON
-          touch public/build/assets/app.css public/build/assets/app.js public/build/assets/fonts.css public/build/assets/alpine-standalone.js public/build/assets/article.css public/build/assets/global-search.js
+          touch public/build/assets/app.css public/build/assets/app.js public/build/assets/fonts.css public/build/assets/alpine-standalone.js public/build/assets/article.css public/build/assets/global-search.js public/build/assets/lesson-mindmap.js public/build/assets/support-chat-loader.js
 
       - name: Laravel Pint format check
         # Scope = the commits THIS change adds, not everything that differs from
@@ -203,6 +205,9 @@ jobs:
 
       - name: npm ci
         run: npm ci
+
+      - name: Frontend regression tests
+        run: node --test tests/js/*.test.mjs
 
       # 17-11-2026: the bare `npm audit` went red for the whole repo on
       # GHSA-fc5q-39xc-vjpf (picomatch ReDoS). That advisory has NO patched
@@ -317,6 +322,9 @@ jobs:
         run: >-
           php artisan test
           --filter='TochkaWebhookTest|MutualSettlementTest|FinanceIdempotencyTest|FinanceLockingMySqlTest|LedgerCoreTest|LedgerVerifierFindingsTest|LedgerBackfillReportTest|DailyReconciliationTest|RefundAccessPolicyTest|BankStatementCreditsTest|PayoutPackageTest|PayoutRefundAndDirectReceiptTest|MoneySchemaAcceptanceMatrixTest'
+
+      - name: MySQL report pagination and SRS statistics
+        run: php artisan test tests/Feature/UnissuedCertificatesReportTest.php tests/Feature/Srs/SrsStatsTest.php
 
   changelog-lint:
     name: Changelog — no duplicated bullets

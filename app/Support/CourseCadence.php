@@ -98,14 +98,14 @@ final class CourseCadence
         // Занятие привязано к курсу напрямую (schedules.course_id) либо через
         // группу-поток (schedules.group_id) — учитываем оба пути, как
         // Course::upcomingSchedules().
-        $groupsByCourse = DB::table('course_group')
+        $coursesByGroup = DB::table('course_group')
             ->whereIn('course_id', $courseIds)
             ->get(['course_id', 'group_id'])
-            ->groupBy('course_id')
-            ->map(fn ($rows) => $rows->pluck('group_id')->filter()->unique()->values()->all())
-            ->all();
+            ->filter(fn ($row) => $row->group_id)
+            ->groupBy('group_id')
+            ->map(fn ($rows) => $rows->pluck('course_id')->unique()->all());
 
-        $groupIds = collect($groupsByCourse)->flatten()->unique()->values();
+        $groupIds = $coursesByGroup->keys();
 
         $sessions = Schedule::query()
             ->where(function ($q) use ($courseIds, $groupIds) {
@@ -118,16 +118,24 @@ final class CourseCadence
             ->orderBy('start')
             ->get();
 
+        // Distribute in query order, counting a direct + group match only once.
+        $calendars = array_fill_keys($courseIds->all(), []);
+        foreach ($sessions as $session) {
+            $directCourseId = (int) $session->course_id;
+            if (isset($calendars[$directCourseId])) {
+                $calendars[$directCourseId][] = $session;
+            }
+
+            foreach ($coursesByGroup->get($session->group_id, []) as $courseId) {
+                if ((int) $courseId !== $directCourseId) {
+                    $calendars[$courseId][] = $session;
+                }
+            }
+        }
+
         $map = [];
         foreach ($courses as $course) {
-            $ownGroupIds = $groupsByCourse[$course->id] ?? [];
-
-            $map[$course->id] = new self(
-                $sessions->filter(fn (Schedule $s) => (int) $s->course_id === (int) $course->id
-                    || ($s->group_id !== null && in_array($s->group_id, $ownGroupIds, false)))
-                    ->values(),
-                $now,
-            );
+            $map[$course->id] = new self(collect($calendars[$course->id] ?? []), $now);
         }
 
         return $map;

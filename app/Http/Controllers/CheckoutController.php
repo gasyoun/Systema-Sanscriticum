@@ -98,8 +98,19 @@ class CheckoutController extends Controller
         // Флаг OFF → isGift всегда false, страница байт-в-байт прежняя.
         $isGift = (bool) config('features.gift_certificates') && $request->boolean('gift');
 
-        // 14-12-2026: блок 13+ Бюлера без «Шикши» до 19.12 не продаём.
-        app(BuhlerBlockClubGate::class)->guard(Auth::user(), $tariff, $isGift);
+        // 14-12-2026: блок 13+ Бюлера без «Шикши» до 19.12 не продаём. GET —
+        // не форма: ValidationException здесь уходит «назад» с ошибкой в
+        // $errors, которую кабинет не рисует, и кнопка оплаты просто
+        // перезагружала страницу (17-12-2026). Отказ отдаём flash-ем error со
+        // ссылкой на витрину планов; withErrors оставлен страницам, которые
+        // показывают ошибки формы.
+        $clubGateRefusal = app(BuhlerBlockClubGate::class)->refusal(Auth::user(), $tariff, $isGift);
+        if ($clubGateRefusal !== null) {
+            return back()
+                ->with('error', $clubGateRefusal)
+                ->with('error_action', ['label' => 'Оформить подписку', 'url' => route('membership.landing')])
+                ->withErrors(['tariff_id' => $clubGateRefusal]);
+        }
 
         $state = $this->computeState($tariff, $prana);
 

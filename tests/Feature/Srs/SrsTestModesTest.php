@@ -17,6 +17,7 @@ use App\Services\Srs\Rating;
 use App\Services\Srs\ReviewService;
 use App\Services\Srs\State;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -73,6 +74,41 @@ class SrsTestModesTest extends TestCase
         }
 
         return $deck->fresh();
+    }
+
+    public function test_mc_grade_builds_post_grade_queue_once_with_many_overdue_cards(): void
+    {
+        config(['srs.known_words.enabled' => false, 'srs.fuzz' => false]);
+        $user = User::factory()->create();
+        $deck = $this->makeDeckWithCards(1000);
+        $ids = $deck->cards()->orderBy('id')->pluck('id');
+        foreach ($ids->chunk(100) as $chunk) {
+            SrsReviewState::insert($chunk->map(fn (int $id) => [
+                'user_id' => $user->id,
+                'card_id' => $id,
+                'due' => now()->subDays(10)->addSeconds($id),
+            ])->all());
+        }
+
+        $component = Livewire::actingAs($user)
+            ->withQueryParams(['mode' => 'mc'])
+            ->test(SrsReview::class, ['slug' => $deck->slug])
+            ->assertViewHas('remaining', 1000);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $component->call('grade', Rating::Good->value)
+                ->assertViewHas('remaining', 999)
+                ->assertViewHas('card', fn (SrsCard $card) => $card->id === $ids[1]);
+            $dueQueries = collect(DB::getQueryLog())
+                ->filter(fn (array $query) => str_contains($query['query'], 'srs_review_states') && str_contains($query['query'], '"due" <='));
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        $this->assertCount(2, $dueQueries);
+        $this->assertDatabaseHas('srs_review_logs', ['user_id' => $user->id, 'card_id' => $ids[0]]);
     }
 
     public function test_card_face_resolves_translation_ru(): void

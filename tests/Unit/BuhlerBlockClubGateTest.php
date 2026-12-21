@@ -124,6 +124,39 @@ final class BuhlerBlockClubGateTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function test_refusal_names_the_reason_that_guard_throws(): void
+    {
+        $refusal = $this->gate()->refusal($this->student, $this->blockTariff(13));
+
+        $this->assertIsString($refusal);
+        $this->assertStringContainsString('Шикша', $refusal);
+
+        try {
+            $this->gate()->guard($this->student, $this->blockTariff(13));
+            $this->fail('guard() должен был отказать.');
+        } catch (ValidationException $exception) {
+            $this->assertSame($refusal, $exception->errors()['tariff_id'][0]);
+        }
+    }
+
+    public function test_refusal_is_null_while_the_tariff_is_sold(): void
+    {
+        $this->payPlan('2026-12-18 12:00:00');
+
+        $this->assertNull($this->gate()->refusal($this->student, $this->blockTariff(13)));
+        $this->assertNull($this->gate()->refusal(null, $this->blockTariff(13)));
+    }
+
+    public function test_refusal_is_null_outside_the_gate_like_guard(): void
+    {
+        $this->assertNull($this->gate()->refusal($this->student, $this->blockTariff(12)));
+        $this->assertNull($this->gate()->refusal($this->student, $this->blockTariff(13), true));
+
+        config()->set('features.buhler_block_club_gate', false);
+
+        $this->assertNull($this->gate()->refusal($this->student, $this->blockTariff(13)));
+    }
+
     private function gate(): BuhlerBlockClubGate
     {
         return app(BuhlerBlockClubGate::class);

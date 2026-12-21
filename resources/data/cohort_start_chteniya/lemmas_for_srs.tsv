@@ -118,7 +118,7 @@ hitopadesa-0	grah	gṛhīta	взять	to seize; to take (by the hand); to grasp
 hitopadesa-0	grantha	granthād	книги	tying; binding; stringing together; = granthﾡ; a knot; verse; composition; treatise; lite…	9
 hitopadesa-0	grāhay	grāhayituṃ	обучить	to cause to take or seize or lay hold of; to cause to marry; to make acquainted with; to…	42
 hitopadesa-0	guru	guru	гуру	any venerable or respectable person; a spiritual parent or preceptor (from whom a youth r…	39
-hitopadesa-0	guṇa	guṇa	гуны	a single thread or strand of a cord or twine; string or thread; rope; a garland; an auxil…	10
+hitopadesa-0	guṇa	guṇa	качества	a single thread or strand of a cord or twine; string or thread; rope; a garland; an auxil…	10
 hitopadesa-0	guṇavat	guṇavān	добродетельный	endowed with the five qualities or attributes of elements; endowed with good qualities or…	23
 hitopadesa-0	guṇin	guṇi	элемент	containing parts; cosisisting of parts; endowed with good qualities or merits; auspicious…	16
 hitopadesa-0	gāmin	gāminām	не приносящий жертвы	going anywhere	12
@@ -241,7 +241,7 @@ hitopadesa-0	paṇḍita	paṇḍita	мудрые	a scholar; a learned man; teac
 hitopadesa-0	phalavat	phalavatī	плод	fruit-bearing; fructiferous; covered or laden with fruits; yielding results; successful;…	42
 hitopadesa-0	phena	phena	пена	foam; froth; scum; moisture of the lips; saliva; the bone of the cuttle-fish; a kind of p…	1
 hitopadesa-0	pitṛ	pitā	отец	a father; parents; the fathers; forefathers; ancestors; (esp.) the Pitṛs or deceased ance…	21
-hitopadesa-0	piṇḍa	piṇḍāt	пинд	any round or roundish mass or heap; a ball; globe; knob; button; clod; lump; piece; a rou…	34
+hitopadesa-0	piṇḍa	piṇḍāt	тело	any round or roundish mass or heap; a ball; globe; knob; button; clod; lump; piece; a rou…	34
 hitopadesa-0	prabhu	prabhu	владыка	excelling; mighty; powerful; rich; abundant; more powerful than (abl.); having power over…	11
 hitopadesa-0	pramāṇa	pramāṇam	источник знания	measure; scale; standard; measure of any kind (as size); prosodical length (of a vowel);…	47
 hitopadesa-0	prasāda	prasādāt	милость	clearness; brightness; pellucidnees; purity; clearness of style; perspicuity; brightness…	1
@@ -269,7 +269,7 @@ hitopadesa-0	pātra	pātra	сосуд	a drinking-vessel; goblet; bowl; cup; dish
 hitopadesa-0	pāṭaliputra	pāṭaliputra	name of a town	name of a town	10
 hitopadesa-0	pāṭava	pāṭavaṃ	Ваджроли	sharpness; intensity; skill; cleverness in; quickness; precipitation in (comp.); health	2
 hitopadesa-0	pāṭhay	pāṭhyamānaṃ	чтения	to teach; to instruct; to read; to recite	10
-hitopadesa-0	pīḍā	pīḍā	самоистязание	pain; suffering; annoyance; harm; injury; violation; devastation; restriction; limitation…	12
+hitopadesa-0	pīḍā	pīḍā	мучение	pain; suffering; annoyance; harm; injury; violation; devastation; restriction; limitation…	12
 hitopadesa-0	pūjay	pūjyate	почтить	to honour; to worship; to revere; to respect; to regard; to honour or present with (instr…	23
 hitopadesa-0	pūrva	pūrva	прежде	being before or in front fore; first; eastern; to the east of (abl.); former; prior; prec…	31
 hitopadesa-0	ratha	rathasya	колесница	a chariot; car; esp. a two-wheeled war-chariot (lighter and swifter than the anas); any v…	30
@@ -400,7 +400,7 @@ hitopadesa-0	vyabhicārin	vyabhicāriṇī	изменять	going astray; strayi
 hitopadesa-0	vyāpāra	vyāpāra	деятельность	occupation; employment; business; profession; function; doing; performance; action; opera…	42
 hitopadesa-0	vā	vā	или	either - or; on the one side - on the other side; optionally	12
 hitopadesa-0	vāc	vācāṃ	речь	speech; voice; talk; language; sound; a word; saying; phrase; sentence; statement; asseve…	2
-hitopadesa-0	vādin	vādinī	говорящий	saying; discoursing; speaking; talking; speaking or talking about (often ifc. or sometime…	20
+hitopadesa-0	vādin	vādinī	утверждающий	saying; discoursing; speaking; talking; speaking or talking about (often ifc. or sometime…	20
 hitopadesa-0	vṛddha	vṛddha	старый	grown; become larger or longer or stronger; increased; augmented; great; large; grown up;…	7
 hitopadesa-0	yad	yad	что	what; which; who	1
 hitopadesa-0	yadi	yadi	если	in case that; if; whether	16
@@ -825,7 +825,7 @@ subhashita-beginner	ugra	madhuram	грозный
 subhashita-beginner	upaskf	upakāriṣu	окажу помощь		
 subhashita-beginner	utpad	utpadyante	возникает		
 subhashita-beginner	vA	vān	или		
-subhashita-beginner	vARi	vāṇī	нежноголосая		
+subhashita-beginner	vARi	vāṇī	нежный голос		
 subhashita-beginner	vac	vaktāraḥ	сказал		
 subhashita-beginner	vad	vada	говорят		
 subhashita-beginner	valg	valganti	приплясывая		

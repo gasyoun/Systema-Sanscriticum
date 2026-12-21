@@ -87,6 +87,13 @@ class SrsReview extends Component
 
     public int $speedLimit = 10;
 
+    /** Request-local MC queue; never dehydrated into Livewire client state. */
+    private ?Collection $preparedMcQueue = null;
+
+    private ?int $preparedMcDeckId = null;
+
+    private ?int $preparedMcUserId = null;
+
     public function mount(?string $slug = null): void
     {
         abort_unless((bool) config('srs.enabled'), 404);
@@ -446,6 +453,7 @@ class SrsReview extends Component
 
     private function resetCardUi(): void
     {
+        $this->preparedMcQueue = null;
         $this->revealed = false;
         $this->mcChoices = [];
         $this->mcFeedback = null;
@@ -474,7 +482,10 @@ class SrsReview extends Component
         $service = app(ReviewService::class);
 
         if ($this->mode === 'mc') {
-            $card = $this->queue($service, $deck)->first();
+            $this->preparedMcQueue = $this->queue($service, $deck);
+            $this->preparedMcDeckId = (int) $deck->id;
+            $this->preparedMcUserId = (int) auth()->id();
+            $card = $this->preparedMcQueue->first();
             if ($card !== null) {
                 $this->mcChoices = app(DistractorSampler::class)->choices($deck, $card, 3);
             }
@@ -563,9 +574,14 @@ class SrsReview extends Component
         }
 
         /** @var Collection $queue */
-        $queue = $deck !== null
-            ? $this->queue($service, $deck)
-            : collect();
+        $prepared = $deck !== null && $this->mode === 'mc'
+            && $this->preparedMcDeckId === (int) $deck->id
+            && $this->preparedMcUserId === (int) auth()->id()
+            ? $this->preparedMcQueue
+            : null;
+        $this->preparedMcQueue = null;
+
+        $queue = $prepared ?? ($deck !== null ? $this->queue($service, $deck) : collect());
 
         $card = $queue->first();
         $previews = ($card !== null && $deck !== null)

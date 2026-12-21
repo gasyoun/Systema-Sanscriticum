@@ -1551,6 +1551,27 @@ return [
     'staff_impersonation' => (bool) env('STAFF_IMPERSONATION', false),
 
     /*
+     | Доступ персонала ко всему архиву (решение владельца 17-12-2026): при
+     | включении super_admin и admin открывают в кабинете любой активный курс
+     | без членства в группе и любой его урок без оплат и грантов — страница
+     | курса, плеер, запись, стенограмма, API кабинета, «отметить пройденным»,
+     | заметка, сдача ДЗ, список курсов в кабинете и «Библиотеке». Будущие курсы
+     | и уроки подпадают сами. Один источник правды —
+     | App\Services\Access\StaffArchiveAccess; пин — StaffArchiveAccessTest.
+     |
+     | ВЫКЛ по умолчанию — деплой-рубильник: пока OFF, поведение как раньше
+     | (группы + оплаты + гранты). Включение — STAFF_ARCHIVE_ACCESS=true
+     | + config:cache.
+     |
+     | Флаг не пишет оплат и грантов: getUserUnlockedTariffs() остаётся правдой о
+     | платежах, ключ 'full' подставляется только в гейтах просмотра. Выключенный
+     | курс (is_active=false) по-прежнему закрыт на странице курса и в списках
+     | кабинета; уроки без курса не открываются никому. Роли не расширяет:
+     | manager / accountant / teacher остаются при своих правах.
+     */
+    'staff_archive_access' => (bool) env('STAFF_ARCHIVE_ACCESS', false),
+
+    /*
      | PayPal Subscriptions API (H2027) — auto-bill for diaspora, separate from
      | manual claim (PAYPAL_CLAIM_ENABLED). Default OFF: route returns 404 and
      | no Product/Plan/Subscription calls. Prod enable is human @DO only after
