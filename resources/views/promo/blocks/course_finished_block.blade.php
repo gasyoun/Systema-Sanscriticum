@@ -21,7 +21,10 @@
     $buttonUrl = $course ? route('shop.course.show', $course->slug) : null;
 @endphp
 
-<section class="py-4 lg:py-6 relative z-10 font-nunito">
+<section class="py-4 lg:py-6 relative z-10 font-nunito"
+         @if(($page ?? null) instanceof \App\Models\LandingPage)
+             data-course-presentation="{{ \App\Support\StorefrontEvent::coursePresentation($page) }}"
+         @endif>
     <div class="container mx-auto px-4">
         <div class="relative w-full rounded-2xl lg:rounded-[2rem] overflow-hidden shadow-[0_20px_40px_rgba(0,0,0,0.1)] py-8 px-6 md:py-10 md:px-12 text-center flex flex-col items-center gap-5"
              style="background-color: {{ $bgColor }};">
