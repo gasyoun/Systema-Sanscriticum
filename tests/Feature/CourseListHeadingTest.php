@@ -7,8 +7,12 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Schedule;
+use App\Models\Teacher;
+use App\Models\User;
 use App\Support\CourseListHeading;
+use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class CourseListHeadingTest extends TestCase
@@ -52,5 +56,36 @@ class CourseListHeadingTest extends TestCase
 
         $this->assertStringContainsString('1 онлайн-курс', $heading);
         $this->assertStringContainsString('продолжаются занятия в 1 курсе', $heading);
+    }
+
+    public function test_teacher_course_list_reads_both_date_limits_in_the_same_query(): void
+    {
+        $teacher = Teacher::create(['name' => 'Преподаватель фикстуры', 'email' => 'course-list-range@example.test']);
+        $user = User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]);
+        $own = Course::factory()->create(['teacher_id' => $teacher->id]);
+        $other = Course::factory()->create(['teacher_id' => null]);
+        Lesson::factory()->for($own)->create(['lesson_date' => '2024-01-10']);
+        Lesson::factory()->for($own)->create(['lesson_date' => '2026-08-21']);
+        Lesson::factory()->for($other)->create(['lesson_date' => '2021-01-01']);
+
+        DB::enableQueryLog();
+        try {
+            $response = $this->actingAs($user)->get('/admin/courses');
+            $statements = collect(DB::getQueryLog())->pluck('query')->filter(
+                fn (string $sql): bool => preg_match('/\b(?:min|max)\s*\(\s*["`]?lesson_date/i', $sql) === 1,
+            );
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $response->assertOk()
+            ->assertSeeText('1 онлайн-курс, с 10.01.2024 по 21.08.2026')
+            ->assertDontSeeText('01.01.2021');
+        $this->assertNotEmpty($statements);
+        foreach ($statements as $statement) {
+            $this->assertStringContainsString('min(', strtolower($statement));
+            $this->assertStringContainsString('max(', strtolower($statement));
+        }
     }
 }

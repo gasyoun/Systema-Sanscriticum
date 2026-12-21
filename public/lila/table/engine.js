@@ -177,7 +177,13 @@
     function wireCard(card) {
       card.setAttribute("draggable", "true");
       card.tabIndex = 0;
-      card.addEventListener("click", function () {
+      card.addEventListener("click", function (ev) {
+        if (card.classList.contains("placed")) {
+          // A different selection can be placed in this occupied cell.
+          if (selectedCard && selectedCard !== card) return;
+          // Selecting the placed card must not immediately place it back.
+          ev.stopPropagation();
+        }
         clearMarks();
         if (selectedCard === card) { deselectCard(); return; }
         deselectCard();

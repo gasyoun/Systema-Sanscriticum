@@ -73,7 +73,11 @@
             <div class="articles-empty">
                 <i class="far fa-folder-open"></i>
                 <p>
-                    @if($search || $categorySlug)
+                    @if($articles->total() > 0)
+                        На этой странице нет статей.
+                        <br>
+                        <a href="{{ $articles->url(1) }}" style="color: var(--art-accent); font-weight: 600;">К первой странице результатов</a>
+                    @elseif($search || $categorySlug)
                         По вашему запросу ничего не найдено.
                         <br>
                         <a href="{{ route('articles.index') }}" style="color: var(--art-accent); font-weight: 600;">Сбросить фильтры</a>
