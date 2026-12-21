@@ -64,6 +64,10 @@
         .custom-rich-text { font-size: 1.125rem; }
     }
     
+    .custom-rich-text pre {
+        overflow-x: auto;
+    }
+
     .custom-rich-text p {
         margin-bottom: 1.25rem;
     }
