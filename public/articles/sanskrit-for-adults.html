@@ -133,15 +133,21 @@
             max-width: 1180px; margin: 0 auto;
             padding: 60px 24px 80px;
             display: grid; grid-template-columns: 1fr 280px;
+            grid-template-areas: "article sidebar";
             gap: 60px; align-items: start;
-        }
-        @media (max-width: 900px) {
-            .article-layout { grid-template-columns: 1fr; }
-            .article-sidebar { display: none; }
         }
 
         /* ── SIDEBAR ── */
-        .article-sidebar { position: sticky; top: 88px; }
+        .article-sidebar { grid-area: sidebar; position: sticky; top: 88px; }
+        @media (max-width: 900px) {
+            .article-layout {
+                grid-template-columns: 1fr;
+                grid-template-areas: "sidebar" "article";
+            }
+            .article-sidebar { position: static; }
+            .article-sidebar .stat-card { display: none; }
+        }
+
         .toc-card {
             background: var(--bg-card); border: 1px solid var(--border);
             border-radius: 20px; padding: 24px;
@@ -226,7 +232,7 @@
         }
 
         /* ── ARTICLE BODY ── */
-        .article-body { min-width: 0; }
+        .article-body { grid-area: article; min-width: 0; }
 
         .article-intro {
             background: var(--bg-card); border-radius: 24px; padding: 36px 40px;
@@ -454,6 +460,49 @@
 
 <!-- ── LAYOUT ── -->
 <div class="article-layout">
+
+    <!-- ── SIDEBAR ── -->
+    <aside class="article-sidebar">
+
+        <!-- Stats -->
+        <div class="stat-card">
+            <div class="stat-card__label">О сообществе</div>
+            <div class="stat-item">
+                <div class="stat-item__icon"><i class="fas fa-users"></i></div>
+                <div class="stat-item__content">
+                    <span class="stat-item__value">7 000</span>
+                    <span class="stat-item__desc">участников в сообществе</span>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-item__icon"><i class="fas fa-user-graduate"></i></div>
+                <div class="stat-item__content">
+                    <span class="stat-item__value">35+</span>
+                    <span class="stat-item__desc">средний возраст учеников</span>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-item__icon"><i class="fas fa-scroll"></i></div>
+                <div class="stat-item__content">
+                    <span class="stat-item__value">3 500</span>
+                    <span class="stat-item__desc">лет — возраст первых текстов</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- TOC -->
+        <nav class="toc-card" aria-labelledby="article-toc-title">
+            <div class="toc-card__title" id="article-toc-title">Содержание</div>
+            <ul class="toc-list">
+                <li><a href="#s1" class="active"><span class="toc-num">1</span>Тренажёр для мозга</a></li>
+                <li><a href="#s2"><span class="toc-num">2</span>Работа с подсознанием</a></li>
+                <li><a href="#s3"><span class="toc-num">3</span>Машина времени</a></li>
+                <li><a href="#s4"><span class="toc-num">4</span>Путь к себе</a></li>
+                <li><a href="#s5"><span class="toc-num">?</span>Частые вопросы</a></li>
+            </ul>
+        </nav>
+
+    </aside>
 
     <!-- BODY -->
     <main class="article-body">
@@ -720,49 +769,6 @@
         </div>
 
     </main>
-
-    <!-- ── SIDEBAR ── -->
-    <aside class="article-sidebar">
-
-        <!-- Stats -->
-        <div class="stat-card">
-            <div class="stat-card__label">О сообществе</div>
-            <div class="stat-item">
-                <div class="stat-item__icon"><i class="fas fa-users"></i></div>
-                <div class="stat-item__content">
-                    <span class="stat-item__value">7 000</span>
-                    <span class="stat-item__desc">участников в сообществе</span>
-                </div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-item__icon"><i class="fas fa-user-graduate"></i></div>
-                <div class="stat-item__content">
-                    <span class="stat-item__value">35+</span>
-                    <span class="stat-item__desc">средний возраст учеников</span>
-                </div>
-            </div>
-            <div class="stat-item">
-                <div class="stat-item__icon"><i class="fas fa-scroll"></i></div>
-                <div class="stat-item__content">
-                    <span class="stat-item__value">3 500</span>
-                    <span class="stat-item__desc">лет — возраст первых текстов</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- TOC -->
-        <div class="toc-card">
-            <div class="toc-card__title">Содержание</div>
-            <ul class="toc-list">
-                <li><a href="#s1" class="active"><span class="toc-num">1</span>Тренажёр для мозга</a></li>
-                <li><a href="#s2"><span class="toc-num">2</span>Работа с подсознанием</a></li>
-                <li><a href="#s3"><span class="toc-num">3</span>Машина времени</a></li>
-                <li><a href="#s4"><span class="toc-num">4</span>Путь к себе</a></li>
-                <li><a href="#s5"><span class="toc-num">?</span>Частые вопросы</a></li>
-            </ul>
-        </div>
-
-    </aside>
 
 </div>
 

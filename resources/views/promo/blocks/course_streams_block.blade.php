@@ -1,7 +1,21 @@
 @php
     // Берем только корректно настроенные потоки (с привязанным тарифом),
     // чтобы битая конфигурация не уронила route().
-    $streams = collect($data['streams'] ?? [])->filter(fn ($s) => ! empty($s['tariff_id']))->values();
+    $hasTariff = static fn ($stream): bool => ! empty($stream['tariff_id']);
+    $streams = collect($data['streams'] ?? [])->filter($hasTariff)->values();
+    $showEmptyAnchor = false;
+
+    if ($streams->isEmpty()) {
+        $blocks = collect($page?->content ?? []);
+        // Пустой блок нужен только как цель явно настроенной ссылки; не дублируем рабочий #streams.
+        $showEmptyAnchor = $blocks->contains(static fn ($block): bool =>
+            ($block['type'] ?? null) === 'cta_banner_block'
+            && ($block['data']['button_url'] ?? null) === '#streams'
+        ) && ! $blocks->contains(static fn ($block): bool =>
+            ($block['type'] ?? null) === 'course_streams_block'
+            && collect($block['data']['streams'] ?? [])->contains($hasTariff)
+        );
+    }
 @endphp
 
 @if($streams->isNotEmpty())
@@ -193,4 +207,15 @@
     </div>
 
 </section>
+@elseif($showEmptyAnchor)
+    @once('promo-course-streams-empty')
+        <section id="streams" tabindex="-1" aria-labelledby="streams-empty-title"
+                 class="scroll-mt-24 py-10 lg:py-12 bg-[#F9FAFB]">
+            <div class="container mx-auto px-4">
+                <h2 id="streams-empty-title" class="text-xl font-bold text-[#101010]">
+                    Расписание потоков пока не опубликовано
+                </h2>
+            </div>
+        </section>
+    @endonce
 @endif

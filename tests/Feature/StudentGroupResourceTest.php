@@ -15,7 +15,12 @@ use App\Models\User;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class StudentGroupResourceTest extends TestCase
@@ -98,6 +103,47 @@ class StudentGroupResourceTest extends TestCase
         $this->assertFalse(StudentGroupResource::canCreate());
         $this->assertFalse(StudentGroupResource::canEdit($teacher));
         $this->assertFalse(StudentGroupResource::canDelete($teacher));
+    }
+
+    public function test_teacher_can_search_group_list_by_course_or_group_name(): void
+    {
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        Http::preventStrayRequests();
+
+        [$teacher, $teacherUser] = $this->makeTeacher('group-search@example.test');
+        $alpha = Group::create(['name' => 'Группа Альфа']);
+        $beta = Group::create(['name' => 'Группа Бета']);
+        foreach ([
+            ['Ведическая фонетика', $alpha],
+            ['Практическая фонетика', $alpha],
+            ['Классический синтаксис', $beta],
+        ] as [$title, $group]) {
+            $course = Course::factory()->create(['title' => $title, 'teacher_id' => $teacher->id]);
+            $group->courses()->attach($course->id);
+        }
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($teacherUser);
+        $url = StudentGroupResource::getUrl('index');
+
+        foreach ([
+            'фонетика' => ['Группа Альфа'],
+            'Альфа' => ['Группа Альфа'],
+            'эпиграфика' => [],
+        ] as $query => $expected) {
+            $response = $this->get($url.'?tableSearch='.rawurlencode($query))->assertOk();
+            $page = new Crawler($response->getContent());
+            $names = $page->filter('tbody .fi-table-cell-name')->each(fn (Crawler $cell): string => $cell->text());
+            $this->assertSame($expected, $names, 'Результаты поиска: '.$query);
+            $response->assertSee('placeholder="Поиск по группе или курсу"', false);
+
+            if ($expected !== []) {
+                $response->assertSeeText('Ведическая фонетика')
+                    ->assertSeeText('Практическая фонетика');
+            }
+        }
     }
 
     /** @test */
