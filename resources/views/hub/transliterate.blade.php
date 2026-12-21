@@ -58,7 +58,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <section class="bg-[#161b28] border border-gray-700/60 rounded-2xl p-5">
                 <h2 class="text-xs font-black uppercase tracking-widest text-gray-500 mb-2">Деванагари</h2>
-                <p id="hub-result-deva" class="deva text-2xl text-white min-h-[2rem]" lang="sa">—</p>
+                <p id="hub-result-deva" class="deva text-2xl text-white min-h-[2rem] break-words" lang="sa">—</p>
             </section>
             <section class="bg-[#161b28] border border-gray-700/60 rounded-2xl p-5">
                 <h2 class="text-xs font-black uppercase tracking-widest text-gray-500 mb-2">IAST</h2>

@@ -12,7 +12,11 @@
 @section('robots', 'noindex, follow')
 
 @section('content')
-    @php($stats = $layer['stats'])
+    @php
+        $stats = $layer['stats'];
+        $sourceUrl = static fn (array $source): string =>
+            'https://github.com/gasyoun/kosha/blob/'.$source['commit'].'/'.$source['path'];
+    @endphp
     <header class="text-center mb-10">
         <h1 class="text-3xl md:text-4xl font-extrabold text-brand tracking-tight">Сандхи по частоте</h1>
         <p class="mt-3 text-gray-400 text-sm max-w-2xl mx-auto">
@@ -85,7 +89,7 @@
         <h2 class="text-lg font-bold text-gray-200 mb-1" id="curriculum">Порядок изучения (учебная программа)</h2>
         <p class="text-xs text-gray-500 max-w-2xl mb-1">
             Те же {{ $stats['rules_baked'] }} правил, но в педагогическом порядке — из учебной программы kosha
-            «<a class="underline" href="{{ $curriculum['source']['repo'] }}">{{ $curriculum['source']['dataset'] }}</a>»:
+            «<a class="underline" href="{{ $sourceUrl($curriculum['source']) }}">{{ $curriculum['source']['dataset'] }}</a>»:
             приоритет = частота × класс × универсальность среды (решение MG 14-07-2026).
             Порядок по частоте выше не отменяется — это второй взгляд на тот же список.
         </p>
@@ -138,8 +142,9 @@
     </section>
 
     <footer class="mt-10 text-xs text-gray-500 max-w-2xl mx-auto text-center">
-        Данные: <a class="underline" href="{{ $layer['source']['repo'] }}">kosha</a>, набор
-        «{{ $layer['source']['dataset'] }}» ({{ $layer['source']['license'] }}), срез
+        Данные: kosha, набор
+        «<a class="underline" href="{{ $sourceUrl($layer['source']) }}">{{ $layer['source']['dataset'] }}</a>»
+        ({{ $layer['source']['license'] }}), срез
         {{ substr($layer['source']['commit'], 0, 9) }}. {{ $layer['source']['credit'] }}.<br>
         Порядок изучения: kosha «{{ $curriculum['source']['dataset'] }}», срез
         {{ substr($curriculum['source']['commit'], 0, 9) }} ({{ $curriculum['source']['license'] }}).

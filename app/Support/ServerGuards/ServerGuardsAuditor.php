@@ -32,6 +32,7 @@ final class ServerGuardsAuditor
     {
         return $this->applyWaivers(array_merge(
             $this->auditManagedFiles(),
+            $this->auditAgentEgressLive(),
             $this->auditCrontab(),
             $this->auditHermesCrontab(),
             $this->auditAutoDeploy(),
@@ -50,6 +51,86 @@ final class ServerGuardsAuditor
             $this->auditCertificateExpiry(),
             $this->auditLywPacks(),
         ));
+    }
+
+    /**
+     * ZU5 (21-12-2026): guards:verify зелёный по ФАЙЛАМ при устаревшем живом
+     * ruleset — деплой обновил /etc/nftables.d/agent_egress.nft, но юнит
+     * hermes-agent-egress-fence.service не перезапустился, и живой nft allow4
+     * держал СТАРЫЙ набор (маршрут hermes->Uprava молча не работал). Сверка
+     * файла с каноном этой дыры не видит: расхождение между ФАЙЛОМ и ПАМЯТЬЮ
+     * ядра. Здесь живой `nft list set inet agent_egress allow4` сверяется
+     * с каноном scripts/server_guards/nftables/agent_egress.nft. nft недоступен
+     * (dev-бокс, профиль без фенса, битый вывод) — проверка молчит: спросить
+     * нечем, не фантазируем; отсутствие канона уже называет managed-file.
+     *
+     * @return list<GuardFinding>
+     */
+    private function auditAgentEgressLive(): array
+    {
+        $row = null;
+        foreach ($this->manifest() as $candidate) {
+            if ($candidate['template'] === 'nftables/agent_egress.nft') {
+                $row = $candidate;
+                break;
+            }
+        }
+        if ($row === null) {
+            return []; // профиль без agent-фенса (.91/n8n) — проверять нечего.
+        }
+
+        $canonical = @file_get_contents(rtrim($this->templateRoot, '/\\').'/'.$row['template']);
+        if ($canonical === false) {
+            return [];
+        }
+        $expected = $this->parseNftElements($this->spec->render($canonical));
+        $actual = $this->parseNftElements(
+            (string) $this->sys->nftListSet('inet', 'agent_egress', 'allow4')
+        );
+        if ($expected === null || $actual === null) {
+            return [];
+        }
+
+        sort($expected);
+        sort($actual);
+        if ($expected === $actual) {
+            return [];
+        }
+
+        return [
+            GuardFinding::warning(
+                'managed-file',
+                sprintf(
+                    'живой nft set inet agent_egress allow4 разошёлся с %s (элементов: живой %d, канон %d) — перечитать фенс: systemctl restart hermes-agent-egress-fence.service или scripts/server_guards_apply.sh',
+                    $row['template'],
+                    count($actual),
+                    count($expected),
+                ),
+            ),
+        ];
+    }
+
+    /**
+     * Единственный блок `elements = { ... }` — общий парсер для канона и живого
+     * вывода `nft list set`; null = блок не найден (не фантазируем).
+     *
+     * @return list<string>|null
+     */
+    private function parseNftElements(string $text): ?array
+    {
+        if (preg_match('/elements\s*=\s*\{([^}]*)\}/s', $text, $m) !== 1) {
+            return null;
+        }
+
+        $elements = [];
+        foreach (explode(',', $m[1]) as $element) {
+            $element = trim($element);
+            if ($element !== '') {
+                $elements[] = $element;
+            }
+        }
+
+        return $elements;
     }
 
     /**
