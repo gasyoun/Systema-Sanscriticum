@@ -52,7 +52,7 @@ final class StartChteniyaProgress
             ->unique();
     }
 
-    /** Percent of the pack's lemma-bearing tokens the student has looked up (0-100). */
+    /** Percent of the pack's lemma-bearing tokens whose written lookup key has been viewed (0-100). */
     public static function lookupPercentFor(User $user, array $pack): int
     {
         $total = self::lemmaBearingTokenCount($pack);
@@ -60,9 +60,25 @@ final class StartChteniyaProgress
             return 0;
         }
 
-        $looked = self::lookedUpLemmasFor($user, (string) ($pack['slug'] ?? ''))->count();
+        $lookedUp = self::lookedUpLemmasFor($user, (string) ($pack['slug'] ?? ''))->flip();
+        $covered = 0;
 
-        return (int) round(min($looked, $total) / $total * 100);
+        foreach ($pack['sentences'] as $sentence) {
+            foreach ($sentence['tokens'] as $token) {
+                if (empty($token['lemma'])) {
+                    continue;
+                }
+
+                // Match the key recorded by ReadingPackController::logLookup().
+                $key = trim((string) ($token['slp1'] ?? '')) ?: trim((string) $token['lemma']);
+
+                if ($lookedUp->has($key)) {
+                    $covered++;
+                }
+            }
+        }
+
+        return (int) round($covered / $total * 100);
     }
 
     /** Unique lemmas the student has collected into their private cohort deck. */

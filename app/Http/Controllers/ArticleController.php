@@ -57,7 +57,11 @@ class ArticleController extends Controller
             $categorySlug = $parsed['rubrika'] ?? null;
 
             if (isset($parsed['poisk'])) {
-                $search = ShopCatalogUrl::decodeWords($parsed['poisk']);
+                $poisk = $parsed['poisk'];
+                // Только дефисы в poisk — буквальный запрос, а не пробелы.
+                $search = preg_match('/\A-+\z/', $poisk) === 1
+                    ? $poisk
+                    : ShopCatalogUrl::decodeWords($poisk);
             }
 
             // Индексируем только «пусто» и «одна рубрика» — поиск (с рубрикой или без)
