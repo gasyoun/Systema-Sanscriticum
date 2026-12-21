@@ -179,6 +179,11 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
      */
     public function effectiveTimezone(): ?string
     {
+        return $this->activeTravelTimezone() ?? $this->timezone;
+    }
+
+    public function activeTravelTimezone(): ?string
+    {
         $override = $this->tz_override;
 
         if (Timezone::isValid($override)) {
@@ -189,7 +194,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
             }
         }
 
-        return $this->timezone;
+        return null;
     }
 
     /**
