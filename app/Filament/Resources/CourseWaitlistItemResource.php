@@ -24,6 +24,18 @@ use Filament\Tables\Table;
  */
 class CourseWaitlistItemResource extends Resource
 {
+    private const SEASON_OPTIONS = [
+        '2026-autumn' => 'ОСЕНЬ 2026',
+        '2027-january' => 'НАЧАЛО 2027 (середина января)',
+        '2027-spring' => 'ВЕСНА 2027',
+        '2027-summer' => 'ЛЕТО 2027',
+        '2027-autumn' => 'ОСЕНЬ 2027',
+        '2028-january' => 'НАЧАЛО 2028',
+        '2028-spring' => 'ВЕСНА 2028',
+        '2028-summer' => 'ЛЕТО 2028',
+        '2028-autumn' => 'ОСЕНЬ 2028',
+    ];
+
     protected static ?string $model = CourseWaitlistItem::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-hand-raised';
@@ -102,17 +114,7 @@ class CourseWaitlistItemResource extends Resource
 
                         Forms\Components\Select::make('season')
                             ->label('Сезон набора (для TG-поста)')
-                            ->options([
-                                '2026-autumn' => 'ОСЕНЬ 2026',
-                                '2027-january' => 'НАЧАЛО 2027 (середина января)',
-                                '2027-spring' => 'ВЕСНА 2027',
-                                '2027-summer' => 'ЛЕТО 2027',
-                                '2027-autumn' => 'ОСЕНЬ 2027',
-                                '2028-january' => 'НАЧАЛО 2028',
-                                '2028-spring' => 'ВЕСНА 2028',
-                                '2028-summer' => 'ЛЕТО 2028',
-                                '2028-autumn' => 'ОСЕНЬ 2028',
-                            ])
+                            ->options(self::SEASON_OPTIONS)
                             ->native(false)
                             ->helperText('Пусто = сезон выводится из даты «не раньше».'),
 
@@ -273,13 +275,7 @@ class CourseWaitlistItemResource extends Resource
                     ->options(CourseWaitlistItem::KINDS),
                 Tables\Filters\SelectFilter::make('season')
                     ->label('Сезон')
-                    ->options([
-                        '2026-autumn' => 'ОСЕНЬ 2026',
-                        '2027-january' => 'НАЧАЛО 2027',
-                        '2027-spring' => 'ВЕСНА 2027',
-                        '2027-summer' => 'ЛЕТО 2027',
-                        '2027-autumn' => 'ОСЕНЬ 2027',
-                    ]),
+                    ->options(self::SEASON_OPTIONS),
             ])
             ->actions([
                 Tables\Actions\Action::make('notify_voters')
