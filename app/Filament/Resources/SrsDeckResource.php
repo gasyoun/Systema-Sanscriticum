@@ -85,7 +85,12 @@ class SrsDeckResource extends Resource
                     ->required()
                     ->maxLength(255)
                     ->live(onBlur: true)
-                    ->afterStateUpdated(function (Forms\Set $set, ?string $state, ?string $old, Forms\Get $get): void {
+                    ->afterStateUpdated(function (Forms\Set $set, ?string $state, ?string $old, Forms\Get $get, string $operation): void {
+                        // Renaming an existing deck must not change its shared URL.
+                        if ($operation !== 'create') {
+                            return;
+                        }
+
                         if (blank($get('slug')) || $get('slug') === Str::slug((string) $old)) {
                             $set('slug', Str::slug((string) $state));
                         }

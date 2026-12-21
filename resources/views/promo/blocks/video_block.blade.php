@@ -66,12 +66,14 @@
         </div>
         @endif
 
-        <div x-data="videoSwitch({{ \Illuminate\Support\Js::from($sources) }})" x-init="init()" class="max-w-4xl mx-auto">
+        <div x-data="videoSwitch({{ \Illuminate\Support\Js::from($sources) }})" x-init="init()"
+             data-video-title="{{ ($d['title'] ?? null) ?: 'Видеоплеер' }}" class="max-w-4xl mx-auto">
 
             {{-- Переключатель плееров (если источников больше одного) --}}
             <div class="flex flex-wrap gap-2 justify-center mb-5" x-show="keys.length > 1">
                 <template x-for="k in keys" :key="k">
                     <button type="button" @click="select(k)"
+                            :aria-pressed="current === k ? 'true' : 'false'"
                             class="px-4 py-2 rounded-full text-sm font-bold border transition-colors"
                             :class="current === k
                                 ? 'bg-brand text-white border-brand'
@@ -86,6 +88,7 @@
                     <template x-for="k in keys" :key="k">
                         <iframe x-show="current === k"
                                 :src="current === k ? sources[k] : ''"
+                                :title="$root.dataset.videoTitle + ': ' + labels[k]"
                                 class="absolute top-0 left-0 w-full h-full"
                                 frameborder="0"
                                 allow="autoplay; encrypted-media; fullscreen; picture-in-picture;"
