@@ -10,6 +10,7 @@ use App\Models\Course;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class CertificateRegistryTest extends TestCase
@@ -142,6 +143,45 @@ class CertificateRegistryTest extends TestCase
         $first->assertSee('page=2');
 
         $this->get('/sertifikat?page=2')->assertOk();
+    }
+
+    public function test_stale_page_links_back_to_first_page_without_dropping_filters(): void
+    {
+        $year = (string) now()->year;
+        $certificate = $this->cert('Иванов Иван');
+        $filters = ['sort' => 'name', 'course' => $this->course->slug, 'year' => $year];
+
+        $response = $this->actingAs($certificate->user)
+            ->get(route('certificate.registry', $filters + ['page' => 2]))
+            ->assertOk();
+        $page = $response->viewData('certificates');
+        $this->assertTrue($page->isEmpty());
+        $this->assertSame(1, $page->total());
+        $response->assertSeeText('На этой странице нет документов.')
+            ->assertDontSeeText('По выбранным условиям документов не найдено.');
+
+        $back = (new Crawler($response->getContent()))->selectLink('К первой странице результатов');
+        $this->assertCount(1, $back);
+        $href = $back->attr('href');
+        $this->assertSame('/sertifikat', parse_url($href, PHP_URL_PATH));
+        parse_str((string) parse_url($href, PHP_URL_QUERY), $params);
+        $this->assertEquals($filters + ['page' => '1'], $params);
+
+        $this->get($href)->assertOk()->assertSeeText($certificate->number)
+            ->assertSee(route('certificate.verify', $certificate->number), false);
+    }
+
+    public function test_truly_empty_filter_does_not_offer_a_link_to_more_results(): void
+    {
+        $certificate = $this->cert('Иванов Иван');
+
+        $this->actingAs($certificate->user)->get(route('certificate.registry', [
+            'course' => $this->course->slug,
+            'year' => now()->year - 1,
+            'page' => 2,
+        ]))->assertOk()
+            ->assertSeeText('По выбранным условиям документов не найдено.')
+            ->assertDontSeeText('К первой странице результатов');
     }
 
     /** @test */

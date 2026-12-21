@@ -230,6 +230,42 @@ class SupportReplyService
     }
 
     /**
+     * Pending автоматическое исходящее в КОНКРЕТНЫЙ чат, без резолва чата по
+     * пользователю. Нужно волне писем о клубе: человек мог писать и в личку, и
+     * в группу, а resolveTargetChat() берет самый свежий входящий — письмо
+     * должно уйти именно в утвержденный личный диалог из когорты.
+     *
+     * $viaAccountId обязателен для канала @rusamskrtam: по умолчанию метод
+     * взял бы max(account_id) чата, а после telegram-business это строка 5 —
+     * Bot API с закрытым окном вместо живой MTProto-сессии. Доставку, как и у
+     * остальных pending-сообщений, делает telegram-support:sync.
+     */
+    public function queueAutomatedDmToChat(
+        TelegramSupportChat $chat,
+        string $text,
+        string $via,
+        ?int $viaAccountId = null,
+    ): ?TelegramSupportMessage {
+        $accountId = $viaAccountId
+            ?? $chat->messages()->max('telegram_support_account_id')
+            ?? TelegramSupportAccount::query()->min('id');
+
+        if (! $accountId) {
+            return null;
+        }
+
+        return $this->createPendingOutgoing(
+            (int) $accountId,
+            $chat,
+            $text,
+            null,
+            null,
+            $via,
+            'ai',
+        );
+    }
+
+    /**
      * Pending исходящее в личку БЕЗ привязанного юзера (H3542): приглашение
      * связать Telegram с кабинетом. От queueAiReply отличается тем, что юзера
      * нет — некуда ставить users-запись треда, чат известен напрямую.
