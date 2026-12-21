@@ -82,7 +82,7 @@ class CourseInterestRequestResource extends Resource
      */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('course');
+        return parent::getEloquentQuery()->with('course:id,title');
     }
 
     public static function getNavigationBadgeColor(): ?string

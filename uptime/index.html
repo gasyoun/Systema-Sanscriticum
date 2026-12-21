@@ -35,22 +35,27 @@
         .card h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
         ul { margin: 0; padding-left: 1.25rem; }
         li { margin: 0.45rem 0; }
-        a.btn {
+        .btn {
+            min-height: 44px;
+            font: inherit;
             display: block;
             text-align: center;
             text-decoration: none;
-            background: #E85C24;
+            background: #B64117;
             color: #fff;
             font-weight: 700;
             padding: 0.85rem 1rem;
             border-radius: 0.75rem;
             margin: 0.5rem 0;
         }
+        .btn:focus-visible { outline: 2px solid #111827; outline-offset: 3px; }
+        button.btn { border: 0; width: 100%; cursor: pointer; }
+        button.btn[hidden] { display: none; }
         a.btn.secondary { background: #1f2937; }
         a.btn.ghost {
             background: #fff;
-            color: #E85C24;
-            border: 2px solid #E85C24;
+            color: #B64117;
+            border: 2px solid #B64117;
         }
         .muted { color: #666; font-size: 0.95rem; }
         pre.tpl {
@@ -133,7 +138,8 @@ VPN: вкл / выкл
 что пробовал: samskrte.ru · /login · зеркало github
 что вижу: (белый экран / ошибка / крутится / другое)
 время: сейчас</pre>
-        <button type="button" class="btn" id="copy-btn" style="border:0;width:100%;cursor:pointer">Скопировать текст</button>
+        <button type="button" class="btn" id="copy-btn" hidden>Скопировать текст</button>
+        <p id="copy-status" class="muted" role="status"></p>
         <p class="muted" style="margin-top:0.75rem"><strong>Не пишите Артёму.</strong> Его зовут только Иван или Марцис.</p>
     </div>
 
@@ -168,19 +174,32 @@ VPN: вкл / выкл
 
     var btn = document.getElementById('copy-btn');
     var tpl = document.getElementById('tpl');
-    if (btn && tpl) {
-        btn.addEventListener('click', function () {
-            var text = tpl.textContent || '';
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).then(function () {
-                    btn.textContent = 'Скопировано';
-                }).catch(function () {
-                    btn.textContent = 'Выделите текст вручную';
-                });
-            } else {
-                btn.textContent = 'Выделите текст вручную';
+    var status = document.getElementById('copy-status');
+    if (btn && tpl && status) {
+        var attempt = 0;
+        function selectTemplate() {
+            var selection = window.getSelection();
+            if (!selection || !document.createRange) {
+                status.textContent = 'Скопировать не удалось. Выделите текст вручную.';
+                return;
+            }
+            var range = document.createRange();
+            range.selectNodeContents(tpl);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            status.textContent = 'Текст выделен. Скопируйте его с клавиатуры или через меню.';
+        }
+        btn.addEventListener('click', async function () {
+            var current = ++attempt;
+            status.textContent = '';
+            try {
+                await navigator.clipboard.writeText(tpl.textContent || '');
+                if (current === attempt) status.textContent = 'Скопировано.';
+            } catch (_) {
+                if (current === attempt) selectTemplate();
             }
         });
+        btn.hidden = false;
     }
 })();
 </script>
