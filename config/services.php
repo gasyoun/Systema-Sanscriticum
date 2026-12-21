@@ -103,6 +103,9 @@ return [
         // Sent as X-Webhook-Secret; empty → caller omits header (dev only).
         'payments_webhook_secret' => env('N8N_PAYMENTS_WEBHOOK_SECRET'),
         'schedule_sheet_webhook' => env('N8N_SCHEDULE_SHEET_WEBHOOK'),
+        // Ре-триггер Zoom-вебхука для отложенного урока (грамматические группы):
+        // Laravel перезапускает n8n «ZOOM + АДМИНКА» исходным payload + lesson_name.
+        'zoom_webhook_url' => env('N8N_ZOOM_WEBHOOK_URL'),
         // Секрет для входящего вебхука «лид дошёл до шага бота» (POST /api/webhooks/lead-step).
         // Пусто → эндпоинт всегда отвечает 403 (выключен).
         'lead_step_secret' => env('N8N_LEAD_STEP_SECRET'),
