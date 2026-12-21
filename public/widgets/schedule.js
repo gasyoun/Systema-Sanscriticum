@@ -47,6 +47,12 @@
         return /^https?:\/\//i.test(u) ? u : "";
     }
 
+    function scheduleDate(isoStart) {
+        // The feed's weekday and time use the scheduled Moscow date, not the visitor's time zone.
+        var parts = /^(\d{4})-(\d{2})-(\d{2})T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.exec(isoStart || "");
+        return parts ? parts[3] + "." + parts[2] + "." + parts[1] : "";
+    }
+
     function postHeight() {
         try {
             if (window.parent && window.parent !== window) {
@@ -138,6 +144,10 @@
             : courseTitle;
 
         var metaParts = [];
+        var date = scheduleDate(item.start);
+        if (date) {
+            metaParts.push('<time datetime="' + esc(item.start) + '">' + esc(date) + "</time>");
+        }
         if (item.teacher) { metaParts.push(esc(item.teacher)); }
         var dirNames = (item.directions || []).map(function (d) { return esc(d.name); });
         if (dirNames.length) { metaParts.push(dirNames.join(", ")); }

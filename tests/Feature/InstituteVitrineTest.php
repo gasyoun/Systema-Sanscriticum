@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Lead;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,6 +24,37 @@ class InstituteVitrineTest extends TestCase
             ->assertSee('72 академических часа')
             ->assertDontSee('школа')
             ->assertDontSee('академия');
+    }
+
+    public function test_guest_application_fields_have_visible_labels(): void
+    {
+        $response = $this->get('/institut')->assertOk();
+
+        $document = new DOMDocument;
+        $document->loadHTML(
+            (string) $response->getContent(),
+            LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING,
+        );
+        $xpath = new DOMXPath($document);
+
+        $form = $xpath->query('//main//form[@action="'.route('institute.apply').'"]')->item(0);
+        $this->assertInstanceOf(DOMElement::class, $form);
+
+        foreach ([
+            'name' => 'Имя',
+            'contact' => 'Email или Telegram',
+            'experience' => 'Роль и опыт (необязательно)',
+        ] as $name => $label) {
+            $field = $xpath->query('.//*[@name="'.$name.'"]', $form)->item(0);
+            $this->assertInstanceOf(DOMElement::class, $field);
+
+            $id = $field->getAttribute('id');
+            $this->assertNotSame('', $id, $name.' field must have a label target');
+            $this->assertSame(
+                $label,
+                $xpath->evaluate('normalize-space(.//label[@for="'.$id.'"])', $form),
+            );
+        }
     }
 
     public function test_apply_creates_lead_with_role_and_utm(): void

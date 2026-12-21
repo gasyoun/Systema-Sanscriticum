@@ -193,11 +193,23 @@ class SearchIndexBuilder
                     return;
                 }
 
+                $categoryName = $article->category?->name;
+                $subtitle = trim((string) $article->subtitle);
+                $title = (string) $article->title;
+
+                // В H1 статьи есть и подзаголовок. Если видимый hint занят рубрикой,
+                // добавляем недостающую часть H1, не повторяя уже доступный для поиска текст.
+                if ($categoryName && $subtitle !== ''
+                    && mb_stripos($title, $subtitle) === false
+                    && mb_stripos($categoryName, $subtitle) === false) {
+                    $title .= ' '.$subtitle;
+                }
+
                 $items[] = [
                     'type' => 'статья',
-                    'title' => (string) $article->title,
+                    'title' => $title,
                     'url' => '/s/'.$article->slug,
-                    'hint' => $article->category?->name ?: ($article->subtitle ?: null),
+                    'hint' => $categoryName ?: ($subtitle !== '' ? $subtitle : null),
                 ];
             });
 

@@ -10,12 +10,21 @@
      variant   — card (карточка каталога), hero (первый экран курса),
                  inline (строка /online/zhdun)
      application — заявка ближайшего потока (H6559): «Подать заявку», слот не
-                 спрашиваем. --}}
-@props(['item', 'voted' => false, 'myPref' => null, 'variant' => 'card', 'application' => false])
+                 спрашиваем.
+     voteLabel  — необязательная подпись кнопки голоса; заявки, отзыв и
+                 открытая оплата не меняются. --}}
+@props(['item', 'voted' => false, 'myPref' => null, 'variant' => 'card', 'application' => false, 'voteLabel' => null])
 
 @php
     $hero = $variant === 'hero';
     $inline = $variant === 'inline';
+    $isDigitalLiteracyHero = $hero
+        && $item->slug === 'tsifrovaya-gramotnost'
+        && $item->course?->slug === 'cifrovaia-gramotnost';
+    $heroPriceLabel = $isDigitalLiteracyHero && ! $application ? $item->confirmedFullCoursePriceLabel() : null;
+    if ($heroPriceLabel !== null) {
+        $voteLabel = auth()->check() ? 'Хочу в группу, без оплаты' : 'Войти, чтобы проголосовать';
+    }
     $size = $hero
         ? 'px-8 py-4 text-sm md:text-base'
         : ($inline ? 'px-3 py-1.5 text-xs' : 'py-2.5 px-4 text-[11px]');
@@ -28,6 +37,12 @@
      data-waitlist-actions="{{ $item->slug }}"
      data-waitlist-state="{{ $voted ? 'voted' : 'vote' }}">
 
+    @if($heroPriceLabel !== null)
+        <p class="text-sm font-bold text-slate-200 mb-2" data-testid="course-hero-waitlist-full-course-price">{{ $heroPriceLabel }}</p>
+        @guest
+            <p class="text-xs text-slate-400 mb-2">Голосование без оплаты. Голос будет учтён после входа.</p>
+        @endguest
+    @endif
     @if($voted)
         {{-- Голос учтён: повторный клик отзывает его (MG 01-09-2026). --}}
         <form method="POST" action="{{ route('shop.waitlist.unvote') }}"
@@ -83,7 +98,7 @@
                     data-waitlist-vote="{{ $item->slug }}"
                     class="flex justify-center items-center {{ $inline ? 'gap-1' : 'w-full' }} {{ $size }} {{ $hero ? 'bg-brand hover:bg-brand-hover hover:-translate-y-1 shadow-[0_0_20px_rgba(232,92,36,0.3)]' : 'bg-brand hover:opacity-90' }} text-white font-bold {{ $radius }} transition-all">
                 <i class="fas fa-hand mr-2"></i>
-                {{ $application ? 'Подать заявку' : 'Намерен участвовать' }}
+                {{ $application ? 'Подать заявку' : ($voteLabel ?? 'Намерен участвовать') }}
             </button>
             @if($application)
                 <p class="text-xs text-slate-400 mt-2">Заявка сохраняется после входа или регистрации.</p>

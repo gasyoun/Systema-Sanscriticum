@@ -301,6 +301,7 @@
                         @php
                             $blockFinalPrice = auth()->check() ? $blockTariff->calculateFinalPriceForUser(auth()->user()) : $blockTariff->price;
                             $blockDiscount = auth()->check() ? $blockTariff->discountInfoForUser(auth()->user()) : ['label' => ''];
+                            $blockPriceUnit = $blockTariff->block_half === null ? '/ блок' : '/ полблока';
                         @endphp
 
                         <div class="flex justify-between items-center">
@@ -313,11 +314,11 @@
                                     @if($blockDiscount['label'] !== '')
                                         <span class="text-[10px] text-emerald-400 font-bold uppercase tracking-wide">{{ $blockDiscount['label'] }}</span>
                                     @endif
-                                    <span class="text-[11px] text-slate-500 font-normal">/ блок</span>
+                                    <span class="text-[11px] text-slate-500 font-normal">{{ $blockPriceUnit }}</span>
                                 @else
                                     <span class="font-bold text-[#38BDF8] text-base">
                                         {{ number_format($blockTariff->price, 0, '.', ' ') }} ₽
-                                        <span class="text-[11px] text-slate-500 font-normal">/ блок</span>
+                                        <span class="text-[11px] text-slate-500 font-normal">{{ $blockPriceUnit }}</span>
                                     </span>
                                 @endif
                             </div>
