@@ -34,10 +34,9 @@
         </p>
     @endif
 
-    @if($authUser->tz_override)
+    @if($authUser->activeTravelTimezone() !== null)
         <p class="mt-3 text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-100 rounded-xl px-3 py-2">
-            Временное пребывание: {{ $authUser->tz_override }} до
-            {{ $authUser->tz_override_until?->format('d.m.Y') }}.
+            Временное пребывание: {{ $authUser->tz_override }}@if($authUser->tz_override_until) до {{ $authUser->tz_override_until->format('d.m.Y') }}@endif.
             <form method="POST" action="{{ route('student.timezone.override.clear') }}" class="inline">
                 @csrf
                 <button type="submit" class="underline">Снять</button>

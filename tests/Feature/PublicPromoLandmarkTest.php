@@ -21,7 +21,10 @@ final class PublicPromoLandmarkTest extends TestCase
             'is_active' => true,
             'content' => [[
                 'type' => 'audience_block',
-                'data' => ['title' => 'Кому подходит синтетический курс'],
+                'data' => [
+                    'title' => 'Кому подходит синтетический курс',
+                    'items' => [['title' => 'Синтетическая аудитория']],
+                ],
             ]],
         ]);
 

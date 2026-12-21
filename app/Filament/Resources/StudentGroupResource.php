@@ -131,6 +131,7 @@ class StudentGroupResource extends Resource
     {
         return $table
             ->defaultSort('name')
+            ->searchPlaceholder('Поиск по группе или курсу')
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->label('Группа')
@@ -140,6 +141,7 @@ class StudentGroupResource extends Resource
 
                 Tables\Columns\TextColumn::make('courses.title')
                     ->label('Курс')
+                    ->searchable()
                     ->badge()
                     ->limit(40)
                     ->placeholder('—'),

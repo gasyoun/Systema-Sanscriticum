@@ -634,6 +634,7 @@ class UserResource extends Resource
             $total = $course->lessons()->forUserGroups($record)->count();
             $completed = $record->completedLessons()
                 ->where('lessons.course_id', $course->id)
+                ->forUserGroups($record)
                 ->count();
 
             return [
