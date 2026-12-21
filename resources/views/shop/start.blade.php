@@ -107,19 +107,19 @@
         {{-- БЕСПЛАТНЫЕ МАТЕРИАЛЫ (H387): мостик в хаб «Материалы» --}}
         <section class="mb-16 lg:mb-20" data-analytics="onramp-materials">
             <a href="{{ route('shop.materials') }}"
-               class="group flex items-center justify-between gap-4 rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 p-6 transition-all">
-                <div class="flex items-center gap-4">
+               class="group flex flex-col items-start gap-4 rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 p-3 transition-all sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div class="flex min-w-0 flex-wrap items-center gap-4">
                     <div class="w-11 h-11 rounded-xl bg-[#1F2636] flex items-center justify-center shrink-0">
                         <i class="fas fa-book-open text-[#38BDF8]"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0 max-w-full flex-[1_1_10rem] wrap-anywhere">
                         <h2 class="text-lg font-bold text-white mb-1 group-hover:text-brand transition-colors">
                             Почитать и посмотреть бесплатно
                         </h2>
                         <p class="text-sm text-slate-400">Статьи, беседы и открытые уроки — в разделе «Материалы».</p>
                     </div>
                 </div>
-                <span class="shrink-0 text-xs font-bold text-[#38BDF8]">Открыть →</span>
+                <span class="text-xs font-bold text-[#38BDF8] sm:shrink-0">Открыть →</span>
             </a>
         </section>
 

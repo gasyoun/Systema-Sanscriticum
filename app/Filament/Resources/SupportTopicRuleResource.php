@@ -61,6 +61,13 @@ class SupportTopicRuleResource extends Resource
                 Tables\Columns\IconColumn::make('is_enabled')->boolean(),
             ])
             ->defaultSort('priority')
+            ->filters([
+                Tables\Filters\TernaryFilter::make('is_enabled')
+                    ->label('Активность правила')
+                    ->placeholder('Все правила')
+                    ->trueLabel('Только включённые')
+                    ->falseLabel('Только выключенные'),
+            ])
             ->actions([
                 Tables\Actions\EditAction::make(),
             ])

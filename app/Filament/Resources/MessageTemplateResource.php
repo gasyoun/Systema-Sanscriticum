@@ -150,6 +150,9 @@ class MessageTemplateResource extends Resource
 
                 Tables\Columns\TextColumn::make('dozhim_step')
                     ->label('Шаг дрипа')
+                    ->state(fn (MessageTemplate $record): ?string => $record->category === MessageTemplate::CATEGORY_DOZHIM
+                        ? $record->dozhim_step
+                        : null)
                     ->badge()
                     ->placeholder('—')
                     ->formatStateUsing(fn (string $state): string => MessageTemplate::dozhimSteps()[$state] ?? $state)
