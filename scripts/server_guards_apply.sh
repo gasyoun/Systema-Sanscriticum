@@ -510,7 +510,10 @@ else
     # фенс гарантированно накатан ДО старта агентов, даже если nftables.service
     # молчал. Перезапуск юнита = идемпотентный nft -f (create-then-delete — тот же
     # паттерн, что в /etc/nftables.conf); hermes/openclaw при этом НЕ трогаются.
-    if touched 'hermes-agent-egress-fence.service'; then
+    # ZU5: рестарт нужен не только когда меняется САМ юнит, но и когда меняется
+    # данные-файл фенса agent_egress.nft (деплой может обновить файл, а живой
+    # ruleset остаётся старым до nft -f; рестарт юнита = идемпотентный nft -f).
+    if touched 'hermes-agent-egress-fence.service' || touched 'agent_egress.nft'; then
       systemctl enable --now hermes-agent-egress-fence.service >/dev/null 2>&1 || true
       systemctl restart hermes-agent-egress-fence.service \
         && ok "hermes-agent-egress-fence применён (nft -f agent_egress.nft)" \

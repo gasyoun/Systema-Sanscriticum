@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Mail\PaypalClaimReceivedMail;
+use App\Models\Book;
 use App\Models\BookClubOrder;
 use App\Models\Payment;
 use App\Services\BookClub\BookClubCheckout;
@@ -40,6 +41,7 @@ final class BookClubController extends Controller
         abort_unless((bool) config('features.book_club_delivery'), 404);
 
         return view('book-club.checkout', [
+            'showBookShopLink' => (bool) config('features.book_club_shop') && Book::query()->active()->exists(),
             'countries' => (array) config('book_club.countries'),
             'abroadPrices' => (array) config('book_club.abroad_prices'),
             'rfPrice' => (float) config('book_club.rf_price'),
