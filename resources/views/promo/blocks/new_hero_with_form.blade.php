@@ -2,10 +2,21 @@
     $data = $block['data'] ?? [];
     $blockId = 'hero-form-' . uniqid();
 
-    // Счетчик «Осталось N дней» до вебинара (только если включен тогл и дата в будущем).
-    $daysLeft = (! empty($data['show_days_countdown']) && isset($page) && $page->webinar_date && $page->webinar_date->isFuture())
-        ? (int) ceil(now()->diffInHours($page->webinar_date, false) / 24)
-        : null;
+    $webinarAt = ($page ?? null)?->webinar_date?->copy()->setTimezone('Europe/Moscow');
+    $now = now('Europe/Moscow');
+    $countdownText = null;
+
+    // Округление часов до суток не должно обещать ещё день в день самого эфира.
+    if (! empty($data['show_days_countdown']) && $webinarAt?->gt($now)) {
+        if ($webinarAt->isSameDay($now)) {
+            $countdownText = 'Эфир сегодня';
+        } elseif ($webinarAt->isSameDay($now->copy()->addDay())) {
+            $countdownText = 'Эфир завтра';
+        } else {
+            $daysLeft = (int) ceil($now->diffInHours($webinarAt, false) / 24);
+            $countdownText = 'Осталось '.$daysLeft.' '.\App\Support\Plural::ru($daysLeft, 'день', 'дня', 'дней');
+        }
+    }
 @endphp
  
 {{-- ============================================================== --}}
@@ -149,7 +160,7 @@
 <section class="relative bg-[var(--surface-soft)] overflow-hidden pt-6 pb-14 lg:pt-14 lg:pb-20 grain-overlay">
 
     {{-- Счетчик дней до вебинара — на уровне надзаголовочной плашки, слева от формы --}}
-    @if($daysLeft !== null)
+    @if($countdownText !== null)
         <div class="absolute top-6 lg:top-14 right-4 lg:right-[440px] xl:right-[480px] z-30 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-sm border border-brand/20"
              style="box-shadow: 0 4px 16px rgba(232,92,36,.12);">
             {{-- H3022: точка статична — пульсация была театром срочности (постановление D4). --}}
@@ -157,7 +168,7 @@
                 <span class="relative inline-flex rounded-full h-2 w-2 bg-brand"></span>
             </span>
             <span class="text-[11px] md:text-xs font-extrabold uppercase tracking-wider text-brand whitespace-nowrap">
-                Осталось {{ $daysLeft }} {{ \App\Support\Plural::ru($daysLeft, 'день', 'дня', 'дней') }}
+                {{ $countdownText }}
             </span>
         </div>
     @endif

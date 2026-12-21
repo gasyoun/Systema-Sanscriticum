@@ -90,7 +90,7 @@
 
         <p class="text-gray-700 leading-relaxed mb-3">
             Направьте заявление на
-            <a href="{{ $refundMailto }}" class="text-brand underline hover:no-underline">rusamskrtam@yandex.ru</a>.
+            <a href="{{ $refundMailto }}" class="text-brand underline hover:no-underline wrap-anywhere">rusamskrtam@yandex.ru</a>.
             В заявлении укажите:
         </p>
         <ul class="list-disc pl-5 space-y-1 text-gray-700 leading-relaxed mb-6">

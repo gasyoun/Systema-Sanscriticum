@@ -7,7 +7,7 @@ namespace App\Support;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Resolve a public-disk relative path to a real file inside that disk.
+ * Resolve archive inputs inside their allowed storage roots.
  *
  * H2896 residual #9: CourseMaterialsArchiver used to call
  * Storage::disk('public')->path($relative) with no jail. ZIP downloads and
@@ -16,9 +16,41 @@ use Illuminate\Support\Facades\Storage;
  */
 final class PublicDiskPath
 {
+    private const LESSON_MATERIALS_DIRECTORY = 'lesson-materials';
+
     public static function absoluteFile(?string $relativePath): ?string
     {
-        $relativePath = str_replace('\\', '/', trim((string) $relativePath));
+        return self::resolveFile(self::normalizeRelativePath($relativePath), 'public');
+    }
+
+    public static function isPrivateLessonMaterial(?string $relativePath): bool
+    {
+        return str_starts_with(
+            self::normalizeRelativePath($relativePath),
+            self::LESSON_MATERIALS_DIRECTORY.'/',
+        );
+    }
+
+    public static function absolutePrivateLessonMaterialFile(?string $relativePath): ?string
+    {
+        if (! self::isPrivateLessonMaterial($relativePath)) {
+            return null;
+        }
+
+        return self::resolveFile(
+            self::normalizeRelativePath($relativePath),
+            'local',
+            self::LESSON_MATERIALS_DIRECTORY,
+        );
+    }
+
+    private static function normalizeRelativePath(?string $relativePath): string
+    {
+        return str_replace('\\', '/', trim((string) $relativePath));
+    }
+
+    private static function resolveFile(string $relativePath, string $disk, ?string $directory = null): ?string
+    {
         if ($relativePath === '' || str_contains($relativePath, "\0")) {
             return null;
         }
@@ -29,17 +61,18 @@ final class PublicDiskPath
             return null;
         }
 
-        $root = realpath(Storage::disk('public')->path(''));
+        $storage = Storage::disk($disk);
+        $root = realpath($storage->path(''));
         if ($root === false) {
             return null;
         }
 
-        $candidate = Storage::disk('public')->path($relativePath);
-        $resolved = realpath($candidate);
+        $resolved = realpath($storage->path($relativePath));
         if ($resolved === false || ! is_file($resolved)) {
             return null;
         }
-        if (! self::isInside($resolved, $root)) {
+        $allowedRoot = $directory === null ? $root : $root.DIRECTORY_SEPARATOR.$directory;
+        if (! self::isInside($resolved, $allowedRoot)) {
             return null;
         }
 
