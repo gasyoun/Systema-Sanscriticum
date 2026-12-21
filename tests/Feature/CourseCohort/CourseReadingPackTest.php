@@ -6,8 +6,10 @@ namespace Tests\Feature\CourseCohort;
 
 use App\Models\Course;
 use App\Models\Payment;
+use App\Models\SrsCard;
 use App\Models\User;
 use App\Support\CourseReadingPacks;
+use App\Support\StartChteniyaSrsDeck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -228,6 +230,27 @@ class CourseReadingPackTest extends TestCase
             $pack['stats']['tokens'] - $lemmaless,
             $pack['stats']['linked_tokens'],
         );
+    }
+
+    public function test_course_reader_saves_the_word_with_context_only_once(): void
+    {
+        $user = $this->entitledUser('nalopakhyana', 'nalopakhyana');
+        $url = '/dvaram/reading/kurs/nalopakhyana/nala-1';
+        $position = ['sentence' => 0, 'token' => 0];
+
+        $this->actingAs($user)->from($url)->post($url.'/srs', $position)
+            ->assertRedirect($url)->assertSessionHas('reading_srs_status', 'added');
+
+        $deck = StartChteniyaSrsDeck::deckFor($user);
+        $card = SrsCard::where('deck_id', $deck->id)->sole();
+        $this->assertSame('nala-1', $card->fields['pack']);
+        $this->assertNotEmpty($card->fields['sentence']);
+        $this->assertNotEmpty($card->fields['target']);
+        $this->assertSame(trim($card->fields['surface']), $card->fields['target']);
+
+        $this->from($url)->post($url.'/srs', $position)
+            ->assertRedirect($url)->assertSessionHas('reading_srs_status', 'duplicate');
+        $this->assertSame($card->id, SrsCard::where('deck_id', $deck->id)->sole()->id);
     }
 
     /** @test */
