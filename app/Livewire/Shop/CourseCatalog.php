@@ -112,18 +112,18 @@ class CourseCatalog extends Component
             ->where('is_visible', true)
             ->when($this->search !== '', function ($q) {
                 // В ссылке каталога пробел и дефис неразличимы. Одинокие дефисы ищем буквально.
-                $normalize = strpbrk($this->search, '- ') !== false && trim($this->search, '- ') !== '';
-                $term = $normalize ? str_replace('-', ' ', $this->search) : $this->search;
+                $foldSeparators = strpbrk($this->search, '- ') !== false && trim($this->search, '- ') !== '';
+                $term = $foldSeparators ? str_replace('-', ' ', $this->search) : $this->search;
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
-                $title = $normalize ? "REPLACE(courses.title, '-', ' ')" : 'courses.title';
-                $name = $normalize ? "REPLACE(teachers.name, '-', ' ')" : 'teachers.name';
+                $titleSql = $foldSeparators ? "REPLACE(courses.title, '-', ' ')" : 'courses.title';
+                $teacherNameSql = $foldSeparators ? "REPLACE(teachers.name, '-', ' ')" : 'teachers.name';
                 // Свободный текст матчит и название курса, и преподавателя (H7589):
                 // основной — через courses.teacher_id, со-преподы — через pivot
                 // course_teacher; тот же спариватель, что у фасета forTeacher.
-                $q->where(function ($qq) use ($title, $name, $like) {
-                    $qq->whereRaw($title.' LIKE ?', [$like])
-                        ->orWhereHas('teachers', fn ($t) => $t->whereRaw($name.' LIKE ?', [$like]))
-                        ->orWhereIn('teacher_id', Teacher::query()->whereRaw($name.' LIKE ?', [$like])->select('id'));
+                $q->where(function ($qq) use ($titleSql, $teacherNameSql, $like) {
+                    $qq->whereRaw($titleSql.' LIKE ?', [$like])
+                        ->orWhereHas('teachers', fn ($t) => $t->whereRaw($teacherNameSql.' LIKE ?', [$like]))
+                        ->orWhereIn('teacher_id', Teacher::query()->whereRaw($teacherNameSql.' LIKE ?', [$like])->select('id'));
                 });
             })
             ->when(! empty($this->categoryIds), function ($q) {
