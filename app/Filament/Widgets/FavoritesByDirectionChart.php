@@ -42,11 +42,16 @@ class FavoritesByDirectionChart extends ChartWidget
             ->limit(8)
             ->pluck('hearts', 'name');
 
-        // Остальное одним бакетом: курсы без категории + waitlist-анонсы.
-        $categorized = (int) $byDirection->sum();
-        $total = CourseFavorite::count();
-        if ($total > $categorized) {
-            $byDirection['Без направления'] = $total - $categorized;
+        // Курсы без категории и waitlist-анонсы считаем независимо от топ-8.
+        $uncategorized = CourseFavorite::query()
+            ->whereNotExists(fn ($query) => $query
+                ->selectRaw('1')
+                ->from('category_course')
+                ->join('categories', 'categories.id', '=', 'category_course.category_id')
+                ->whereColumn('category_course.course_id', 'course_favorites.course_id'))
+            ->count();
+        if ($uncategorized > 0) {
+            $byDirection['Без направления'] = $uncategorized;
         }
 
         return [

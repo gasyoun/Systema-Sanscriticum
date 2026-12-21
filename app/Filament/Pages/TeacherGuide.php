@@ -8,6 +8,7 @@ use App\Support\RoleGate;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
 
 /**
  * Руководство преподавателя прямо в панели (H2501, волна 1).
@@ -92,7 +93,15 @@ class TeacherGuide extends Page
             return null;
         }
 
-        return $this->resolveScreenshots(Str::markdown($markdown));
+        $html = Str::markdown($markdown, [
+            'heading_permalink' => [
+                'apply_id_to_heading' => true,
+                'id_prefix' => '',
+                'insert' => 'none',
+            ],
+        ], [new HeadingPermalinkExtension]);
+
+        return $this->resolveScreenshots($html);
     }
 
     /**

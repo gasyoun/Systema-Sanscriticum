@@ -39,7 +39,7 @@
                                     @endif
                                 </td>
                                 <td class="py-2 text-end">
-                                    <x-filament::button size="sm" color="gray" wire:click="preview({{ $template->id }})">
+                                    <x-filament::button size="sm" color="gray" wire:click="preview({{ $template->id }})" aria-label="Превью: {{ $template->course?->title ?? 'Курс' }} · {{ $template->group?->name ?? 'весь курс' }} · v{{ $template->version }}">
                                         Превью
                                     </x-filament::button>
                                 </td>
