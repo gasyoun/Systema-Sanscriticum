@@ -104,7 +104,7 @@ class Article extends Model
     }
 
     /**
-     * Простой полнотекстовый поиск по title + excerpt.
+     * Поиск подстроки в заголовке, подзаголовке и анонсе статьи.
      * Article::search('санскрит')->get()
      */
     public function scopeSearch(Builder $query, ?string $term): Builder
@@ -119,14 +119,12 @@ class Article extends Model
         $foldSeparators = strpbrk($term, '- ') !== false && trim($term, '- ') !== '';
         $term = $foldSeparators ? str_replace('-', ' ', $term) : $term;
         $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
-        $titleSql = $foldSeparators ? "REPLACE(title, '-', ' ')" : 'title';
-        $subtitleSql = $foldSeparators ? "REPLACE(subtitle, '-', ' ')" : 'subtitle';
-        $excerptSql = $foldSeparators ? "REPLACE(excerpt, '-', ' ')" : 'excerpt';
 
-        return $query->where(function (Builder $q) use ($titleSql, $subtitleSql, $excerptSql, $like): void {
-            $q->whereRaw($titleSql.' like ?', [$like])
-                ->orWhereRaw($subtitleSql.' like ?', [$like])
-                ->orWhereRaw($excerptSql.' like ?', [$like]);
+        return $query->where(function (Builder $q) use ($foldSeparators, $like): void {
+            foreach (['title', 'subtitle', 'excerpt'] as $column) {
+                $expression = $foldSeparators ? "REPLACE($column, '-', ' ')" : $column;
+                $q->orWhereRaw($expression.' LIKE ?', [$like]);
+            }
         });
     }
 
