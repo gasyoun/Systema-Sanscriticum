@@ -9,11 +9,12 @@ use App\Jobs\TagLessonMaterialJob;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\User;
+use App\Models\ZoomHold;
 use App\Services\VideoLinkNormalizer;
+use App\Services\ZoomLessonStore;
 use App\Support\TranscriptParser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -92,47 +93,7 @@ class LessonController extends Controller
             'duration_minutes' => 'nullable|integer|min:0',
         ]);
 
-        // Нормализуем ссылки: youtube → https://youtu.be/{id};
-        // rutube → каноническая ссылка с сохранением приватного токена ?p=.
-        $youtube = $links->youtube($data['youtube_url'] ?? null);
-        $rutube = $links->rutube($data['rutube_url'] ?? null);
-
-        // duration: принимаем либо секунды, либо минуты (сценарий шлёт минуты).
-        $durationSeconds = $data['duration_seconds']
-            ?? (isset($data['duration_minutes']) ? $data['duration_minutes'] * 60 : null);
-
-        // lesson_date в модели кастится в date (время отбрасывается). Ищем через
-        // whereDate, иначе сравнение сырой ISO-строки с сохранённым значением
-        // (Eloquent пишет date-каст как 'Y-m-d 00:00:00') не совпадёт и урок
-        // продублируется при повторном прогоне того же исполнения.
-        $lessonDate = Carbon::parse($data['lesson_date'])->toDateString();
-        $groupId = $data['group_id'] ?? null;
-
-        // Ключ идемпотентности включает group_id (для курсов, разнесённых на 2
-        // группы): where('group_id', null) Eloquent трактует как IS NULL.
-        $lesson = Lesson::query()
-            ->where('course_id', $data['course_id'])
-            ->where('group_id', $groupId)
-            ->whereDate('lesson_date', $lessonDate)
-            ->first();
-
-        $wasCreated = $lesson === null;
-        $lesson ??= new Lesson([
-            'course_id' => $data['course_id'],
-            'group_id' => $groupId,
-            'lesson_date' => $lessonDate,
-        ]);
-
-        $lesson->fill([
-            'title' => $data['title'],
-            'topic' => $data['topic'] ?? null,
-            'block_number' => $data['block_number'] ?? 1,
-            'youtube_url' => $youtube,
-            'rutube_url' => $rutube,
-            'duration_seconds' => $durationSeconds,
-            'is_published' => true,
-            'is_free' => false,
-        ])->save();
+        ['lesson' => $lesson, 'created' => $wasCreated] = app(ZoomLessonStore::class)->store($data, $data['title']);
 
         Log::info('Lesson from Zoom: урок сохранён', [
             'lesson_id' => $lesson->id,
@@ -178,6 +139,40 @@ class LessonController extends Controller
 
         // chat_id — строка во всех точках отправки; null остаётся null.
         return response()->json(['telegram_id' => $telegramId !== null ? (string) $telegramId : null]);
+    }
+
+    /**
+     * Отложенный Zoom-вебхук (грамматические группы): n8n до заливки спрашивает
+     * у преподавателя название занятия и кладёт сюда исходный payload. По ответу
+     * препода (ZoomHoldNameService) Laravel перезапускает n8n с этим payload +
+     * lesson_name, чтобы название подставилось по всей цепочке.
+     */
+    public function storeZoomHold(Request $request)
+    {
+        if ($unauthorized = $this->guard($request)) {
+            return $unauthorized;
+        }
+
+        $data = $request->validate([
+            'course_id' => 'required|integer|exists:courses,id',
+            'group_id' => 'nullable|integer|exists:groups,id',
+            'meeting_id' => 'required|string',
+            'teacher_telegram_id' => 'required|string',
+            'raw_payload' => 'required|array',
+        ]);
+
+        $hold = ZoomHold::create([
+            'course_id' => $data['course_id'],
+            'group_id' => $data['group_id'] ?? null,
+            'meeting_id' => (string) $data['meeting_id'],
+            'teacher_telegram_id' => (string) $data['teacher_telegram_id'],
+            'raw_payload' => $data['raw_payload'],
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'hold_id' => $hold->id,
+        ]);
     }
 
     /**
