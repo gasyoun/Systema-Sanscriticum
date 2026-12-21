@@ -22,6 +22,20 @@ class VideoEmbedTest extends TestCase
         }
     }
 
+    public function test_recorded_youtube_livestream_can_be_embedded_and_has_a_poster(): void
+    {
+        foreach ([
+            'https://youtube.com/live/StreamId123',
+            'https://www.youtube.com/live/StreamId123?si=share',
+        ] as $url) {
+            $this->assertSame('https://www.youtube-nocookie.com/embed/StreamId123?autoplay=1', VideoEmbed::embed($url));
+            $this->assertSame('/video-thumb/StreamId123.jpg', VideoEmbed::poster($url));
+        }
+
+        $this->assertNull(VideoEmbed::embed('https://www.youtube.com/@course/live'));
+        $this->assertNull(VideoEmbed::embed('https://www.youtube.com/live/short-id'));
+    }
+
     /** @test */
     public function parses_rutube_video_and_shorts(): void
     {
