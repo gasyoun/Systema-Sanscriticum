@@ -53,7 +53,7 @@ class PwaShellAssetsTest extends TestCase
         $this->assertStringContainsString('ОРС LMS', $offlineHtml);
 
         $swBody = (string) file_get_contents($sw);
-        $this->assertStringContainsString('ors-cabinet-shell-v1', $swBody);
+        $this->assertMatchesRegularExpression("/^const CACHE = 'ors-cabinet-shell-v[1-9][0-9]*';$/m", $swBody);
         $this->assertStringContainsString('/offline.html', $swBody);
     }
 

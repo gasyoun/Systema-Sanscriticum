@@ -3,6 +3,7 @@
 namespace Tests\Feature\Shop;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -39,6 +40,18 @@ class ShopFirstQuestionsTest extends TestCase
             ->assertSee('/format/live')
             ->assertSee('#ceny', false)
             ->assertSee('/online/materialy');
+    }
+
+    public function test_recorded_faq_link_lands_on_catalog_without_redirect(): void
+    {
+        $response = $this->get('/online')->assertOk();
+        $page = new Crawler($response->getContent());
+        $link = $page->filter('[data-analytics="first-questions"]')->selectLink('Курсы в записи');
+
+        $this->assertCount(1, $link);
+        $href = $link->attr('href');
+        $this->assertSame(url('/online/format/recorded'), $href);
+        $this->get($href)->assertOk();
     }
 
     /** @test */

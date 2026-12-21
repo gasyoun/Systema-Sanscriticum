@@ -45,7 +45,7 @@
         </ul>
     </nav>
 
-    @if (config('features.book_club_shop'))
+    @if ($showBookShopLink)
         <p class="note">Хотите купить книгу без участия в кампании?
             <a href="{{ route('book-club.shop') }}">Магазин «Книжного клуба»</a>.</p>
     @endif
