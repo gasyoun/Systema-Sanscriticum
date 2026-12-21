@@ -111,14 +111,19 @@ class CourseCatalog extends Component
             ->withOwnCatalogCard()
             ->where('is_visible', true)
             ->when($this->search !== '', function ($q) {
-                $escaped = str_replace(['%', '_'], ['\%', '\_'], $this->search);
+                // В ссылке каталога пробел и дефис неразличимы. Одинокие дефисы ищем буквально.
+                $foldSeparators = strpbrk($this->search, '- ') !== false && trim($this->search, '- ') !== '';
+                $term = $foldSeparators ? str_replace('-', ' ', $this->search) : $this->search;
+                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
+                $titleSql = $foldSeparators ? "REPLACE(courses.title, '-', ' ')" : 'courses.title';
+                $teacherNameSql = $foldSeparators ? "REPLACE(teachers.name, '-', ' ')" : 'teachers.name';
                 // Свободный текст матчит и название курса, и преподавателя (H7589):
                 // основной — через courses.teacher_id, со-преподы — через pivot
                 // course_teacher; тот же спариватель, что у фасета forTeacher.
-                $q->where(function ($qq) use ($escaped) {
-                    $qq->where('title', 'LIKE', '%'.$escaped.'%')
-                        ->orWhereHas('teachers', fn ($t) => $t->where('teachers.name', 'LIKE', '%'.$escaped.'%'))
-                        ->orWhereIn('teacher_id', Teacher::query()->where('name', 'LIKE', '%'.$escaped.'%')->select('id'));
+                $q->where(function ($qq) use ($titleSql, $teacherNameSql, $like) {
+                    $qq->whereRaw($titleSql.' LIKE ?', [$like])
+                        ->orWhereHas('teachers', fn ($t) => $t->whereRaw($teacherNameSql.' LIKE ?', [$like]))
+                        ->orWhereIn('teacher_id', Teacher::query()->whereRaw($teacherNameSql.' LIKE ?', [$like])->select('id'));
                 });
             })
             ->when(! empty($this->categoryIds), function ($q) {
