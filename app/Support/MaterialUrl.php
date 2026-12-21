@@ -102,12 +102,38 @@ class MaterialUrl
             return self::rebuild($url, ['dl' => '1'], ['raw']);
         }
 
-        // Google Drive: /file/d/<id>/view → прямая выдача по id.
-        if ($host === 'drive.google.com' && preg_match('#/file/d/([^/]+)#', $url, $m) === 1) {
-            return 'https://drive.google.com/uc?export=download&id='.$m[1];
+        // A Drive share link with a resource key must keep its original query.
+        if ($host === 'drive.google.com' && ($direct = self::driveFileDownloadUrl($url)) !== null) {
+            return self::hasDriveResourceKey($url) ? $url : $direct;
         }
 
         return self::rebuild($url);
+    }
+
+    /**
+     * Match only the old automatically generated URL, not a different download override.
+     */
+    public static function isLegacyDriveDownloadMissingResourceKey(string $sourceUrl, string $downloadUrl): bool
+    {
+        $url = trim($sourceUrl);
+
+        return self::host($url) === 'drive.google.com'
+            && self::hasDriveResourceKey($url)
+            && self::driveFileDownloadUrl($url) === $downloadUrl;
+    }
+
+    private static function hasDriveResourceKey(string $url): bool
+    {
+        $query = parse_url($url, PHP_URL_QUERY);
+
+        return is_string($query) && preg_match('/(?:^|&)resourcekey=[^&]+/i', $query) === 1;
+    }
+
+    private static function driveFileDownloadUrl(string $url): ?string
+    {
+        return preg_match('#/file/d/([^/]+)#', $url, $m) === 1
+            ? 'https://drive.google.com/uc?export=download&id='.$m[1]
+            : null;
     }
 
     /**
