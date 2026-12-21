@@ -30,6 +30,12 @@
         $clubToolsEntitlement->allows($clubToolsUser, 'maximum_tooling')
             ? ['route' => 'student.kosha', 'is' => 'student.kosha', 'icon' => 'fa-book-open-reader', 'label' => 'Коша-словарь']
             : null,
+        // 21-12-2026 (MG go, «сервис-остров»): /dvaram/lesson-first не имел ни одной
+        // ссылки в продукте — 0 органических заходов за 5 дней при живых читателях
+        // Конкорданса. Вход по тому же резолверу прав (lesson_first_concordance).
+        $clubToolsEntitlement->allows($clubToolsUser, 'lesson_first_concordance')
+            ? ['route' => 'student.lesson-first', 'is' => 'student.lesson-first*', 'icon' => 'fa-list-ol', 'label' => 'Разборы Бюлера']
+            : null,
     ])) : [];
 @endphp
 
