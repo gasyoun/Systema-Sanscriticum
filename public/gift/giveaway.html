@@ -243,7 +243,8 @@
     color: var(--muted);
   }
 
-  .file-drop input { display: none; }
+  .file-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .file-drop:focus-within { outline: 2px solid var(--gold); outline-offset: 3px; }
 
   .platform-select {
     display: flex;
