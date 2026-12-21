@@ -40,12 +40,14 @@
 
     <div class="row">
         <a class="btn primary" href="{{ $webcalUrl }}">Добавить в календарь</a>
-        <button type="button" class="btn" onclick="navigator.clipboard.writeText(document.getElementById('webcal').value); this.textContent='Скопировано!'">Скопировать ссылку</button>
+        <button type="button" class="btn" id="copy-webcal">Скопировать ссылку</button>
         <form action="{{ route('teacher.calendar.feed.regenerate') }}" method="POST" onsubmit="return confirm('Старая ссылка перестанет работать — придётся заново подписать календарь на планшете. Продолжить?');">
             @csrf
             <button type="submit" class="btn">Обновить ссылку</button>
         </form>
     </div>
+
+    <p id="copy-webcal-status" role="status"></p>
 
     <div class="note">
         ⚠️ Будильник T−10: подписанные (webcal) календари Google/Samsung Calendar
@@ -55,5 +57,29 @@
         MacroDroid/Tasker «громкость на максимум + сигнал».
     </div>
 </div>
+<script>
+    (() => {
+        const button = document.getElementById('copy-webcal');
+        const input = document.getElementById('webcal');
+        const status = document.getElementById('copy-webcal-status');
+        let copying = false;
+
+        button.addEventListener('click', async () => {
+            if (copying) return;
+            copying = true;
+            status.textContent = '';
+            try {
+                await navigator.clipboard.writeText(input.value);
+                status.textContent = 'Ссылка скопирована.';
+            } catch {
+                input.focus();
+                input.select();
+                status.textContent = 'Не удалось скопировать ссылку. Скопируйте выделенный текст вручную.';
+            } finally {
+                copying = false;
+            }
+        });
+    })();
+</script>
 </body>
 </html>

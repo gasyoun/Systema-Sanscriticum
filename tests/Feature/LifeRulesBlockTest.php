@@ -96,6 +96,30 @@ class LifeRulesBlockTest extends TestCase
         $response->assertSee('Живое правило.');
     }
 
+    public function test_a_single_visible_rule_has_no_height_cap_or_expand_control(): void
+    {
+        $text = str_repeat('Читайте текст вслух и возвращайтесь к трудным местам. ', 8).'Конец правила.';
+
+        $landing = LandingPage::create([
+            'title' => 'Длинное правило',
+            'slug' => 'life-rules-long',
+            'is_active' => true,
+            'content' => [[
+                'type' => 'life_rules_block',
+                'data' => [
+                    'collapsed_count' => 1,
+                    'items' => [['text' => $text]],
+                ],
+            ]],
+        ]);
+
+        $this->get('/'.$landing->slug)
+            ->assertOk()
+            ->assertSee($text)
+            ->assertDontSee('Показать все')
+            ->assertDontSee('max-height: 220px', false);
+    }
+
     /** @test */
     public function default_collapsed_count_is_seven_when_not_configured(): void
     {
