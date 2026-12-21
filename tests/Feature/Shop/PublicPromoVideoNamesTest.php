@@ -21,7 +21,7 @@ class PublicPromoVideoNamesTest extends TestCase
 
     private const EMBED_URL = 'https://vk.com/video_ext.php?oid=-987654321&id=987654321&hd=2&autoplay=1';
 
-    private const BANNER = '//div[contains(concat(" ", normalize-space(@class), " "), " builder-sections ")]/section';
+    private const BANNER = '//body/*[contains(concat(" ", normalize-space(@class), " "), " builder-sections ")]/section';
 
     public function test_guest_video_banner_has_a_named_close_button(): void
     {
