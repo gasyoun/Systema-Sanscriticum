@@ -271,6 +271,10 @@ class CourseReadingPackTest extends TestCase
 
         // The other half stays shut: no lookup telemetry hook anywhere on a course page.
         $this->assertStringNotContainsString('data-lookup-track', $html);
+        // No lookup telemetry means no coverage numbers; the percentage panel must not
+        // render its 0% / 0 lemmas fallbacks on a course pack either.
+        $this->assertStringNotContainsString('Разобрано слов:', $html);
+        $this->assertStringNotContainsString('в колоде:', $html);
 
         // H965's advisory difficulty block and its cross-corpus "graded reading"
         // list stay on the public demo: the list's own caption says only the text
