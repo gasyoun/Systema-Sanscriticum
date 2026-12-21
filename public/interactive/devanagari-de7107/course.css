@@ -312,8 +312,9 @@ canvas#writepad { border: 1px solid var(--line); border-radius: 10px; background
   #sidebar {
     position: fixed; left: 0; top: 52px; bottom: 0; z-index: 40;
     transform: translateX(-105%); transition: transform .2s; max-height: none;
+    visibility: hidden;
     box-shadow: 8px 0 30px rgba(0,0,0,.15);
   }
-  #sidebar.open { transform: none; }
+  #sidebar.open { transform: none; visibility: visible; }
   #main { padding: 18px 16px 60px; }
 }

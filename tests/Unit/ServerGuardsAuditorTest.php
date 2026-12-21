@@ -1247,4 +1247,36 @@ class ServerGuardsAuditorTest extends TestCase
 
         $this->assertStringNotContainsString('backup-fresh', $this->lines($this->auditor($sys)->audit()));
     }
+
+    // --- agent-egress live ruleset (ZU5): файл зелёный, живой nft — нет ---
+
+    public function test_stale_live_nft_ruleset_is_a_finding(): void
+    {
+        $sys = $this->healthy();
+        // Живой ruleset «застарел»: deploy обновил файл, юнит не перезапустился,
+        // ядро держит набор без последнего элемента канона.
+        $stale = (string) $sys->nftSets['inet agent_egress allow4'];
+        $sys->nftSets['inet agent_egress allow4'] =
+            (string) preg_replace('/,(\s*)193\.232\.229\.92/', '$1', $stale);
+
+        $lines = $this->lines($this->auditor($sys)->audit());
+
+        $this->assertStringContainsString('allow4', $lines);
+        $this->assertStringContainsString('hermes-agent-egress-fence.service', $lines);
+    }
+
+    public function test_live_nft_ruleset_matching_canon_is_silent(): void
+    {
+        $sys = $this->healthy(); // healthy() синтезирует живой вывод ИЗ канона
+
+        $this->assertStringNotContainsString('allow4', $this->lines($this->auditor($sys)->audit()));
+    }
+
+    public function test_unavailable_nft_is_not_a_finding(): void
+    {
+        $sys = $this->healthy();
+        unset($sys->nftSets['inet agent_egress allow4']); // dev-бокс без nft
+
+        $this->assertStringNotContainsString('allow4', $this->lines($this->auditor($sys)->audit()));
+    }
 }
