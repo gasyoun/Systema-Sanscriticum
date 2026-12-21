@@ -108,7 +108,7 @@ class MaterialsController extends Controller
                     'excerpt' => null,
                     'cover' => VideoEmbed::poster($lesson->youtube_url ?: $lesson->video_url ?: $lesson->rutube_url),
                     'meta' => self::formatDuration($lesson->duration_seconds),
-                    'url' => $watchUrl,
+                    'url' => self::externalWatchUrl($watchUrl),
                     'external' => true,
                     'cta' => ['label' => 'С чего начать', 'url' => route('shop.start')],
                     'date' => $lesson->lesson_date,
@@ -116,6 +116,27 @@ class MaterialsController extends Controller
             })
             ->filter()
             ->values();
+    }
+
+    /** The external card opens a watch page, not an iframe player requiring a referrer. */
+    private static function externalWatchUrl(string $url): string
+    {
+        $parts = parse_url($url);
+        $host = strtolower($parts['host'] ?? '');
+
+        if (! in_array($host, ['www.youtube.com', 'youtube.com', 'm.youtube.com'], true)
+            || ! preg_match('~^/embed/([A-Za-z0-9_-]{11})/?$~D', $parts['path'] ?? '', $video)) {
+            return $url;
+        }
+
+        parse_str($parts['query'] ?? '', $parameters);
+        $watchQuery = ['v' => $video[1]];
+        $offset = $parameters['start'] ?? $parameters['t'] ?? null;
+        if (is_string($offset) && $offset !== '') {
+            $watchQuery['t'] = ctype_digit($offset) ? $offset.'s' : $offset;
+        }
+
+        return 'https://www.youtube.com/watch?'.http_build_query($watchQuery, '', '&', PHP_QUERY_RFC3986);
     }
 
     /**

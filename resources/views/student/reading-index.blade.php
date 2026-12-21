@@ -11,7 +11,7 @@
 
     {{-- H2107 — student progress: unique lemmas collected across the whole cohort deck. --}}
     <div class="max-w-2xl mb-6 px-4 py-3 rounded-xl bg-[#161b28] border border-gray-700/60 text-sm text-gray-300">
-        В вашей колоде «Старт чтения»: <b class="text-brand">{{ $uniqueLemmas }}</b> {{ trans_choice('лемма|леммы|лемм', $uniqueLemmas) }}.
+        В вашей колоде «Старт чтения»: <b class="text-brand">{{ $uniqueLemmas }}</b> {{ \App\Support\Plural::ru($uniqueLemmas, 'лемма', 'леммы', 'лемм') }}.
     </div>
 
     <ul class="space-y-3 max-w-2xl">

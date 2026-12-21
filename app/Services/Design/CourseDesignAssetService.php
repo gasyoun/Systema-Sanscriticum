@@ -209,7 +209,10 @@ class CourseDesignAssetService
         /** @var list<string> $formats */
         $formats = (array) config('design_assets.formats', []);
 
-        $courses = Course::query()->inDesignScope()->with('designAssets')->get();
+        $courses = Course::query()
+            ->inDesignScope()
+            ->with('designAssets:id,course_id,format,path,psd_url,psd_path,width,height')
+            ->get(['id']);
 
         $complete = 0;
         $missingSlots = 0;
@@ -237,8 +240,11 @@ class CourseDesignAssetService
         }
 
         // По всем строкам, а не только по активным курсам — см. докблок выше.
-        $bytesImages = (int) CourseDesignAsset::query()->sum('size');
-        $bytesPsd = (int) CourseDesignAsset::query()->sum('psd_size');
+        $sizes = CourseDesignAsset::query()->toBase()
+            ->selectRaw('SUM(size) AS bytes_images, SUM(psd_size) AS bytes_psd')
+            ->first();
+        $bytesImages = (int) ($sizes->bytes_images ?? 0);
+        $bytesPsd = (int) ($sizes->bytes_psd ?? 0);
 
         return [
             'courses' => $courses->count(),

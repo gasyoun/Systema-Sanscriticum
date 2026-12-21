@@ -31,7 +31,7 @@ host stays in the WebView; Tochka and every other external host open externally.
 
 | Tool | For | Notes |
 |---|---|---|
-| **Node ≥ 20** + npm | everything | this repo pins the Capacitor CLI locally |
+| **Node ≥ 22.12** + npm | local builds | Capacitor 8 requires Node 22; its CommonJS tools load the ESM `plist` package via `require()` |
 | **JDK 21** | Android build | Capacitor 8 / Android Gradle Plugin 8.13 compile against Java 21 |
 | **Android Studio** + Android SDK (**API 36**) | Android build & emulator | `minSdk 24`, `compile/targetSdk 36`; or standalone `cmdline-tools` + `platform-tools` with `ANDROID_HOME` set. Gradle 8.14.3 (via the wrapper) |
 | Xcode + CocoaPods (macOS) | iOS build | **Wave 5** — not needed for the Android deliverable |
@@ -51,7 +51,7 @@ cp .env.example .env         # then edit .env — set the real hosts
 ### Config-driven base URL (never hardcoded)
 
 The cabinet host is selected by `CAP_ENV` and read from `.env` (see
-[`.env.example`](.env.example)) — it is **not** hardcoded anywhere in source. Missing
+[`.env.example`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/mobile/.env.example)) — it is **not** hardcoded anywhere in source. Missing
 config fails the build loudly rather than shipping a wrong host.
 
 ```sh

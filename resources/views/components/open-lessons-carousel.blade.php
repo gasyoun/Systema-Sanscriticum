@@ -172,14 +172,21 @@
                 },
                 /* Листание остается в пределах доступных страниц; на границе
                    заблокированной зоны — модалка авторизации вместо перехода. */
-                prev() { this.slide = (this.slide - 1 + this.maxSlide) % this.maxSlide },
-                next() {
-                    if (this.slide + 1 < this.maxSlide) { this.slide++; return }
-                    if (this.hasLocked) { this.requireAuth(); return }
-                    this.slide = (this.slide + 1) % this.maxSlide;
+                selectSlide(i, control) {
+                    // Если смена слайда скрывает фокус, оставляем его на нажатой кнопке.
+                    if (i !== this.slide && this.$refs.lessonSlides?.contains(document.activeElement)) {
+                        control.focus({ preventScroll: true });
+                    }
+                    this.slide = i;
                 },
-                goTo(i) {
-                    if (i < this.maxSlide) { this.slide = i; return }
+                prev(control) { this.selectSlide((this.slide - 1 + this.maxSlide) % this.maxSlide, control) },
+                next(control) {
+                    if (this.slide + 1 < this.maxSlide) { this.selectSlide(this.slide + 1, control); return }
+                    if (this.hasLocked) { this.requireAuth(); return }
+                    this.selectSlide((this.slide + 1) % this.maxSlide, control);
+                },
+                goTo(i, control) {
+                    if (i < this.maxSlide) { this.selectSlide(i, control); return }
                     this.requireAuth();
                 }
              }"
@@ -200,7 +207,7 @@
                 @if($hasSlider)
                     <div class="flex items-center gap-2">
                         <button type="button"
-                                @click="prev()"
+                                @click="prev($el)"
                                 aria-label="Предыдущие занятия"
                                 class="w-9 h-9 rounded-full border bg-[#161b28] border-gray-700/60 text-white hover:border-brand/60 hover:text-brand flex items-center justify-center transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -208,7 +215,7 @@
                             </svg>
                         </button>
                         <button type="button"
-                                @click="next()"
+                                @click="next($el)"
                                 aria-label="Следующие занятия"
                                 class="w-9 h-9 rounded-full border bg-[#161b28] border-gray-700/60 text-white hover:border-brand/60 hover:text-brand flex items-center justify-center transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -219,10 +226,10 @@
                 @endif
             </div>
 
-            <div @if($hasSlider) class="overflow-hidden" @endif>
+            <div @if($hasSlider) class="overflow-hidden" x-ref="lessonSlides" @endif>
                 <div @if($hasSlider) class="flex transition-transform duration-500 ease-out" x-bind:style="`transform: translateX(-${slide * 100}%)`" @endif>
-                    @foreach($chunks as $chunk)
-                        <div @if($hasSlider) class="w-full shrink-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6" @else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6" @endif>
+                    @foreach($chunks as $pageIndex => $chunk)
+                        <div @if($hasSlider) x-bind:inert="slide !== {{ $pageIndex }}" class="w-full shrink-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6" @else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6" @endif>
                             @foreach($chunk as $card)
                                 <button type="button"
                                         @click="open(@js($card['options']))"
@@ -285,7 +292,7 @@
                 <div class="flex items-center justify-center gap-2 mt-6">
                     @for($i = 0; $i < $pageCount; $i++)
                         <button type="button"
-                                @click="goTo({{ $i }})"
+                                @click="goTo({{ $i }}, $el)"
                                 x-bind:aria-label="{{ $i }} >= maxSlide ? 'Страница {{ $i + 1 }} — нужна авторизация' : 'Страница {{ $i + 1 }}'"
                                 class="h-2 rounded-full transition-all duration-300"
                                 x-bind:class="slide === {{ $i }}

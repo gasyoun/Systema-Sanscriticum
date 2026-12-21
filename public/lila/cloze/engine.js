@@ -27,6 +27,8 @@
 (function (global) {
   "use strict";
 
+  var resultDescriptionSeq = 0;
+
   function el(tag, cls, html) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -85,13 +87,28 @@
     timerEl.setAttribute("role", "timer");
     timerEl.setAttribute("aria-label", "Время раунда");
     var score    = el("span", "score");
+    var checkStatus = el("span", "check-status");
+    checkStatus.setAttribute("role", "status");
     if (hasGloss) toolbar.appendChild(hintBtn);
     toolbar.appendChild(checkBtn);
     toolbar.appendChild(resetBtn);
     toolbar.appendChild(spacer);
     toolbar.appendChild(timerEl);
     toolbar.appendChild(score);
+    toolbar.appendChild(checkStatus);
     container.appendChild(toolbar);
+
+    // These descriptions are referenced only for checked fields.
+    var resultPrefix = "lila-cloze-result-" + (++resultDescriptionSeq);
+    function addDescription(kind, text) {
+      var desc = el("span", "", text);
+      desc.id = resultPrefix + "-" + kind;
+      desc.hidden = true;
+      container.appendChild(desc);
+      return desc.id;
+    }
+    var correctDescription = addDescription("correct", "Ответ верный.");
+    var wrongDescription = addDescription("wrong", "Ответ неверный.");
 
     // passage
     var passage = el("div", "passage");
@@ -139,7 +156,9 @@
       controls.forEach(function (ct) {
         ct.wrap.classList.remove("correct", "wrong");
         ct.mark.textContent = "";
+        ct.select.removeAttribute("aria-describedby");
       });
+      checkStatus.textContent = "";
       feedback.classList.remove("show");
     }
     function answeredCount() {
@@ -205,6 +224,7 @@
     function build() {
       controls = [];
       passage.innerHTML = "";
+      checkStatus.textContent = "";
       feedback.classList.remove("show");
       roundStart = now();   // H4840
       timerReset();
@@ -232,8 +252,15 @@
       controls.forEach(function (ct) {
         ct.wrap.classList.remove("correct", "wrong");
         var val = ct.select.value;
-        if (!val) { allFilled = false; ct.mark.textContent = ""; return; }
-        if (val === ct.correct) {
+        if (!val) {
+          allFilled = false;
+          ct.mark.textContent = "";
+          ct.select.removeAttribute("aria-describedby");
+          return;
+        }
+        var ok = val === ct.correct;
+        ct.select.setAttribute("aria-describedby", ok ? correctDescription : wrongDescription);
+        if (ok) {
           ct.wrap.classList.add("correct");
           ct.mark.textContent = "✓";
           correct++;
@@ -244,6 +271,7 @@
         }
       });
       score.textContent = "Верно " + correct + " / " + controls.length;
+      checkStatus.textContent = "Верно " + correct + " из " + controls.length + ".";
       var solved = allFilled && correct === controls.length;
       feedback.classList.toggle("show", solved);
       if (solved) {
