@@ -483,7 +483,15 @@ class LessonResource extends Resource
                             ->all();
                     })
                     ->searchable()
-                    ->preload(),
+                    ->preload()
+                    ->modifyFormFieldUsing(fn (Forms\Components\Select $field): Forms\Components\Select => $field
+                        ->afterStateUpdated(function (Forms\Get $get, Forms\Set $set): void {
+                            // Конкретная группа относится к ранее выбранному курсу.
+                            // «Без группы» остаётся применимым и на новом курсе.
+                            if ($get('../group_id.value') !== 'none') {
+                                $set('../group_id.value', null);
+                            }
+                        })),
 
                 // Фильтр по группе курса. Нужен для перетаскивания порядка: reorder
                 // включается только когда выбраны курс И группа, чтобы перенумерация
