@@ -11,7 +11,8 @@ use Illuminate\Http\Request;
  *
  * Канонический URL — path-style /poisk/{q} (вердикт MG 01-11-2026:
  * query-string плох для SEO); GET /poisk?q=… из no-JS-формы редиректится
- * сюда же 301-м.
+ * сюда же 301-м. Запрос со слешем остаётся в ?q=: %2F в path-сегменте
+ * декодируется до матчинга маршрута.
  *
  * Корпус — SearchIndexBuilder::build(), тот же, что у клиентского индекса
  * шапки: выдача дропдауна и полная страница видят одинаковые данные.
@@ -25,11 +26,16 @@ class SearchController extends Controller
         // No-JS форма шлёт GET /poisk?q=… — отдаём канонический path-style.
         $q = trim((string) $request->query('q', ''));
 
-        if ($q !== '') {
-            return $this->canonicalRedirect($q);
+        if ($q === '') {
+            return view('search.form');
         }
 
-        return view('search.form');
+        // Browsers resolve literal dot segments before sending the request.
+        if (str_contains($q, '/') || $q === '.' || $q === '..') {
+            return $this->results($request, $q);
+        }
+
+        return $this->canonicalRedirect($q);
     }
 
     public function results(Request $request, string $q)
