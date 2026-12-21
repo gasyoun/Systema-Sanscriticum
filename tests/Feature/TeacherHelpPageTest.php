@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Controllers\PublicTeacherHelpController;
+use App\Services\Telegram\AnnounceRescheduleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -36,6 +37,20 @@ class TeacherHelpPageTest extends TestCase
             ->assertSee('серия окончена', false)
             ->assertSee('Каникулы', false)
             ->assertSee('Отмена занятия', false);
+    }
+
+    public function test_public_guide_uses_a_recognized_reschedule_example_and_explains_confirmation(): void
+    {
+        $example = 'Занятие 24.12 переносим на 26.12 в 14:00';
+
+        $this->assertTrue(AnnounceRescheduleService::matches(['text' => $example]));
+        $this->get(route('help.teacher'))
+            ->assertOk()
+            ->assertSee($example)
+            ->assertSee('Остановку серии подтвердите кнопкой')
+            ->assertSee('однозначного переноса отдельное подтверждение не нужно')
+            ->assertDontSee('«переносим на 14:00»')
+            ->assertDontSee('всё применяется кнопками бота');
     }
 
     /** Страница и бот говорят ОДНИМ словарём: каждая кнопка бота названа на странице. */

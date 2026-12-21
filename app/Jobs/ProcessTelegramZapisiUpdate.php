@@ -23,6 +23,7 @@ use App\Services\Telegram\StopGroupIntentService;
 use App\Services\Telegram\StudentQuestionAckService;
 use App\Services\Telegram\VacationCommandService;
 use App\Services\Telegram\ZapisiPollService;
+use App\Services\Telegram\ZoomHoldNameService;
 use App\Services\TelegramHarvest\HarvestStoreWriter;
 use App\Services\VacationQuorumService;
 use App\Support\TelegramSendGuard;
@@ -159,6 +160,17 @@ class ProcessTelegramZapisiUpdate implements ShouldQueue
         $message = $this->update['message'] ?? $this->update['channel_post'] ?? null;
         if (! $message || ! isset($message['chat']['id'], $message['message_id'], $message['date'])) {
             return;
+        }
+
+        // Отложенный урок (грамматические группы): свободный текст препода в
+        // личке = название только что закончившегося занятия. Если сообщение
+        // «проглочено» как название, остальные обработчики не запускаем.
+        try {
+            if (app(ZoomHoldNameService::class)->handle($message)) {
+                return;
+            }
+        } catch (Throwable $e) {
+            Log::warning('ZoomHoldName: handler failed', ['error' => $e->getMessage()]);
         }
 
         // H3790 фаза C: reply на опрос кворума каникульной группы = голос платного
