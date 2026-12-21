@@ -93,6 +93,10 @@ class CabinetReadingPackTest extends TestCase
         // The stats block proves the whole feed was parsed, not just its header.
         $response->assertSee('125');
         $response->assertSee('900');
+        // The cohort reader has lookup telemetry and keeps showing its coverage panel.
+        $response->assertSee('Разобрано слов:');
+        $response->assertSee('в колоде:');
+        $response->assertSee('data-lookup-track', false);
     }
 
     /** @test */
