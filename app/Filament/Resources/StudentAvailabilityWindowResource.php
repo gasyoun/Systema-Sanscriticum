@@ -101,6 +101,12 @@ class StudentAvailabilityWindowResource extends Resource
                 Tables\Columns\TextColumn::make('source')->label('Источник')->badge(),
                 Tables\Columns\TextColumn::make('kind')->label('Действие')->badge()
                     ->color(fn (string $state) => $state === StudentAvailabilityWindow::KIND_DENY ? 'danger' : 'success'),
+                Tables\Columns\TextColumn::make('repeat_mode')->label('Повтор')
+                    ->formatStateUsing(fn (StudentAvailabilityWindow $record): string => match (true) {
+                        ! $record->isCycle() => 'Каждую неделю',
+                        $record->cycle_on_days > 0 && $record->cycle_off_days > 0 => "Цикл: можно {$record->cycle_on_days} дн., нельзя {$record->cycle_off_days} дн.",
+                        default => 'Цикл',
+                    }),
                 Tables\Columns\TextColumn::make('rrule')->label('RRULE'),
                 Tables\Columns\TextColumn::make('interval')->label('Окно')
                     ->getStateUsing(fn (StudentAvailabilityWindow $r) => $r->start_time.'–'.$r->end_time),

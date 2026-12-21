@@ -83,7 +83,7 @@
 
         <div class="mt-6 text-center">
             <a href="{{ route('shop.index') }}" class="text-sm font-semibold text-slate-400 hover:text-brand transition-colors">
-                <i class="fas fa-arrow-left mr-1.5"></i> На главную
+                <i class="fas fa-arrow-left mr-1.5"></i> К каталогу курсов
             </a>
         </div>
 
