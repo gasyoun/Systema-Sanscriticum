@@ -9,9 +9,9 @@
         <label for="grammar-lab-q" class="sr-only">Запрос</label>
         <div class="flex gap-2">
             <input id="grammar-lab-q" name="q" type="search" value="{{ $q }}" autofocus
-                   class="flex-1 rounded-xl border border-gray-300 px-3 py-2 text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                   class="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2 text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
             <button type="submit"
-                    class="px-4 py-2 rounded-xl bg-brand text-white font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand">
+                    class="shrink-0 px-4 py-2 rounded-xl bg-brand text-white font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand">
                 Найти
             </button>
         </div>
