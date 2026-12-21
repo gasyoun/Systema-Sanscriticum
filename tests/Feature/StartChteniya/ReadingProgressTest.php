@@ -220,6 +220,9 @@ class ReadingProgressTest extends TestCase
         $this->actingAs($user)->post('/dvaram/reading/hitopadesa-0/srs', ['sentence' => 0, 'token' => 0]);
 
         $this->assertSame(1, StartChteniyaProgress::uniqueLemmaCountFor($user->fresh()));
+        $this->get('/dvaram/reading/hitopadesa-0')
+            ->assertOk()
+            ->assertSeeText('1 лемма');
     }
 
     /** @test */
