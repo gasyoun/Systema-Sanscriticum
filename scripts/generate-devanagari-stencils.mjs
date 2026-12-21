@@ -81,7 +81,7 @@ const libraryItems = LETTERS.map(([letter, translit], index) => {
 });
 
 const payload = {
-    type: 'excalidraw',
+    type: 'excalidrawlib',
     version: 2,
     source: 'https://samskrte.ru',
     libraryItems,
