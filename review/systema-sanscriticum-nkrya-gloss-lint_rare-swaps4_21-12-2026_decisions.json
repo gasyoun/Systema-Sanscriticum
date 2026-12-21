@@ -1,0 +1,17 @@
+{
+  "sheet_id": "systema-sanscriticum-nkrya-gloss-lint_rare-swaps4_21-12-2026",
+  "decisions": [
+    {"id": "lemmas-subhashita-beginner-vāṇi-", "decision": "approve"},
+    {"id": "lemmas-hitopadesa-0-guṇa-10", "decision": "approve"},
+    {"id": "lemmas-hitopadesa-0-nirguṇa-23", "decision": "reject"},
+    {"id": "lemmas-hitopadesa-0-piṇḍa-34", "decision": "approve"},
+    {"id": "lemmas-hitopadesa-0-pīḍā-12", "decision": "approve"},
+    {"id": "lemmas-hitopadesa-0-samāna-25", "decision": "reject"},
+    {"id": "lemmas-hitopadesa-0-uccāra-17", "decision": "reject"},
+    {"id": "lemmas-hitopadesa-0-vādin-20", "decision": "approve"},
+    {"id": "lemmas-hitopadesa-0-śakti-33", "decision": "reject"},
+    {"id": "lemmas-subhashita-beginner-dvija-", "decision": "reject"}
+  ],
+  "voted": "2026-12-21",
+  "vote_channel": "interactive chat (Orca), tally 5/5/0"
+}

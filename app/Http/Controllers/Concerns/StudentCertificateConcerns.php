@@ -56,6 +56,10 @@ trait StudentCertificateConcerns
         if ($platform === 'youtube') {
             preg_match('/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/', $url, $matches);
 
+            if (! isset($matches[1])) {
+                preg_match('~^https?://(?:(?:www|m)\.)?youtube\.com/live/([a-z0-9_-]{11})/?(?:[?#].*)?$~iD', $url, $matches);
+            }
+
             return $matches[1] ?? null;
         }
 

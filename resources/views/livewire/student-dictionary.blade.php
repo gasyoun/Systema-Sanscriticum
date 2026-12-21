@@ -209,7 +209,7 @@
     function insertSanskritChar(char) {
         let input = document.getElementById('dictSearchInput');
         if (input) {
-            input.value += char;
+            input.setRangeText(char, input.selectionStart, input.selectionEnd, 'end');
             input.dispatchEvent(new Event('input', { bubbles: true }));
             input.focus();
         }
