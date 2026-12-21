@@ -47,6 +47,9 @@ final class FakeSystemInspector implements SystemInspector
     /** @var array<string, int|null> host:port => дней до конца; null = не читается */
     public array $certificateDaysLeft = [];
 
+    /** @var array<string, string> «family table set» => сырой вывод nft list set; отсутствующий ключ = nft недоступен */
+    public array $nftSets = [];
+
     public static function healthy(GuardSpec $spec, string $templateRoot, string $manifestBody): self
     {
         $fake = new self;
@@ -59,6 +62,13 @@ final class FakeSystemInspector implements SystemInspector
             $body = (string) file_get_contents(rtrim($templateRoot, '/\\').'/'.$template);
             $fake->files[$spec->render($dest)] = $spec->render($body);
             $fake->modes[$spec->render($dest)] = $mode;
+            // ZU5: живой ruleset в «здоровом проде» совпадает с каноном по
+            // построению — синтезируем вывод nft list set из рендеренного
+            // канон-файла, чтобы тест «ноль находок» реально прогонял живую
+            // сверку, а не молчал по отсутствующему ключу.
+            if (str_ends_with($template, 'agent_egress.nft')) {
+                $fake->nftSets['inet agent_egress allow4'] = $spec->render($body);
+            }
         }
 
         $fake->crontabs[$spec->get('APP_USER')] = $spec->render(
@@ -226,5 +236,10 @@ final class FakeSystemInspector implements SystemInspector
     public function certificateDaysLeft(string $host, int $port): ?int
     {
         return $this->certificateDaysLeft[$host.':'.$port] ?? null;
+    }
+
+    public function nftListSet(string $family, string $table, string $set): ?string
+    {
+        return $this->nftSets[$family.' '.$table.' '.$set] ?? null;
     }
 }

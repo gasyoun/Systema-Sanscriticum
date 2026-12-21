@@ -18,7 +18,7 @@
         </nav>
 
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
-            <h1 class="text-2xl md:text-3xl font-extrabold text-[#101010] leading-tight">
+            <h1 class="text-2xl md:text-3xl font-extrabold text-[#101010] leading-tight wrap-anywhere">
                 {{ $title }}
             </h1>
 

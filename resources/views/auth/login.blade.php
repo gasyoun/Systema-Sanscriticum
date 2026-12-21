@@ -7,6 +7,23 @@
     <title>Вход в кабинет | ОРС LMS</title>
     @include('partials.tailwind-cdn')
     @vite('resources/css/fonts.css')
+    <style>
+        #login-form button[type="submit"] { background-color: #c04514; }
+        @media (hover: hover) {
+            #login-form button[type="submit"]:hover { background-color: #a83c13; }
+        }
+        #login-form button[type="submit"]:focus-visible {
+            outline: 2px solid #101010;
+            outline-offset: 2px;
+        }
+        .lt-dark #login-form button[type="submit"] {
+            background-image: linear-gradient(135deg, #a94310, #983710 50%, #85300e);
+        }
+        .lt-dark #login-form button[type="submit"]::after {
+            background-image: linear-gradient(100deg, transparent, rgba(255, 255, 255, .06), transparent);
+        }
+        .lt-dark #login-form button[type="submit"]:focus-visible { outline-color: #f6dca6; }
+    </style>
 </head>
 @php
     // Бегущие отзывы фоном на весь экран — только если их хватает на три колонки;
@@ -134,7 +151,7 @@
 
                 <div class="pt-1">
                     <button type="submit" 
-                        class="w-full bg-brand hover:bg-brand-hover text-white font-extrabold py-2.5 px-4 rounded-lg shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5 text-xs uppercase tracking-wider">
+                        class="w-full text-white font-extrabold py-2.5 px-4 rounded-lg shadow-lg transition-[background-color,box-shadow,transform,translate,filter] duration-300 hover:shadow-xl hover:-translate-y-0.5 text-xs uppercase tracking-wider">
                         Войти в кабинет
                     </button>
                 </div>

@@ -113,7 +113,7 @@
                 <div class="grid gap-3">
                     @foreach ($days as $i => $day)
                         <div class="bg-white border border-stone-200 rounded-2xl p-4 grid grid-cols-[2.25rem_1fr] gap-3 items-start">
-                            <div class="w-9 h-9 rounded-full bg-orange-50 text-brand font-extrabold flex items-center justify-center shrink-0">
+                            <div class="w-9 h-9 rounded-full bg-orange-50 text-orange-800 font-extrabold flex items-center justify-center shrink-0">
                                 {{ $i + 1 }}
                             </div>
                             <div>

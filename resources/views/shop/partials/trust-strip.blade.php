@@ -32,7 +32,7 @@
                 <div class="w-11 h-11 rounded-xl bg-[#1F2636] flex items-center justify-center shrink-0">
                     <i class="{{ $item['icon'] }} text-[#38BDF8]"></i>
                 </div>
-                <div>
+                <div class="min-w-0 break-words">
                     <div class="text-base font-bold text-white mb-1">{{ $item['title'] }}</div>
                     <p class="text-sm text-slate-400 leading-relaxed">{{ $item['text'] }}</p>
                 </div>
