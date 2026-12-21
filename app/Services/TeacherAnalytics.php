@@ -87,30 +87,35 @@ class TeacherAnalytics
     }
 
     /**
-     * Прогресс каждого студента по курсам преподавателя (меньше всего прошедшие —
-     * сверху, чтобы преподаватель видел, кому нужна помощь).
+     * Прогресс по каждому начатому курсу преподавателя, от меньшего к большему.
      *
-     * @return Collection<int, array{user_id: int, name: string, completed: int, total: int, percent: int, last_seen: ?string}>
+     * @return Collection<int, array{user_id: int, name: string, course_title: string, completed: int, total: int, percent: int, last_seen: ?string}>
      */
     public function studentProgress(): Collection
     {
         $courseIds = $this->courseIds();
-        $totalLessons = Lesson::query()->whereIn('course_id', $courseIds)->count();
+        $lessonCounts = Lesson::query()->whereIn('course_id', $courseIds)
+            ->selectRaw('course_id, COUNT(*) as lesson_count')
+            ->groupBy('course_id')
+            ->pluck('lesson_count', 'course_id');
 
         return LessonView::query()
             ->whereIn('lesson_views.course_id', $courseIds)
             ->join('users', 'users.id', '=', 'lesson_views.user_id')
-            ->groupBy('lesson_views.user_id', 'users.name')
-            ->selectRaw('lesson_views.user_id as user_id, users.name as name')
+            ->join('courses', 'courses.id', '=', 'lesson_views.course_id')
+            ->groupBy('lesson_views.user_id', 'users.name', 'lesson_views.course_id', 'courses.title')
+            ->selectRaw('lesson_views.user_id as user_id, users.name as name, lesson_views.course_id, courses.title as course_title')
             ->selectRaw('SUM(lesson_views.is_completed) as completed')
             ->selectRaw('MAX(lesson_views.last_opened_at) as last_seen')
             ->get()
-            ->map(function ($row) use ($totalLessons): array {
+            ->map(function ($row) use ($lessonCounts): array {
                 $completed = (int) $row->completed;
+                $totalLessons = (int) ($lessonCounts[$row->course_id] ?? 0);
 
                 return [
                     'user_id' => (int) $row->user_id,
                     'name' => (string) $row->name,
+                    'course_title' => (string) $row->course_title,
                     'completed' => $completed,
                     'total' => $totalLessons,
                     'percent' => $totalLessons > 0 ? (int) round($completed / $totalLessons * 100) : 0,

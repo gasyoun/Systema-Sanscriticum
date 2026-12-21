@@ -58,12 +58,33 @@ class HindiAgentDrillsReviewTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->actingAs($teacher);
 
+        $disk = Storage::disk('public');
+        $lastModifiedReads = 0;
+        $instrumented = \Mockery::mock($disk);
+        $instrumented->shouldReceive('lastModified')
+            ->with($lesson->transcript_file)
+            ->andReturnUsing(function (string $path) use ($disk, &$lastModifiedReads): int {
+                $lastModifiedReads++;
+
+                return $disk->lastModified($path);
+            });
+        Storage::set('public', $instrumented);
+
         $this->assertTrue(HindiAgentDrillsReview::canAccess());
         $this->get(HindiAgentDrillsReview::getUrl())
             ->assertOk()
             ->assertSee('data-testid="hindi-agent-drills-review"', false)
             ->assertSee('data-testid="hindi-agent-drills-item"', false)
-            ->assertSee('Как по-русски: kitāb', false);
+            ->assertSee('Как по-русски: kitāb', false)
+            ->assertSee('источник: zoom-or-n8n');
+        // Cold parsing checks the stored transcript separately from the drill cache.
+        $this->assertSame(2, $lastModifiedReads);
+        $lastModifiedReads = 0;
+        $this->get(HindiAgentDrillsReview::getUrl())
+            ->assertOk()
+            ->assertSee('Как по-русски: kitāb', false)
+            ->assertSee('источник: zoom-or-n8n');
+        $this->assertSame(1, $lastModifiedReads);
     }
 
     public function test_manager_is_forbidden(): void

@@ -12,6 +12,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 class ArticleCategoryResource extends Resource
@@ -92,7 +93,10 @@ class ArticleCategoryResource extends Resource
 
                 Tables\Columns\TextColumn::make('sort_order')
                     ->label('Порядок')
-                    ->sortable(),
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query
+                        ->orderBy('sort_order', $direction)
+                        ->orderBy('name')
+                        ->orderBy('id')),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Создана')
