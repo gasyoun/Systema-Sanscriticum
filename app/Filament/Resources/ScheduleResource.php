@@ -222,6 +222,9 @@ class ScheduleResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $now = now();
+        $defaultEndCutoff = $now->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS);
+
         return $table
             ->defaultSort('start', 'asc')
             ->paginated([25, 50, 100])
@@ -305,13 +308,22 @@ class ScheduleResource extends Resource
                 Tables\Filters\TernaryFilter::make('time_range')
                     ->label('Период')
                     ->placeholder('Все')
-                    ->trueLabel('Будущие')
+                    ->trueLabel('Текущие и будущие')
                     ->falseLabel('Прошедшие')
                     ->default(true)
                     ->queries(
-                        true: fn ($query) => $query->where('start', '>=', now()),
-                        false: fn ($query) => $query->where('start', '<', now()),
-                        blank: fn ($query) => $query,
+                        // До эффективного конца не скрываем встречу со статусом LIVE.
+                        true: fn (Builder $query): Builder => $query->where(fn (Builder $period): Builder => $period
+                            ->where('start', '>=', $now)
+                            ->orWhere('end', '>=', $now)
+                            ->orWhere(fn (Builder $withoutEnd): Builder => $withoutEnd
+                                ->whereNull('end')->where('start', '>=', $defaultEndCutoff))),
+                        false: fn (Builder $query): Builder => $query->where('start', '<', $now)
+                            ->where(fn (Builder $period): Builder => $period
+                                ->where('end', '<', $now)
+                                ->orWhere(fn (Builder $withoutEnd): Builder => $withoutEnd
+                                    ->whereNull('end')->where('start', '<', $defaultEndCutoff))),
+                        blank: fn (Builder $query): Builder => $query,
                     ),
 
                 Tables\Filters\SelectFilter::make('group_id')
