@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Санскрит · Упражнения-сортировки</title>
+<title data-en="Sanskrit · Sorting exercises">Санскрит · Упражнения-сортировки</title>
 <style>
   :root { --pg:#f3ecdb; --pnl:#faf5e8; --ink:#2a2118; --soft:#6b5d47; --line:#d9cba8; --accent:#a8451f; }
   @media (prefers-color-scheme: dark) { :root { --pg:#1c1712; --pnl:#26201a; --ink:#efe6d4; --soft:#b3a488; --line:#423628; --accent:#e07a4e; } }
@@ -30,45 +30,56 @@
 </head>
 <body>
 <div class="page">
-  <a class="back" href="../">← Все упражнения</a>
+  <a class="back" href="../" data-en="← All exercises">← Все упражнения</a>
   <p class="eyebrow">संस्कृतम् · अभ्यासाः</p>
-  <h1>Упражнения-сортировки</h1>
-  <p class="lead">Интерактивные упражнения «распредели по группам» для изучающих санскрит. Перетаскивание и касание, подсказки, проверка. Всё работает офлайн.</p>
+  <h1 data-en="Sorting exercises">Упражнения-сортировки</h1>
+  <p class="lead" data-en="Interactive group-sorting exercises for Sanskrit learners. Drag and drop or tap, use hints, and check your answers. Everything works offline.">Интерактивные упражнения «распредели по группам» для изучающих санскрит. Перетаскивание и касание, подсказки, проверка. Всё работает офлайн.</p>
 
   <div class="grid">
     <a class="card" href="vowel-length/">
       <p class="deva">ह्रस्व · दीर्घ</p>
-      <h2>Краткие и долгие гласные</h2>
-      <p>24 слога — почувствуйте разницу между кратким и долгим гласным. Без деванагари.</p>
-      <span class="tag">Упражнение</span>
+      <h2 data-en="Short and long vowels">Краткие и долгие гласные</h2>
+      <p data-en="24 syllables to help you tell short and long vowels apart. No Devanagari required.">24 слога — почувствуйте разницу между кратким и долгим гласным. Без деванагари.</p>
+      <span class="tag" data-en="Exercise">Упражнение</span>
     </a>
     <a class="card" href="genders/">
       <p class="deva">पुं · स्त्री · नपुं</p>
-      <h2>Роды существительных</h2>
-      <p>24 слова в трёх грамматических родах. Случайная выборка в каждом раунде.</p>
-      <span class="tag">Упражнение</span>
+      <h2 data-en="Noun genders">Роды существительных</h2>
+      <p data-en="24 words in three grammatical genders. Each round uses a random selection.">24 слова в трёх грамматических родах. Случайная выборка в каждом раунде.</p>
+      <span class="tag" data-en="Exercise">Упражнение</span>
     </a>
     <a class="card" href="noun-pronoun/">
       <p class="deva">सः · सा · तद्</p>
-      <h2>Существительное и местоимение</h2>
-      <p>18 существительных под местоимения 3&nbsp;л. ед.&nbsp;ч. — согласование в роде.</p>
-      <span class="tag">Упражнение</span>
+      <h2 data-en="Nouns and pronouns">Существительное и местоимение</h2>
+      <p data-en="Match 18 nouns to third-person singular pronouns by grammatical gender.">18 существительных под местоимения 3&nbsp;л. ед.&nbsp;ч. — согласование в роде.</p>
+      <span class="tag" data-en="Exercise">Упражнение</span>
     </a>
     <a class="card" href="verb-person-number/">
       <p class="deva">अहम् · त्वम् · सः</p>
-      <h2>Спряжение · лицо и число</h2>
-      <p>25 форм настоящего времени: распределите по местоимениям.</p>
-      <span class="tag">Упражнение</span>
+      <h2 data-en="Verb conjugation: person and number">Спряжение · лицо и число</h2>
+      <p data-en="Sort 25 present-tense forms by pronoun.">25 форм настоящего времени: распределите по местоимениям.</p>
+      <span class="tag" data-en="Exercise">Упражнение</span>
     </a>
     <a class="card" href="generator/">
       <p class="deva">✍</p>
-      <h2>Генератор сортировок</h2>
-      <p>Соберите собственное упражнение из любых групп и слов, экспортируйте автономный HTML.</p>
-      <span class="tag">Инструмент</span>
+      <h2 data-en="Sorting exercise generator">Генератор сортировок</h2>
+      <p data-en="Build your own exercise from any groups and words, then export a standalone HTML file.">Соберите собственное упражнение из любых групп и слов, экспортируйте автономный HTML.</p>
+      <span class="tag" data-en="Tool">Инструмент</span>
     </a>
   </div>
 
-  <footer>Systema Sanscriticum · учебные виджеты. Движок: <code>engine.js</code> + <code>engine.css</code> (без внешних зависимостей).</footer>
+  <footer><span data-en="Systema Sanscriticum · Learning widgets. Engine: ">Systema Sanscriticum · учебные виджеты. Движок: </span><code>engine.js</code> + <code>engine.css</code><span data-en=" (no external dependencies)."> (без внешних зависимостей).</span></footer>
 </div>
+<script src="/lila/locale.js"></script>
+<script>
+(function () {
+  var locale = window.SgxLocale;
+  if (!locale || locale.get() !== "en") return;
+  document.documentElement.lang = "en";
+  document.querySelectorAll("[data-en]").forEach(function (item) {
+    item.textContent = item.dataset.en;
+  });
+})();
+</script>
 </body>
 </html>

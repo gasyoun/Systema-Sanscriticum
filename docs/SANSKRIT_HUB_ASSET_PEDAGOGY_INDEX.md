@@ -3,7 +3,7 @@
 _Created: 10-07-2026 · Last updated: 24-09-2026_
 
 **Purpose.** The single map that answers *"we already have asset X — what can a learner or an
-NLP developer actually DO with it on [samskrtam.ru/sanskritHUB](https://samskrtam.ru/)?"* Every
+NLP developer actually DO with it on [Sanskrit-HUB at samskrtam.ru](https://samskrtam.ru/)?"* Every
 row takes a **real, existing asset** (grounded in
 [`SanskritLexicography/FEATURES_INDEX.md`](https://github.com/gasyoun/SanskritLexicography/blob/master/FEATURES_INDEX.md):
 44 dictionaries · 23 interfaces (17 live) · 47 data assets · 17 tools · 4 external stacks ·
