@@ -102,20 +102,20 @@
         <table class="w-full text-sm">
             <tbody class="divide-y divide-gray-100">
                 <tr class="bg-gray-50/80">
-                    <td class="px-4 py-3 font-bold text-gray-800 whitespace-nowrap">Черновик</td>
-                    <td class="px-4 py-3 text-gray-600">Сохранили, но еще не отправили</td>
+                    <td class="px-2 py-3 sm:px-4 font-bold text-gray-800">Черновик</td>
+                    <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">Сохранили, но еще не отправили</td>
                 </tr>
                 <tr>
-                    <td class="px-4 py-3 font-bold text-blue-700 whitespace-nowrap">На проверке</td>
-                    <td class="px-4 py-3 text-gray-600">У куратора; можно дописать или удалить свой ошибочный файл</td>
+                    <td class="px-2 py-3 sm:px-4 font-bold text-blue-700">На проверке</td>
+                    <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">У куратора; можно дописать или удалить свой ошибочный файл</td>
                 </tr>
                 <tr class="bg-gray-50/80">
-                    <td class="px-4 py-3 font-bold text-red-700 whitespace-nowrap">На доработку</td>
-                    <td class="px-4 py-3 text-gray-600">Прочитайте замечания и отправьте снова</td>
+                    <td class="px-2 py-3 sm:px-4 font-bold text-red-700">На доработку</td>
+                    <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">Прочитайте замечания и отправьте снова</td>
                 </tr>
                 <tr>
-                    <td class="px-4 py-3 font-bold text-emerald-700 whitespace-nowrap">Принято</td>
-                    <td class="px-4 py-3 text-gray-600">Зачтено — менять нельзя</td>
+                    <td class="px-2 py-3 sm:px-4 font-bold text-emerald-700">Принято</td>
+                    <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">Зачтено — менять нельзя</td>
                 </tr>
             </tbody>
         </table>
