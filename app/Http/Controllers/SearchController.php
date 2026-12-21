@@ -30,7 +30,8 @@ class SearchController extends Controller
             return view('search.form');
         }
 
-        if (str_contains($q, '/')) {
+        // Browsers resolve literal dot segments before sending the request.
+        if (str_contains($q, '/') || $q === '.' || $q === '..') {
             return $this->results($request, $q);
         }
 

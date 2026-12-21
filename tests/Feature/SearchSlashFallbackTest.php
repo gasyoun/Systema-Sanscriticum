@@ -42,7 +42,16 @@ final class SearchSlashFallbackTest extends TestCase
             ->assertDontSee('Слеш Запрос — контроль без слэша');
     }
 
-    public function test_non_slash_search_still_redirects_to_path_style(): void
+    public function test_dot_segments_stay_in_the_query_string(): void
+    {
+        foreach (['.', '..'] as $query) {
+            $this->get('/poisk?q='.$query)->assertOk()->assertViewHas('q', $query);
+        }
+
+        $this->get('/poisk?q=...')->assertRedirect('/poisk/...');
+    }
+
+    public function test_regular_search_still_redirects_to_path_style(): void
     {
         $this->get('/poisk?q='.rawurlencode('йога'))
             ->assertStatus(301)
