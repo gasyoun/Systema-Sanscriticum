@@ -240,7 +240,8 @@ class VacationQuorumTest extends TestCase
             'quorum_required' => 4,
         ]);
 
-        $notifier = new class extends TelegramAdminNotifier {
+        $notifier = new class extends TelegramAdminNotifier
+        {
             public string $text = '';
 
             public function notifyAdmins(string $text, ?array $inlineKeyboard = null): array
