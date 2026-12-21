@@ -182,10 +182,10 @@ class TestimonialResource extends Resource
                     ->placeholder('—'),
 
                 Tables\Columns\IconColumn::make('video_path')
-                    ->label('Видео')
+                    ->label('Аудио/видео')
                     ->state(fn (Testimonial $r): bool => filled($r->video_path) || filled($r->media_url))
                     ->boolean()
-                    ->trueIcon('heroicon-o-video-camera')
+                    ->trueIcon('heroicon-o-play-circle')
                     ->falseIcon('heroicon-o-minus')
                     ->tooltip(fn (Testimonial $r): ?string => filled($r->video_path) ? 'Файл' : (filled($r->media_url) ? 'Ссылка' : null)),
 
