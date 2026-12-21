@@ -4,6 +4,8 @@ namespace Tests\Feature\Api;
 
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Models\Teacher;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -108,5 +110,39 @@ class LessonFromZoomTest extends TestCase
         $this->withHeader('X-Secret-Key', self::SECRET)
             ->postJson('/api/lessons/from-zoom', $this->payload(999999))
             ->assertStatus(422);
+    }
+
+    /** @test */
+    public function teacher_chat_resolves_telegram_id_by_course(): void
+    {
+        $teacher = Teacher::create(['name' => 'Препод']);
+        $course = Course::factory()->create(['teacher_id' => $teacher->id]);
+        User::factory()->create(['teacher_id' => $teacher->id, 'telegram_id' => '471824146']);
+
+        $this->withHeader('X-Secret-Key', self::SECRET)
+            ->getJson('/api/lessons/teacher-chat?course_id='.$course->id)
+            ->assertOk()
+            ->assertJson(['telegram_id' => '471824146']);
+    }
+
+    /** @test */
+    public function teacher_chat_returns_null_when_teacher_has_no_telegram(): void
+    {
+        $teacher = Teacher::create(['name' => 'Препод']);
+        $course = Course::factory()->create(['teacher_id' => $teacher->id]);
+
+        $this->withHeader('X-Secret-Key', self::SECRET)
+            ->getJson('/api/lessons/teacher-chat?course_id='.$course->id)
+            ->assertOk()
+            ->assertJson(['telegram_id' => null]);
+    }
+
+    /** @test */
+    public function teacher_chat_rejects_without_secret(): void
+    {
+        $course = Course::factory()->create();
+
+        $this->getJson('/api/lessons/teacher-chat?course_id='.$course->id)
+            ->assertStatus(401);
     }
 }
