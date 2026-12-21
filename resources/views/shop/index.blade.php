@@ -38,7 +38,7 @@
 
     <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 relative z-10">
         <div class="text-center mb-10">
-            <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white tracking-tight mb-6">
+            <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white tracking-tight mb-6 wrap-break-word">
                 {{ $categoryName !== '' ? 'Курсы санскрита: '.$categoryName : 'Курсы санскрита и хинди онлайн' }}
             </h1>
             {{-- Подзаголовок — ориентация, не лозунг (H1868): что здесь есть и
