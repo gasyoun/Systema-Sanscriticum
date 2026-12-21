@@ -96,8 +96,13 @@ class TimezoneController extends Controller
         $user = $request->user();
 
         // Ручная зона старше device-TZ: не затираем решение человека.
-        if ($user->tz_source === 'manual' && $user->timezone !== $data['timezone']) {
+        if ($user->tz_source === 'manual') {
             return response()->json(['ok' => true, 'kept' => 'manual']);
+        }
+
+        // Пока действует поездка, сохраняем домашнюю зону для возврата.
+        if ($user->activeTravelTimezone() !== null) {
+            return response()->json(['ok' => true, 'kept' => 'travel']);
         }
 
         if ($user->timezone !== $data['timezone'] || $user->tz_source !== 'device') {
