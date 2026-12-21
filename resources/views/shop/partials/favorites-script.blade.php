@@ -17,9 +17,9 @@ function courseFavorite (props) {
             if (this.busy) return;
             this.busy = true;
 
-            const target = { course_id: null, waitlist_slug: null };
-            if (this.key.startsWith('c:')) target.course_id = this.key.slice(2);
-            else target.waitlist_slug = this.key.slice(2);
+            const target = this.key.startsWith('c:')
+                ? { course_id: this.key.slice(2) }
+                : { waitlist_slug: this.key.slice(2) };
 
             try {
                 const resp = await fetch('{{ route('shop.favorites.toggle') }}', {
@@ -41,7 +41,8 @@ function courseFavorite (props) {
                 if (data.ok) {
                     this.active = !!data.favorited;
                     // Кабинет слушает: строка «Избранного» уходит без перезагрузки.
-                    window.dispatchEvent(new CustomEvent('favorite-toggled', {
+                    el.dispatchEvent(new CustomEvent('favorite-toggled', {
+                        bubbles: true,
                         detail: { key: this.key, favorited: this.active },
                     }));
                 }
