@@ -1,0 +1,25 @@
+{
+ "_drain_queue": {
+  "asked": 12,
+  "banded": 12
+ },
+ "_evidence": {
+  "cached_keys": 1101,
+  "live_lookups": 0,
+  "offline_misses": 0,
+  "http_429_backoffs": 0
+ }
+}
+  … 20 live lookups, cache saved
+{
+ "_drain_queue": {
+  "asked": 12,
+  "banded": 12
+ },
+ "_evidence": {
+  "cached_keys": 1101,
+  "live_lookups": 24,
+  "offline_misses": 0,
+  "http_429_backoffs": 0
+ }
+}
