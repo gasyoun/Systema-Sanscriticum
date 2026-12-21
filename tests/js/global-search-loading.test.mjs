@@ -38,6 +38,10 @@ test('header and standalone search preserve slash queries and ordinary path URLs
     const { field } = harness();
     for (const [q, expected] of [
         ['  a/b?c&d  ', '/poisk?q=a%2Fb%3Fc%26d'],
+        ['.', '/poisk?q=.'],
+        ['  .. ', '/poisk?q=..'],
+        ['...', '/poisk/...'],
+        ['1.2', '/poisk/1.2'],
         ['a b', '/poisk/a%20b'],
         ['0', '/poisk/0'],
     ]) {

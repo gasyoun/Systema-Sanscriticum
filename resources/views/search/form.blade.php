@@ -41,7 +41,7 @@
         <form action="/poisk"
               method="GET"
               x-data="{ q: '' }"
-              @submit.prevent="if (q.trim()) { const query = q.trim(); window.location.href = (query.includes('/') ? '/poisk?q=' : '/poisk/') + encodeURIComponent(query); }"
+              @submit.prevent="if (q.trim()) { const query = q.trim(); window.location.href = (query.includes('/') || query === '.' || query === '..' ? '/poisk?q=' : '/poisk/') + encodeURIComponent(query); }"
               class="flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#111622] border border-[#1F2636] focus-within:border-brand transition-all">
             <svg aria-hidden="true" class="w-5 h-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
