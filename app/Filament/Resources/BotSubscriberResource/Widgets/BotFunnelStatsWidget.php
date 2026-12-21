@@ -22,8 +22,7 @@ class BotFunnelStatsWidget extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $report = app(OpenLessonFunnelReport::class);
-        $audience = $report->audience();
+        ['steps' => $steps, 'audience' => $audience] = app(OpenLessonFunnelReport::class)->snapshot();
 
         return array_map(function (array $step) use ($audience): Stat {
             $description = $step['key'] === 'audience'
@@ -33,6 +32,6 @@ class BotFunnelStatsWidget extends StatsOverviewWidget
             return Stat::make($step['label'], (string) $step['count'])
                 ->description($description)
                 ->color($step['key'] === 'lead' ? 'success' : 'gray');
-        }, $report->steps());
+        }, $steps);
     }
 }

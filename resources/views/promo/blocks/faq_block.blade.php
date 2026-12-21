@@ -34,7 +34,7 @@
                     {{-- Кнопка-заголовок --}}
                     <button type="button"
                             @click="activeFaq === {{ $index }} ? activeFaq = null : activeFaq = {{ $index }}"
-                            class="w-full flex items-center justify-between p-6 md:p-8 text-left focus:outline-none group transition-colors"
+                            class="w-full flex items-center justify-between p-6 md:p-8 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-700 group transition-colors"
                             :class="activeFaq === {{ $index }} ? 'bg-orange-50/30' : ''"
                             :aria-expanded="activeFaq === {{ $index }} ? 'true' : 'false'"
                             aria-controls="faq-answer-{{ $index }}">
