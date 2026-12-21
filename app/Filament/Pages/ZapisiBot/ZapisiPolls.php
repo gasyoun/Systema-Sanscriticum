@@ -9,7 +9,6 @@ use App\Filament\Clusters\ZapisiBot;
 use App\Jobs\SendZapisiPollJob;
 use App\Models\Group;
 use App\Models\TelegramPoll;
-use App\Models\TelegramPollAnswer;
 use App\Services\Telegram\ZapisiPollService;
 use App\Support\RoleGate;
 use Filament\Actions\Action as PageAction;
@@ -24,6 +23,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Опросы @zapisi_ORSbot в чатах групп: история, результаты поимённо, закрытие.
@@ -84,7 +84,11 @@ class ZapisiPolls extends Page implements HasForms, HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn () => TelegramPoll::query()->with(['group', 'answers', 'creator'])->latest())
+            ->query(fn (): Builder => TelegramPoll::query()
+                ->with(['group', 'creator'])
+                ->withCount(['answers as voters' => fn (Builder $answers): Builder => $answers
+                    ->whereJsonLength('option_ids', '>', 0)])
+                ->latest())
             ->columns([
                 TextColumn::make('created_at')
                     ->label('Когда')
@@ -101,11 +105,7 @@ class ZapisiPolls extends Page implements HasForms, HasTable
                         TelegramPoll::STATUS_FAILED, TelegramPoll::STATUS_UNKNOWN => 'danger',
                         default => 'gray',
                     }),
-                TextColumn::make('voters')
-                    ->label('Проголосовало')
-                    ->state(fn (TelegramPoll $record): int => $record->answers
-                        ->reject(fn (TelegramPollAnswer $a): bool => $a->isRetracted())
-                        ->count()),
+                TextColumn::make('voters')->label('Проголосовало'),
                 TextColumn::make('creator.name')->label('Автор')->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
