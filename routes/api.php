@@ -94,6 +94,8 @@ Route::post('/sync-lessons', [LessonController::class, 'sync'])
     ->middleware('throttle:30,1');
 Route::post('/lessons/from-zoom', [LessonController::class, 'storeFromZoom'])
     ->middleware('throttle:30,1');
+Route::get('/lessons/teacher-chat', [LessonController::class, 'teacherChat'])
+    ->middleware('throttle:30,1');
 // Расшифровка Deepgram из того же сценария: без неё нарезка клипов пуста.
 Route::post('/lessons/{lesson}/transcript', [LessonController::class, 'storeTranscript'])
     ->middleware('throttle:30,1')
