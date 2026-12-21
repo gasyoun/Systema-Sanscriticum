@@ -1,3 +1,10 @@
+@php
+    $items = collect($data['items'] ?? [])->filter(
+        fn ($item) => is_array($item) && (filled($item['title'] ?? null) || filled($item['description'] ?? null))
+    );
+@endphp
+
+@if($items->isNotEmpty())
 <section class="py-16 lg:py-24 bg-white relative font-nunito overflow-hidden">
     
     {{-- Декоративное свечение на фоне (слева) --}}
@@ -13,12 +20,10 @@
     <div class="w-20 h-1.5 bg-brand mx-auto rounded-full"></div>
 </div>
 
-        @if(!empty($data['items']))
-        
         {{-- СЕТКА КАРТОЧЕК (Идеально ровная за счет Grid) --}}
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 max-w-7xl mx-auto">
             
-            @foreach($data['items'] as $item)
+            @foreach($items as $item)
                 {{-- ПРЕМИУМ-КАРТОЧКА --}}
                 <div class="relative bg-white rounded-[2rem] p-8 md:p-10 border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_20px_40px_rgba(232,92,36,0.08)] hover:border-brand/30 hover:-translate-y-2 transition-all duration-500 group flex flex-col h-full overflow-hidden">
                     
@@ -41,14 +46,14 @@
                     </div>
 
                     {{-- Заголовок карточки --}}
-                    @if(!empty($item['title']))
+                    @if(filled($item['title'] ?? null))
                         <h3 class="text-xl md:text-2xl font-extrabold text-[#101010] mb-4 leading-snug group-hover:text-brand transition-colors relative z-10">
                             {{ $item['title'] }}
                         </h3>
                     @endif
 
                     {{-- Текст --}}
-                    @if(!empty($item['description']))
+                    @if(filled($item['description'] ?? null))
                         <div class="text-gray-500 text-base md:text-lg leading-relaxed flex-grow relative z-10">
                             {{ $item['description'] }}
                         </div>
@@ -58,7 +63,7 @@
             @endforeach
 
         </div>
-        @endif
 
     </div>
 </section>
+@endif
