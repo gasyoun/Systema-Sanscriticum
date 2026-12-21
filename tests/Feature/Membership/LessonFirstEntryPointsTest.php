@@ -43,6 +43,24 @@ final class LessonFirstEntryPointsTest extends MembershipTestCase
             ->assertDontSee('Разборы Бюлера');
     }
 
+    public function test_methodichka_show_links_lesson_first_only_for_buhler_book(): void
+    {
+        $club = User::factory()->create();
+        $this->payClub($club, 1, MembershipTier::Club);
+
+        // Бюлер-методичка → мостик в поурочные разборы + Конкорданс.
+        $this->actingAs($club)->get('/dvaram/metodichki/buhler-metodichka-buhler-companion-2026')
+            ->assertOk()
+            ->assertSee('поурочные разборы Бюлера')
+            ->assertSee('Конкорданс грамматик');
+
+        // Кочергина-методичка → поурочных разборов Бюлера нет (они про Бюлера), Конкорданс есть.
+        $this->actingAs($club)->get('/dvaram/metodichki/kochergina-metodichka-kochergina-companion-2026')
+            ->assertOk()
+            ->assertDontSee('поурочные разборы Бюлера')
+            ->assertSee('Конкорданс грамматик');
+    }
+
     public function test_concordance_page_links_lesson_first_for_entitled_only(): void
     {
         $club = User::factory()->create();
