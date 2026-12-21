@@ -131,6 +131,12 @@ class SrsCardResource extends Resource
                         return $query->where('fields->iast', 'like', "%{$search}%");
                     }),
 
+                Tables\Columns\TextColumn::make('fields.cyrillic')
+                    ->label('Кириллица')
+                    ->searchable(query: function ($query, string $search) {
+                        return $query->where('fields->cyrillic', 'like', "%{$search}%");
+                    }),
+
                 Tables\Columns\TextColumn::make('fields.translation')
                     ->label('Перевод')
                     ->wrap()

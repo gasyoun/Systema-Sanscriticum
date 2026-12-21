@@ -21,7 +21,7 @@
 
         <p class="text-gray-600 leading-relaxed mb-6">
             Прана списывается только по этим причинам — каждая операция видна в
-            <a href="{{ route('student.dashboard') }}#prana" class="font-bold text-brand hover:underline">истории на вкладке «Прана»</a>
+            <a href="{{ route('student.dashboard') }}#prana" class="font-bold text-[#b84315] underline underline-offset-2 hover:text-[#91350f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b84315]">истории на вкладке «Прана»</a>
             (стрелка вниз — списание).
         </p>
 
