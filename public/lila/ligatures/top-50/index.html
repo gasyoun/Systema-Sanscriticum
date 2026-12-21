@@ -44,7 +44,10 @@
   <p class="about">50 самых частых санскритских лигатур по корпусу Digital Corpus of Sanskrit
     (Oliver Hellwig, CC BY&nbsp;4.0). Каждый раунд показывает случайную десятку из всех 50 —
     нажмите «Заново», чтобы получить новую подборку.</p>
-  <div id="app"></div>
+  <div id="app">
+    <p class="about" id="ligatures-load-status" role="status">Загружаем карточки…</p>
+    <button type="button" id="ligatures-retry" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     Источник частотности: Digital Corpus of Sanskrit, пересчитано в
     <a href="https://github.com/gasyoun/VisualDCS" target="_blank" rel="noopener">VisualDCS</a>.
@@ -58,13 +61,25 @@
 <script src="../data.js"></script>
 <script src="../../match/engine.js"></script>
 <script>
-  var pairs = LIGATURE_BANDS.top50.map(function (row) {
+(function () {
+  var app = document.getElementById("app");
+  var band = window.LIGATURE_BANDS && window.LIGATURE_BANDS.top50;
+  if (!Array.isArray(band) || !band.length || !window.MatchExercise) {
+    document.getElementById("ligatures-load-status").textContent =
+      "Не удалось загрузить карточки. Попробуйте ещё раз.";
+    var retry = document.getElementById("ligatures-retry");
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
+
+  var pairs = band.map(function (row) {
     return {
       left: { text: row.devanagari },
       right: { text: row.iast, hint: "ранг " + row.rank + " · " + row.pct + "% всех лигатур" }
     };
   });
-  MatchExercise.mount(document.getElementById("app"), {
+  MatchExercise.mount(app, {
     task: "Соедините каждую лигатуру слева с её транслитерацией (IAST) справа. Каждый раунд — случайная десятка из топ-50.",
     feedback: "Верно! Раунд решён — нажмите «Заново» для новой десятки.",
     leftTitle: "Лигатуры (देवनागरी)",
@@ -73,6 +88,7 @@
     perRound: 10,
     pairs: pairs
   });
+})();
 </script>
 </body>
 </html>
