@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Content;
 
 use App\Models\Article;
+use App\Models\ArticleCategory;
 use App\Support\ArticlesCatalogUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -66,6 +67,30 @@ final class ArticleSearchHyphenAndZeroTest extends TestCase
         $this->get($this->encodedPath(ArticlesCatalogUrl::build(null, 'Учебный курс Гамма')))
             ->assertOk()
             ->assertSee('Учебный курс Гамма');
+    }
+
+    public function test_zero_search_keeps_category_and_pagination_after_redirect(): void
+    {
+        $category = ArticleCategory::create(['name' => 'Йога', 'slug' => 'yoga']);
+        for ($i = 1; $i <= 10; $i++) {
+            $this->makeArticle([
+                'category_id' => $category->id,
+                'title' => 'Тема 0, часть '.$i,
+                'published_at' => now()->subMinutes($i),
+            ]);
+        }
+        $this->makeArticle(['category_id' => $category->id, 'title' => 'Без цифр']);
+        $this->makeArticle(['title' => 'Не из рубрики 0']);
+
+        $this->get('/s?category=yoga&q=0&page=2')
+            ->assertRedirect('/s/rubrika/yoga/poisk/0?page=2');
+
+        $this->get('/s/rubrika/yoga/poisk/0?page=2')
+            ->assertOk()
+            ->assertSee('Тема 0, часть 10')
+            ->assertDontSee('Без цифр')
+            ->assertDontSee('Не из рубрики 0')
+            ->assertSee('href="'.url('/s/rubrika/yoga/poisk/0').'?page=1"', false);
     }
 
     public function test_hyphen_only_search_url_preserves_literal_hyphens(): void
