@@ -227,7 +227,9 @@
                     @auth
                         <a class="kl-btn kl-btn--ghost" href="{{ route('student.dashboard') }}">Открыть кабинет</a>
                     @else
-                        <a class="kl-btn kl-btn--ghost" href="{{ route('login') }}">Завести бесплатный кабинет</a>
+                        <a class="kl-btn kl-btn--ghost" href="{{ route('login') }}">
+                            {{ config('features.guest_registration') ? 'Завести бесплатный кабинет' : 'Войти в кабинет' }}
+                        </a>
                     @endauth
                 </div>
             </article>
