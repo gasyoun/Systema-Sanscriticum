@@ -46,7 +46,7 @@
     root.classList.add("vm-root");
     root.innerHTML =
       '<p class="vm-hint" data-role="hint"></p>' +
-      '<div class="vm-strip" data-role="strip" role="tablist" aria-label="akṣara"></div>' +
+      '<div class="vm-strip" data-role="strip" role="group" aria-label="akṣara"></div>' +
       '<div class="vm-stage">' +
       '  <div class="vm-canvas" data-role="canvas" role="button" tabindex="0" aria-label="morph">' +
       '    <div class="vm-burst" aria-hidden="true"></div>' +
@@ -121,7 +121,6 @@
       chip.type = "button";
       chip.className = "vm-chip";
       chip.textContent = ak.devanagari;
-      chip.setAttribute("role", "tab");
       chip.setAttribute("aria-label", ak.iast);
       chip.dataset.idx = String(i);
       chip.addEventListener("click", function () {
@@ -233,7 +232,10 @@
       var ak = current();
       var chips = el.strip.querySelectorAll(".vm-chip");
       chips.forEach(function (c, i) {
-        c.classList.toggle("is-active", i === state.idx);
+        var active = i === state.idx;
+        c.classList.toggle("is-active", active);
+        if (active) c.setAttribute("aria-current", "true");
+        else c.removeAttribute("aria-current");
         c.classList.toggle("is-done", !!state.done[data.aksaras[i].id]);
       });
 
