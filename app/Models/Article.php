@@ -104,21 +104,27 @@ class Article extends Model
     }
 
     /**
-     * Простой полнотекстовый поиск по title + excerpt.
+     * Поиск подстроки в заголовке, подзаголовке и анонсе статьи.
      * Article::search('санскрит')->get()
      */
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
-        if (empty($term)) {
+        if ($term === null || $term === '') {
             return $query;
         }
 
-        $term = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
+        // URL каталога кодирует пробел ASCII-дефисом. Для обычного запроса
+        // сравниваем дефис и пробел одинаково; только дефисы/пробелы оставляем
+        // буквальными, иначе "-" стал бы LIKE '% %' и расширил выдачу.
+        $foldSeparators = strpbrk($term, '- ') !== false && trim($term, '- ') !== '';
+        $term = $foldSeparators ? str_replace('-', ' ', $term) : $term;
+        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
 
-        return $query->where(function (Builder $q) use ($term): void {
-            $q->where('title', 'like', $term)
-                ->orWhere('subtitle', 'like', $term)
-                ->orWhere('excerpt', 'like', $term);
+        return $query->where(function (Builder $q) use ($foldSeparators, $like): void {
+            foreach (['title', 'subtitle', 'excerpt'] as $column) {
+                $expression = $foldSeparators ? "REPLACE($column, '-', ' ')" : $column;
+                $q->orWhereRaw($expression.' LIKE ?', [$like]);
+            }
         });
     }
 
