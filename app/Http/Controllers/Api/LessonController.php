@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\TagLessonMaterialJob;
+use App\Models\Course;
 use App\Models\Lesson;
+use App\Models\User;
 use App\Services\VideoLinkNormalizer;
 use App\Support\TranscriptParser;
 use Illuminate\Http\JsonResponse;
@@ -143,6 +145,39 @@ class LessonController extends Controller
             'lesson_id' => $lesson->id,
             'created' => $wasCreated,
         ]);
+    }
+
+    /**
+     * Резолв telegram_id преподавателя курса для n8n-сценария «ZOOM + АДМИНКА».
+     *
+     * Для грамматических групп воркфлоу перед созданием урока спрашивает у
+     * преподавателя название занятия в личке (бот «Почтальон» @zapisi_ORSbot).
+     * Личный chat_id препода в Google-таблицах не хранится (там только чат
+     * группы), поэтому он выводится здесь: course.teacher_id →
+     * users.teacher_id → telegram_id.
+     */
+    public function teacherChat(Request $request)
+    {
+        if ($unauthorized = $this->guard($request)) {
+            return $unauthorized;
+        }
+
+        $data = $request->validate([
+            'course_id' => 'required|integer|exists:courses,id',
+        ]);
+
+        $course = Course::find((int) $data['course_id']);
+        $telegramId = null;
+
+        if ($course !== null && $course->teacher_id !== null) {
+            $telegramId = User::query()
+                ->where('teacher_id', $course->teacher_id)
+                ->whereNotNull('telegram_id')
+                ->value('telegram_id');
+        }
+
+        // chat_id — строка во всех точках отправки; null остаётся null.
+        return response()->json(['telegram_id' => $telegramId !== null ? (string) $telegramId : null]);
     }
 
     /**
