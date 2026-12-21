@@ -69,7 +69,8 @@
     <div class="article-hero__inner">
 
         @if($article->category)
-            <div class="article-hero__badge">{{ $article->category->name }}</div>
+            <a href="{{ route('articles.index.facets', ['facets' => 'rubrika/'.$article->category->slug]) }}"
+               class="article-hero__badge underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{{ $article->category->name }}</a>
         @endif
 
         <h1 class="article-hero__title">

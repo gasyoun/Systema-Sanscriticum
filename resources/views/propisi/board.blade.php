@@ -22,11 +22,15 @@
     {{-- Лениво грузимый чанк Excalidraw + React: основной кабинет его не тянет --}}
     @vite('resources/js/devanagari-board.js')
 
+    @php
+        $sceneParams = $lesson !== null ? ['lesson' => $lesson->id] : [];
+    @endphp
+
     <div id="devanagari-board-root"
          class="w-full bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
          style="height: calc(100dvh - 220px); min-height: 480px;"
-         data-scene-url="{{ route('student.propisi.scene.show', request()->query('lesson') ?: []) }}"
-         data-save-url="{{ route('student.propisi.scene.save', request()->query('lesson') ?: []) }}"
+         data-scene-url="{{ route('student.propisi.scene.show', $sceneParams) }}"
+         data-save-url="{{ route('student.propisi.scene.save', $sceneParams) }}"
          data-library-url="{{ asset('libraries/devanagari-stencils.excalidrawlib') }}"
     ></div>
 
