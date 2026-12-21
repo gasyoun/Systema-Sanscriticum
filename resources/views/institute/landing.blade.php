@@ -56,13 +56,22 @@
             <input type="hidden" name="utm_source" value="{{ request()->query('utm_source', 'institut') }}">
             <input type="hidden" name="utm_campaign" value="{{ request()->query('utm_campaign', 'a1_pk72_pilot') }}">
             <input type="hidden" name="website" value="">
-            <input type="text" name="name" required maxlength="120" placeholder="Имя"
-                   class="w-full rounded-lg bg-slate-800 border border-slate-600 text-white p-2">
-            <input type="text" name="contact" required maxlength="255" placeholder="Email или Telegram"
-                   class="w-full rounded-lg bg-slate-800 border border-slate-600 text-white p-2">
-            <textarea name="experience" rows="3" maxlength="2000"
-                      placeholder="Роль и опыт (необязательно): чем занимаетесь, какой у вас санскрит"
-                      class="w-full rounded-lg bg-slate-800 border border-slate-600 text-slate-200 p-2"></textarea>
+            <div class="space-y-1">
+                <label for="institute-name" class="block text-sm font-medium text-slate-200">Имя</label>
+                <input id="institute-name" type="text" name="name" required maxlength="120"
+                       class="w-full rounded-lg bg-slate-800 border border-slate-600 text-white p-2">
+            </div>
+            <div class="space-y-1">
+                <label for="institute-contact" class="block text-sm font-medium text-slate-200">Email или Telegram</label>
+                <input id="institute-contact" type="text" name="contact" required maxlength="255"
+                       class="w-full rounded-lg bg-slate-800 border border-slate-600 text-white p-2">
+            </div>
+            <div class="space-y-1">
+                <label for="institute-experience" class="block text-sm font-medium text-slate-200">Роль и опыт (необязательно)</label>
+                <textarea id="institute-experience" name="experience" rows="3" maxlength="2000"
+                          placeholder="Чем занимаетесь, какой у вас санскрит"
+                          class="w-full rounded-lg bg-slate-800 border border-slate-600 text-slate-200 p-2"></textarea>
+            </div>
             {{-- 152-ФЗ: раньше одна галочка is_promo_agreed означала согласие на ПДн —
                  теперь ПДн и рассылка разделены. --}}
             <x-consent.pd theme="dark" class="text-sm" />
