@@ -76,7 +76,7 @@
 
                 <div class="pt-2">
                     <button type="submit"
-                        class="w-full bg-brand hover:bg-brand-hover text-white font-extrabold py-3.5 px-4 rounded-xl shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5 text-sm uppercase tracking-wider">
+                        class="w-full bg-[#B64117] hover:bg-[#A83B14] text-white font-extrabold py-3.5 px-4 rounded-xl shadow-lg transition-[background-color,box-shadow,transform,translate] duration-300 hover:shadow-xl hover:-translate-y-0.5 text-sm uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#101010]">
                         Сохранить новый пароль
                     </button>
                 </div>
