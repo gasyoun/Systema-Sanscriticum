@@ -43,7 +43,11 @@ class SrsController extends Controller
             $legacyLang = strtolower((string) $request->query('lang'));
             $legacyWord = $legacyLang === 'sa' ? null : array_search($legacyLang, self::PUBLIC_LANG_WORDS, true);
 
-            return redirect()->to($legacyWord ? '/koloda/yazyk/'.$legacyWord : '/koloda', 301);
+            $filters = array_filter($this->activeTaxonomy($request));
+
+            return $legacyWord
+                ? redirect()->route('srs.index.lang', ['word' => $legacyWord, ...$filters], 301)
+                : redirect()->route('srs.index', $filters, 301);
         }
 
         $lang = $word !== null ? self::PUBLIC_LANG_WORDS[$word] : 'sa';
@@ -260,14 +264,14 @@ class SrsController extends Controller
      */
     private function activeTaxonomy(Request $request): array
     {
-        $topic = (string) $request->query('topic', '');
-        $size = (string) $request->query('size', '');
-        $difficulty = (string) $request->query('difficulty', '');
+        $topic = $request->query('topic');
+        $size = $request->query('size');
+        $difficulty = $request->query('difficulty');
 
         return [
-            'topic' => isset(SrsDeck::TOPICS[$topic]) ? $topic : null,
-            'size' => isset(SrsDeck::SIZE_TIERS[$size]) ? $size : null,
-            'difficulty' => isset(SrsDeck::DIFFICULTIES[$difficulty]) ? $difficulty : null,
+            'topic' => is_string($topic) && isset(SrsDeck::TOPICS[$topic]) ? $topic : null,
+            'size' => is_string($size) && isset(SrsDeck::SIZE_TIERS[$size]) ? $size : null,
+            'difficulty' => is_string($difficulty) && isset(SrsDeck::DIFFICULTIES[$difficulty]) ? $difficulty : null,
         ];
     }
 
