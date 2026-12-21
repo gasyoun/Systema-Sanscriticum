@@ -62,7 +62,7 @@
                                 </a>
                             @endif
                             <a href="{{ $track['url'] }}"
-                               class="inline-flex justify-center items-center w-full py-3 px-4 bg-brand hover:bg-brand/85 text-white text-sm font-bold rounded-xl transition-all">
+                               class="inline-flex justify-center items-center w-full py-3 px-4 bg-brand hover:bg-[#f5824a] text-neutral-900 text-sm font-bold rounded-xl transition-colors">
                                 {{ $track['ctaLabel'] ?? ($track['course'] ? 'К курсу' : 'Смотреть каталог') }}
                             </a>
                         </div>

@@ -81,14 +81,20 @@
     // board
     var board = el("div", "board");
     var zones = [];
+    var groupTargets = [];
     groups.forEach(function (g, gi) {
       var bucket = el("section", "bucket grp-" + (gi % 8));
-      bucket.setAttribute("aria-label", g.label || ("Группа " + (gi + 1)));
-      var inner = "";
-      if (g.image) inner += '<img class="grp-img" alt="" src="' + esc(g.image) + '">';
-      inner += '<h2>' + esc(g.label || ("Группа " + (gi + 1))) + '</h2>';
-      if (g.sub) inner += '<p class="sub">' + esc(g.sub) + '</p>';
-      bucket.innerHTML = inner;
+      var label = g.label || ("Группа " + (gi + 1));
+      bucket.setAttribute("aria-label", label);
+      if (g.image) bucket.innerHTML = '<img class="grp-img" alt="" src="' + esc(g.image) + '">';
+      var heading = el("h2");
+      var target = el("button", "group-target", esc(label));
+      target.type = "button";
+      target.setAttribute("aria-label", "Поместить карточку в группу: " + label);
+      heading.appendChild(target);
+      bucket.appendChild(heading);
+      if (g.sub) bucket.appendChild(el("p", "sub", esc(g.sub)));
+      groupTargets.push(target);
       var drop = el("div", "drop");
       drop.dataset.gi = gi;
       bucket.appendChild(drop);
@@ -104,6 +110,10 @@
     tray.dataset.gi = "tray";
     trayWrap.appendChild(tray);
     container.appendChild(trayWrap);
+
+    var placementStatus = el("span", "placement-status");
+    placementStatus.setAttribute("role", "status");
+    container.appendChild(placementStatus);
 
     // feedback
     var feedback = el("div", "feedback",
@@ -157,7 +167,7 @@
       c.classList.remove("correct", "wrong");
       c.querySelector(".mark").textContent = "";
     }
-    function place(card, drop) {
+    function place(card, drop, fromKeyboard) {
       // H4840 — first placement of this card is its "time to answer".
       var st = itemStats[card.dataset.qid];
       if (st && st.ms === null) {
@@ -165,6 +175,11 @@
       }
       drop.appendChild(card);
       clearMark(card); clearSelection(); updateScore();
+      if (fromKeyboard) (tray.querySelector(".card") || checkBtn).focus();
+      var word = card.querySelector(".word").textContent;
+      var destination = drop === tray ? "возвращена в список"
+        : "помещена в группу «" + drop.parentElement.getAttribute("aria-label") + "»";
+      placementStatus.textContent = "Карточка «" + word + "» " + destination + ". " + score.textContent + ".";
     }
     function placedCount() {
       return zones.reduce(function (n, z) { return n + z.querySelectorAll(".card").length; }, 0);
@@ -199,7 +214,11 @@
       c.addEventListener("dragend", function () { c.classList.remove("dragging"); dragged = null; });
       c.addEventListener("click", function (ev) { ev.stopPropagation(); selectCard(c); });
       c.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectCard(c); }
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectCard(c);
+          if (selected === c) groupTargets[0].focus();
+        }
       });
       return c;
     }
@@ -218,11 +237,21 @@
         if (dragged) place(dragged, zone);
       });
     });
-    // tap-to-place onto bucket chrome
+    // Tap the bucket or activate its native button with Enter/Space.
     board.querySelectorAll(".bucket").forEach(function (b) {
       b.addEventListener("click", function (e) {
-        if (selected && !e.target.closest(".card")) place(selected, b.querySelector(".drop"));
+        if (selected && !e.target.closest(".card")) {
+          var fromKeyboard = e.detail === 0 && e.target.closest(".group-target") !== null;
+          place(selected, b.querySelector(".drop"), fromKeyboard);
+        }
       });
+    });
+    board.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !selected || !e.target.closest(".group-target")) return;
+      e.preventDefault();
+      var card = selected;
+      clearSelection();
+      card.focus();
     });
     trayWrap.addEventListener("click", function (e) {
       if (selected && !e.target.closest(".card")) place(selected, tray);
@@ -280,6 +309,7 @@
 
     function build() {
       clearSelection();
+      placementStatus.textContent = "";
       feedback.classList.remove("show");
       tray.innerHTML = "";
       zones.forEach(function (z) { z.innerHTML = ""; });

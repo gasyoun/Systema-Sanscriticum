@@ -25,7 +25,7 @@ use Tests\TestCase;
  *
  * Тесты держат обещания, которые дороже самого письма:
  *  1. сухой прогон и --prepare ничего не ставят в очередь;
- *  2. --apply без флага отказывается, и без утверждённой когорты — тоже;
+ *  2. --apply без флага отказывается, и без утвержденной когорты — тоже;
  *  3. второй прогон не повторяет первый (журнал), а не-адресаты не попадают
  *     в когорту: без согласия, без личного чата, без входящего сообщения,
  *     служебные аккаунты и уже платные подписчики;
@@ -110,7 +110,7 @@ class ClubDmWaveTest extends TestCase
             'club_dm.excluded_path' => $this->excludedPath,
             'membership.club.course_slug' => 'club',
             // Fallback-цены нарочно другие: тест должен доказать, что рендер
-            // берёт цену из активного тарифа, а не из config.
+            // берет цену из активного тарифа, а не из config.
             'membership.tiers.club.monthly_price' => 999,
             'membership.tiers.top.monthly_price' => 999,
         ]);
@@ -260,7 +260,7 @@ class ClubDmWaveTest extends TestCase
         $this->pay($teacher);
         $this->attachChat($teacher);
 
-        $old = $this->makeUser(['name' => 'Старый Платёж']);
+        $old = $this->makeUser(['name' => 'Старый Платеж']);
         $this->pay($old, null, 5000, now()->subMonths(7));
         $this->attachChat($old);
 
@@ -382,6 +382,10 @@ class ClubDmWaveTest extends TestCase
         $this->assertStringContainsString('2 000', (string) $message->text);
         $this->assertStringContainsString('5 000', (string) $message->text);
         $this->assertStringContainsString('https://example.test/klub', (string) $message->text);
+        $this->assertStringContainsString('https://t.me/samskrte/717', (string) $message->text);
+        $this->assertStringContainsString('отдел заботы', (string) $message->text);
+        $this->assertStringContainsString('на грани закрытия', (string) $message->text);
+        $this->assertStringContainsString('Часть этого функционала еще дорабатываем.', (string) $message->text);
         $this->assertStringNotContainsString('{', (string) $message->text);
 
         $state = json_decode((string) file_get_contents($this->statePath), true);

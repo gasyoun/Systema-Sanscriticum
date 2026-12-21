@@ -239,22 +239,20 @@
 
         @if (!empty($faq))
             {{-- Wireframe step 7 — thin rules, not boxed cards (skin C's own texture, distinct from B). --}}
-            <section class="mt-12" x-data="{ open: null }">
+            <section class="mt-12">
                 <h2 class="text-sm font-extrabold uppercase tracking-wide text-[#2C2416] mb-1">Частые вопросы</h2>
                 @foreach ($faq as $i => $item)
-                    <div class="border-t border-[#E0D4C4] py-3.5">
-                        <button type="button"
-                                class="w-full text-left font-extrabold text-[#2C2416] flex justify-between gap-3"
-                                :aria-expanded="(open === {{ $i }}).toString()"
-                                aria-controls="faq-panel-{{ $i }}"
-                                @click="open === {{ $i }} ? open = null : open = {{ $i }}">
+                    <details name="marathon-faq-skin-c" class="group border-t border-[#E0D4C4] py-3.5">
+                        <summary class="w-full cursor-pointer list-none text-left font-extrabold text-[#2C2416] flex justify-between gap-3"
+                                 aria-controls="faq-panel-{{ $i }}">
                             <span>{{ $item['q'] }}</span>
-                            <span class="text-[#C45C26]" aria-hidden="true" x-text="open === {{ $i }} ? '−' : '+'"></span>
-                        </button>
-                        <div id="faq-panel-{{ $i }}" class="pt-2 text-sm text-[#6B5E4E] leading-relaxed" x-show="open === {{ $i }}" x-cloak>
+                            <span class="text-[#C45C26] group-open:hidden" aria-hidden="true">+</span>
+                            <span class="hidden text-[#C45C26] group-open:inline" aria-hidden="true">−</span>
+                        </summary>
+                        <div id="faq-panel-{{ $i }}" class="pt-2 text-sm text-[#6B5E4E] leading-relaxed">
                             {{ $item['a'] }}
                         </div>
-                    </div>
+                    </details>
                 @endforeach
             </section>
         @endif

@@ -13,6 +13,7 @@ use App\Support\NextIntroSession;
 use App\Support\StorefrontEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class StorefrontStaleCtaTest extends TestCase
@@ -51,6 +52,67 @@ class StorefrontStaleCtaTest extends TestCase
         $this->assertStringContainsString('webinar-grammatika', $html);
         $this->assertStringNotContainsString('17 июня', $html);
         $this->assertStringNotContainsString('17 июня, 18:00', $html);
+    }
+
+    public function test_homepage_and_landing_agree_on_finished_evidence_without_changing_links(): void
+    {
+        $course = Course::factory()->create(['is_visible' => true, 'slug' => 'finished-shop-fixture']);
+        $finished = ['type' => 'course_finished_block', 'data' => [
+            'course_id' => $course->id,
+            'title' => 'Авторский заголовок записи',
+            'button_text' => 'Авторская кнопка записи',
+        ]];
+        $landing = LandingPage::create([
+            'title' => 'Завершённый курс',
+            'slug' => 'finished-promo-fixture',
+            'is_active' => true,
+            'is_listed' => true,
+            'button_text' => 'Записаться',
+            'content' => [$finished],
+        ]);
+        $landingHref = url('/'.$landing->slug);
+        $purchaseHref = route('shop.course.show', $course->slug);
+
+        $assertPair = function (string $presentation, string $cta) use ($landingHref, $purchaseHref): void {
+            $home = new Crawler($this->get('/')->assertOk()->getContent());
+            $card = $home->filter('a[href="'.$landingHref.'"]');
+            $this->assertCount(1, $card);
+            $this->assertStringContainsString($cta, $card->text());
+
+            $page = new Crawler($this->get($landingHref)->assertOk()->getContent());
+            $block = $page->filter('section[data-course-presentation="'.$presentation.'"]');
+            $this->assertCount(1, $block);
+            $this->assertStringContainsString('Авторский заголовок записи', $block->text());
+            $link = $block->filter('a[href="'.$purchaseHref.'"]');
+            $this->assertCount(1, $link);
+            $this->assertSame('Авторская кнопка записи', $link->text());
+        };
+
+        $assertPair('finished', 'О курсе');
+
+        // Revisit the same previously cached landing after an editorial save.
+        // Both blocks remain; contradictory evidence is not silently reclassified.
+        $landing->update(['content' => [$finished, ['type' => 'status_block', 'data' => []]]]);
+        $assertPair('conflict', 'Записаться');
+    }
+
+    public function test_finished_presentation_keeps_existing_storefront_precedence_and_defaults(): void
+    {
+        $finished = ['type' => 'course_finished_block', 'data' => []];
+        $examples = [
+            [[], 'unspecified', 'Записаться'],
+            [['content' => [$finished]], 'finished', 'О курсе'],
+            [['content' => [$finished], 'button_text' => 'Смотреть программу'], 'finished', 'Смотреть программу'],
+            [['content' => [$finished], 'webinar_date' => now()->addDay()], 'conflict', 'Записаться'],
+            [['content' => [$finished], 'title' => 'Вебинар 17 июня, 18:00', 'webinar_date' => now()->subDay()],
+                'finished', 'Подробнее'],
+        ];
+
+        foreach ($examples as [$attrs, $presentation, $cta]) {
+            $landing = new LandingPage($attrs + ['title' => 'Курс санскрита']);
+            $this->assertSame($presentation, StorefrontEvent::coursePresentation($landing));
+            $this->assertSame($cta, $landing->storefrontButtonText());
+        }
     }
 
     /** @test */
