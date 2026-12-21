@@ -57,14 +57,16 @@
                             'video' => ['label' => 'Видео', 'icon' => 'fa-play-circle', 'classes' => 'bg-indigo-500/15 border-indigo-500/30 text-indigo-400'],
                             'lesson' => ['label' => 'Урок', 'icon' => 'fa-graduation-cap', 'classes' => 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'],
                         };
+                        $openLabel = $card['type'] === 'text' ? 'Читать' : 'Смотреть';
                     @endphp
 
                     <div class="flex flex-col bg-[#111622] rounded-2xl border border-[#1F2636] hover:border-brand/50 hover:shadow-[0_0_30px_rgba(232,92,36,0.05)] transition-all duration-300 group overflow-hidden"
                          x-show="filter === 'all' || filter === '{{ $card['type'] }}'"
                          data-analytics="materials-card">
 
-                        {{-- Обложка --}}
+                        {{-- Обложка и действие дублируют ссылку в названии; в Tab остаётся название. --}}
                         <a href="{{ $card['url'] }}" @if($card['external']) target="_blank" rel="noopener noreferrer" @endif
+                           tabindex="-1" aria-label="{{ $card['title'] }}"
                            class="relative block aspect-video bg-gradient-to-br from-slate-800 to-[#0A0D14] overflow-hidden">
                             @if($card['cover'])
                                 <img src="{{ $card['cover'] }}"
@@ -122,8 +124,9 @@
                             {{-- Воронка: основное действие + funnel-CTA --}}
                             <div class="mt-auto pt-4 border-t border-[#1F2636]/60 flex items-center justify-between gap-3">
                                 <a href="{{ $card['url'] }}" @if($card['external']) target="_blank" rel="noopener noreferrer" @endif
+                                   tabindex="-1" aria-label="{{ $openLabel }}: {{ $card['title'] }}"
                                    class="text-xs font-bold text-white hover:text-brand transition-colors">
-                                    {{ $card['type'] === 'text' ? 'Читать' : 'Смотреть' }} →
+                                    {{ $openLabel }} →
                                 </a>
                                 <a href="{{ $card['cta']['url'] }}"
                                    class="text-[11px] font-bold text-slate-500 hover:text-[#38BDF8] transition-colors">

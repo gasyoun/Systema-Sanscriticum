@@ -7,6 +7,7 @@ use App\Services\Messaging\SmsRuChannel;
 use App\Services\Prana\PranaSettings;
 use App\Support\GreetingName;
 use App\Support\Roles;
+use App\Support\Timezone;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
@@ -180,11 +181,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     {
         $override = $this->tz_override;
 
-        if ($override !== null && $override !== '') {
-            $expired = $this->tz_override_until !== null
-                && $this->tz_override_until->isPast();
-
-            if (! $expired) {
+        if (Timezone::isValid($override)) {
+            // DATE включительно в месте пребывания, а не момент полуночи МСК.
+            $until = $this->tz_override_until;
+            if ($until === null || today($override)->toDateString() <= $until->toDateString()) {
                 return $override;
             }
         }

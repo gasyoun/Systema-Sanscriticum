@@ -135,6 +135,9 @@ class DictionaryWordResource extends Resource
                     ->searchable()
                     ->color('gray'),
 
+                Tables\Columns\TextColumn::make('cyrillic')
+                    ->label('Кириллица')
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('translation')
                     ->label('Перевод')
                     ->wrap() // Если перевод длинный, он перенесется на новую строку, а не скроется

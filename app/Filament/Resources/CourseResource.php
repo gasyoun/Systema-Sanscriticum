@@ -582,7 +582,7 @@ class CourseResource extends Resource
 
                 Tables\Columns\IconColumn::make('is_visible')
                     ->boolean()
-                    ->label('Активен'),
+                    ->label('Показывать на сайте'),
 
                 Tables\Columns\IconColumn::make('is_active')
                     ->label('Активен в ЛК')

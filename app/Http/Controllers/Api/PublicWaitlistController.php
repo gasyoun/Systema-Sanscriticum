@@ -235,7 +235,7 @@ class PublicWaitlistController extends Controller
             return [];
         }
 
-        $item->loadMissing('course:id,slug');
+        $item->loadMissing('course:id,slug,is_visible,lessons_count');
         $intake = $item->course?->slug !== null ? UpcomingIntake::for((string) $item->course->slug) : null;
         $heartKey = $item->course_id ? 'c:'.$item->course_id : 'w:'.$item->slug;
 
