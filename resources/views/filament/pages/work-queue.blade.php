@@ -99,15 +99,18 @@
         {{-- 4. Поддержка без ответа --}}
         <div class="wq-card">
             <div class="wq-card-head">
-                <span class="wq-title">💬 Поддержка без ответа &gt; {{ \App\Services\WorkQueueReport::SUPPORT_SLA_HOURS }} ч</span>
+                <span class="wq-title">💬 Поддержка без ответа от {{ \App\Services\WorkQueueReport::SUPPORT_SLA_HOURS }} ч</span>
                 <span class="wq-count">{{ $support->count() }}</span>
             </div>
             @forelse($support as $item)
-                @php $conv = $item['conversation']; @endphp
+                @php
+                    $conv = $item['conversation'];
+                    $waitingHours = (int) $item['waiting_since']->diffInHours(now());
+                @endphp
                 <div class="wq-row" wire:key="support-{{ $conv->id }}">
                     <div class="wq-main">
                         <div class="wq-name">{{ $conv->user?->name ?: ($conv->user?->email ?: 'Студент') }}</div>
-                        <div class="wq-meta">ждет {{ \App\Support\DurationLabel::since($item['waiting_since']) }}</div>
+                        <div class="wq-meta">ждет {{ $waitingHours < 24 ? $waitingHours.' ч' : \App\Support\DurationLabel::since($item['waiting_since']) }}</div>
                     </div>
                     <a href="{{ $this->dialogUrl($conv->user_id) }}" class="wq-btn">Открыть диалог</a>
                 </div>
