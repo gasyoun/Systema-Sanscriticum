@@ -57,7 +57,7 @@
          },
          fullUrl() {
              const query = this.q.trim();
-             return (query.includes('/') ? '/poisk?q=' : '/poisk/') + encodeURIComponent(query);
+             return (query.includes('/') || query === '.' || query === '..' ? '/poisk?q=' : '/poisk/') + encodeURIComponent(query);
          },
          go(item) { if (item && item.url) { window.location.href = item.url; } },
          goFull() { if (this.q.trim()) { window.location.href = this.fullUrl(); } },
