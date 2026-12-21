@@ -139,6 +139,59 @@ class CourseProgressTest extends TestCase
     }
 
     /** @test */
+    public function dashboard_loads_only_fields_needed_for_course_and_group_streams(): void
+    {
+        [$course, $group] = $this->stream('Проверочный курс', 'Проверочный поток');
+        $course->update(['description' => str_repeat('c', 8192)]);
+        $starts = Carbon::parse('2026-10-25 14:00:00');
+
+        foreach ([[null, $group->id], [$course->id, null]] as [$courseId, $groupId]) {
+            Schedule::create([
+                'title' => 'Проверочное занятие (#6, 25.10.26)',
+                'description' => str_repeat('s', 8192),
+                'course_id' => $courseId,
+                'group_id' => $groupId,
+                'start' => $starts,
+            ]);
+        }
+
+        $loaded = [];
+        foreach ([Schedule::class, Course::class, Group::class] as $model) {
+            $model::retrieved(static function ($row) use (&$loaded): void {
+                $name = $row->getAttribute('title') ?? $row->getAttribute('name');
+                if (is_string($name) && str_starts_with($name, 'Проверочн')) {
+                    $loaded[$row::class][] = array_keys($row->getAttributes());
+                }
+            });
+        }
+
+        $this->assertCount(2, app(StreamProgressReport::class)->rows());
+
+        $this->assertCount(4, $loaded[Schedule::class] ?? []);
+        foreach ($loaded[Schedule::class] as $fields) {
+            $this->assertNotContains('description', $fields);
+            $this->assertContains('start', $fields);
+        }
+
+        $this->assertCount(2, $loaded[Course::class] ?? []);
+        foreach ($loaded[Course::class] as $fields) {
+            $this->assertSame(['id', 'title'], array_values(array_filter(
+                $fields, static fn (string $field): bool => ! str_starts_with($field, 'pivot_')
+            )));
+        }
+        $this->assertSame([['id', 'name']], $loaded[Group::class] ?? []);
+
+        $admin = User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]);
+        $this->actingAs($admin)->get('/admin/course-progress')
+            ->assertOk()
+            ->assertSee('Проверочный курс')
+            ->assertSee('Проверочный поток')
+            ->assertSee('весь курс')
+            ->assertSee('6-е из 6')
+            ->assertSee('2-е из 4');
+    }
+
+    /** @test */
     public function teacher_cannot_open_the_page(): void
     {
         $this->actingAs(User::factory()->create(['role' => Roles::TEACHER]));

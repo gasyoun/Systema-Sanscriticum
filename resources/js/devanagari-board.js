@@ -25,7 +25,10 @@ if (mount) {
     Promise.all([
         import('@excalidraw/excalidraw'),
         fetch(libraryUrl).then((r) => (r.ok ? r.json() : { libraryItems: [] })),
-        fetch(sceneUrl, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : { scene: null })),
+        fetch(sceneUrl, { headers: { Accept: 'application/json' } }).then((response) => {
+            if (!response.ok) throw new Error('Scene request failed: ' + response.status);
+            return response.json();
+        }),
     ])
         .then(([ExcalidrawModule, libraryPayload, scenePayload]) => {
             const Excalidraw = ExcalidrawModule.Excalidraw;
@@ -112,10 +115,11 @@ if (mount) {
                 }),
             );
         })
-        .catch((err) => {
-            mount.innerHTML =
-                '<p class="text-red-600 p-4">Доска прописи не загрузилась: ' +
-                String(err && err.message ? err.message : err) +
-                '</p>';
+        .catch(() => {
+            const message = document.createElement('p');
+            message.className = 'text-red-600 p-4';
+            message.setAttribute('role', 'alert');
+            message.textContent = 'Доска прописи не загрузилась. Обновите страницу и попробуйте снова.';
+            mount.replaceChildren(message);
         });
 }
