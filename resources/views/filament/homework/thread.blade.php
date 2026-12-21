@@ -1,6 +1,7 @@
 @php
     $submission = $getRecord();
-    $comments = $submission->comments()->with('files', 'author')->get();
+    $submission->loadMissing(['comments.files', 'comments.author']);
+    $comments = $submission->comments;
     $canManageFiles = \App\Filament\Resources\HomeworkSubmissionResource::canReview($submission);
     // H2142: другие уроки курса с ДЗ — цель переноса ошибочно залитого файла.
     $hwMoveTargets = \App\Models\Lesson::query()
