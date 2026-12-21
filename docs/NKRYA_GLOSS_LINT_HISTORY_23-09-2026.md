@@ -88,4 +88,12 @@ One defect found on the way: the client's offline-miss message embeds a hex cach
 
 **Voter preference for the next pass:** in 6 of 8 contested cards MG kept the compact/bookish current gloss over the agent's colloquial pair — band-first wording generation should prefer dictionary-close single words over colloquial pairs when the current gloss is already a dictionary word. The 7 rejected proposals stay in [reword_proposals.tsv](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/data/nkrya_lint/reword_proposals.tsv) as proposals; no status column or reject-marking convention exists — verdicts live in the decisions JSON (none invented).
 
+## Sheet-5 net-rule dispositions (21-12-2026, H9247)
+
+Moved here same-pass (the main report's token-size gate): the per-row §sheet-4 net-rule dispositions of the 24 swap rows sheet 5 deferred to sheet 6. Cards, screening counts and the pool arithmetic live in the main report §sheet-5.
+
+**Pass (13).** Translit→value auto-propose: kaNkaRa «Канкану»→«браслет», mAlatI «малати»→«жасмин», śrī «Шри»→«богатство» (the roots deck teaches the root meaning). Single→single, specificity survives: duh «доится»→«доить» (lemmas) and «доиться»→«доить» (roots; voice shift noted), snA «омывшись»→«искупаться» (gerund→infinitive noted) and snā «омыться»→«искупаться», lip «пятнаться»→«пятнать», mṛḍ «смиловаться»→«помиловать», tṛd «пробуравить»→«просверлить», dhvṛ «чтобы сражать»→«навредить», tarj «оскорбляемая (угрожаемая)»→«угрожать», pruth «Храпением прогоняя»→«храпеть».
+
+**Skip (11)** — the named sheet-4 reject patterns: saMsf «перевоплощается»→«странствовать» (a: vaguer, loses the transmigration sense); duṣ «развращаться»→«злой» (verb→adjective pivot, misreadable); takṣ «вытесать»→«плотник» (verb→agent-noun); tud «уязвляемый»→«преследовать» (a: loses the wounding sense); kam «возжелать»→«жадно» (verb→adverb); dhanv «лучник»→«помчаться» (c: vivid agent noun→blander motion verb — the śakti pattern); hīḍ «выщипать»→«раздражить» (c: specific→blander); luṭh «простереться»→«дрожать» (a: homonym-crossed); gur «воспевание»→«принять» (a: homonym-crossed); vic «уединенный»→«разделить» (a: near-opposite); mṛkṣ «скребница»→«стирать» (b+c: vivid instrument→polysemous verb).
+
 _к.ф.н. М.Ю. Гасунс_
