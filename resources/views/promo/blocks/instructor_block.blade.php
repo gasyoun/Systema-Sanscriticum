@@ -85,7 +85,7 @@
                                     {{ $pub['type'] }}
                                 </p>
                             @endif
-                            <h4 class="text-xs md:text-sm font-bold text-[#101010] leading-snug transition-colors line-clamp-3 group-hover:text-brand" title="{{ $pub['title'] ?? '' }}">
+                            <h4 class="text-xs md:text-sm font-bold text-[#101010] leading-snug transition-colors {{ \Illuminate\Support\Str::lower(trim($pub['type'] ?? '')) === 'книга' ? 'break-words' : 'line-clamp-3' }} group-hover:text-brand" title="{{ $pub['title'] ?? '' }}">
                                 {{ $pub['title'] ?? '' }}
                             </h4>
                         </div>
