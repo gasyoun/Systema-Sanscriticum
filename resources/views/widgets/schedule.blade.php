@@ -62,7 +62,7 @@
             border-bottom: 1px solid var(--line);
         }
         .sw-time { font-variant-numeric: tabular-nums; font-weight: 600; }
-        .sw-title { font-weight: 600; }
+        .sw-title { font-weight: 600; overflow-wrap: anywhere; }
         .sw-title a { color: var(--accent); text-decoration: none; }
         .sw-title a:hover { text-decoration: underline; }
         .sw-meta { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
