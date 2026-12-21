@@ -59,20 +59,22 @@ final class CourseContinuationBanner
                 ->exists();
         }
 
-        $firstLesson = Lesson::query()
-            ->where('course_id', $predecessor->id)
-            ->where('is_published', true)
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->first();
-
         $courseUrl = $studentEnrolled
             ? route('student.course', $predecessor->slug)
             : route('shop.course.show', $predecessor->slug);
 
         $firstLessonUrl = null;
-        if ($studentEnrolled && $firstLesson !== null) {
-            $firstLessonUrl = route('student.lesson', [$predecessor->slug, $firstLesson->id]);
+        if ($studentEnrolled) {
+            $firstLessonId = Lesson::query()
+                ->where('course_id', $predecessor->id)
+                ->where('is_published', true)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->value('id');
+
+            if ($firstLessonId !== null) {
+                $firstLessonUrl = route('student.lesson', [$predecessor->slug, $firstLessonId]);
+            }
         }
 
         return [
