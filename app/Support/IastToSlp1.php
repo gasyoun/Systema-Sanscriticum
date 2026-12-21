@@ -36,24 +36,9 @@ final class IastToSlp1
     /** IAST → SLP1, longest-key-first so aspirates/diphthongs (kh, ai) map as one phoneme. */
     public static function toSlp1(string $iast): string
     {
-        $out = '';
-        $chars = preg_split('//u', $iast, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $n = count($chars);
-        for ($i = 0; $i < $n;) {
-            if ($i + 1 < $n) {
-                $two = $chars[$i].$chars[$i + 1];
-                if (isset(self::SLP1[$two])) {
-                    $out .= self::SLP1[$two];
-                    $i += 2;
-
-                    continue;
-                }
-            }
-            $out .= self::SLP1[$chars[$i]] ?? $chars[$i];
-            $i++;
-        }
-
-        return $out;
+        // A map-form strtr takes the longest token and never rescans replacements.
+        // Validate first to keep the empty result for malformed UTF-8.
+        return preg_match('//u', $iast) === 1 ? strtr($iast, self::SLP1) : '';
     }
 
     /**
