@@ -8,6 +8,7 @@ use App\Models\Article;
 use App\Models\ArticleCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -112,5 +113,53 @@ class ArticlesPrettyUrlsTest extends TestCase
         }
 
         $this->get('/s/rubrika/grammatika?page=2')->assertOk();
+    }
+
+    public function test_stale_page_links_to_first_page_without_resetting_filters(): void
+    {
+        $grammar = ArticleCategory::create(['name' => 'Грамматика', 'slug' => 'grammatika']);
+        $other = ArticleCategory::create(['name' => 'Философия', 'slug' => 'filosofiia']);
+        $this->makeArticle(['title' => 'Notes on sutra', 'category_id' => $grammar->id]);
+        $this->makeArticle(['title' => 'Notes on music', 'category_id' => $grammar->id]);
+        $this->makeArticle(['title' => 'Other sutra article', 'category_id' => $other->id]);
+
+        $path = '/s/rubrika/grammatika/poisk/sutra';
+        $html = $this->get($path.'?page=2')->assertOk()
+            ->assertSeeText('На этой странице нет статей')
+            ->assertDontSeeText('По вашему запросу ничего не найдено')
+            ->getContent();
+        $link = (new Crawler($html))->selectLink('К первой странице результатов');
+        $this->assertCount(1, $link);
+        $href = $link->attr('href');
+        $this->assertSame(url($path).'?page=1', $href);
+
+        $this->get($href)->assertOk()
+            ->assertSeeText('Notes on sutra')
+            ->assertDontSeeText('Notes on music')
+            ->assertDontSeeText('Other sutra article');
+    }
+
+    public function test_empty_search_does_not_offer_return_to_first_page(): void
+    {
+        $this->makeArticle(['title' => 'Notes on sutra']);
+
+        $this->get('/s/poisk/unmatchedterm?page=2')->assertOk()
+            ->assertSeeText('По вашему запросу ничего не найдено')
+            ->assertDontSeeText('К первой странице результатов');
+    }
+
+    public function test_article_category_badge_links_to_its_archive(): void
+    {
+        $grammar = ArticleCategory::create(['name' => 'Грамматика', 'slug' => 'grammatika']);
+        $article = $this->makeArticle(['category_id' => $grammar->id]);
+
+        $html = $this->get(route('articles.show', $article->slug))->assertOk()->getContent();
+        $badge = (new Crawler($html))->filter('a.article-hero__badge');
+        $this->assertCount(1, $badge);
+        $this->assertSame('Грамматика', $badge->text());
+        $href = $badge->attr('href');
+        $this->assertSame(url('/s/rubrika/grammatika'), $href);
+
+        $this->get($href)->assertOk()->assertSeeText($article->title);
     }
 }

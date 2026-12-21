@@ -17,7 +17,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -116,6 +116,19 @@ class ContentCalendarRubricResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(function (Builder $query): Builder {
+                $now = now();
+                $future = static fn (Builder $slots): Builder => $slots
+                    ->where('status', ContentCalendarSlot::STATUS_SCHEDULED)
+                    ->where('publish_at', '>', $now);
+
+                return $query
+                    ->withCount([
+                        'slots as queue_count' => $future,
+                        'slots as drafts_count' => static fn (Builder $slots): Builder => $slots->whereIn('status', RubricQueue::ENQUEUEABLE),
+                    ])
+                    ->withMax(['slots as queue_until_at' => $future], 'publish_at');
+            })
             ->defaultSort('name')
             ->columns([
                 Tables\Columns\TextColumn::make('name')->label('Рубрика')->searchable(),
@@ -130,16 +143,16 @@ class ContentCalendarRubricResource extends Resource
                     ->wrap(),
                 Tables\Columns\TextColumn::make('queue')
                     ->label('В очереди')
-                    ->state(fn (ContentCalendarRubric $record): int => self::queue($record)->count()),
+                    ->state(fn (ContentCalendarRubric $record): int => (int) $record->queue_count),
                 Tables\Columns\TextColumn::make('drafts')
                     ->label('Ждут (черновики)')
-                    ->state(fn (ContentCalendarRubric $record): int => $record->slots()->whereIn('status', RubricQueue::ENQUEUEABLE)->count())
+                    ->state(fn (ContentCalendarRubric $record): int => (int) $record->drafts_count)
                     ->color(fn (int $state): ?string => $state > 0 ? 'warning' : null)
                     ->tooltip('Черновики автопилот не публикует — кнопка «Черновики в очередь».'),
                 Tables\Columns\TextColumn::make('queue_until')
                     ->label('Постов хватит до')
-                    ->state(fn (ContentCalendarRubric $record): ?string => self::queue($record)->max('publish_at')
-                        ? Carbon::parse(self::queue($record)->max('publish_at'))->format('d.m.Y H:i')
+                    ->state(fn (ContentCalendarRubric $record): ?string => $record->queue_until_at !== null
+                        ? Carbon::parse($record->queue_until_at)->format('d.m.Y H:i')
                         : null)
                     ->placeholder('очередь пуста'),
                 Tables\Columns\TextColumn::make('next_free')
@@ -182,14 +195,6 @@ class ContentCalendarRubricResource extends Resource
                         Notification::make()->title("Новое время получили постов: {$n}")->success()->send();
                     }),
             ]);
-    }
-
-    /** Запланированные, ещё не вышедшие посты рубрики. */
-    private static function queue(ContentCalendarRubric $rubric): HasMany
-    {
-        return $rubric->slots()
-            ->where('status', ContentCalendarSlot::STATUS_SCHEDULED)
-            ->where('publish_at', '>', now());
     }
 
     public static function getPages(): array

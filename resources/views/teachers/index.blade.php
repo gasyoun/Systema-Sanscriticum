@@ -108,7 +108,7 @@
                                     {{ $teacher->page_role }}
                                 </div>
                             @endif
-                            <h2 class="text-xl font-bold text-white mb-3 group-hover:text-brand transition-colors">
+                            <h2 class="text-xl font-bold text-white mb-3 group-hover:text-brand transition-colors break-words">
                                 {{ $teacher->name }}
                             </h2>
                             @if($teacher->page_excerpt)

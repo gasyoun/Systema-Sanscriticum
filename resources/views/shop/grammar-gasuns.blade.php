@@ -3,7 +3,7 @@
 @section('title', 'Онлайн-группы грамматики санскрита с М. Ю. Гасунсом')
 
 @section('content')
-<main class="max-w-3xl mx-auto px-4 py-12">
+<div class="max-w-3xl mx-auto px-4 py-12">
     <p class="text-brand font-bold mb-3">Общество ревнителей санскрита</p>
     <h1 class="text-3xl font-bold text-white mb-5">Онлайн-группы грамматики санскрита с нуля</h1>
     <div class="text-slate-300 space-y-4 mb-8">
@@ -25,5 +25,5 @@
             <button class="w-full rounded-lg bg-brand hover:bg-brand-hover text-white font-bold p-3" type="submit">Встать в список ожидания</button>
         </form>
     </section>
-</main>
+</div>
 @endsection
