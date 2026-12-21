@@ -21,7 +21,11 @@ td.num{text-align:right;white-space:nowrap;color:#6b5d49}
 details{margin:18px 0}
 summary{cursor:pointer;font-weight:bold;color:#8b3b2f}
 .back{display:inline-block;margin-bottom:14px;color:#8b3b2f;font-weight:bold}
-@media (max-width:640px){td:nth-child(4),th:nth-child(4),td:nth-child(5),th:nth-child(5){display:none}}
+@media (max-width:640px){
+    h1{font-size:clamp(1.65rem,7vw,2.5rem);overflow-wrap:anywhere}
+    th,td{overflow-wrap:anywhere}
+    td:nth-child(4),th:nth-child(4),td:nth-child(5),th:nth-child(5){display:none}
+}
 </style></head>
 <body><main>
 <div class="seal">Тир Top · только для членов</div>
