@@ -25,9 +25,11 @@ class ProductLadderAnchors
     {
         $catalogUrl = route('shop.index');
 
+        // The advertised «за блок» amount must come from a whole-block offer.
         $minBlockPrice = Tariff::query()
             ->where('is_active', true)
             ->where('type', 'block')
+            ->whereNull('block_half')
             ->whereHas('course', fn ($q) => PrivateArchiveEligibility::scopePublic($q->where('is_visible', true)))
             ->min('price');
 
