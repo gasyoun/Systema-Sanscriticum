@@ -7,6 +7,7 @@ namespace Tests\Feature\Shop;
 use App\Livewire\Shop\CourseCatalog;
 use App\Models\Course;
 use App\Models\Teacher;
+use App\Support\ShopCatalogUrl;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -84,6 +85,31 @@ final class CourseCatalogHyphenSearchTest extends TestCase
             ->assertSee('Тройной---Маркер')
             ->assertDontSee('Раздельный')
             ->set('search', '---')
+            ->assertSee('Тройной---Маркер')
+            ->assertDontSee('Трипробела');
+    }
+
+    public function test_hyphen_only_search_url_from_catalog_builder_preserves_hyphens(): void
+    {
+        Course::factory()->create(['title' => 'Дефисный-Маркер']);
+        Course::factory()->create(['title' => 'Раздельный Маркер']);
+        Course::factory()->create(['title' => 'Тройной---Маркер']);
+        Course::factory()->create(['title' => 'Трипробела   Маркер']);
+
+        $singleHyphen = ShopCatalogUrl::build(search: '-');
+        $tripleHyphen = ShopCatalogUrl::build(search: '---');
+
+        $this->assertSame('/online/poisk/-', $singleHyphen);
+        $this->assertSame('/online/poisk/---', $tripleHyphen);
+
+        $this->get($singleHyphen)
+            ->assertOk()
+            ->assertSee('Дефисный-Маркер')
+            ->assertSee('Тройной---Маркер')
+            ->assertDontSee('Раздельный');
+
+        $this->get($tripleHyphen)
+            ->assertOk()
             ->assertSee('Тройной---Маркер')
             ->assertDontSee('Трипробела');
     }
