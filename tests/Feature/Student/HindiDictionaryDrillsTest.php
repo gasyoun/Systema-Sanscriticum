@@ -67,7 +67,7 @@ class HindiDictionaryDrillsTest extends TestCase
 
         $this->assertStringContainsString('data-testid="hindi-drill-item"', $html);
 
-        $this->assertSame(app(HindiKostinaDictionary::class)->version(), Cache::get('hindi-kostina:drills:v1:M1')['version']);
+        $this->assertSame(app(HindiKostinaDictionary::class)->version(), Cache::get('hindi-kostina:drills:v2:M1')['version']);
 
         $this->actingAs($user)
             ->postJson(route('student.programme.hindi.vocab.check', 'M1'), [
@@ -82,11 +82,35 @@ class HindiDictionaryDrillsTest extends TestCase
             'answer' => 'здравствуйте',
         ])->assertNotFound();
 
-        Cache::put('hindi-kostina:drills:v1:M1', ['version' => 'old', 'index' => ['items' => [], 'positions' => []]], 60);
+        Cache::put('hindi-kostina:drills:v2:M1', ['version' => 'old', 'index' => ['items' => [], 'positions' => []]], 60);
         $this->postJson(route('student.programme.hindi.vocab.check', 'M1'), [
             'item_id' => 'M1-0004-tr',
             'answer' => 'здравствуйте',
         ])->assertOk()->assertJson(['ok' => true, 'item_id' => 'M1-0004-tr']);
+    }
+
+    public function test_reverse_drills_distinguish_entries_with_the_same_short_gloss(): void
+    {
+        config([
+            'features.hindi_dictionary_drills' => true,
+            'features.hindi_programme_playlist' => true,
+            'features.cabinet_hybrid' => false,
+        ]);
+        [$user] = $this->seedHindiStudent();
+
+        $this->actingAs($user)
+            ->get(route('student.programme.hindi.vocab.show', 'M3'))
+            ->assertOk()
+            ->assertSeeText('Как по-хинди: его, ее, этого, этой')
+            ->assertSeeText('Как по-хинди: его, ее, того')
+            ->assertSeeText('Как по-хинди: шкаф');
+
+        foreach (['M3-0040-rv' => 'इसका', 'M3-0043-rv' => 'उसका'] as $id => $answer) {
+            $this->postJson(route('student.programme.hindi.vocab.check', 'M3'), [
+                'item_id' => $id,
+                'answer' => $answer,
+            ])->assertOk()->assertJson(['ok' => true, 'item_id' => $id]);
+        }
     }
 
     public function test_store_has_all_twelve_modules(): void

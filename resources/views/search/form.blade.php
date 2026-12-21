@@ -42,14 +42,18 @@
               x-data="{ q: '' }"
               @submit.prevent="if (q.trim()) { window.location.href = '/poisk/' + encodeURIComponent(q.trim()); }"
               class="flex items-center gap-2 px-4 py-3 rounded-2xl bg-[#111622] border border-[#1F2636] focus-within:border-brand transition-all">
-            <svg class="w-5 h-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg aria-hidden="true" class="w-5 h-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
             </svg>
             <input type="search" name="q" x-model="q" autofocus
-                   autocomplete="off" spellcheck="false"
+                   autocomplete="off" spellcheck="false" enterkeyhint="search"
                    placeholder="Например: йога, грамматика, Костина…"
                    aria-label="Поиск по сайту"
-                   class="flex-1 bg-transparent text-lg outline-none text-white placeholder-slate-500">
+                   class="min-w-0 flex-1 bg-transparent text-lg outline-none text-white placeholder-slate-500">
+            <button type="submit"
+                    class="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-bold text-slate-900 hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                Найти
+            </button>
         </form>
 
         <p class="mt-6 text-xs text-gray-600">

@@ -14,6 +14,7 @@
     // H4434: client_tz — даты обернуты в <time data-msk-timestamp>, JS ниже
     // конвертирует их в зону устройства гостя (MG 09-09-2026).
     $clientTz = ['client_tz' => true];
+    $hasFilters = $filterDirection !== null || $filterTeacher !== null;
 @endphp
 <div class="max-w-4xl mx-auto px-4 py-12">
     <h1 class="text-3xl font-bold text-white mb-3">Расписание занятий</h1>
@@ -23,7 +24,7 @@
         Запись на курс — на странице курса.
     </p>
 
-    @if($filterDirection !== null || $filterTeacher !== null)
+    @if($hasFilters)
         {{-- H6313: активный фильтр направление/преподаватель; сброс — ссылка без параметров. --}}
         <p class="sch-filter">
             Фильтр:@if($filterDirection !== null) направление «{{ $filterDirectionName }}»@endif@if($filterDirection !== null && $filterTeacher !== null) ·@endif@if($filterTeacher !== null) преподаватель «{{ $filterTeacher }}»@endif
@@ -45,7 +46,7 @@
     @if(!$flagOn)
         <p class="text-slate-500">Расписание курсов скоро появится на этой странице.</p>
     @elseif($courses->isEmpty())
-        <p class="text-slate-500">Сейчас нет курсов с предстоящими занятиями.</p>
+        <p class="text-slate-500">Сейчас нет курсов с предстоящими занятиями{{ $hasFilters ? ' по выбранным фильтрам' : '' }}.</p>
     @else
         <style>
             .fs-head { color: #fff; font-weight: 700; margin: 0 0 .75rem; }
@@ -84,7 +85,7 @@
             .sch-toc-link:hover { color: #E85C24; }
             .sch-toc-teacher { color: #94a3b8; text-decoration: underline; text-underline-offset: 3px; }
             .sch-toc-teacher:hover { color: #E85C24; }
-            .sch-acc { scroll-margin-top: 1rem; }
+            .sch-acc { scroll-margin-top: 6rem; }
             .sch-sum {
                 list-style: none; cursor: pointer;
                 display: flex; align-items: baseline; flex-wrap: wrap;
