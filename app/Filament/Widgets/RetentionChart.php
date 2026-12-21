@@ -25,9 +25,10 @@ class RetentionChart extends ChartWidget
 
     protected function getData(): array
     {
-        // Берем данные прямо из таблицы-связки lesson_user, которую ты прописал в модели User
+        // Черновик заметки не считается прохождением, но оставляет урок на графике с нулём.
         $completions = DB::table('lesson_user')
-            ->select('lesson_id', DB::raw('COUNT(DISTINCT user_id) as users_count'))
+            ->select('lesson_id')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN is_completed = ? THEN user_id END) AS users_count', [true])
             ->groupBy('lesson_id')
             ->orderBy('lesson_id')
             ->take(20) // Берем первые 20 уроков, чтобы график не сплющило
