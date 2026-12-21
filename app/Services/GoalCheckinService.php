@@ -34,6 +34,14 @@ class GoalCheckinService
         $goals = Goal::query()
             ->where('status', Goal::STATUS_ACTIVE)
             ->with('owner')
+            ->addSelect([
+                'snapshot_latest_value' => GoalCheckin::query()
+                    ->select('value_at_checkin')
+                    ->whereColumn('goal_checkins.goal_id', 'goals.id')
+                    ->latest('checked_in_at')
+                    ->limit(1),
+            ])
+            ->withCasts(['snapshot_latest_value' => 'decimal:2'])
             ->get()
             ->map(fn (Goal $goal) => $this->goalCard($goal, $asOf))
             ->values();
@@ -79,7 +87,7 @@ class GoalCheckinService
      */
     private function goalCard(Goal $goal, Carbon $asOf): array
     {
-        $current = $this->latestValue($goal);
+        $current = (float) ($goal->snapshot_latest_value ?? $goal->starting_value);
         $expected = $this->expectedValue($goal, $asOf);
         $target = (float) $goal->target_value;
         $start = (float) $goal->starting_value;
