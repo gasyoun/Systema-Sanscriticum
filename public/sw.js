@@ -2,7 +2,7 @@
  * Network-first for navigations; offline.html fallback when the network fails.
  * Precaches only the static shell — never HTML authenticated pages.
  */
-const CACHE = 'ors-cabinet-shell-v1';
+const CACHE = 'ors-cabinet-shell-v2';
 const SHELL = [
   '/offline.html',
   '/manifest.webmanifest',
