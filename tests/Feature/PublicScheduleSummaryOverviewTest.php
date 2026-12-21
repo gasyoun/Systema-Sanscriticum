@@ -37,7 +37,7 @@ final class PublicScheduleSummaryOverviewTest extends TestCase
             'is_overview' => true,
         ]);
         Schedule::create([
-            'title' => 'Первое занятие',
+            'title' => 'A',
             'course_id' => $course->id,
             'group_id' => $group->id,
             'start' => Carbon::parse('2027-03-10 11:00:00', 'Europe/Moscow'),
