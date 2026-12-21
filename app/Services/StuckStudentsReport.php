@@ -29,17 +29,21 @@ class StuckStudentsReport
     public const REWORK_STALE_DAYS = 7;
 
     /**
-     * Запрос по застрявшим студентам (для таблицы-виджета). Подгружает только
-     * «зависшие» работы на доработку, чтобы reasonsFor() не делал доп. запросов.
+     * Запрос по застрявшим студентам. Виджету нужны только счётчики;
+     * остальные потребители сохраняют прежнюю загрузку работ.
      */
-    public static function query(): Builder
+    public static function query(bool $withReworkCount = false): Builder
     {
         $inactiveCutoff = now()->subDays(self::INACTIVE_DAYS);
         $reworkCutoff = now()->subDays(self::REWORK_STALE_DAYS);
 
-        return User::query()
+        $stalledRework = static fn ($homework) => $homework
+            ->where('status', HomeworkSubmission::STATUS_NEEDS_REVISION)
+            ->where('reviewed_at', '<', $reworkCutoff);
+
+        $query = User::query()
             ->where('is_admin', false)
-            ->where(function (Builder $q) use ($inactiveCutoff, $reworkCutoff) {
+            ->where(function (Builder $q) use ($inactiveCutoff, $stalledRework) {
                 // Неактивен: заходил хоть раз, но давно не появлялся.
                 $q->where(function (Builder $inactive) use ($inactiveCutoff) {
                     $inactive->whereNotNull('last_login_at')
@@ -49,15 +53,12 @@ class StuckStudentsReport
                         });
                 })
                     // Или работа на доработке зависла без пересдачи.
-                    ->orWhereHas('homeworkSubmissions', function (Builder $h) use ($reworkCutoff) {
-                        $h->where('status', HomeworkSubmission::STATUS_NEEDS_REVISION)
-                            ->where('reviewed_at', '<', $reworkCutoff);
-                    });
-            })
-            ->with(['homeworkSubmissions' => function ($h) use ($reworkCutoff) {
-                $h->where('status', HomeworkSubmission::STATUS_NEEDS_REVISION)
-                    ->where('reviewed_at', '<', $reworkCutoff);
-            }]);
+                    ->orWhereHas('homeworkSubmissions', $stalledRework);
+            });
+
+        return $withReworkCount
+            ? $query->withCount(['homeworkSubmissions as stalled_rework_count' => $stalledRework])
+            : $query->with(['homeworkSubmissions' => $stalledRework]);
     }
 
     /**
@@ -78,12 +79,13 @@ class StuckStudentsReport
                 : 'Ни разу не заходил после регистрации';
         }
 
-        $stalledRework = $user->relationLoaded('homeworkSubmissions')
-            ? $user->homeworkSubmissions->count()
-            : $user->homeworkSubmissions()
-                ->where('status', HomeworkSubmission::STATUS_NEEDS_REVISION)
-                ->where('reviewed_at', '<', now()->subDays(self::REWORK_STALE_DAYS))
-                ->count();
+        $stalledRework = (int) ($user->getAttributes()['stalled_rework_count']
+            ?? ($user->relationLoaded('homeworkSubmissions')
+                ? $user->homeworkSubmissions->count()
+                : $user->homeworkSubmissions()
+                    ->where('status', HomeworkSubmission::STATUS_NEEDS_REVISION)
+                    ->where('reviewed_at', '<', now()->subDays(self::REWORK_STALE_DAYS))
+                    ->count()));
 
         if ($stalledRework > 0) {
             $reasons[] = $stalledRework === 1

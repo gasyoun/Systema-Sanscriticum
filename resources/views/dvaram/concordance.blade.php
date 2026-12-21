@@ -14,6 +14,12 @@
                 Тренажёры корпуса DCS (глагол, имя, пассаж):
                 <a href="{{ route('student.visualdcs.hub') }}" class="text-indigo-600 hover:underline font-medium">открыть VisualDCS →</a>
             </p>
+            @if(auth()->check() && app(\App\Services\Membership\ClubEntitlement::class)->allows(auth()->user(), 'lesson_first_concordance'))
+            <p class="text-xs text-gray-500 mt-1">
+                Те же правила — поурочными разборами с гидом-маршрутом:
+                <a href="{{ route('student.lesson-first') }}" class="text-indigo-600 hover:underline font-medium">поурочные разборы Бюлера →</a>
+            </p>
+            @endif
         </div>
     </div>
 
