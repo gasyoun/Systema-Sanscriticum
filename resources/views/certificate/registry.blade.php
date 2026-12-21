@@ -53,7 +53,15 @@
 
         @if($certificates->isEmpty())
             <div class="bg-[#111622] border border-[#1F2636] rounded-3xl p-10 text-center text-slate-400">
-                По выбранным условиям документов не найдено.
+                @if($certificates->total() > 0)
+                    <p>На этой странице нет документов.</p>
+                    <a href="{{ $certificates->url(1) }}"
+                       class="mt-3 inline-block font-semibold text-brand underline underline-offset-4 hover:text-white">
+                        К первой странице результатов
+                    </a>
+                @else
+                    По выбранным условиям документов не найдено.
+                @endif
             </div>
         @else
             <div class="bg-[#111622] border border-[#1F2636] rounded-3xl overflow-hidden">

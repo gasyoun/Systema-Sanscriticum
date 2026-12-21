@@ -78,4 +78,10 @@ interface SystemInspector
      * @return list<string>|null
      */
     public function trackedDirtyPaths(string $repoDir): ?array;
+
+    /**
+     * Сырой вывод `nft list set <family> <table> <set>`. null — nft недоступен
+     * или команда не отработала (dev-бокс, профиль без фенса): спросить нечем.
+     */
+    public function nftListSet(string $family, string $table, string $set): ?string;
 }

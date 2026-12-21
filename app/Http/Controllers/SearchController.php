@@ -40,8 +40,9 @@ class SearchController extends Controller
             return redirect()->route('search.form');
         }
 
+        $terms = preg_split('/[\s\p{Z}]+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $matched = collect(app(SearchIndexBuilder::class)->build())
-            ->filter(fn (array $item): bool => $this->matches($item, $q));
+            ->filter(fn (array $item): bool => $this->matches($item, $q) || $this->matchesCourseTerms($item, $terms));
 
         return view('search.results', [
             'q' => $q,
@@ -61,6 +62,22 @@ class SearchController extends Controller
         }
 
         return false;
+    }
+
+    /** @param  list<string>  $terms */
+    private function matchesCourseTerms(array $item, array $terms): bool
+    {
+        if ($item['type'] !== 'курс' || empty($item['hint']) || count($terms) < 2) {
+            return false;
+        }
+
+        foreach ($terms as $term) {
+            if (! $this->matches($item, $term)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     protected function canonicalRedirect(string $q): RedirectResponse
