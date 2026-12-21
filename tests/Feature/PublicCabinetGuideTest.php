@@ -7,6 +7,8 @@ namespace Tests\Feature;
 use App\Http\Controllers\StudentCabinetGuideController;
 use App\Models\User;
 use App\Support\MarkdownGuide;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -25,6 +27,34 @@ class PublicCabinetGuideTest extends TestCase
             ->assertSee(route('login'), false)
             ->assertSee(MarkdownGuide::SCREENSHOT_BASE.'student-guide/', false)
             ->assertDontSee('src="screenshots/', false);
+    }
+
+    public function test_guide_fragment_links_point_to_unique_section_headings(): void
+    {
+        $response = $this->get(route('help.cabinet-guide'))->assertOk();
+        $document = new DOMDocument;
+        $document->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($document);
+        $article = $xpath->query('//article[contains(concat(" ", normalize-space(@class), " "), " student-guide ")]')->item(0);
+        $this->assertNotNull($article);
+
+        $headingIds = [];
+        foreach ($xpath->query('.//*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6][@id]', $article) as $heading) {
+            $headingIds[] = $heading->getAttribute('id');
+        }
+
+        $links = $xpath->query('.//a[starts-with(@href, "#")]', $article);
+        $this->assertGreaterThan(0, $links->length);
+        foreach ($links as $link) {
+            $fragment = rawurldecode(substr($link->getAttribute('href'), 1));
+            $this->assertContains($fragment, $headingIds, 'No heading for '.$link->textContent);
+        }
+
+        $this->assertContains('сдать-домашнее-задание', $headingIds);
+        $this->assertContains('часть-iii½-подпись-в-zoom-что-засчитается-а-что-нет', $headingIds);
+        $this->assertContains('шаги', $headingIds);
+        $this->assertContains('шаги-1', $headingIds);
+        $this->assertSame($headingIds, array_unique($headingIds));
     }
 
     public function test_public_page_renders_for_authed_user_too(): void
