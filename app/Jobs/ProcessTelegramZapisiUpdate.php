@@ -16,6 +16,7 @@ use App\Services\Telegram\CancelClassCommandService;
 use App\Services\Telegram\CancelUsageHint;
 use App\Services\Telegram\ChatJoinRequestApprover;
 use App\Services\Telegram\DateAwareCancelService;
+use App\Services\Telegram\PendingLessonNameService;
 use App\Services\Telegram\ScheduleConfirmCallbackService;
 use App\Services\Telegram\ScheduleDraftCommandService;
 use App\Services\Telegram\StopGroupCallbackService;
@@ -159,6 +160,17 @@ class ProcessTelegramZapisiUpdate implements ShouldQueue
         $message = $this->update['message'] ?? $this->update['channel_post'] ?? null;
         if (! $message || ! isset($message['chat']['id'], $message['message_id'], $message['date'])) {
             return;
+        }
+
+        // Отложенный урок (грамматические группы): свободный текст препода в
+        // личке = название только что закончившегося занятия. Если сообщение
+        // «проглочено» как название, остальные обработчики не запускаем.
+        try {
+            if (app(PendingLessonNameService::class)->handle($message)) {
+                return;
+            }
+        } catch (Throwable $e) {
+            Log::warning('PendingLessonName: handler failed', ['error' => $e->getMessage()]);
         }
 
         // H3790 фаза C: reply на опрос кворума каникульной группы = голос платного
