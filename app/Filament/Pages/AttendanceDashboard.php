@@ -140,13 +140,18 @@ class AttendanceDashboard extends Page
         $grammar = Course::query()
             ->where('is_active', true)->where('is_visible', true)
             ->whereHas('groups')
-            ->orderBy('title')->get();
+            ->orderBy('title')->get(['id', 'title'])
+            ->filter(fn (Course $course): bool => TextbookScale::courseFamilyPublic((string) $course->title) !== null);
+        $timingsByCourse = $grammar->isEmpty()
+            ? collect()
+            : KanvaTiming::query()
+                ->whereIntegerInRaw('course_id', $grammar->pluck('id'))
+                ->orderBy('id')
+                ->get(['id', 'course_id', 'timings', 'valid_status', 'last_ingested_at'])
+                ->groupBy('course_id');
 
         foreach ($grammar as $course) {
-            if (TextbookScale::courseFamilyPublic((string) $course->title) === null) {
-                continue;
-            }
-            $timings = KanvaTiming::where('course_id', $course->id)->get();
+            $timings = $timingsByCourse->get($course->id, collect());
             if ($timings->isEmpty()) {
                 $without++;
 
