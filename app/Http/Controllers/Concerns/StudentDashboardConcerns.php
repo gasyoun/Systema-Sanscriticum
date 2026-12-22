@@ -40,6 +40,7 @@ use App\Support\Badges;
 use App\Support\OnboardingChecklist;
 use App\Support\PranaLeaderboard;
 use App\Support\StudentAvailability;
+use App\Support\Timezone;
 use App\Support\VisualDcsEntitlement;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -430,9 +431,10 @@ trait StudentDashboardConcerns
             return null;
         }
 
-        $when = $event->start->isToday()
-            ? 'Сегодня, '.$event->start->format('H:i')
-            : $event->start->translatedFormat('d F, H:i');
+        $tz = $user->effectiveTimezone() ?? config('app.timezone');
+        $localStart = $event->start->copy()->timezone($tz);
+        $day = $localStart->isToday() ? 'Сегодня' : $localStart->translatedFormat('d F');
+        $when = $day.', '.Timezone::render($event->start->copy(), $tz);
 
         return [
             'title' => filled($event->title) ? $event->title : ($event->course->title ?? 'Живое занятие'),

@@ -26,7 +26,7 @@
         <h2 class="text-3xl md:text-4xl font-extrabold text-[#101010] tracking-tight mb-1">
             Добро пожаловать, {{ auth()->user()->name }}!
         </h2>
-        <p class="text-gray-500 text-base">{{ now()->timezone(config('app.timezone'))->translatedFormat('l, d F') }}</p>
+        <p class="text-gray-500 text-base">{{ now(auth()->user()->effectiveTimezone() ?? config('app.timezone'))->translatedFormat('l, d F') }}</p>
         <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
             {{-- H4463: повторный показ welcome-тура (тот же гейт, что у партиала) --}}
             @if (config('features.cabinet_tour') && ! \App\Support\Impersonation::isActive())
