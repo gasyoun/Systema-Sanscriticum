@@ -39,7 +39,11 @@
   <a class="catalog-back" href="../"><span aria-hidden="true">←</span> Упражнения на пары</a>
   <p class="eyebrow">संस्कृतम् · धातवः</p>
   <h1>Найди пару для глагола</h1>
-  <div id="app"></div>
+  <noscript><p class="about">Чтобы открыть карточки, включите JavaScript и обновите страницу.</p></noscript>
+  <div id="app">
+    <p class="about" id="match-load-status" role="status" hidden></p>
+    <button type="button" id="match-retry" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     11 глагольных корней и их формы 3&nbsp;лица единственного числа настоящего времени.
     Соедините каждый корень с его формой; подсказки дают короткий русский перевод.
@@ -51,6 +55,16 @@
 <script src="/lila/telemetry.js" data-drill="match" data-band="verb-roots" defer></script>
 <script src="../engine.js"></script>
 <script>
+(function () {
+  if (!window.MatchExercise || typeof window.MatchExercise.mount !== "function") {
+    var status = document.getElementById("match-load-status");
+    var retry = document.getElementById("match-retry");
+    status.textContent = "Не удалось загрузить карточки. Попробуйте ещё раз.";
+    status.hidden = false;
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
   MatchExercise.mount(document.getElementById("app"), {
     task: "Найдите для каждого глагольного корня форму 3 лица единственного числа. " +
           "Нажмите карточку слева, затем её пару справа — или перетащите одну на другую.",
@@ -71,6 +85,7 @@
       { left: { text: "करोति" },  right: { text: "kṛ-",    hint: "делать" } }
     ]
   });
+})();
 </script>
 </body>
 </html>
