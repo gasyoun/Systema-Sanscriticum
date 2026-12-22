@@ -179,9 +179,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
      */
     public function effectiveTimezone(): ?string
     {
-        $timezone = $this->activeTravelTimezone() ?? $this->timezone;
-
-        return filled($timezone) ? $timezone : null;
+        return $this->activeTravelTimezone() ?? (Timezone::isValid($this->timezone) ? $this->timezone : null);
     }
 
     public function activeTravelTimezone(): ?string
