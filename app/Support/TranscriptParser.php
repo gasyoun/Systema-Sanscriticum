@@ -63,7 +63,7 @@ final class TranscriptParser
     {
         // Версия разбора, диск и mtime отделяют старую разбивку и перезалитые файлы.
         $mtime = Storage::disk($disk)->lastModified($path);
-        $cacheKey = 'transcript_sentences:v2:'.$disk.':'.hash('sha256', $path).':'.$mtime;
+        $cacheKey = 'transcript_sentences:v3:'.$disk.':'.hash('sha256', $path).':'.$mtime;
 
         return Cache::rememberForever($cacheKey, function () use ($disk, $path): array {
             $data = json_decode(Storage::disk($disk)->get($path), true);
@@ -76,12 +76,12 @@ final class TranscriptParser
 
             foreach ($words as $index => $wordData) {
                 if (empty($currentSentence)) {
-                    $sentenceStart = $wordData['start'] ?? 0;
+                    $sentenceStart = (float) ($wordData['start'] ?? 0);
                 }
 
                 $word = self::wordText($wordData);
                 $currentSentence .= $word.' ';
-                $sentenceEnd = $wordData['end'] ?? $sentenceStart;
+                $sentenceEnd = (float) ($wordData['end'] ?? $sentenceStart);
 
                 if (self::endsSentence($word, $words, $index)) {
                     $sentences[] = self::makeSentence($sentenceStart, $sentenceEnd, $currentSentence);
@@ -156,6 +156,14 @@ final class TranscriptParser
             $text = $word['punctuated_word'] ?? $word['word'] ?? null;
             if (! is_string($text) || trim($text) === '') {
                 return [];
+            }
+            // Missing/null timestamps keep the historical fallback.
+            // n8n may encode numeric timestamps as strings; accept finite
+            // values only and convert at the sentence parser boundary.
+            foreach (['start', 'end'] as $timestamp) {
+                if (isset($word[$timestamp]) && (! is_numeric($word[$timestamp]) || ! is_finite((float) $word[$timestamp]))) {
+                    return [];
+                }
             }
         }
 
