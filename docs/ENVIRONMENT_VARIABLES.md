@@ -236,6 +236,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `CRM_TRIAL_WIDGET_PUBLIC` | optional | `false` | config/features.php:1257 |
 | `CROSS_COURSE_CATALOGUE_DAYS` | optional | `21` | config/cross_course_access.php:28 |
 | `CROSS_COURSE_CATALOGUE_LIMIT` | optional | `12` | config/cross_course_access.php:31 |
+| `CROSS_COURSE_GUEST_RECORDINGS` | optional | `false` | config/features.php:2489 |
 | `CROSS_COURSE_GUEST_SEATS` | optional | `false` | config/features.php:2436 |
 | `CROSS_COURSE_MAX_GUESTS` | optional | `3` | config/cross_course_access.php:25 |
 | `CROSS_COURSE_PER_COURSE_LIMIT` | optional | `1` | config/cross_course_access.php:21 |

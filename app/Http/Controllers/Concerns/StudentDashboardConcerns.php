@@ -17,6 +17,7 @@ use App\Models\ScheduleAccessGrant;
 use App\Models\SubscriberMagnet;
 use App\Models\WaitlistVote;
 use App\Services\Access\GuestSeatEligibility;
+use App\Services\Access\GuestSeatRecordings;
 use App\Services\AccessDiagnosticsService;
 use App\Services\Activity\CabinetTelemetry;
 use App\Services\Activity\FunnelTelemetry;
@@ -75,6 +76,7 @@ trait StudentDashboardConcerns
         // При выключенном флаге отдаём пустой каталог — партиал не рисуется.
         ['guestSeatCatalogue' => $guestSeatCatalogue, 'guestSeatsEnabled' => $guestSeatsEnabled]
             = $this->loadDashboardGuestSeats($user, $courses);
+        $guestRecordings = app(GuestSeatRecordings::class)->forUser($user);
 
         ['onboarding' => $onboarding, 'homeworkAlerts' => $homeworkAlerts]
             = $this->loadDashboardOnboardingAndHomeworkAlerts($user);
@@ -131,6 +133,7 @@ trait StudentDashboardConcerns
             'trialLessons',
             'guestSeatCatalogue',
             'guestSeatsEnabled',
+            'guestRecordings',
             'onboarding',
             'homeworkAlerts',
             'subscriberMagnets',
@@ -252,6 +255,7 @@ trait StudentDashboardConcerns
             'recovery' => $recovery,
             'suppressOffers' => $suppressOffers,
             'shelves' => $catalog['shelves'],
+            'guestRecordings' => app(GuestSeatRecordings::class)->forUser($user),
             'ownershipOffer' => $ownershipOffer,
             'lapses' => $catalog['lapses'],
             'membership' => $membership,
