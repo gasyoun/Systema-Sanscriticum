@@ -775,13 +775,21 @@ function exDrill(zone, b, exId) {
     cvall: { cons: CONSONANTS.map(function (c) { return c.id; }), vow: ['a', 'aa', 'i', 'ii', 'u', 'uu', 'e', 'ai', 'o', 'au', 'r'] }
   };
   var total = b.n || 12, done = 0, right = 0;
-  function render() {
+  zone.innerHTML = '';
+  var status = el('p', 'quiz-live');
+  status.setAttribute('role', 'status');
+  zone.appendChild(status);
+  var content = el('div', 'quiz-content');
+  zone.appendChild(content);
+  function render(keyboard) {
     if (done >= total) {
       var pct = Math.round(100 * right / total);
-      zone.innerHTML = '<div class="quizq">Тренажёр: <b>' + right + ' / ' + total + '</b> (' + pct + '%)</div>';
+      content.innerHTML = '<div class="quizq">Тренажёр: <b>' + right + ' / ' + total + '</b> (' + pct + '%)</div>';
+      status.textContent += ' Готово: ' + right + ' из ' + total + ' (' + pct + '%).';
       var again = el('button', 'btn', 'Ещё подход');
-      again.onclick = function () { done = 0; right = 0; render(); };
-      zone.appendChild(again);
+      again.onclick = function (ev) { done = 0; right = 0; status.textContent = ''; render(ev && ev.detail === 0); };
+      content.appendChild(again);
+      if (keyboard) again.focus();
       saveScore(exId, pct);
       return;
     }
@@ -802,13 +810,13 @@ function exDrill(zone, b, exId) {
     }
     pool = shuffle(pool);
     var correctIast = target.iast;
-    zone.innerHTML = '';
-    zone.appendChild(el('div', 'quizq', 'Читайте вслух, затем проверьте: <span class="dev">' + target.dev + '</span>'));
+    content.innerHTML = '';
+    content.appendChild(el('div', 'quizq', 'Читайте вслух, затем проверьте: <span class="dev">' + target.dev + '</span>'));
     var opts = el('div', 'opts');
     var answered = false;
     pool.forEach(function (p) {
       var btn = el('button', 'opt lat', esc(p.iast));
-      btn.onclick = function () {
+      btn.onclick = function (ev) {
         if (answered) return; answered = true;
         var ok = p.iast === correctIast;
         if (ok) { right++; btn.classList.add('right'); } else btn.classList.add('wrong');
@@ -816,13 +824,19 @@ function exDrill(zone, b, exId) {
           x.disabled = true;
           if (x.textContent === correctIast) x.classList.add('right');
         });
+        status.textContent = 'Слог ' + (done + 1) + ' из ' + total + ': ' + (ok ? 'Верно.' : 'Неверно. Правильный ответ: ' + correctIast + '.');
         done++;
-        setTimeout(render, 600);
+        var keyboard = ev && ev.detail === 0;
+        setTimeout(function () {
+          var active = document.activeElement;
+          render(keyboard && zone.isConnected && (!active || active === btn || active === document.body));
+        }, 600);
       };
       opts.appendChild(btn);
     });
-    zone.appendChild(opts);
-    zone.appendChild(el('div', 'exscore', 'Слог ' + (done + 1) + ' / ' + total));
+    content.appendChild(opts);
+    content.appendChild(el('div', 'exscore', 'Слог ' + (done + 1) + ' / ' + total));
+    if (keyboard && opts.children[0]) opts.children[0].focus();
   }
   render();
 }

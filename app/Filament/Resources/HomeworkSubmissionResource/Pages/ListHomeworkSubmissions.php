@@ -14,7 +14,10 @@ class ListHomeworkSubmissions extends ListRecords
 
     protected function paginateTableQuery(Builder $query): Paginator|CursorPaginator
     {
-        // The review queue displays only the student's name; actions resolve full records.
-        return parent::paginateTableQuery($query->with('user:id,name'));
+        // The review queue displays names/titles; actions resolve full records.
+        // Keep teacher_id and group_id for the existing per-row review policy.
+        return parent::paginateTableQuery($query->with([
+            'user:id,name', 'course:id,title,teacher_id', 'lesson:id,title,group_id',
+        ]));
     }
 }
