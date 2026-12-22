@@ -179,4 +179,51 @@ class TeachingGlossarySurfaceTest extends MembershipTestCase
             ->assertOk()
             ->assertSee('Ничего не найдено');
     }
+
+    public function test_results_limit_is_explained_only_when_more_matches_exist(): void
+    {
+        $this->enableSurface();
+        $top = $this->memberOfTier(MembershipTier::Top);
+
+        $rows = [];
+        for ($i = 1; $i <= 1501; $i++) {
+            $rows[] = [
+                'cyrillic_form' => 'синтетический термин '.$i,
+                'lemma_slp1' => 'fixture'.$i,
+                'ru_gloss' => 'общий поиск',
+                'corpus_freq' => 2000 - $i,
+                'n_files' => 1,
+                'n_courses' => 1,
+            ];
+        }
+        foreach (array_chunk($rows, 100) as $chunk) {
+            TeachingGlossaryTerm::query()->insert($chunk);
+        }
+
+        $message = 'Показаны 1 500 самых частотных терминов. Уточните поиск, чтобы увидеть остальные.';
+
+        $this->actingAs($top)
+            ->get(route('cabinet.teaching-glossary'))
+            ->assertOk()
+            ->assertSee($message)
+            ->assertDontSee('fixture1501');
+
+        $this->get(route('cabinet.teaching-glossary', ['q' => 'общий поиск']))
+            ->assertOk()
+            ->assertSee($message)
+            ->assertSee('fixture1500')
+            ->assertDontSee('fixture1501');
+
+        TeachingGlossaryTerm::query()->where('lemma_slp1', 'fixture1501')->delete();
+
+        $this->get(route('cabinet.teaching-glossary', ['q' => 'общий поиск']))
+            ->assertOk()
+            ->assertDontSee($message)
+            ->assertSee('fixture1500');
+
+        $this->get(route('cabinet.teaching-glossary', ['q' => 'несуществующий запрос']))
+            ->assertOk()
+            ->assertDontSee($message)
+            ->assertSee('Ничего не найдено');
+    }
 }
