@@ -193,7 +193,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 194	sac	sac	следовать	ok			4	следовать:V:4:284.74			
 195	1 vap / 2 vap	vap	сеять	ok			3	сеять:V:3:13.85			
 196	vaś	vaś	хотеть	ok			4	хотеть:V:4:998.89			
-197	mṛj	mṛj	начищать	flag	rare		1	начищать:V:1:0.24			
+197	mṛj	mṛj	чистить	ok			3	чистить:V:3:16.91			
 198	1 vā / 2 vā / 3 vā	vā	или	ok							
 199	plu	plu	соскочить	flag	soft_rare		2	соскочить:V:2:9.77			
 200	daṃś	daṃś	десятью	ok							
@@ -497,7 +497,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 518	mīl	mīl	закрыл глаза	ok	phrase		4	закрыть:V:4:125.43 глаз:S:4:998.81			
 520	psā	psā	истреблять	flag	soft_rare		2	истреблять:V:2:6.63			
 521	rup	rup	погубить	ok			3	погубить:V:3:21.51			
-522	tij	tij	заострять	flag	rare		1	заострять:V:1:0.69			
+522	tij	tij	точить	flag	soft_rare		2	точить:V:2:6.15			
 523	ār	ār	приведут в возбуждение	ok	phrase		3	привести:V:4:197.73 возбуждение:S:3:22.19			
 524	śruṣ	śruṣ	слушаться	ok			3	слушаться:V:3:17.36			
 525	śvit	śvit	белеть	ok			3	белеть:V:3:12.09			
@@ -547,7 +547,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 586	yeṣ	yeṣ	клокочущий	flag	soft_rare		2	клокотать:V:2:4.20			
 587	śas	śas	наставление	ok			3	наставление:S:3:14.91			
 589	śriṣ	śriṣ	прикрепить	ok			3	прикрепить:V:3:10.73			
-590	śuj	śuj	разбухать	flag	rare		1	разбухать:V:1:0.74			
+590	śuj	śuj	набухать	flag	soft_rare		2	набухать:V:2:1.94			
 591	bhrī	bhrī	ранить	ok			3	ранить:V:3:37.65			
 592	bhuraj	bhuraj	готовить	ok			3	готовить:V:3:70.15			
 593	bhyas	bhyas	упражняться	flag	soft_rare		2	упражняться:V:2:5.39			
@@ -556,7 +556,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 598	hūrch	hūrch	страдать	ok			3	страдать:V:3:71.90			
 599	iradh	iradh	стремятся покорить	ok	phrase		3	стремиться:V:3:84.36 покорить:V:3:11.60			
 600	jri	jri	охват	flag	soft_rare		2	охват:S:2:3.85			
-604	khud	khud	вталкивать	flag	rare		1	вталкивать:V:1:0.43			
+604	khud	khud	вставлять	flag	soft_rare		2	вставлять:V:2:9.55			
 605	kū	kū	где	ok			5	где:ADV:5:1166.88			
 606	kṣā	kṣā	земля	ok			4	земля:S:4:650.73			
 608	mrad	mrad	смягчить	flag	soft_rare		2	смягчить:V:2:8.36			
