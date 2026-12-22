@@ -219,6 +219,7 @@
                     @endif
                 </div>
                 <a href="{{ route('student.course', $course->slug) }}"
+                   aria-label="Открыть курс: {{ $course->title }}"
                    class="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 text-sm font-bold text-gray-700 hover:border-brand hover:text-brand">
                     Открыть курс
                 </a>
