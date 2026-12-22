@@ -42,12 +42,28 @@ for (const [path, count, ru, en] of pages) {
                 localStorage: { getItem: () => language },
                 MatchExercise: { mount(root, options) { assert.equal(root, elements.app); config = options; } },
             });
+            const createElement = context.document.createElement;
+            context.document.createElement = tag => Object.assign(createElement(), {
+                tag, attributes: {},
+                setAttribute(name, value) { this.attributes[name] = value; },
+            });
             context.window = context;
             runInContext(roots, context);
             if (language !== null) runInContext(locale, context);
             runInContext(bootstrap[1], context);
             assert.equal(config.pairs.length, count);
-            assert.equal(toggle.children.length, language === null ? 0 : 2);
+            const buttons = toggle.children.filter(child => child.tag === 'button');
+            const statuses = toggle.children.filter(child => child.attributes.role === 'status');
+            assert.deepEqual(buttons.map(button => button.textContent), language === null ? [] : ['RU', 'EN']);
+            assert.equal(statuses.length, language === null ? 0 : 1);
+            assert.equal(toggle.children.length, language === null ? 0 : 3);
+            if (language !== null) {
+                assert.equal(statuses[0].hidden, true);
+                assert.deepEqual(buttons.map(button => button.attributes['aria-pressed']), [
+                    language === 'ru' ? 'true' : 'false',
+                    language === 'en' ? 'true' : 'false',
+                ]);
+            }
             return JSON.parse(JSON.stringify(config));
         }
         const russian = mount('ru');

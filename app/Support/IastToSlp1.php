@@ -47,6 +47,8 @@ final class IastToSlp1
      *
      *  - NFC-normalise + trim + lower-case first (IAST proper-noun capitals like
      *    "Kṛṣṇa" would otherwise pass through as the WRONG SLP1 phoneme — 'K' is kh);
+     *  - null for unsupported IAST tokens (an unmapped letter like q would otherwise
+     *    masquerade as the valid but unrelated SLP1 phoneme ḍ);
      *  - null when the converted key contains anything outside SLP1's ASCII-letter
      *    alphabet. That excludes multi-word headwords, hyphens, digits — and the
      *    avagraha «'», which reproducibly 500s Cologne's getword.php on every
@@ -61,7 +63,12 @@ final class IastToSlp1
         if (class_exists(\Normalizer::class)) {
             $iast = \Normalizer::normalize($iast, \Normalizer::FORM_C) ?: $iast;
         }
-        $key = self::toSlp1(mb_strtolower($iast));
+        $iast = mb_strtolower($iast, 'UTF-8');
+        // Unlike the upstream transcoder, keyFor must not pass through unknown tokens.
+        if (strtr($iast, array_fill_keys(array_keys(self::SLP1), '')) !== '') {
+            return null;
+        }
+        $key = self::toSlp1($iast);
 
         return preg_match('/\A[a-zA-Z]+\z/', $key) === 1 ? $key : null;
     }
