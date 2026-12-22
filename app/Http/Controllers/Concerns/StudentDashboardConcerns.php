@@ -419,7 +419,7 @@ trait StudentDashboardConcerns
             ->where(function ($query) {
                 $query->where('end', '>=', now())
                     ->orWhere(function ($q) {
-                        $q->whereNull('end')
+                        $q->where(fn ($end) => $end->whereNull('end')->orWhereColumn('end', '<=', 'start'))
                             ->where('start', '>=', now()->subHours(Schedule::DEFAULT_DURATION_HOURS));
                     });
             })
@@ -435,7 +435,7 @@ trait StudentDashboardConcerns
             : $event->start->translatedFormat('d F, H:i');
 
         return [
-            'title' => $event->title ?: ($event->course->title ?? 'Живое занятие'),
+            'title' => filled($event->title) ? $event->title : ($event->course->title ?? 'Живое занятие'),
             'meta' => $when.($event->group ? ' · '.$event->group->name : ''),
             'start' => $event->start,
             'url' => route('student.calendar'),

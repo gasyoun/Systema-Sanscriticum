@@ -30,6 +30,24 @@ class CalendarOngoingEventTest extends TestCase
         return [$user, $group];
     }
 
+    public function test_dashboard_keeps_the_current_group_event_until_the_default_end(): void
+    {
+        config(['features.cabinet_hybrid' => true]);
+        [$user, $group] = $this->studentInGroup();
+        $this->actingAs($user);
+        $start = today()->setTime(15, 0);
+        Schedule::create(['group_id' => $group->id, 'title' => '0', 'start' => $start, 'end' => $start->copy()->subHour()]);
+        Schedule::create(['group_id' => $group->id, 'title' => 'Далее', 'start' => $start->copy()->addDay()]);
+
+        $this->travelTo($start->copy()->addMinutes(30));
+        $response = $this->get(route('student.dashboard'))->assertOk()->assertViewIs('student.hybrid.home');
+        $this->assertSame('0', $response->viewData('nearestLive')['title']);
+        $this->assertSame('0', $response->viewData('todayBand')['live']['title']);
+
+        $this->travelTo($start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS)->addSecond());
+        $this->assertSame('Далее', $this->get(route('student.dashboard'))->assertOk()->viewData('nearestLive')['title']);
+    }
+
     public function test_nonpositive_duration_uses_the_default_calendar_window(): void
     {
         [$user, $group] = $this->studentInGroup();
