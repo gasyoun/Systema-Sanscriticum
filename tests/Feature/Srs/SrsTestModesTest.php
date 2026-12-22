@@ -360,6 +360,17 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_empty_deck_does_not_claim_a_completed_review(): void
+    {
+        $deck = $this->makeDeckWithCards(0);
+        Livewire::actingAs(User::factory()->create())
+            ->test(SrsReview::class, ['slug' => $deck->slug])
+            ->assertViewHas('card', null)
+            ->assertDontSee('Вы повторили все карточки')
+            ->assertSee('Сейчас нет карточек для повторения.');
+        $this->assertDatabaseCount('srs_review_logs', 0);
+    }
+
     public function test_mc_samples_once_when_no_alternatives_exist_and_refresh_retries(): void
     {
         $deck = $this->makeDeckWithCards(2);
