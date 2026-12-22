@@ -50,7 +50,7 @@ class CourseInterestByCourseWidget extends TableWidget
             ->query(
                 Course::query()
                     ->joinSub($counts, 'interest_counts', 'interest_counts.course_id', '=', 'courses.id')
-                    ->select('courses.*', 'interest_counts.join_count', 'interest_counts.recording_count', 'interest_counts.revive_count')
+                    ->select('courses.id', 'courses.title', 'courses.revive_threshold', 'interest_counts.join_count', 'interest_counts.recording_count', 'interest_counts.revive_count')
                     ->orderByDesc('join_count')
             )
             ->paginated(false)
