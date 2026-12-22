@@ -526,8 +526,9 @@ class SrsReview extends Component
             $right = [];
             $candidates = [];
             foreach ($queue as $card) {
-                $prompt = CardFace::prompt($card);
-                $answer = CardFace::answer($card);
+                // Compare labels as rendered by the buttons (normal HTML whitespace).
+                $prompt = preg_replace('/[ \t\r\n\f]+/', ' ', CardFace::prompt($card));
+                $answer = preg_replace('/[ \t\r\n\f]+/', ' ', CardFace::answer($card));
                 if ($prompt === '' || $answer === '') {
                     continue;
                 }
@@ -556,8 +557,27 @@ class SrsReview extends Component
                     break;
                 }
             }
-            if (count($left) < 2) {
-                return;
+            if (count($left) === 1) {
+                // A-X blocks both A-Y and B-X, but those two can be shown together.
+                $otherPrompt = $otherAnswer = null;
+                foreach ($candidates as $item) {
+                    if ($item['prompt'] !== $left[0]['text']) {
+                        $otherPrompt = $item;
+                    }
+                    if ($item['answer'] !== $right[0]['text']) {
+                        $otherAnswer = $item;
+                    }
+                    if ($otherPrompt && $otherAnswer) {
+                        break;
+                    }
+                }
+                if (! $otherPrompt || ! $otherAnswer) {
+                    return;
+                }
+                foreach ([$otherPrompt, $otherAnswer] as $i => $item) {
+                    $left[$i] = ['id' => $item['id'], 'text' => $item['prompt']];
+                    $right[$i] = ['id' => $item['id'], 'text' => $item['answer']];
+                }
             }
 
             $size = count($left);

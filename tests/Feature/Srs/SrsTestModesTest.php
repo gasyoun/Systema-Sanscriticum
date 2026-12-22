@@ -360,6 +360,26 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_pairs_can_skip_a_conflicting_first_card(): void
+    {
+        $cards = $this->makeDeckWithCards(3)->cards()->orderBy('id')->get();
+        $cards[1]->update(['fields' => ['iast' => 'sura', 'translation' => 'бог']]);
+        $cards[2]->update(['fields' => ['devanagari' => 'देव', 'translation' => 'божество']]);
+        $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $this->assertCount(2, $round->get('pairLeft'));
+    }
+
+    public function test_pairs_ignore_collapsed_spaces(): void
+    {
+        $cards = $this->makeDeckWithCards(2)->cards()->orderBy('id')->get();
+        $cards[0]->update(['fields' => ['front' => '0', 'translation' => 'два слова']]);
+        $cards[1]->update(['fields' => ['front' => '1', 'translation' => 'два  слова']]);
+        $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $this->assertCount(0, $round->get('pairRight'));
+    }
+
     public function test_pairs_keep_partners_for_three_identical_translations(): void
     {
         $cards = $this->makeDeckWithCards(6)->cards()->orderBy('id')->get();
