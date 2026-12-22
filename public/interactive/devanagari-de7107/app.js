@@ -1011,18 +1011,28 @@ function exBuild(zone, b, exId) {
 function exOrder(zone, b, exId) {
   var seq = SETS.varnamala.map(resolve);
   var pos = 0;
-  function render() {
-    zone.innerHTML = '';
-    zone.appendChild(el('p', 'lede', 'Сдавайте алфавит, как у доски: ' +
-      (pos >= seq.length ? 'пройден полностью!' : 'следующий знак — №' + (pos + 1) + ' из ' + seq.length)));
+  zone.innerHTML = '';
+  var progress = el('p', 'lede');
+  progress.setAttribute('role', 'status');
+  zone.appendChild(progress);
+  var content = el('div', 'order-content');
+  zone.appendChild(content);
+  function progressText() {
+    return 'Сдавайте алфавит, как у доски: ' +
+      (pos >= seq.length ? 'пройден полностью!' : 'следующий знак — №' + (pos + 1) + ' из ' + seq.length);
+  }
+  function render(event, wasCorrect) {
+    content.innerHTML = '';
+    progress.textContent = (wasCorrect ? 'Верно. ' : '') + progressText();
     var seqEl = el('div', 'seq');
     seq.slice(0, pos).forEach(function (r) { seqEl.appendChild(el('span', 'chip', r.dev)); });
-    zone.appendChild(seqEl);
+    content.appendChild(seqEl);
     if (pos >= seq.length) {
-      zone.appendChild(el('div', 'quizq', '<b>Варнамала сдана!</b> «Индусы мыслят акшарами» — теперь и вы.'));
+      content.appendChild(el('div', 'quizq', '<b>Варнамала сдана!</b> «Индусы мыслят акшарами» — теперь и вы.'));
       var again = el('button', 'btn', 'Заново');
-      again.onclick = function () { pos = 0; render(); };
-      zone.appendChild(again);
+      again.onclick = function (ev) { pos = 0; render(ev); };
+      content.appendChild(again);
+      if (event && event.detail === 0) again.focus();
       saveScore(exId, 100);
       return;
     }
@@ -1034,23 +1044,25 @@ function exOrder(zone, b, exId) {
     var wrongFlash = 0;
     poolItems.forEach(function (r) {
       var ch = el('button', 'chip', r.dev);
-      ch.onclick = function () {
-        if (r === nextItem) { pos++; render(); }
+      ch.onclick = function (ev) {
+        if (r === nextItem) { pos++; render(ev, true); }
         else {
           wrongFlash++;
+          progress.textContent = 'Неверно. ' + progressText();
           ch.style.borderColor = 'var(--bad)';
           ch.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 200 });
         }
       };
       pool.appendChild(ch);
     });
-    zone.appendChild(pool);
+    content.appendChild(pool);
     /* подсказка последовательности */
     var hintRow = el('div', 'btnrow');
     var hint = el('button', 'btn ghost', 'Подсказать (IAST)');
     hint.onclick = function () { hint.textContent = '№' + (pos + 1) + ': ' + nextItem.iast; hint.disabled = true; };
     hintRow.appendChild(hint);
-    zone.appendChild(hintRow);
+    content.appendChild(hintRow);
+    if (event && event.detail === 0 && pool.children[0]) pool.children[0].focus();
   }
   render();
 }
