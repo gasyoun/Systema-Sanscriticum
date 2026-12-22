@@ -1,7 +1,11 @@
 @php
     $title = $block['data']['title'] ?? 'Наши курсы';
     $subtitle = $block['data']['subtitle'] ?? 'Выберите курс для начала обучения.';
-    $perPage = $block['data']['limit'] ?? 6;
+    $rawLimit = $block['data']['limit'] ?? 6;
+    $numericLimit = is_numeric($rawLimit) ? (float) $rawLimit : 0.0;
+    $perPage = is_finite($numericLimit) && $numericLimit >= 1 && floor($numericLimit) === $numericLimit
+        ? (int) min($numericLimit, 24)
+        : 6;
 
     // Начинаем собирать запрос.
     // is_listed=false (страница записи и т.п.) в блок «Наши курсы» не показываем.
