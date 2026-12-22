@@ -36,6 +36,7 @@
     var teacherSelect = document.getElementById("sw-filter-teacher");
     var items = [];
     var feedLoaded = false;
+    var bookStates = Object.create(null);
 
     function esc(value) {
         return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
@@ -118,14 +119,31 @@
         return true;
     }
 
+    function bookFieldsHtml(state) {
+        if (state && state.status === "done") {
+            return '<span class="sw-book-msg is-ok">Спасибо! Мы напишем вам о подключении.</span>';
+        }
+        var pending = state && state.status === "pending";
+        var disabled = pending ? " disabled" : "";
+        var email = state ? state.email || "" : "";
+        return '<input type="email" class="sw-email-input" placeholder="Ваш e-mail" aria-label="Электронная почта" value="' + esc(email) + '"' + disabled + '>' +
+            '<button type="button" class="sw-btn"' + disabled + '>Записаться</button>' +
+            (state && state.status === "error" ? '<span class="sw-book-msg is-err">Не удалось записаться. Попробуйте позже.</span>' : "");
+    }
+
     function bookFormHtml(item) {
         if (!BOOK_URL || !item.bookable || !item.book_token) { return ""; }
-        return (
-            '<div class="sw-book" data-token="' + esc(item.book_token) + '">' +
-                '<input type="email" class="sw-email-input" placeholder="Ваш e-mail" aria-label="Электронная почта">' +
-                '<button type="button" class="sw-btn">Записаться</button>' +
-            "</div>"
-        );
+        return '<div class="sw-book" data-token="' + esc(item.book_token) + '">' +
+            bookFieldsHtml(bookStates[item.book_token]) + "</div>";
+    }
+
+    function refreshBookForms(token) {
+        root.querySelectorAll(".sw-book").forEach(function (wrap) {
+            if (wrap.getAttribute("data-token") === token) {
+                wrap.innerHTML = bookFieldsHtml(bookStates[token]);
+            }
+        });
+        postHeight();
     }
 
     function setBookMessage(wrap, text, isError) {
@@ -230,9 +248,11 @@
             var btn = target && target.closest ? target.closest(".sw-book .sw-btn") : null;
             if (!btn) { return; }
             var wrap = btn.closest(".sw-book");
-            if (!wrap || wrap.getAttribute("data-done") === "1") { return; }
+            if (!wrap) { return; }
             var input = wrap.querySelector(".sw-email-input");
             var token = wrap.getAttribute("data-token") || "";
+            var state = bookStates[token];
+            if (state && (state.status === "pending" || state.status === "done")) { return; }
             var email = input ? String(input.value || "").trim() : "";
 
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -241,7 +261,9 @@
                 return;
             }
 
+            bookStates[token] = { status: "pending", email: email };
             btn.disabled = true;
+            if (input) { input.disabled = true; }
 
             fetch(BOOK_URL, {
                 method: "POST",
@@ -255,15 +277,12 @@
             })
                 .then(function (response) {
                     if (!response.ok) { throw new Error("HTTP " + response.status); }
-                    wrap.setAttribute("data-done", "1");
-                    if (input) { input.parentNode.removeChild(input); }
-                    btn.parentNode.removeChild(btn);
-                    setBookMessage(wrap, "Спасибо! Мы напишем вам о подключении.", false);
-                    postHeight();
+                    bookStates[token] = { status: "done" };
+                    refreshBookForms(token);
                 })
                 .catch(function () {
-                    btn.disabled = false;
-                    setBookMessage(wrap, "Не удалось записаться. Попробуйте позже.", true);
+                    bookStates[token] = { status: "error", email: email };
+                    refreshBookForms(token);
                 });
         });
     }
