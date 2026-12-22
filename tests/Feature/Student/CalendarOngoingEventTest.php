@@ -30,6 +30,30 @@ class CalendarOngoingEventTest extends TestCase
         return [$user, $group];
     }
 
+    public function test_nonpositive_duration_uses_the_default_calendar_window(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $this->actingAs($user);
+        $start = today()->setTime(15, 0);
+        foreach ([0, 60] as $minutes) {
+            Schedule::create([
+                'group_id' => $group->id,
+                'title' => 'Практика '.$minutes,
+                'start' => $start,
+                'end' => $start->copy()->subMinutes($minutes),
+            ]);
+        }
+
+        $this->travelTo($start->copy()->addMinutes(30));
+        $response = $this->get(route('student.calendar'))->assertOk();
+        $headings = (new Crawler($response->getContent()))->filterXPath('//h3[contains(@class, "line-clamp-2")]');
+        $this->assertCount(2, $headings);
+        $response->assertSee('17:00')->assertSee('Идет сейчас');
+
+        $this->travelTo($start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS)->addSecond());
+        $this->get(route('student.calendar'))->assertOk()->assertDontSee('Практика 0')->assertDontSee('Практика 60');
+    }
+
     public function test_calendar_headings_fall_back_for_blank_titles_but_keep_zero(): void
     {
         [$user, $group] = $this->studentInGroup();

@@ -89,9 +89,11 @@
                     @foreach($events as $event)
                         @php
                             /** @var \App\Models\Schedule $event */
-                            $isLive = $event->isLive();
-                            $start  = \Carbon\Carbon::parse($event->start);
-                            $end    = $event->end ? \Carbon\Carbon::parse($event->end) : $start->copy()->addHours(\App\Models\Schedule::DEFAULT_DURATION_HOURS);
+                            $start = $event->start;
+                            $end = $event->end?->gt($start)
+                                ? $event->end
+                                : $start->copy()->addHours(\App\Models\Schedule::DEFAULT_DURATION_HOURS);
+                            $isLive = now()->betweenIncluded($start, $end);
                             // Гостевое место (01-12-2026): занятие чужого курса, куда
                             // студент занял место. Такие карточки живут только в
                             // кабинете — напоминаний гостям не отправляем.
