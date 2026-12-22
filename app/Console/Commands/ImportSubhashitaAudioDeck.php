@@ -167,11 +167,28 @@ class ImportSubhashitaAudioDeck extends Command
             throw new RuntimeException("Cannot read {$path}");
         }
 
-        $data = json_decode($raw, true);
-        if (! is_array($data) || ! isset($data['cards']) || ! is_array($data['cards'])) {
+        // Preserve the actual JSON collection shape: associative decoding alone
+        // cannot distinguish an object with numeric keys from a cards list.
+        $shape = json_decode($raw);
+        if (! is_object($shape) || ! is_array($shape->cards ?? null)) {
             throw new RuntimeException("Invalid or malformed feed at {$path}");
         }
+        foreach ($shape->cards as $index => $card) {
+            if (! is_object($card)) {
+                throw new RuntimeException("Invalid card {$index}: expected an object");
+            }
+            $audioId = $card->audio_id ?? null;
+            if (! is_string($audioId) || preg_match('/\S/u', $audioId) !== 1) {
+                throw new RuntimeException("Invalid card {$index}: missing recording identity (audio_id)");
+            }
+            // Mirror the import's existing fallback expressions, including a
+            // legitimately null final fallback; missing both keys is malformed.
+            if ((! isset($card->verse_deva) && ! property_exists($card, 'is_deva'))
+                || (! isset($card->is_iast) && ! property_exists($card, 'iast'))) {
+                throw new RuntimeException("Invalid card {$index}: missing verse or IAST fallback field");
+            }
+        }
 
-        return $data;
+        return json_decode($raw, true);
     }
 }
