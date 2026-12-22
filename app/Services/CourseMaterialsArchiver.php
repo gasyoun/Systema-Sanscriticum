@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Course;
 use App\Models\User;
 use App\Services\Access\LessonGate;
+use App\Services\Membership\BuhlerPupilSupplements;
 use App\Support\PublicDiskPath;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -40,7 +41,8 @@ class CourseMaterialsArchiver
 
         // Only reuse an archive with the same authorized private attachments.
         $scope = hash('sha256', serialize([$this->normalizeTariffs($unlockedTariffs), $privatePaths]));
-        $cacheKey = sprintf('course_materials:v2:%d:%s', $course->id, $scope);
+        // Never serve a pre-fence cached ZIP; ordinary contents are rebuilt unchanged.
+        $cacheKey = sprintf('course_materials:v3:%d:%s', $course->id, $scope);
 
         $cachedPath = Cache::get($cacheKey);
 
@@ -69,7 +71,7 @@ class CourseMaterialsArchiver
             $paths = [];
             foreach ((array) $lesson->attachments as $item) {
                 $path = $this->attachmentPath($item);
-                if (PublicDiskPath::isPrivateLessonMaterial($path)) {
+                if (! BuhlerPupilSupplements::isReservedStoredPath($path) && PublicDiskPath::isPrivateLessonMaterial($path)) {
                     $paths[$path] = true;
                 }
             }
@@ -136,6 +138,9 @@ class CourseMaterialsArchiver
 
                 foreach ($lesson->attachments as $item) {
                     $relativePath = $this->attachmentPath($item);
+                    if (BuhlerPupilSupplements::isReservedStoredPath($relativePath)) {
+                        continue;
+                    }
                     $absolutePath = isset($privatePaths[$lesson->id][$relativePath])
                         ? PublicDiskPath::absolutePrivateLessonMaterialFile($relativePath)
                         : null;

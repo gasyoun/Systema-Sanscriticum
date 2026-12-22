@@ -90,6 +90,11 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `BUHLER_BLOCK_CLUB_GATE` | optional | `true` | config/features.php:2483 |
 | `BUHLER_BLOCK_GATE_DEADLINE` | optional | `'2026-12-19 23:59:59'` | config/membership.php:375 |
 | `BUHLER_BLOCK_GATE_MIN_BLOCK` | optional | `13` | config/membership.php:374 |
+| `BUHLER_PUPIL_SUPPLEMENTS_ENABLED` | feature-flag | `false` | config/buhler_pupil_supplements.php:7 |
+| `BUHLER_XXXII_CONDITIONS_ADMIN_PREPARE` | optional | `false` | config/buhler_conditions_admin.php:10 |
+| `BUHLER_XXXII_CONDITIONS_ADMIN_STAGING` | optional | `false` | config/buhler_conditions_admin.php:8 |
+| `BUHLER_XXXI_CONDITIONS_ADMIN_PREPARE` | optional | `false` | config/buhler_conditions_admin.php:9 |
+| `BUHLER_XXXI_CONDITIONS_ADMIN_STAGING` | optional | `false` | config/buhler_conditions_admin.php:7 |
 | `CABINET_EMAIL_VERIFICATION_ENABLED` | feature-flag | `false` | config/features.php:975 |
 | `CABINET_HYBRID` | optional | `false` | config/features.php:1188 |
 | `CABINET_OFFER_ATTRIBUTION` | optional | `false` | config/features.php:2415 |
