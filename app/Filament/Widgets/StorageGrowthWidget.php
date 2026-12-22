@@ -52,7 +52,7 @@ class StorageGrowthWidget extends Widget
 
     public function getViewData(): array
     {
-        $payload = Cache::remember('storage_growth_widget.v1', now()->addHours(6), function (): array {
+        $payload = Cache::remember('storage_growth_widget.v2', now()->addHours(6), function (): array {
             $service = app(StorageUsageService::class);
             $snapshot = $service->snapshot();
             $growth = [];
@@ -71,42 +71,48 @@ class StorageGrowthWidget extends Widget
 
         $rows = [];
         $watchedRecentSum = 0;
+        $totalGrowthIncomplete = false;
 
         foreach ($snapshot['directories'] as $dir) {
             $g = $growth[$dir['path']] ?? null;
             $recentBytes = $g['recent_bytes'] ?? 0;
             $watchedRecentSum += $recentBytes;
+            $usageIncomplete = (bool) ($dir['truncated'] ?? false);
+            $growthIncomplete = $g === null || (bool) ($g['truncated'] ?? false);
+            $totalGrowthIncomplete = $totalGrowthIncomplete || $growthIncomplete;
+            $incomplete = $usageIncomplete || $growthIncomplete;
             $rows[] = [
                 'path' => $dir['path'],
-                'used' => $service->megabytes((int) $dir['bytes']),
+                'used' => ($usageIncomplete ? '≥ ' : '').$service->megabytes((int) $dir['bytes']),
                 'limit' => number_format((float) $dir['limit_mb'], 0, '.', ' ').' МБ',
-                'ratio' => ((int) round($dir['ratio'] * 100)).'%',
-                'level' => $dir['level'],
-                'growth' => $recentBytes > 0
-                    ? '+'.$service->megabytes($recentBytes).' / '.$recentDays.' дн.'
-                    : 'не растёт',
-                'eta' => $g === null
-                    ? '—'
-                    : $this->etaLabel((int) $dir['bytes'], (int) $dir['limit_mb'], $recentBytes, $recentDays),
+                'ratio' => ($usageIncomplete ? '≥ ' : '').((int) round($dir['ratio'] * 100)).'%',
+                'level' => $usageIncomplete && $dir['level'] === 'green' ? 'unknown' : $dir['level'],
+                'growth' => $growthIncomplete
+                    ? 'неполные данные'
+                    : ($recentBytes > 0 ? '+'.$service->megabytes($recentBytes).' / '.$recentDays.' дн.' : 'не растёт'),
+                'eta' => $this->safeEtaLabel((int) $dir['bytes'], (int) $dir['limit_mb'], $recentBytes, $recentDays, $incomplete),
             ];
         }
+
+        $totalUsageIncomplete = (bool) ($snapshot['total_truncated'] ?? false);
 
         return [
             'rows' => $rows,
             'total' => [
-                'used' => $service->megabytes((int) $snapshot['total_bytes']),
+                'used' => ($totalUsageIncomplete ? '≥ ' : '').$service->megabytes((int) $snapshot['total_bytes']),
                 'limit' => number_format((float) $snapshot['total_limit_mb'], 0, '.', ' ').' МБ',
-                'ratio' => ((int) round(
+                'ratio' => ($totalUsageIncomplete ? '≥ ' : '').((int) round(
                     $snapshot['total_limit_mb'] > 0
                         ? ($snapshot['total_bytes'] / ($snapshot['total_limit_mb'] * 1048576)) * 100
                         : 0
                 )).'%',
                 'level' => $snapshot['total_level'],
-                'eta' => $this->etaLabel(
+                'eta' => $this->safeEtaLabel(
                     (int) $snapshot['total_bytes'],
                     (int) $snapshot['total_limit_mb'],
                     $watchedRecentSum,
-                    $recentDays
+                    $recentDays,
+                    $totalUsageIncomplete || $totalGrowthIncomplete
                 ),
             ],
             'freeDisk' => $snapshot['free_disk_bytes'] !== null
@@ -121,6 +127,15 @@ class StorageGrowthWidget extends Widget
      * показываем раннюю (пессимистичную) границу, виджет не имеет права
      * успокаивать раньше времени.
      */
+    private function safeEtaLabel(int $bytes, int $limitMb, int $recentBytes, int $recentDays, bool $incomplete): string
+    {
+        if ($incomplete && $limitMb > 0 && $bytes < $limitMb * 1048576) {
+            return 'неполные данные';
+        }
+
+        return $this->etaLabel($bytes, $limitMb, $recentBytes, $recentDays);
+    }
+
     public function etaLabel(int $bytes, int $limitMb, int $recentBytes, int $recentDays = 30): string
     {
         if ($limitMb <= 0) {
