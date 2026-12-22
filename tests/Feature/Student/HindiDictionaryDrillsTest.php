@@ -14,6 +14,7 @@ use App\Services\HindiDictionaryDrills;
 use App\Services\HindiKostinaDictionary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -87,6 +88,35 @@ class HindiDictionaryDrillsTest extends TestCase
             'item_id' => 'M1-0004-tr',
             'answer' => 'здравствуйте',
         ])->assertOk()->assertJson(['ok' => true, 'item_id' => 'M1-0004-tr']);
+    }
+
+    public function test_translate_inputs_are_named_by_their_own_question(): void
+    {
+        config([
+            'features.hindi_dictionary_drills' => true,
+            'features.hindi_programme_playlist' => true,
+            'features.cabinet_hybrid' => false,
+        ]);
+        [$user] = $this->seedHindiStudent();
+
+        $html = $this->actingAs($user)
+            ->get(route('student.programme.hindi.vocab.show', 'M1'))
+            ->assertOk()->getContent();
+
+        $crawler = new Crawler($html);
+        $answers = $crawler->filter('[data-testid="hindi-drill-answer"]');
+        $this->assertGreaterThan(1, $answers->count());
+        foreach ($answers as $answer) {
+            $labelId = $answer->getAttribute('aria-labelledby');
+            $this->assertNotSame('', $labelId);
+            $prompt = $crawler->filterXPath('//*[@id="'.$labelId.'"]');
+            $this->assertCount(1, $prompt);
+            $this->assertSame(
+                $answer->parentNode->parentNode,
+                $prompt->getNode(0)->parentNode,
+            );
+            $this->assertStringStartsWith('Как по-', $prompt->text());
+        }
     }
 
     public function test_reverse_drills_distinguish_entries_with_the_same_short_gloss(): void
