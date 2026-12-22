@@ -159,7 +159,8 @@ class StorageGrowthWidget extends Widget
             return '> 5 лет';
         }
 
-        $eta = now()->addMonths((int) max(1, ceil($monthsLeft)));
+        // A month-only forecast must not roll into the following month from the 31st.
+        $eta = now()->startOfMonth()->addMonths((int) max(1, ceil($monthsLeft)));
 
         return '~'.self::RU_MONTHS[(int) $eta->format('n')].' '.$eta->format('Y');
     }

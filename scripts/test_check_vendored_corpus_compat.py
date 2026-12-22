@@ -248,5 +248,72 @@ class SyntheticReadingPackShapeTest(unittest.TestCase):
         self.assertEqual([], self.check_tokens([]))
 
 
+class SyntheticSubhashitaChunkShapeTest(unittest.TestCase):
+    """Manifest hashes are valid; only the adapter's input shape is varied."""
+
+    def check_chunks(self, chunks):
+        return self.check_pack({'slug': 'synthetic', 'title': 'Synthetic', 'sayings': [
+            {'num': 1, 'iast': 'dharmaḥ', 'lines': [{'chunks': chunks}]},
+        ]})
+
+    def check_pack(self, pack):
+        with tempfile.TemporaryDirectory(prefix='subhashita-chunk-shape-') as data_dir:
+            name = 'synthetic_subhashita'
+            directory = os.path.join(data_dir, name)
+            os.makedirs(directory)
+            filename = 'sample.json'
+            path = os.path.join(directory, filename)
+            write_json(path, pack)
+            digest, size = gate.sha256_of(path)
+            write_json(os.path.join(directory, 'MANIFEST.json'), {'packs': [{
+                'pin_path': filename, 'sha256': digest, 'bytes': size, 'kind': 'subhashita_reader_pack',
+            }]})
+            report = gate.Report()
+            self.assertEqual(1, gate.check_freeze_dir(data_dir, name, report))
+        return report.failures
+
+    def test_sayings_and_lines_keep_the_documented_array_shape(self):
+        for sayings, expected in (
+            ({'0': {'lines': []}}, 'sayings must be a list'),
+            (['dharmaḥ'], 'saying 0 must be an object'),
+            ([{'lines': ['dharmaḥ']}], 'lacks lines[].chunks[]'),
+            ([{'lines': [{'text': 'flat'}]}], 'lacks lines[].chunks[]'),
+        ):
+            with self.subTest(sayings=sayings):
+                failures = self.check_pack({'slug': 'synthetic', 'title': 'Synthetic', 'sayings': sayings})
+                self.assertTrue(any(expected in line for line in failures), failures)
+
+    def test_chunk_and_form_container_types_are_checked(self):
+        for chunk in ('dharmaḥ', {'t': 'dharmaḥ'}, {'t': {'0': 'dharmaḥ'}}, {}):
+            with self.subTest(chunk=chunk):
+                self.assertTrue(self.check_chunks([chunk]))
+
+    def test_invalid_form_cannot_be_string_cast_into_a_reader_token(self):
+        failures = self.check_chunks([{'t': [['dharmaḥ']]}])
+        self.assertTrue(any('form 0 must be a string' in line for line in failures), failures)
+
+    def test_optional_lemma_and_gloss_containers_cannot_be_scalar(self):
+        for name in ('lemma_slp1', 'gloss_ru'):
+            with self.subTest(name=name):
+                failures = self.check_chunks([{'t': ['dharmaḥ'], name: 'dharma'}])
+                self.assertTrue(any(name + ' must be a list' in line for line in failures), failures)
+
+    def test_rendered_gloss_values_cannot_be_nonstring(self):
+        for name in ('surface', 'lemma'):
+            with self.subTest(name=name):
+                failures = self.check_chunks([{'t': ['dharmaḥ'], 'gloss_ru': [{name: ['invalid']}]}])
+                self.assertTrue(any(name + ' must be a string or null' in line for line in failures), failures)
+
+    def test_nullable_and_short_optional_slots_and_empty_chunk_remain_valid(self):
+        self.assertEqual([], self.check_chunks([
+            {'t': ['dharmaḥ', 'yogaḥ'], 'lemma_slp1': ['Darma', None],
+             'gloss_ru': [{'surface': None, 'lemma': 'fixture'}, None]},
+            {'t': ['agniḥ'], 'lemma_slp1': [], 'gloss_ru': []},
+            {'t': ['rāmaḥ'], 'lemma_slp1': None, 'gloss_ru': None},
+            {'t': ['namaḥ'], 'gloss_ru': [[]]},
+            {'t': []},
+        ]))
+
+
 if __name__ == '__main__':
     unittest.main()
