@@ -219,7 +219,8 @@
                 if ($lastStudentBody === null && $homeworkSubmission) {
                     $lastStudentBody = optional(
                         $homeworkSubmission->comments
-                            ->where('author_role', 'student')
+                            ->where('author_role', \App\Models\HomeworkComment::ROLE_STUDENT)
+                            ->where('type', \App\Models\HomeworkComment::TYPE_SUBMISSION)
                             ->last()
                     )->body;
                 }
