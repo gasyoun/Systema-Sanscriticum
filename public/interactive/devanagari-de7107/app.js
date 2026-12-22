@@ -727,14 +727,19 @@ function exFlash(zone, b, exId) {
     var r = deck[i];
     zone.innerHTML = '';
     var fz = el('div', 'flashzone');
-    var card = el('div', 'flashcard');
+    var card = el('button', 'flashcard');
+    card.type = 'button';
     var back = r.type === 'cons' || r.type === 'vow' ? (r.ru || '') : '';
     var backNote = r.obj && r.obj.mnemo ? r.obj.mnemo : (r.note || '');
-    card.innerHTML = '<div class="inner">' +
-      '<div class="face"><span class="dev">' + r.dev + '</span><span class="hint">кликните, чтобы перевернуть</span></div>' +
-      '<div class="face back"><span class="ia">' + esc(r.iast) + '</span><span class="hint">' + esc(back) + '</span>' +
-      (backNote ? '<span class="hint" style="max-width:260px">' + esc(backNote) + '</span>' : '') + '</div></div>';
-    card.onclick = function () { card.classList.add('flip'); };
+    card.innerHTML = '<span class="inner">' +
+      '<span class="face"><span class="dev">' + r.dev + '</span><span class="hint">кликните, чтобы перевернуть</span></span>' +
+      '<span class="face back" aria-hidden="true"><span class="ia">' + esc(r.iast) + '</span><span class="hint">' + esc(back) + '</span>' +
+      (backNote ? '<span class="hint" style="max-width:260px">' + esc(backNote) + '</span>' : '') + '</span></span>';
+    card.onclick = function () {
+      card.classList.add('flip');
+      card.querySelector('.face').setAttribute('aria-hidden', 'true');
+      card.querySelector('.face.back').removeAttribute('aria-hidden');
+    };
     fz.appendChild(card);
     var row = el('div', 'btnrow');
     var no = el('button', 'btn ghost', 'Повторить ещё');

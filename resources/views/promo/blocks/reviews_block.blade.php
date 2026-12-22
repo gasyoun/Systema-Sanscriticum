@@ -82,16 +82,18 @@
             </div>
 
             {{-- Кнопки (Десктоп) --}}
+            @if(!empty($data['reviews']))
             <div class="hidden lg:flex gap-3 absolute right-0 bottom-0 top-0 items-center">
-                <button @click="$refs.slider.scrollBy({left: -380, behavior: 'smooth'})"
+                <button type="button" aria-label="Предыдущие отзывы" @click="$refs.slider.scrollBy({left: -380, behavior: 'smooth'})"
                         class="w-12 h-12 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-brand hover:border-brand hover:text-white hover:shadow-[0_4px_12px_rgba(232,92,36,0.3)] transition-all bg-white shadow-sm">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" /></svg>
+                    <svg aria-hidden="true" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" /></svg>
                 </button>
-                <button @click="$refs.slider.scrollBy({left: 380, behavior: 'smooth'})"
+                <button type="button" aria-label="Следующие отзывы" @click="$refs.slider.scrollBy({left: 380, behavior: 'smooth'})"
                         class="w-12 h-12 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-brand hover:border-brand hover:text-white hover:shadow-[0_4px_12px_rgba(232,92,36,0.3)] transition-all bg-white shadow-sm">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" /></svg>
+                    <svg aria-hidden="true" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" /></svg>
                 </button>
             </div>
+            @endif
         </div>
 
         {{-- СЛАЙДЕР С КАРТОЧКАМИ --}}

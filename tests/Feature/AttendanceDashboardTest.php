@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Filament\Pages\AttendanceDashboard;
 use App\Models\Course;
 use App\Models\Group;
+use App\Models\KanvaTiming;
 use App\Models\Schedule;
 use App\Models\Teacher;
 use App\Models\User;
@@ -16,6 +17,7 @@ use DOMDocument;
 use DOMXPath;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -129,5 +131,67 @@ class AttendanceDashboardTest extends TestCase
             $this->assertSame('img', $point->getAttribute('role'));
             $this->assertSame($weekLabel($schedule).$description, $point->getAttribute('aria-label'));
         }
+    }
+
+    public function test_canvas_timing_rows_are_batched_without_changing_teacher_report(): void
+    {
+        config(['features.attendance_dashboard' => true]);
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        Http::preventStrayRequests();
+        $teacher = Teacher::create(['name' => 'Учебный преподаватель']);
+        $makeCourse = function (string $title, bool $visible = true, bool $withGroup = true) use ($teacher): Course {
+            $course = Course::factory()->create(['title' => $title, 'teacher_id' => $teacher->id, 'is_active' => true, 'is_visible' => $visible]);
+            if ($withGroup) {
+                $course->groups()->attach(Group::factory()->create()->id);
+            }
+
+            return $course;
+        };
+        $a = $makeCourse('Кочергина А');
+        $b = $makeCourse('Кочергина Б');
+        $makeCourse('Кочергина В'); // no timings
+        $nonGrammar = $makeCourse('Учебная философия');
+        $hidden = $makeCourse('Кочергина скрытая', visible: false);
+        $ungrouped = $makeCourse('Кочергина без группы', withGroup: false);
+        $one = [['start' => '00:00:00', 'label' => 'Учебный фрагмент']];
+        $two = [...$one, ['start' => '00:01:00', 'label' => 'Учебный второй фрагмент']];
+        foreach ([[$a, $one, 'valid'], [$b, $two, 'gaps'], [$a, $two, 'valid'], [$nonGrammar, $one, 'valid'], [$hidden, $one, 'valid'], [$ungrouped, $one, 'valid']] as [$course, $timings, $status]) {
+            KanvaTiming::create(['course_id' => $course->id, 'timings' => $timings, 'valid_status' => $status]);
+        }
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]));
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            $report = (new AttendanceDashboard)->canvasTimings();
+            $queries = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql): bool => str_contains(str_replace(['"', '`'], '', $sql), 'from kanva_timings'));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+        $this->assertSame([
+            'rows' => [
+                ['course' => 'Кочергина А', 'timings' => 1, 'status' => 'valid', 'last' => null],
+                ['course' => 'Кочергина А', 'timings' => 2, 'status' => 'valid', 'last' => null],
+                ['course' => 'Кочергина Б', 'timings' => 2, 'status' => 'gaps', 'last' => null],
+            ],
+            'without' => 1,
+        ], $report);
+        DB::enableQueryLog();
+        try {
+            $this->get(AttendanceDashboard::getUrl())->assertOk()
+                ->assertSeeText('Канва: таймкоды (ингестия из n8n)');
+            $pageQueries = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql): bool => str_contains(str_replace(['"', '`'], '', $sql), 'from kanva_timings'));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+        $this->assertCount(1, $pageQueries);
+        $this->assertCount(1, $queries);
+        Mail::assertNothingSent();
+        Notification::assertNothingSent();
+        Queue::assertNothingPushed();
     }
 }
