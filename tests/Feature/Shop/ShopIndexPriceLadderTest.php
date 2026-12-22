@@ -3,10 +3,14 @@
 namespace Tests\Feature\Shop;
 
 use App\Models\Course;
+use App\Models\Lesson;
 use App\Models\StudentDiscount;
 use App\Models\Tariff;
 use App\Models\User;
+use App\Services\Membership\PrivateArchiveEligibility;
+use App\Support\ProductLadderAnchors;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -128,5 +132,130 @@ class ShopIndexPriceLadderTest extends TestCase
             ->assertSee('data-analytics="price-ladder-narrative"', false)
             ->assertDontSee('OfferCatalog')
             ->assertDontSee('за блок');
+    }
+
+    public function test_batched_ladder_anchors_keep_the_original_independent_minima(): void
+    {
+        Http::preventStrayRequests();
+        config()->set('features.membership_private_archives', true);
+        config()->set('membership.private_archives.archives', [
+            'synthetic' => ['offer_course_slug' => 'fixture-private-ladder'],
+        ]);
+
+        $live = Course::factory()->live()->create(['slug' => 'fixture-live-ladder']);
+        $recorded = Course::factory()->create(['format' => 'recorded']);
+        $enrolling = Course::factory()->create(['format' => 'enrolling']);
+        $hidden = Course::factory()->live()->hidden()->create();
+        $private = Course::factory()->create([
+            'slug' => 'fixture-private-ladder',
+            'format' => 'recorded',
+        ]);
+
+        Tariff::factory()->for($live)->block(1)->create(['price' => 4500.25]);
+        Tariff::factory()->for($live)->block(1)->create(['price' => 100, 'block_half' => 1]);
+        Tariff::factory()->for($live)->create(['type' => 'full', 'price' => 21000.75]);
+        Tariff::factory()->for($live)->create(['type' => 'full', 'price' => 1, 'is_active' => false]);
+
+        $recordedFull = Tariff::factory()->for($recorded)->create(['type' => 'full', 'price' => 1900.50]);
+        Tariff::factory()->for($recorded)->block(1)->create(['price' => 5000]);
+        Tariff::factory()->for($recorded)->block(1)->create(['price' => 1800.25, 'block_half' => 1]);
+
+        Tariff::factory()->for($enrolling)->create(['type' => 'full', 'price' => 900]);
+        Tariff::factory()->for($enrolling)->block(1)->create(['price' => 4700]);
+
+        Tariff::factory()->for($hidden)->create(['type' => 'full', 'price' => 1]);
+        Tariff::factory()->for($hidden)->block(1)->create(['price' => 1]);
+
+        Tariff::factory()->for($private)->create(['type' => 'full', 'price' => 0.10]);
+        Tariff::factory()->for($private)->block(1)->create(['price' => 0.10]);
+
+        Lesson::factory()->for($live)->create([
+            'is_preview' => true,
+            'is_published' => true,
+        ]);
+
+        $anchors = $this->assertLadderAnchorQueryParity();
+        $this->assertSame(4500.25, (float) $anchors['minBlockPrice']);
+        // Recorded minimum intentionally includes half-block offers; only the
+        // specific whole-block benchmark excludes halves.
+        $this->assertSame(1800.25, (float) $anchors['minRecordedPrice']);
+        $this->assertSame(21000.75, (float) $anchors['minLiveFullPrice']);
+        $this->assertSame($live->id, $anchors['freePreviewCourse']->id);
+        $this->assertSame(route('shop.course.preview', $live->slug), $anchors['freeUrl']);
+        $this->assertSame(route('shop.index'), $anchors['catalogUrl']);
+
+        $this->get(route('shop.index'))
+            ->assertOk()
+            ->assertSee('от 4 500 ₽ за блок')
+            ->assertSee('от 1 800 ₽ за курс')
+            ->assertSee('от 21 001 ₽')
+            ->assertSee('"lowPrice":"4500.25"', false)
+            ->assertSee('"lowPrice":"1800.25"', false)
+            ->assertSee('"lowPrice":"21000.75"', false);
+
+        // Only synthetic fixture configuration changes. The scope itself is
+        // not changed, so disabling the feature retains the old minima.
+        config()->set('features.membership_private_archives', false);
+        $legacy = $this->assertLadderAnchorQueryParity();
+        $this->assertSame(0.10, (float) $legacy['minBlockPrice']);
+        $this->assertSame(0.10, (float) $legacy['minRecordedPrice']);
+        $this->assertSame(21000.75, (float) $legacy['minLiveFullPrice']);
+
+        config()->set('features.membership_private_archives', true);
+        $recordedFull->update(['price' => 0]);
+        $zero = $this->assertLadderAnchorQueryParity();
+        $this->assertNotNull($zero['minRecordedPrice']);
+        $this->assertSame(0.0, (float) $zero['minRecordedPrice']);
+        $this->assertSame(4500.25, (float) $zero['minBlockPrice']);
+
+        Tariff::query()->update(['is_active' => false]);
+        $empty = $this->assertLadderAnchorQueryParity();
+        $this->assertNull($empty['minBlockPrice']);
+        $this->assertNull($empty['minRecordedPrice']);
+        $this->assertNull($empty['minLiveFullPrice']);
+        $this->assertSame($live->id, $empty['freePreviewCourse']->id);
+    }
+
+    /** @return array<string, mixed> */
+    private function assertLadderAnchorQueryParity(): array
+    {
+        $base = fn () => Tariff::query()
+            ->where('is_active', true);
+
+        $reference = [
+            'minBlockPrice' => $base()
+                ->where('type', 'block')
+                ->whereNull('block_half')
+                ->whereHas('course', fn ($query) => PrivateArchiveEligibility::scopePublic($query->where('is_visible', true)))
+                ->min('price'),
+            'minRecordedPrice' => $base()
+                ->whereHas('course', fn ($query) => PrivateArchiveEligibility::scopePublic($query->where('is_visible', true))->where('format', 'recorded'))
+                ->min('price'),
+            'minLiveFullPrice' => $base()
+                ->where('type', 'full')
+                ->whereHas('course', fn ($query) => PrivateArchiveEligibility::scopePublic($query->where('is_visible', true))->where('format', 'live'))
+                ->min('price'),
+        ];
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $result = ProductLadderAnchors::resolve();
+            $queries = DB::getQueryLog();
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        foreach ($reference as $key => $expected) {
+            $this->assertSame($expected, $result[$key], $key);
+        }
+        $this->assertCount(2, $queries);
+        $this->assertCount(1, array_filter(
+            $queries,
+            fn (array $query): bool => preg_match('/\\bfrom\\s+[`"]?tariffs[`"]?\\b/i', $query['query']) === 1,
+        ));
+
+        return $result;
     }
 }

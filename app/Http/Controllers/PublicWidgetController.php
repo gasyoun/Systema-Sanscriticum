@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Api\PublicScheduleController;
 use App\Models\Course;
+use App\Models\Schedule;
 use App\Services\Schedule\FullSchedulePost;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -52,10 +53,20 @@ class PublicWidgetController extends Controller
             return collect();
         }
 
+        $now = now();
+        $defaultDurationStart = $now->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS);
+        // Match the timetable: a session may belong to a course or one of its groups,
+        // and stays on the page until its explicit or inferred end.
+        $upcomingSession = fn ($query) => $query->whereNotNull('start')
+            ->where(fn ($time) => $time->where('end', '>=', $now)
+                ->orWhere(fn ($withoutEnd) => $withoutEnd->whereNull('end')
+                    ->where('start', '>=', $defaultDurationStart)));
+
         return Course::query()
             ->where('is_active', true)
             ->where('is_visible', true)
-            ->whereHas('schedules', fn ($q) => $q->where('start', '>=', now()))
+            ->where(fn ($query) => $query->whereHas('schedules', $upcomingSession)
+                ->orWhereHas('groups.schedules', $upcomingSession))
             ->orderBy('title')
             ->limit(10)
             ->with('groups')
