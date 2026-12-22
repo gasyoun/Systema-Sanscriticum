@@ -22,6 +22,9 @@
             </h2>
             <p class="mt-1 text-gray-500 text-sm md:text-base max-w-3xl">
                 Только для наших студентов — одно бесплатное живое занятие другого курса.
+                @if (config('features.cross_course_guest_recordings'))
+                    Если урок запишут, после публикации вы сможете пересмотреть его в кабинете.
+                @endif
             </p>
         </div>
 
