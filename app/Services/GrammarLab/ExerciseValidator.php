@@ -116,8 +116,7 @@ final class ExerciseValidator
 
     public function normalize(string $value): string
     {
-        $value = mb_strtolower(trim($value));
-        $value = preg_replace('/\s+/u', ' ', $value) ?? $value;
+        $value = GrammarLabNormalizer::fold($value);
         $value = str_replace('ё', 'е', $value);
 
         return $value;
