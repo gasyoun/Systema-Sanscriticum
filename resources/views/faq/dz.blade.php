@@ -65,9 +65,9 @@
         </figure>
     </div>
     <figure class="mb-3">
-        <video src="{{ asset('images/faq/dz-example-phone.mp4') }}" controls playsinline preload="none"
+        <video src="{{ asset('images/faq/dz-example-phone.mp4') }}" controls playsinline preload="none" aria-labelledby="homework-demo-video-caption"
                class="w-full max-w-[300px] mx-auto rounded-2xl border border-gray-200 shadow-sm"></video>
-        <figcaption class="text-sm text-gray-500 mt-2 text-center">
+        <figcaption id="homework-demo-video-caption" class="text-sm text-gray-500 mt-2 text-center">
             Видео: заполняем форму с телефона
         </figcaption>
     </figure>

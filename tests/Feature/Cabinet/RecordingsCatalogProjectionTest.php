@@ -70,4 +70,62 @@ class RecordingsCatalogProjectionTest extends TestCase
         $this->assertSame($courses[0][0]->id, $response->viewData('ownershipOffer')->course->id);
         $this->assertSame(25, $response->viewData('ownershipOffer')->progress);
     }
+
+    public function test_incomplete_library_progress_never_rounds_to_complete(): void
+    {
+        config(['features.cabinet_hybrid' => true]);
+        $student = User::factory()->create();
+        $group = Group::factory()->create();
+        $student->groups()->attach($group);
+
+        $course = Course::factory()->create([
+            'title' => 'Синтетическая запись с 200 уроками',
+            'format' => 'recorded',
+            'is_completed' => false,
+            'is_active' => true,
+        ]);
+        $course->groups()->attach($group);
+        $lessons = Lesson::factory()->count(200)->create([
+            'course_id' => $course->id,
+            'group_id' => $group->id,
+            'is_free' => true,
+            'homework_enabled' => false,
+            'homework_prompt' => null,
+        ]);
+        $student->completedLessons()->attach($lessons->take(199)->pluck('id')->all());
+
+        $response = $this->actingAs($student)->get(route('student.library'))->assertOk();
+        $shelves = $response->viewData('shelves');
+        $card = $shelves['watching']->sole();
+
+        $this->assertSame($course->id, $card->course->id);
+        $this->assertSame(199, $card->completed_lessons);
+        $this->assertSame(200, $card->total_lessons);
+        $this->assertSame(99, $card->percent);
+        $this->assertTrue($card->show_rail);
+        $this->assertSame(route('student.course', $course->slug), $card->cta_url);
+        $this->assertCount(0, $shelves['completed']);
+
+        $offer = $response->viewData('ownershipOffer');
+        $this->assertSame($course->id, $offer->course->id);
+        $this->assertSame(99, $offer->progress);
+        $this->assertStringContainsString('99%', $offer->body);
+        $response->assertSee('199 из 200 уроков')
+            ->assertSee('style="width: 99%"', false);
+
+        $student->completedLessons()->attach($lessons->last()->id);
+
+        $completed = $this->actingAs($student)->get(route('student.library'))->assertOk();
+        $shelves = $completed->viewData('shelves');
+        $card = $shelves['completed']->sole();
+
+        $this->assertSame($course->id, $card->course->id);
+        $this->assertSame(200, $card->completed_lessons);
+        $this->assertSame(200, $card->total_lessons);
+        $this->assertSame(100, $card->percent);
+        $this->assertCount(0, $shelves['watching']);
+        $this->assertNull($completed->viewData('ownershipOffer'));
+        $completed->assertSee('200 из 200 уроков')
+            ->assertSee('style="width: 100%"', false);
+    }
 }

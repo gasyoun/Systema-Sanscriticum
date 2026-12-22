@@ -11,6 +11,7 @@ use Filament\Tables;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -41,7 +42,11 @@ class CabinetProbeHealth extends Page implements HasTable
     public function table(Table $table): Table
     {
         if (! Schema::hasTable('cabinet_probe_runs')) {
-            return $table->query(CabinetProbeRun::query()->whereRaw('0=1'))
+            // Filament still queries the table, even when the predicate is always false.
+            return $table->query(CabinetProbeRun::query()->fromSub(
+                DB::query()->selectRaw('1 as id')->whereRaw('0=1'),
+                'cabinet_probe_runs',
+            ))
                 ->columns([])
                 ->emptyStateHeading('Таблица cabinet_probe_runs ещё не создана')
                 ->emptyStateDescription('php artisan migrate — миграция 2026_07_28_140000_create_cabinet_probe_runs_table');

@@ -196,6 +196,12 @@
       });
     }
 
+    function updateCardName(card) {
+      var label = card.dataset.baseLabel;
+      if (card.dataset.hintLabel && container.classList.contains("show-hints")) label += " — " + card.dataset.hintLabel;
+      card.setAttribute("aria-label", label);
+    }
+
     function makeCard(item, correctGi, qid) {
       var c = el("div", "card");
       c.setAttribute("draggable", "true");
@@ -203,8 +209,9 @@
       c.setAttribute("role", "button");
       c.dataset.gi = correctGi;
       c.dataset.qid = qid;
-      var label = (item.text || "") + (item.hint ? (" — " + item.hint) : "");
-      c.setAttribute("aria-label", label);
+      c.dataset.baseLabel = item.text || "";
+      c.dataset.hintLabel = item.hint || "";
+      updateCardName(c);
       var html = '<span class="word">' + esc(item.text) + '</span>';
       if (item.hint) html += '<span class="hint">' + esc(item.hint) + '</span>';
       html += '<span class="mark" aria-hidden="true"></span>';
@@ -349,6 +356,7 @@
       var on = container.classList.toggle("show-hints");
       hintBtn.setAttribute("aria-pressed", String(on));
       hintBtn.textContent = on ? "Скрыть подсказки" : "Показать подсказки";
+      Array.prototype.forEach.call(container.querySelectorAll(".card"), updateCardName);
     });
     checkBtn.addEventListener("click", check);
     resetBtn.addEventListener("click", build);

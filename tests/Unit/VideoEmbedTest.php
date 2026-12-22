@@ -91,4 +91,21 @@ class VideoEmbedTest extends TestCase
             VideoEmbed::embed("https://kinescope.io/{$id}?utm=1#t=10")
         );
     }
+
+    public function test_generated_privacy_enhanced_youtube_embed_is_a_recognized_input(): void
+    {
+        $canonical = 'https://www.youtube-nocookie.com/embed/A0000000001?autoplay=1';
+        $this->assertSame($canonical, VideoEmbed::embed('https://youtu.be/A0000000001'));
+
+        foreach ([
+            $canonical,
+            'https://youtube-nocookie.com/embed/A0000000001/?start=37',
+        ] as $url) {
+            $this->assertSame($canonical, VideoEmbed::embed($url), $url);
+            $this->assertSame('/video-thumb/A0000000001.jpg', VideoEmbed::poster($url), $url);
+        }
+
+        $this->assertNull(VideoEmbed::embed('https://www.youtube-nocookie.com/embed/short'));
+        $this->assertNull(VideoEmbed::embed('https://www.youtube-nocookie.com/watch?v=A0000000001'));
+    }
 }
