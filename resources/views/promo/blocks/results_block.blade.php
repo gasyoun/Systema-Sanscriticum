@@ -14,6 +14,16 @@
         </div>
 
         @if(!empty($data['items']))
+        @php
+            $numericIds = collect($data['items'])
+                ->map(fn ($item) => $item['icon'] ?? null)
+                ->filter(fn ($icon) => $icon && is_numeric($icon))
+                ->unique()
+                ->values();
+            $iconMedia = $numericIds->isNotEmpty()
+                ? \Awcodes\Curator\Models\Media::query()->whereIn('id', $numericIds->all())->get()
+                : collect();
+        @endphp
         
         <ol role="list" class="grid list-none grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6 lg:gap-7 max-w-7xl mx-auto">
 
@@ -28,7 +38,7 @@
                     $iconUrl = null;
                     if ($rawIcon) {
                         $iconUrl = is_numeric($rawIcon)
-                            ? \Awcodes\Curator\Models\Media::find($rawIcon)?->url
+                            ? $iconMedia->firstWhere('id', $rawIcon)?->url
                             : asset('storage/' . ltrim($rawIcon, '/'));
                     }
                 @endphp
