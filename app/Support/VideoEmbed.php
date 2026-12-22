@@ -86,7 +86,18 @@ final class VideoEmbed
     private static function youtubeId(string $url): ?string
     {
         if (preg_match('/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([A-Za-z0-9_-]{11})(?=["&?\/\s#]|$)/i', $url, $m)) {
-            return $m[1];
+            // The legacy regexp also matches provider text embedded in a foreign URL.
+            // Keep historical bare/protocol-relative YouTube links, but check their actual host.
+            $legacyUrl = trim($url);
+            $host = parse_url($legacyUrl, PHP_URL_HOST);
+            if (! is_string($host) && ! str_contains($legacyUrl, '://')) {
+                $host = parse_url('https://'.$legacyUrl, PHP_URL_HOST);
+            }
+            $host = strtolower((string) $host);
+            if ($host === 'youtube.com' || str_ends_with($host, '.youtube.com')
+                || $host === 'youtu.be' || str_ends_with($host, '.youtu.be')) {
+                return $m[1];
+            }
         }
 
         if (preg_match('~^https?://(?:www\.)?youtube-nocookie\.com/embed/([A-Za-z0-9_-]{11})/?(?:[?#].*)?$~iD', $url, $m)) {
