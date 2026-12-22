@@ -62,7 +62,7 @@ final class GuestSeatRecordings
     private function players(Lesson $lesson): array
     {
         $available = array_filter([
-            'kinescope' => KinescopePilot::embedForLesson($lesson, $lesson->course_id) ? 'Kinescope' : null,
+            'kinescope' => KinescopePilot::embedForLesson($lesson, (int) $lesson->course_id) ? 'Kinescope' : null,
             'rutube' => StudentController::parseVideoId($lesson->rutube_url, 'rutube') ? 'RuTube' : null,
             'youtube' => StudentController::parseVideoId($lesson->youtube_url, 'youtube') ? 'YouTube' : null,
             'vk' => StudentController::parseVideoId($lesson->video_url, 'vk') ? 'VK Видео' : null,
