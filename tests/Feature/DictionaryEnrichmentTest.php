@@ -95,6 +95,27 @@ class DictionaryEnrichmentTest extends TestCase
             ->assertDontSee('Корпусные значения');
     }
 
+    public function test_editorial_slash_wrapper_does_not_hide_exact_corpus_match(): void
+    {
+        config(['features.slovar_enrichment' => true]);
+        $word = $this->makeWord('/Dharma/');
+        $glossary = new SanskritGlossary(self::FIXTURE);
+        $bare = $glossary->enrich(new DictionaryWord(['iast' => 'dharma']));
+        $this->assertNotNull($bare);
+        foreach (['/Dharma/', ' / dharma / '] as $iast) {
+            $this->assertSame($bare, $glossary->enrich(new DictionaryWord(['iast' => $iast])));
+        }
+        foreach (['/dharma/sat/', '/dharma, sat/', 'dharma/', '/dharma', '/unattested/', ' / / '] as $iast) {
+            $this->assertNull($glossary->enrich(new DictionaryWord(['iast' => $iast])));
+        }
+
+        $this->get(route('slovar.show', $word->slug))->assertOk()
+            ->assertSee('Корпусные значения')->assertSee('Darma');
+        config(['features.slovar_enrichment' => false]);
+        $this->get(route('slovar.show', $word->slug))->assertOk()
+            ->assertDontSee('Корпусные значения');
+    }
+
     public function test_service_lookup_matches_by_normalised_iast(): void
     {
         config(['features.slovar_enrichment' => true]);

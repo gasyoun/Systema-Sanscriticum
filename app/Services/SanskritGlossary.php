@@ -67,7 +67,12 @@ class SanskritGlossary
             return null;
         }
 
-        $entry = $this->table()[$key] ?? null;
+        $table = $this->table();
+        $entry = $table[$key] ?? null;
+        // Paired source-editor slashes are not part of a single headword.
+        if ($entry === null && strlen($key) > 2 && str_starts_with($key, '/') && str_ends_with($key, '/') && substr_count($key, '/') === 2) {
+            $entry = $table[self::normalizeKey(substr($key, 1, -1))] ?? null;
+        }
         if (! is_array($entry) || empty($entry['g'])) {
             return null;
         }
