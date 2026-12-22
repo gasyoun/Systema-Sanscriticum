@@ -11,11 +11,31 @@ use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class CabinetProbeHealthPageTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_admin_history_explains_missing_migration_without_querying_missing_table(): void
+    {
+        if (DB::connection()->getDriverName() !== 'sqlite' || DB::connection()->getDatabaseName() !== ':memory:') {
+            $this->markTestSkipped('Transactional in-memory SQLite is required to remove the synthetic test table safely.');
+        }
+        $this->assertGreaterThan(0, DB::transactionLevel());
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+        Schema::drop('cabinet_probe_runs');
+        $this->assertFalse(Schema::hasTable('cabinet_probe_runs'));
+
+        $this->get(CabinetProbeHealth::getUrl())
+            ->assertOk()
+            ->assertSee('Таблица cabinet_probe_runs ещё не создана')
+            ->assertSee('php artisan migrate');
+        $this->assertFalse(Schema::hasTable('cabinet_probe_runs'));
+    }
 
     public function test_admin_history_renders_summary_without_fetching_full_failure_payloads(): void
     {
