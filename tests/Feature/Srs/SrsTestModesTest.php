@@ -360,6 +360,24 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_pairs_keep_partners_for_three_identical_translations(): void
+    {
+        $cards = $this->makeDeckWithCards(6)->cards()->orderBy('id')->get();
+        foreach (['sura', 'amara'] as $index => $word) {
+            $cards[$index + 1]->update(['fields' => ['iast' => $word, 'translation' => 'бог']]);
+        }
+        $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        for ($i = 0; $i < 3; $i++) {
+            $items = $round->get('pairLeft');
+            $this->assertCount(2, $items);
+            foreach ($items as $item) {
+                $round->call('selectPairLeft', $item['id'])->call('selectPairRight', $item['id']);
+            }
+        }
+        $this->assertDatabaseCount('srs_review_logs', 6);
+    }
+
     public function test_pairs_offer_classic_without_grading_identical_prompts(): void
     {
         $cards = $this->makeDeckWithCards(2)->cards()->orderBy('id')->get();

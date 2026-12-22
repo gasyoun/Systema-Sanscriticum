@@ -524,23 +524,35 @@ class SrsReview extends Component
             $this->pairsQueueEmpty = $queue->isEmpty();
             $left = [];
             $right = [];
-            $available = 0;
+            $candidates = [];
             foreach ($queue as $card) {
                 $prompt = CardFace::prompt($card);
                 $answer = CardFace::answer($card);
                 if ($prompt === '' || $answer === '') {
                     continue;
                 }
-                $available++;
+                $candidates[] = ['id' => $card->id, 'prompt' => $prompt, 'answer' => $answer];
+            }
+            $available = count($candidates);
+            if ($available < 2) {
+                return;
+            }
+            $prompts = array_count_values(array_column($candidates, 'prompt'));
+            $answers = array_count_values(array_column($candidates, 'answer'));
+            // Start with the most repeated labels and reserve a partner for each later copy.
+            $frequency = static fn (array $item): int => max($prompts[$item['prompt']], $answers[$item['answer']]);
+            usort($candidates, static fn ($a, $b) => $frequency($b) <=> $frequency($a));
+            $laterRounds = $frequency($candidates[0]) - 1;
+            $limit = min(4, max(2, $available - 2 * $laterRounds));
+            foreach ($candidates as ['id' => $id, 'prompt' => $prompt, 'answer' => $answer]) {
                 // Keep indistinguishable buttons for a later round, not a random guess.
                 if (in_array($prompt, array_column($left, 'text'), true)
                     || in_array($answer, array_column($right, 'text'), true)) {
                     continue;
                 }
-                $left[] = ['id' => $card->id, 'text' => $prompt];
-                $right[] = ['id' => $card->id, 'text' => $answer];
-                // Look two cards ahead: split five as 3 + 2, not 4 + 1.
-                if ($available >= 6 && count($left) >= 4) {
+                $left[] = ['id' => $id, 'text' => $prompt];
+                $right[] = ['id' => $id, 'text' => $answer];
+                if (count($left) === $limit) {
                     break;
                 }
             }
@@ -548,7 +560,7 @@ class SrsReview extends Component
                 return;
             }
 
-            $size = min(4, count($left));
+            $size = count($left);
             if ($size > 2 && $available === $size + 1) {
                 $size--;
             }
