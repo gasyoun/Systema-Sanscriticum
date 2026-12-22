@@ -40,13 +40,15 @@ final class ExerciseValidator
         if (mb_strlen($prompt) < 8) {
             $errors[] = 'prompt_ru';
         }
-        if (trim($answer) === '') {
+        $foldedAnswer = $this->normalize($answer);
+        $foldedNormalized = $this->normalize($normalized);
+        if ($foldedAnswer === '') {
             $errors[] = 'answer';
         }
-        if (trim($normalized) === '') {
+        if ($foldedNormalized === '') {
             $errors[] = 'answer_normalized';
         }
-        if ($answer !== '' && $normalized !== '' && $this->normalize($answer) !== $this->normalize($normalized)) {
+        if ($answer !== '' && $normalized !== '' && $foldedAnswer !== $foldedNormalized) {
             $errors[] = 'answer_equivalence';
         }
 
@@ -109,9 +111,9 @@ final class ExerciseValidator
      */
     public function answersMatch(array $exercise, string $given): bool
     {
-        $expected = (string) ($exercise['answer_normalized'] ?? $exercise['answer'] ?? '');
+        $expected = $this->normalize((string) ($exercise['answer_normalized'] ?? $exercise['answer'] ?? ''));
 
-        return $this->normalize($given) === $this->normalize($expected);
+        return $expected !== '' && $this->normalize($given) === $expected;
     }
 
     public function normalize(string $value): string

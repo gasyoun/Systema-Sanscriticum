@@ -110,7 +110,10 @@ final class HindiAttachmentTextExtractor
         if (is_array($item)) {
             $item = $item['path'] ?? $item['name'] ?? '';
         }
-        $path = trim(str_replace('\\', '/', (string) $item));
+        if (! is_string($item)) {
+            return '';
+        }
+        $path = trim(str_replace('\\', '/', $item));
         $path = ltrim($path, '/');
 
         return $path;
