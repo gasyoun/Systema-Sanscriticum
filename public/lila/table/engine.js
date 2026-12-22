@@ -201,11 +201,13 @@
       });
       card.addEventListener("dragstart", function (ev) {
         ev.dataTransfer.setData("text/plain", card.getAttribute("data-id") || "");
+        deselectCard();
         card.classList.add("dragging");
         selectedCard = card;
       });
       card.addEventListener("dragend", function () {
         card.classList.remove("dragging");
+        if (selectedCard === card) deselectCard();
       });
     }
 
