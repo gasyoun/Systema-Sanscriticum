@@ -26,6 +26,23 @@ final class TimezoneFormTest extends TestCase
         $this->assertSame(today()->addDay()->toDateString(), $date->attr('min'));
     }
 
+    public function test_disclosure_announces_the_initial_and_validation_error_state(): void
+    {
+        $this->actingAs(new User);
+        foreach ([false, true] as $hasError) {
+            if ($hasError) {
+                $this->withViewErrors(['tz_override_until' => 'Invalid date']);
+            }
+            $page = new Crawler((string) $this->view('components.timezone-settings'));
+            $button = $page->filterXPath('//button[@aria-controls="tz-settings"]');
+            $this->assertCount(1, $button);
+            $this->assertSame('Изменить часовой пояс', $button->attr('aria-label'));
+            $this->assertSame($hasError ? 'true' : 'false', $button->attr('aria-expanded'));
+            $panel = $page->filterXPath('//div[@id="tz-settings"]');
+            $this->assertSame(! $hasError, in_array('hidden', explode(' ', $panel->attr('class')), true));
+        }
+    }
+
     public function test_travel_form_submits_the_selected_country_and_preserves_home_selection(): void
     {
         Http::preventStrayRequests();
