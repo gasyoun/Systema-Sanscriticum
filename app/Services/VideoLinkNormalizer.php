@@ -17,6 +17,11 @@ final class VideoLinkNormalizer
             return null;
         }
 
+        // /live/{id} and /shorts/{id} are video shares, unlike /@channel/live.
+        if (preg_match('~^(?:https?://)?(?:(?:www|m)\.)?youtube\.com/(?:live|shorts)/([A-Za-z0-9_-]{11})/?(?:[?#].*)?$~iD', $raw, $m)) {
+            return 'https://youtu.be/'.$m[1];
+        }
+
         // Полные ссылки: youtube.com/watch?v=, youtu.be/, /embed/, /v/, /e/
         if (preg_match(
             '#(?:youtube\.com/(?:[^/]+/.+/|(?:v|e(?:mbed)?)/|.*[?&]v=)|youtu\.be/)([A-Za-z0-9_-]{11})#i',
