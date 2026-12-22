@@ -19,7 +19,7 @@ final class DistractorSampler
      */
     public function sample(SrsDeck $deck, SrsCard $correct, int $count = 3): array
     {
-        $correctAnswer = CardFace::answer($correct);
+        $correctAnswer = preg_replace('/[ \t\r\n\f]+/', ' ', CardFace::answer($correct));
         if ($correctAnswer === '' || $count < 1) {
             return [];
         }
@@ -33,9 +33,9 @@ final class DistractorSampler
             ->get();
 
         $candidates = $others
-            ->map(fn (SrsCard $c) => CardFace::answer($c))
+            ->map(fn (SrsCard $c) => preg_replace('/[ \t\r\n\f]+/', ' ', CardFace::answer($c)))
             ->filter(fn (string $a) => $a !== '' && mb_strtolower($a) !== mb_strtolower($correctAnswer))
-            ->unique(fn (string $a) => mb_strtolower($a))
+            ->uniqueStrict(fn (string $a) => mb_strtolower($a))
             ->values();
 
         if ($candidates->isEmpty()) {

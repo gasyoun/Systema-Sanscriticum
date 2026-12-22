@@ -360,6 +360,19 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_mc_choices_distinguish_numeric_strings_and_collapse_html_spaces(): void
+    {
+        $cards = $this->makeDeckWithCards(6)->cards()->orderBy('id')->get();
+        foreach (['два слова', "два\t слова", 'для всех', 'для  всех', '0', '00'] as $i => $answer) {
+            $cards[$i]->update(['fields' => ['front' => 'word'.$i, 'translation' => $answer]]);
+        }
+        $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'mc'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $labels = array_column($round->get('mcChoices'), 'text');
+        sort($labels, SORT_STRING);
+        $this->assertSame(['0', '00', 'два слова', 'для всех'], $labels);
+    }
+
     public function test_pairs_can_skip_a_conflicting_first_card(): void
     {
         $cards = $this->makeDeckWithCards(3)->cards()->orderBy('id')->get();
