@@ -17,11 +17,13 @@ use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\UsesBuhlerPrivateDisk;
 use Tests\TestCase;
 
 final class BuhlerXxxiSupplementTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesBuhlerPrivateDisk;
 
     private Course $club;
 
@@ -40,6 +42,7 @@ final class BuhlerXxxiSupplementTest extends TestCase
         config()->set('buhler_pupil_supplements.runtime_enabled', true);
         Storage::fake('local', ['visibility' => 'private', 'directory_visibility' => 'private']);
         Storage::fake('public');
+        $this->fakeBuhlerPrivateDisk();
 
         $this->bindFixtureRelease();
 
@@ -58,8 +61,8 @@ final class BuhlerXxxiSupplementTest extends TestCase
 
     public function test_only_confirmed_current_shiksha_payment_opens_the_supplement(): void
     {
-        Storage::disk('local')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
-        Storage::disk('local')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
         Storage::disk('public')->assertMissing(BuhlerPupilSupplements::PATH);
         $this->assertNotContains(BuhlerPupilSupplements::PATH, (array) $this->lesson->attachments);
         $this->get($this->uri())->assertRedirect();
@@ -83,8 +86,8 @@ final class BuhlerXxxiSupplementTest extends TestCase
 
     public function test_actual_order_creation_and_late_settlement_preserve_offer_origin(): void
     {
-        Storage::disk('local')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
-        Storage::disk('local')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
 
         foreach ([false, true] as $offerAtOrder) {
             $user = User::factory()->create();
@@ -120,12 +123,12 @@ final class BuhlerXxxiSupplementTest extends TestCase
         $this->makeFixture($user, 'club');
         $this->actingAs($user);
 
-        Storage::disk('local')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
         $this->get($this->uri())->assertNotFound();
         $this->assertStringNotContainsString($this->uri(), view('student.partials.membership-status')->render());
 
-        Storage::disk('local')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
-        Storage::disk('local')->delete(BuhlerPupilSupplements::PATH);
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
+        Storage::disk('buhler-private')->delete(BuhlerPupilSupplements::PATH);
         Storage::disk('public')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PUBLIC_DISK');
         $this->get($this->uri())->assertNotFound()->assertDontSee('FIXTURE_PUBLIC_DISK');
 
@@ -140,12 +143,34 @@ final class BuhlerXxxiSupplementTest extends TestCase
             ->assertOk()->assertStreamedContent('ORDINARY_FIXTURE');
     }
 
+    public function test_shared_local_pdf_and_marker_are_never_a_fallback(): void
+    {
+        $user = User::factory()->create();
+        $this->makeFixture($user, 'club');
+        $this->actingAs($user);
+        $local = Storage::disk('local');
+        chmod($local->path(''), 0770);
+        try {
+            $local->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
+            $local->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
+            $this->get($this->uri())->assertNotFound();
+            $disk = Storage::disk('buhler-private');
+            $disk->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
+            $disk->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
+            $this->get($this->uri())->assertOk()->assertStreamedContent('FIXTURE_PRIVATE_PDF');
+            chmod($disk->path(''), 0770);
+            $this->get($this->uri())->assertNotFound();
+        } finally {
+            chmod($local->path(''), 0700);
+        }
+    }
+
     public function test_global_membership_toggle_remains_closed_even_when_the_file_is_ready(): void
     {
         $user = User::factory()->create();
         $this->makeFixture($user, 'club');
-        Storage::disk('local')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
-        Storage::disk('local')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
         config()->set('features.club_membership', false);
 
         $this->actingAs($user)->get($this->uri())
@@ -158,7 +183,7 @@ final class BuhlerXxxiSupplementTest extends TestCase
         $user = User::factory()->create();
         $this->makeFixture($user, 'club');
         $this->actingAs($user);
-        $disk = Storage::disk('local');
+        $disk = Storage::disk('buhler-private');
         $disk->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
         $digest = hash('sha256', 'FIXTURE_PRIVATE_PDF');
 
@@ -191,8 +216,8 @@ final class BuhlerXxxiSupplementTest extends TestCase
         $user = User::factory()->create();
         $this->makeFixture($user, 'club');
         $this->actingAs($user);
-        Storage::disk('local')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
-        Storage::disk('local')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
         $other = Lesson::factory()->create([
             'course_id' => $this->buhler->id, 'title' => $this->lesson->title, 'is_published' => true,
         ]);
@@ -204,8 +229,8 @@ final class BuhlerXxxiSupplementTest extends TestCase
 
     public function test_fully_refunded_paid_order_with_a_current_period_is_not_a_purchase(): void
     {
-        Storage::disk('local')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
-        Storage::disk('local')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
+        Storage::disk('buhler-private')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
         foreach ([false, true] as $enforced) {
             config()->set('features.money_refund_access_rules', $enforced);
             $user = User::factory()->create();
@@ -243,7 +268,7 @@ final class BuhlerXxxiSupplementTest extends TestCase
         $user = User::factory()->create();
         $this->makeFixture($user, 'club');
         $this->actingAs($user);
-        $d = Storage::disk('local');
+        $d = Storage::disk('buhler-private');
         $d->put(BuhlerPupilSupplements::SECOND_PATH, 'FIXTURE_PUPIL_XXXII');
         $uri = route('student.buhler.pupil-supplement', ['chapter' => 32]);
         $this->get($uri)->assertNotFound();
@@ -287,7 +312,7 @@ final class BuhlerXxxiSupplementTest extends TestCase
         $user = User::factory()->create();
         $this->makeFixture($user, 'club');
         $this->actingAs($user);
-        $d = Storage::disk('local');
+        $d = Storage::disk('buhler-private');
         $d->put(BuhlerPupilSupplements::SECOND_READY, hash('sha256', 'FIXTURE_PUPIL_XXXII'));
         $d->put(BuhlerPupilSupplements::SECOND_PATH, 'FIXTURE_PUPIL_XXXII');
         // A newer, teacher-attested correction: XXXII is outside this window.
@@ -329,7 +354,7 @@ final class BuhlerXxxiSupplementTest extends TestCase
         $user = User::factory()->create();
         $this->makeFixture($user, 'club');
         $this->actingAs($user);
-        $d = Storage::disk('local');
+        $d = Storage::disk('buhler-private');
         $d->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
         $d->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
         $this->get($this->uri())->assertOk();

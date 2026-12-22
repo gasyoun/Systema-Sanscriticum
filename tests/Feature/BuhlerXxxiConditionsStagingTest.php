@@ -18,11 +18,13 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 use Livewire\Livewire;
+use Tests\Support\UsesBuhlerPrivateDisk;
 use Tests\TestCase;
 
 final class BuhlerXxxiConditionsStagingTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesBuhlerPrivateDisk;
 
     private const URI = '/admin/buhler-xxxi-conditions-staging';
 
@@ -48,6 +50,7 @@ final class BuhlerXxxiConditionsStagingTest extends TestCase
         config()->set('livewire.temporary_file_upload.disk', 'local');
         Storage::fake('local');
         Storage::fake('public');
+        $this->fakeBuhlerPrivateDisk();
         Filament::setCurrentPanel(Filament::getPanel('admin'));
     }
 
@@ -75,7 +78,7 @@ final class BuhlerXxxiConditionsStagingTest extends TestCase
         $component = Livewire::test(BuhlerXxxiConditionsStaging::class);
         $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
         $component->call('stage')->assertForbidden();
-        Storage::disk('local')->assertMissing([self::STAGED, self::SERVED, self::READY]);
+        Storage::disk('buhler-private')->assertMissing([self::STAGED, self::SERVED, self::READY]);
     }
 
     public function test_mount_refuses_a_public_temporary_disk(): void
@@ -100,6 +103,13 @@ final class BuhlerXxxiConditionsStagingTest extends TestCase
         unlink($tmp);
     }
 
+    public function test_staging_refuses_published_temporary_upload_target(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Roles::SUPER_ADMIN]));
+        config()->set('filesystems.links', [public_path('oops') => Storage::disk('local')->path('livewire-tmp')]);
+        $this->get(self::URI)->assertStatus(503);
+    }
+
     public function test_canonical_lesson_must_exist_and_no_files_written_on_bad_input(): void
     {
         $this->actingAs(User::factory()->create(['role' => Roles::SUPER_ADMIN]))
@@ -115,7 +125,7 @@ final class BuhlerXxxiConditionsStagingTest extends TestCase
             ->set('pdf', $wrongPdf)
             ->call('stage')
             ->assertHasErrors('pdf');
-        Storage::disk('local')->assertMissing([self::STAGED, self::SERVED, self::READY]);
+        Storage::disk('buhler-private')->assertMissing([self::STAGED, self::SERVED, self::READY]);
         Storage::disk('public')->assertMissing(self::STAGED);
     }
 
@@ -130,20 +140,20 @@ final class BuhlerXxxiConditionsStagingTest extends TestCase
 
         $stage()->assertHasNoErrors();
         $stage()->assertHasNoErrors();
-        $this->assertSame($bytes, Storage::disk('local')->get(self::STAGED));
-        Storage::disk('local')->assertMissing([self::SERVED, self::READY]);
+        $this->assertSame($bytes, Storage::disk('buhler-private')->get(self::STAGED));
+        Storage::disk('buhler-private')->assertMissing([self::SERVED, self::READY]);
         Storage::disk('public')->assertMissing([self::STAGED, self::SERVED]);
 
-        Storage::disk('local')->put(self::STAGED, 'other');
+        Storage::disk('buhler-private')->put(self::STAGED, 'other');
         $stage()->assertStatus(409);
-        $this->assertSame('other', Storage::disk('local')->get(self::STAGED));
+        $this->assertSame('other', Storage::disk('buhler-private')->get(self::STAGED));
 
-        Storage::disk('local')->delete(self::STAGED);
-        Storage::disk('local')->put(self::READY, 'existing');
+        Storage::disk('buhler-private')->delete(self::STAGED);
+        Storage::disk('buhler-private')->put(self::READY, 'existing');
         $stage()->assertHasNoErrors();
-        $this->assertSame('existing', Storage::disk('local')->get(self::READY));
-        Storage::disk('local')->assertMissing(self::SERVED);
-        $this->assertSame($bytes, Storage::disk('local')->get(self::STAGED));
+        $this->assertSame('existing', Storage::disk('buhler-private')->get(self::READY));
+        Storage::disk('buhler-private')->assertMissing(self::SERVED);
+        $this->assertSame($bytes, Storage::disk('buhler-private')->get(self::STAGED));
     }
 
     public function test_existing_matching_bytes_require_private_owned_nonlinked_metadata(): void
@@ -156,7 +166,7 @@ final class BuhlerXxxiConditionsStagingTest extends TestCase
             ->call('stage');
 
         $stage()->assertHasNoErrors();
-        $file = Storage::disk('local')->path(self::STAGED);
+        $file = Storage::disk('buhler-private')->path(self::STAGED);
 
         chmod($file, 0644);
         $stage()->assertStatus(409);
@@ -178,7 +188,7 @@ final class BuhlerXxxiConditionsStagingTest extends TestCase
         $stage()->assertStatus(409);
         $this->assertTrue(is_link($file));
         $this->assertSame($bytes, file_get_contents($file.'.original'));
-        Storage::disk('local')->assertMissing([self::SERVED, self::READY]);
+        Storage::disk('buhler-private')->assertMissing([self::SERVED, self::READY]);
     }
 
     public function test_second_standalone_supplement_stages_without_a_lesson_and_never_activates(): void
@@ -194,23 +204,27 @@ final class BuhlerXxxiConditionsStagingTest extends TestCase
             ->assertSet('supplement', 'xxxii')
             ->set('pdf', $wrong)
             ->call('stage')->assertHasErrors('pdf');
-        Storage::disk('local')->assertMissing([self::STAGED, self::STAGED_XXXII]);
+        Storage::disk('buhler-private')->assertMissing([self::STAGED, self::STAGED_XXXII]);
 
         $stage = fn ($choice) => Livewire::test(FixtureBuhlerXxxiConditionsStaging::class)
             ->set('supplement', $choice)
             ->set('pdf', UploadedFile::fake()->createWithContent('conditions.pdf', $bytes))
             ->call('stage');
-        $stage('xxxi')->assertForbidden();
-        $stage('xxxiv')->assertForbidden();
+        foreach (['xxxi', 'xxxiv'] as $unavailable) {
+            Livewire::test(FixtureBuhlerXxxiConditionsStaging::class)->set('supplement', $unavailable)
+                ->call('_startUpload', 'pdf', [], false)->assertForbidden();
+            Livewire::test(FixtureBuhlerXxxiConditionsStaging::class)->set('supplement', $unavailable)
+                ->call('stage')->assertForbidden();
+        }
 
-        Storage::disk('local')->put(self::READY_XXXII, 'pre-existing');
+        Storage::disk('buhler-private')->put(self::READY_XXXII, 'pre-existing');
         $stage('xxxii')->assertHasNoErrors();
         $stage('xxxii')->assertHasNoErrors();
 
         $this->assertSame(0, Lesson::query()->count());
-        $this->assertSame($bytes, Storage::disk('local')->get(self::STAGED_XXXII));
-        $this->assertSame('pre-existing', Storage::disk('local')->get(self::READY_XXXII));
-        Storage::disk('local')->assertMissing([self::SERVED_XXXII, self::STAGED, self::SERVED, self::READY]);
+        $this->assertSame($bytes, Storage::disk('buhler-private')->get(self::STAGED_XXXII));
+        $this->assertSame('pre-existing', Storage::disk('buhler-private')->get(self::READY_XXXII));
+        Storage::disk('buhler-private')->assertMissing([self::SERVED_XXXII, self::STAGED, self::SERVED, self::READY]);
         Storage::disk('public')->assertMissing([self::STAGED_XXXII, self::SERVED_XXXII]);
         $this->assertSame([], FileUploadConfiguration::storage()->files(FileUploadConfiguration::directory()));
     }
@@ -232,7 +246,7 @@ final class BuhlerXxxiConditionsStagingTest extends TestCase
         $stage()->assertStatus(409);
         $course->update(['slug' => BuhlerLessonPages::COURSE_SLUG, 'is_active' => false]);
         $stage()->assertStatus(409);
-        Storage::disk('local')->assertMissing([self::STAGED_XXXII, self::SERVED_XXXII, self::READY_XXXII]);
+        Storage::disk('buhler-private')->assertMissing([self::STAGED_XXXII, self::SERVED_XXXII, self::READY_XXXII]);
     }
 
     private function canonicalLesson(): void
