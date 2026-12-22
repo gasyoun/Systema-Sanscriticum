@@ -30,6 +30,7 @@ final class PromoMobileHeroDrawerTest extends TestCase
             ->assertSeeInOrder([$title, 'ХОЧУ НА КУРС'])
             ->assertSee("isMobileFormOpen ? 'translate-y-0' : 'max-lg:invisible translate-y-full lg:translate-y-0'", false);
     }
+
     public function test_generic_form_hero_hides_only_its_closed_mobile_drawer_after_initialization(): void
     {
         $landing = LandingPage::create([
