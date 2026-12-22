@@ -131,6 +131,15 @@
     // ── UI: floating-панель сохранения ───────────────────────────────────────
 
     let panel, saveBtn, statusEl;
+    let busy = false;
+
+    function setBusy(value) {
+        busy = value;
+        document.querySelectorAll('.le-editable').forEach(el => { el.contentEditable = value ? 'false' : 'true'; });
+        document.querySelectorAll('.le-op-btn').forEach(btn => { btn.disabled = value; });
+        panel.querySelector('#le-rebuild').disabled = value;
+        saveBtn.disabled = value || dirty.size === 0;
+    }
 
     function buildPanel() {
         const style = document.createElement('style');
@@ -187,17 +196,18 @@
     function updateSaveButton() {
         const n = dirty.size;
         statusEl.textContent = `правок: ${n}`;
-        saveBtn.disabled = n === 0;
+        saveBtn.disabled = busy || n === 0;
     }
 
     // ── Сохранение ───────────────────────────────────────────────────────────
 
     async function save() {
-        if (dirty.size === 0) return;
+        if (busy || dirty.size === 0) return;
         const rebuild = panel.querySelector('#le-rebuild').checked;
         const patches = Array.from(dirty.values());
 
-        saveBtn.disabled = true;
+        setBusy(true);
+        let reloading = false;
         saveBtn.textContent = 'Сохраняю…';
 
         try {
@@ -226,6 +236,7 @@
 
             if (rebuild) {
                 // Дать пользователю секунду увидеть статус, потом перезагрузить
+                reloading = true;
                 setTimeout(() => location.reload(), 800);
             }
         } catch (e) {
@@ -234,7 +245,7 @@
             statusEl.style.color = '#fca5a5';
         } finally {
             saveBtn.textContent = 'Сохранить';
-            updateSaveButton();
+            if (!reloading) setBusy(false);
         }
     }
 
@@ -245,11 +256,13 @@
     // сперва сохранить, чтобы их не потерять при reload.
 
     async function sendOp(op) {
+        if (busy) return;
         if (dirty.size > 0) {
             alert('Сначала сохраните правки текста — структурное изменение перезагрузит страницу.');
             return;
         }
 
+        setBusy(true);
         try {
             const resp = await fetch(cfg.patchUrl, {
                 method: 'POST',
@@ -270,6 +283,7 @@
         } catch (e) {
             console.error('[lecture-editor] op failed', e);
             alert('Не удалось применить изменение: ' + e.message);
+            setBusy(false);
         }
     }
 
