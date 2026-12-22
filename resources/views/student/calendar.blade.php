@@ -42,6 +42,7 @@
             <p class="text-gray-500 text-xs md:text-sm">
                 Занятия и даты курса будут появляться автоматически в Google Calendar, Apple Calendar и других приложениях.
             </p>
+            <p id="student-calendar-copy-status" role="status" class="text-gray-700 text-xs md:text-sm [&:not(:empty)]:mt-1"></p>
             @if(session('feed_token_status'))
                 <p class="text-green-600 text-xs md:text-sm mt-1">{{ session('feed_token_status') }}</p>
             @endif
@@ -52,8 +53,8 @@
                 <i class="far fa-calendar-plus"></i>
                 Добавить в календарь
             </a>
-            <button type="button"
-                    onclick="navigator.clipboard.writeText('{{ $feedUrl }}'); this.dataset.copied = 1; this.querySelector('span').textContent = 'Скопировано!';"
+            <button type="button" id="student-calendar-copy-link"
+                    data-feed-url="{{ $feedUrl }}"
                     class="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-xs md:text-sm font-bold rounded-xl transition-all whitespace-nowrap">
                 <i class="far fa-copy"></i>
                 <span>Скопировать ссылку</span>
@@ -282,3 +283,28 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    (() => {
+        const button = document.getElementById('student-calendar-copy-link');
+        const status = document.getElementById('student-calendar-copy-status');
+        let copying = false;
+
+        button.addEventListener('click', async () => {
+            if (copying) return;
+            copying = true;
+            status.textContent = '';
+
+            try {
+                await navigator.clipboard.writeText(button.dataset.feedUrl);
+                status.textContent = 'Ссылка скопирована.';
+            } catch {
+                status.textContent = 'Не удалось скопировать ссылку. Можно нажать «Добавить в календарь».';
+            } finally {
+                copying = false;
+            }
+        });
+    })();
+</script>
+@endpush
