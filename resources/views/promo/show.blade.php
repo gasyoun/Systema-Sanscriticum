@@ -7,9 +7,9 @@
         ['name' => $page?->title],
     ]])
 
-    <div class="builder-sections">
+    <main class="builder-sections">
         @foreach($page->content as $block)
             @includeIf("promo.blocks.{$block['type']}", ['data' => $block['data']])
         @endforeach
-    </div>
+    </main>
 @endsection
