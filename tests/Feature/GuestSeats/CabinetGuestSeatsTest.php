@@ -142,6 +142,21 @@ class CabinetGuestSeatsTest extends TestCase
     }
 
     #[Test]
+    public function guest_replay_does_not_survive_cancelling_a_seat_before_the_lesson(): void
+    {
+        config()->set('features.cross_course_guest_recordings', true);
+        $this->actingAs($this->student)->get(route('student.dashboard'))->assertOk()
+            ->assertSee('Если урок запишут, после публикации вы сможете пересмотреть его в кабинете.');
+        $this->post(route('student.guest-seat.store', $this->guestSession))->assertSessionHasNoErrors();
+        $this->delete(route('student.guest-seat.destroy', $this->guestSession))->assertSessionHasNoErrors();
+
+        Carbon::setTestNow('2026-12-10 12:00:00');
+        $gate = $this->gate($this->recording());
+        $this->get(route('student.dashboard'))->assertOk()->assertDontSee($gate, false);
+        $this->get($gate)->assertNotFound();
+    }
+
+    #[Test]
     public function guest_replay_checks_the_owner_flag_and_active_self_booking_on_each_request(): void
     {
         $seat = $this->bookSeat();
@@ -188,6 +203,18 @@ class CabinetGuestSeatsTest extends TestCase
         $this->get(route('student.dashboard'))->assertOk()->assertDontSee('Записи гостевых уроков');
         $lesson->update(['youtube_url' => 'https://youtu.be/GuestDemo01']);
         $this->guestSession->delete();
+        $this->get($gate)->assertNotFound();
+    }
+
+    #[Test]
+    public function guest_replay_needs_the_original_group_slot_even_for_a_legacy_recording(): void
+    {
+        config()->set('features.cross_course_guest_recordings', true);
+        $this->bookSeat();
+        Carbon::setTestNow('2026-12-10 12:00:00');
+        $gate = $this->gate($this->recording(['group_id' => null]));
+        $this->actingAs($this->student)->get($gate)->assertRedirect();
+        $this->guestSession->update(['group_id' => null]);
         $this->get($gate)->assertNotFound();
     }
 
