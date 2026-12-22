@@ -113,6 +113,25 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString("DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102", $response->getContent());
     }
 
+    public function test_multiline_titles_round_trip_through_utf8_folding(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $prefix = str_repeat('Я', 33).'अ';
+        Schedule::create([
+            'title' => $prefix."\rЧтение\r\nРазбор\nИтоги",
+            'start' => now()->addDay(),
+            'group_id' => $group->id,
+        ]);
+
+        $body = app(IcsFeedBuilder::class)->build($user);
+        foreach (explode("\r\n", $body) as $line) {
+            $this->assertLessThanOrEqual(75, strlen($line));
+            $this->assertTrue(mb_check_encoding($line, 'UTF-8'));
+        }
+        $unfolded = str_replace("\r\n ", '', $body);
+        $this->assertContains('SUMMARY:'.$prefix.'\nЧтение\nРазбор\nИтоги', explode("\r\n", $unfolded));
+    }
+
     #[Test]
     public function feed_returns_valid_vcalendar_with_schedule_events_in_utc(): void
     {
