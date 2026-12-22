@@ -16,11 +16,13 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\Support\UsesBuhlerPrivateDisk;
 use Tests\TestCase;
 
 final class BuhlerConditionsPreparationTest extends TestCase
 {
     use RefreshDatabase;
+    use UsesBuhlerPrivateDisk;
 
     protected function setUp(): void
     {
@@ -30,6 +32,7 @@ final class BuhlerConditionsPreparationTest extends TestCase
         config()->set('livewire.temporary_file_upload.disk', 'local');
         Storage::fake('local');
         Storage::fake('public');
+        $this->fakeBuhlerPrivateDisk();
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->app->instance(BuhlerConditionsPreparation::class, new SyntheticBuhlerConditionsPreparation);
     }
@@ -42,7 +45,7 @@ final class BuhlerConditionsPreparationTest extends TestCase
         Livewire::test(BuhlerXxxiConditionsStaging::class)->call('prepare')->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]))
             ->get('/admin/buhler-xxxi-conditions-staging')->assertForbidden();
-        Storage::disk('local')->assertMissing([$this->target('xxxi'), $this->marker('xxxi')]);
+        Storage::disk('buhler-private')->assertMissing([$this->target('xxxi'), $this->marker('xxxi')]);
     }
 
     public function test_both_files_copy_independently_with_no_read_y_or_public_bytes(): void
@@ -55,14 +58,37 @@ final class BuhlerConditionsPreparationTest extends TestCase
             $this->stageFixture($chapter);
             $this->prepare($chapter)->assertHasNoErrors()->assertSet('confirmPreparation', false);
             $this->prepare($chapter)->assertHasNoErrors();
-            $this->assertSame(SyntheticBuhlerConditionsPreparation::fixture($chapter), Storage::disk('local')->get($this->target($chapter)));
-            $this->assertSame(SyntheticBuhlerConditionsPreparation::fixture($chapter), Storage::disk('local')->get($this->source($chapter)));
-            $path = Storage::disk('local')->path($this->target($chapter));
+            $this->assertSame(SyntheticBuhlerConditionsPreparation::fixture($chapter), Storage::disk('buhler-private')->get($this->target($chapter)));
+            $this->assertSame(SyntheticBuhlerConditionsPreparation::fixture($chapter), Storage::disk('buhler-private')->get($this->source($chapter)));
+            $path = Storage::disk('buhler-private')->path($this->target($chapter));
             clearstatcache(true, $path);
             $this->assertSame(0600, fileperms($path) & 0777);
             $this->assertSame(1, stat($path)['nlink']);
-            Storage::disk('local')->assertMissing($this->marker($chapter));
+            Storage::disk('buhler-private')->assertMissing($this->marker($chapter));
             Storage::disk('public')->assertMissing([$this->target($chapter), $this->source($chapter), $this->marker($chapter)]);
+        }
+    }
+
+    public function test_prepare_only_uses_private_volume_when_upload_storage_is_shared(): void
+    {
+        $this->operator();
+        $this->context();
+        config()->set('buhler_conditions_admin.xxxi_prepare', true);
+        $local = Storage::disk('local');
+        chmod($local->path(''), 0770);
+        try {
+            $this->stageFixture('xxxi');
+            $this->get('/admin/buhler-xxxi-conditions-staging')->assertOk()->assertDontSee('wire:model="pdf"', false);
+            Livewire::test(BuhlerXxxiConditionsStaging::class)->call('_startUpload', 'pdf', [], false)->assertForbidden();
+            Livewire::test(BuhlerXxxiConditionsStaging::class)->call('stage')->assertForbidden();
+            $this->prepare('xxxi')->assertHasNoErrors();
+            Storage::disk('buhler-private')->assertExists($this->target('xxxi'));
+            Storage::disk('buhler-private')->assertMissing($this->marker('xxxi'));
+            $local->assertMissing([$this->source('xxxi'), $this->target('xxxi'), $this->marker('xxxi')]);
+            config()->set('buhler_conditions_admin.xxxi_staging', true);
+            $this->get('/admin/buhler-xxxi-conditions-staging')->assertStatus(503);
+        } finally {
+            chmod($local->path(''), 0700);
         }
     }
 
@@ -78,7 +104,7 @@ final class BuhlerConditionsPreparationTest extends TestCase
         $this->prepare('xxxi')->assertStatus(409);
         $this->prepare('xxxiv')->assertForbidden();
         $this->prepare('xxxii')->assertHasNoErrors();
-        Storage::disk('local')->assertMissing([$this->target('xxxi'), $this->marker('xxxi'), $this->marker('xxxii')]);
+        Storage::disk('buhler-private')->assertMissing([$this->target('xxxi'), $this->marker('xxxi'), $this->marker('xxxii')]);
     }
 
     public function test_an_existing_marker_or_competing_lock_never_allows_a_write(): void
@@ -87,7 +113,7 @@ final class BuhlerConditionsPreparationTest extends TestCase
         $this->context();
         config()->set('buhler_conditions_admin.xxxi_prepare', true);
         $this->stageFixture('xxxi');
-        $disk = Storage::disk('local');
+        $disk = Storage::disk('buhler-private');
         $disk->put($this->marker('xxxi'), 'unexpected marker bytes');
         $this->prepare('xxxi')->assertStatus(409);
         $this->assertSame('unexpected marker bytes', $disk->get($this->marker('xxxi')));
@@ -115,7 +141,7 @@ final class BuhlerConditionsPreparationTest extends TestCase
         $this->context();
         config()->set('buhler_conditions_admin.xxxi_prepare', true);
         $this->stageFixture('xxxi');
-        $disk = Storage::disk('local');
+        $disk = Storage::disk('buhler-private');
         $source = $disk->path($this->source('xxxi'));
         $this->assertTrue(link($source, $source.'.hardlink'));
         $this->prepare('xxxi')->assertStatus(409);
@@ -165,8 +191,8 @@ final class BuhlerConditionsPreparationTest extends TestCase
     private function stageFixture(string $chapter): void
     {
         $path = $this->source($chapter);
-        Storage::disk('local')->put($path, SyntheticBuhlerConditionsPreparation::fixture($chapter));
-        chmod(Storage::disk('local')->path($path), 0600);
+        Storage::disk('buhler-private')->put($path, SyntheticBuhlerConditionsPreparation::fixture($chapter));
+        chmod(Storage::disk('buhler-private')->path($path), 0600);
     }
 
     private function source(string $chapter): string

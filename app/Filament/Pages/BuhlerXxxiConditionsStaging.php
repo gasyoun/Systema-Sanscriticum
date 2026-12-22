@@ -5,19 +5,25 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Services\Membership\BuhlerConditionsPreparation;
+use App\Services\Membership\BuhlerPrivateStorage;
 use App\Support\Impersonation;
 use App\Support\RoleGate;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Renderless;
 use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class BuhlerXxxiConditionsStaging extends Page
 {
-    use WithFileUploads;
+    use WithFileUploads {
+        _startUpload as private startCheckedUpload;
+        _finishUpload as private finishCheckedUpload;
+        _removeUpload as private removeCheckedUpload;
+    }
 
     protected static ?string $slug = 'buhler-xxxi-conditions-staging';
 
@@ -69,7 +75,39 @@ class BuhlerXxxiConditionsStaging extends Page
     public function boot(): void
     {
         abort_unless(static::canAccess(), 403);
-        abort_unless($this->hasPrivateStorage(), 503);
+        abort_unless(app(BuhlerPrivateStorage::class)->root() !== null, 503);
+        // PREPARE uses no Livewire temporary file. If uploads are enabled at
+        // all, fail the entire upload-capable component closed on unsafe temp.
+        if (self::stagingEnabled('xxxi') || self::stagingEnabled('xxxii')) {
+            abort_unless($this->hasPrivateStorage(), 503);
+        }
+    }
+
+    private function assertUploadAllowed($name): void
+    {
+        abort_unless(static::canAccess() && $name === 'pdf' && self::stagingEnabled($this->supplement), 403);
+        abort_unless($this->hasPrivateStorage() && app(BuhlerPrivateStorage::class)->root() !== null, 503);
+    }
+
+    #[Renderless]
+    public function _startUpload($name, $fileInfo, $isMultiple)
+    {
+        $this->assertUploadAllowed($name);
+        abort_if($isMultiple, 403);
+        $this->startCheckedUpload($name, $fileInfo, $isMultiple);
+    }
+
+    public function _finishUpload($name, $tmpPath, $isMultiple, $append = false)
+    {
+        $this->assertUploadAllowed($name);
+        abort_if($isMultiple || $append, 403);
+        $this->finishCheckedUpload($name, $tmpPath, $isMultiple, $append);
+    }
+
+    public function _removeUpload($name, $tmpFilename)
+    {
+        $this->assertUploadAllowed($name);
+        $this->removeCheckedUpload($name, $tmpFilename);
     }
 
     public function stage(): void
@@ -77,8 +115,7 @@ class BuhlerXxxiConditionsStaging extends Page
         $file = $this->pdf;
         $deleteTemporary = false;
         try {
-            abort_unless(static::canAccess(), 403);
-            abort_unless($this->hasPrivateStorage(), 503);
+            $this->assertUploadAllowed('pdf');
 
             $deleteTemporary = $file instanceof TemporaryUploadedFile && $this->isEligibleTemporary($file);
             $supplement = $this->supplement;
@@ -172,10 +209,17 @@ class BuhlerXxxiConditionsStaging extends Page
         $within = static fn (string $candidate, string $ancestor): bool => $candidate === rtrim($ancestor, '/')
             || str_starts_with($candidate, rtrim($ancestor, '/').'/');
 
-        return ! $within($tmp, $webRoot)
-            && ! $within($tmp, $publicDisk)
-            && ! $within($root.'/'.BuhlerConditionsPreparation::STAGING_ROOT, $webRoot)
-            && ! $within($root.'/'.BuhlerConditionsPreparation::STAGING_ROOT, $publicDisk);
+        foreach ([$webRoot, $publicDisk, ...array_values(config('filesystems.links', []))] as $exposed) {
+            if (! is_string($exposed) || $exposed === '') {
+                return false;
+            }
+            $exposed = realpath($exposed) ?: $exposed;
+            if ($within($tmp, $exposed) || $within($exposed, $tmp)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function trustedLocalRoot(): ?string
@@ -237,7 +281,7 @@ class BuhlerXxxiConditionsStaging extends Page
     {
         // Deliberately not under paid-supplements. A live READY marker can
         // never serve staged bytes; promotion is a separate operator action.
-        $root = $this->trustedLocalRoot();
+        $root = app(BuhlerPrivateStorage::class)->root();
         abort_unless(is_string($root), 503);
         $dir = $root.'/'.BuhlerConditionsPreparation::STAGING_ROOT.'/'.$directory;
         foreach ([dirname($dir), $dir] as $part) {

@@ -10,7 +10,6 @@ use App\Support\BuhlerLessonPages;
 use App\Support\Impersonation;
 use App\Support\RoleGate;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Storage;
 
 class BuhlerConditionsPreparation
 {
@@ -72,7 +71,8 @@ class BuhlerConditionsPreparation
         self::assertCanonicalContext($supplement);
 
         $doc = self::DOCS[$supplement];
-        $root = $this->privateLocalRoot();
+        $root = app(BuhlerPrivateStorage::class)->root();
+        abort_unless(is_string($root), 503);
         $staging = $root.'/'.self::STAGING_ROOT.'/'.$doc['directory'];
         foreach ([dirname($staging), $staging] as $directory) {
             abort_unless($this->privateDirectory($directory), 409);
@@ -114,32 +114,6 @@ class BuhlerConditionsPreparation
     protected function expectedSha256(string $supplement): string
     {
         return self::DOCS[$supplement]['sha256'];
-    }
-
-    private function privateLocalRoot(): string
-    {
-        abort_unless(function_exists('posix_geteuid')
-            && config('filesystems.disks.local.driver') === 'local'
-            && config('filesystems.disks.public.driver') === 'local'
-            && config('filesystems.disks.local.visibility', 'private') === 'private'
-            && config('filesystems.disks.local.serve', false) === false, 503);
-        $root = realpath(Storage::disk('local')->path(''));
-        $web = realpath(public_path());
-        $public = realpath(Storage::disk('public')->path('')) ?: Storage::disk('public')->path('');
-        abort_unless(is_string($root) && is_string($web), 503);
-        $stat = $this->stat($root);
-        abort_unless($stat !== false && ($stat['mode'] & 0170022) === 0040000
-            && in_array($stat['uid'], [0, posix_geteuid()], true), 503);
-
-        foreach ([self::STAGING_ROOT, self::SERVED_ROOT] as $relative) {
-            $private = $root.'/'.$relative.'/';
-            foreach ([$web, $public] as $publicPath) {
-                $publicPath = rtrim($publicPath, '/').'/';
-                abort_if(str_starts_with($private, $publicPath) || str_starts_with($publicPath, $private), 503);
-            }
-        }
-
-        return $root;
     }
 
     /** @return resource */
