@@ -28,6 +28,24 @@ class RemindZapisiClassesTest extends TestCase
         MarketingSetting::create(['zapisi_reminder_lead_minutes' => $lead]);
     }
 
+    public function test_default_message_dates_a_midnight_class_in_moscow(): void
+    {
+        Queue::fake();
+        $this->travelTo(today()->setDate(2030, 12, 31)->setTime(23, 55));
+        $this->enable();
+        $group = Group::create(['name' => 'Практика', 'telegram_chat_id' => '-100']);
+        Schedule::create([
+            'title' => '0',
+            'start' => now()->addMinutes(10),
+            'group_id' => $group->id,
+            'zoom_join_url' => 'https://zoom.us/j/61',
+        ]);
+
+        $this->artisan('zapisi:remind-classes')->assertSuccessful();
+        $text = Queue::pushed(SendZapisiBotMessageJob::class)->sole()->text;
+        $this->assertStringContainsString('«0»</b> у группы Практика начнется завтра в <b>00:05</b> (МСК)', $text);
+    }
+
     public function test_reminds_group_chat_once_and_dedups(): void
     {
         Queue::fake();
