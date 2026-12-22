@@ -15,6 +15,7 @@ use App\Services\HindiAttachmentTextExtractor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -125,6 +126,42 @@ class HindiAttachmentDrillsTest extends TestCase
             ->assertSee('data-testid="hindi-attachment-pdf-skip"', false)
             ->assertSee('kostina.pdf', false)
             ->assertDontSee('Как по-русски:', false);
+    }
+
+    public function test_handout_links_announce_distinct_filenames(): void
+    {
+        config([
+            'features.hindi_attachment_drills' => true,
+            'features.hindi_transcript_drills' => false,
+        ]);
+        [$user, $course, $lesson] = $this->seedHindiLesson();
+        $paths = [
+            'lesson_materials/synthetic-long-handout-name-for-lesson-part-A.pdf',
+            'lesson_materials/synthetic-long-handout-name-for-lesson-part-B.pdf',
+        ];
+        foreach ($paths as $path) {
+            Storage::disk('public')->put($path, "%PDF-1.4\n%binary-not-text");
+        }
+        $lesson->forceFill(['attachments' => $paths])->save();
+        $expected = app(HindiAttachmentDrills::class)->handoutsFor($lesson);
+        $this->assertCount(2, $expected);
+        $response = $this->actingAs($user)
+            ->get(route('student.lesson.drills', [$course->slug, $lesson->id]))
+            ->assertOk();
+        $page = new Crawler($response->getContent());
+        $links = $page->filter('[data-testid="hindi-attachment-handout-link"]');
+        $this->assertCount(2, $links);
+        foreach ($expected as $i => $handout) {
+            $link = $links->eq($i);
+            $this->assertSame('Открыть раздатку: '.$handout['name'], $link->attr('aria-label'));
+            $this->assertSame($handout['url'], $link->attr('href'));
+            $this->assertSame('_blank', $link->attr('target'));
+            $this->assertSame('noopener', $link->attr('rel'));
+            $this->assertSame('Открыть', $link->text());
+            $label = $page->filter('[data-testid="hindi-attachment-handout"]')->eq($i)->filter('span');
+            $this->assertStringContainsString('break-words', $label->attr('class'));
+            $this->assertStringNotContainsString('truncate', $label->attr('class'));
+        }
     }
 
     public function test_pdf_sibling_txt_is_used_as_extract_path(): void
