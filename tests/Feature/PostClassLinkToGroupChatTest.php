@@ -11,6 +11,7 @@ use App\Models\MarketingSetting;
 use App\Models\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class PostClassLinkToGroupChatTest extends TestCase
@@ -24,6 +25,26 @@ class PostClassLinkToGroupChatTest extends TestCase
             'class_link_autopost_enabled' => true,
             'class_link_autopost_lead_minutes' => $lead,
         ]);
+    }
+
+    public function test_group_link_preserves_query_parameters_through_html_rendering(): void
+    {
+        Queue::fake();
+        $this->enable();
+        $url = 'https://zoom.us/j/61?lang=ru&name=A%26B';
+        $group = Group::create(['name' => 'Практика', 'telegram_chat_id' => '-100']);
+        Schedule::create([
+            'title' => 'Чтение & перевод',
+            'start' => now()->addMinutes(10),
+            'group_id' => $group->id,
+            'zoom_join_url' => $url,
+        ]);
+
+        $this->artisan('classes:post-group-link')->assertSuccessful();
+        $text = Queue::pushed(SendZapisiBotMessageJob::class)->sole()->text;
+        $this->assertStringContainsString('Чтение &amp; перевод', $text);
+        $this->assertStringContainsString('href="https://zoom.us/j/61?lang=ru&amp;name=A%26B"', $text);
+        $this->assertSame($url, (new Crawler($text))->filter('a')->attr('href'));
     }
 
     public function test_link_message_dates_a_midnight_class_in_moscow(): void
