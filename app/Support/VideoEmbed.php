@@ -89,6 +89,10 @@ final class VideoEmbed
             return $m[1];
         }
 
+        if (preg_match('~^https?://(?:www\.)?youtube-nocookie\.com/embed/([A-Za-z0-9_-]{11})/?(?:[?#].*)?$~iD', $url, $m)) {
+            return $m[1];
+        }
+
         // /live/{id} links to one broadcast; /@channel/live does not.
         if (preg_match('~^https?://(?:(?:www|m)\.)?youtube\.com/live/([a-z0-9_-]{11})/?(?:[?#].*)?$~iD', $url, $m)) {
             return $m[1];

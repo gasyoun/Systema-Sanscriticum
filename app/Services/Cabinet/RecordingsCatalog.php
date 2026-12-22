@@ -74,7 +74,7 @@ final class RecordingsCatalog
                 'course' => $course,
                 'total_lessons' => $total,
                 'completed_lessons' => $done,
-                'percent' => (int) round($percent * 100),
+                'percent' => $total > 0 && $done >= $total ? 100 : min(99, (int) round($percent * 100)),
                 'has_homework' => $hasHomework,
                 'show_rail' => $isRecordingShape && ! $hasHomework && $total > 0,
                 'lessons' => $lessons,

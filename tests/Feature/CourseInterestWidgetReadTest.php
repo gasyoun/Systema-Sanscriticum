@@ -71,6 +71,13 @@ class CourseInterestWidgetReadTest extends TestCase
                     && str_contains(strtolower($sql), 'course_interest_requests'),
             );
             $this->assertIsString($query);
+
+            $normalized = strtolower(str_replace(['"', '`'], '', $query));
+            $this->assertStringContainsString(
+                'select courses.id, courses.title, courses.revive_threshold, interest_counts.join_count, interest_counts.recording_count, interest_counts.revive_count',
+                $normalized,
+            );
+            $this->assertStringNotContainsString('courses.*', $normalized);
             $this->assertSame(1, preg_match_all('/\bfrom\s+["\x60]?course_interest_requests\b/i', $query));
         } finally {
             DB::disableQueryLog();

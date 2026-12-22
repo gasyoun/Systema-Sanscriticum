@@ -14,6 +14,11 @@
     }
 
     $landings = $query->orderBy('created_at', 'desc')->take(24)->get();
+    $rawImages = $landings->mapWithKeys(fn ($landing) => [$landing->id => $landing->image_path ?? $landing->showcase_image]);
+    $numericIds = $rawImages->filter(fn ($image) => $image && is_numeric($image))->unique()->values();
+    $coverMedia = $numericIds->isNotEmpty()
+        ? \Awcodes\Curator\Models\Media::query()->whereIn('id', $numericIds->all())->get()
+        : collect();
 @endphp
 
 <div class="py-12 md:py-20 bg-white relative font-nunito" 
@@ -73,13 +78,13 @@
         {{-- Блок изображения --}}
         <div class="relative w-full aspect-[4/5] bg-gray-50 overflow-hidden shrink-0">
             @php
-                $rawImage = $landing->image_path ?? $landing->showcase_image;
+                $rawImage = $rawImages->get($landing->id);
                 $imageUrl = null;
                 
                 if ($rawImage) {
                     // Если это ID из Curator (только цифры)
                     if (is_numeric($rawImage)) {
-                        $imageUrl = \Awcodes\Curator\Models\Media::find($rawImage)?->url;
+                        $imageUrl = $coverMedia->firstWhere('id', $rawImage)?->url;
                     } 
                     // Если это старый путь к файлу (например promo/image.jpg)
                     else {
