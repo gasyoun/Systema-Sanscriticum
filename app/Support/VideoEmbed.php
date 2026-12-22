@@ -85,7 +85,7 @@ final class VideoEmbed
 
     private static function youtubeId(string $url): ?string
     {
-        if (preg_match('/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i', $url, $m)) {
+        if (preg_match('/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([A-Za-z0-9_-]{11})(?=["&?\/\s#]|$)/i', $url, $m)) {
             return $m[1];
         }
 

@@ -108,4 +108,43 @@ class VideoEmbedTest extends TestCase
         $this->assertNull(VideoEmbed::embed('https://www.youtube-nocookie.com/embed/short'));
         $this->assertNull(VideoEmbed::embed('https://www.youtube-nocookie.com/watch?v=A0000000001'));
     }
+
+    public function test_legacy_youtube_urls_require_one_complete_video_id(): void
+    {
+        foreach ([
+            'https://www.youtube.com/watch?v=abc123456789',
+            'https://youtu.be/abc123456789',
+            'https://www.youtube.com/shorts/abc123456789',
+            'https://www.youtube.com/embed/abc123456789?start=37',
+            'https://youtu.be/short#extra',
+            'https://www.youtube.com/watch?v=abc12345!78',
+            'https://youtu.be/abc1234567%20',
+        ] as $url) {
+            $this->assertNull(VideoEmbed::embed($url), $url);
+            $this->assertNull(VideoEmbed::poster($url), $url);
+        }
+    }
+
+    public function test_complete_youtube_ids_keep_legacy_delimiters_and_current_forms(): void
+    {
+        foreach ([
+            'https://www.youtube.com/watch?v=abc12345678',
+            'https://youtu.be/abc12345678',
+            'https://www.youtube.com/shorts/abc12345678',
+            'https://m.youtube.com/watch?x=1&v=abc12345678&t=5',
+            'https://youtube.com/v/abc12345678',
+            'https://youtube.com/e/abc12345678',
+            'https://www.youtube.com/embed/abc12345678?start=37',
+            'https://youtu.be/abc12345678#t=20',
+            'https://www.youtube.com/watch?v=abc12345678&feature=share',
+            'https://www.youtube-nocookie.com/embed/abc12345678?autoplay=1',
+            'https://youtube.com/live/abc12345678?si=share',
+            ' https://youtu.be/abc12345678 ',
+        ] as $url) {
+            $this->assertSame('https://www.youtube-nocookie.com/embed/abc12345678?autoplay=1', VideoEmbed::embed($url), $url);
+            $this->assertSame('/video-thumb/abc12345678.jpg', VideoEmbed::poster($url), $url);
+        }
+        $this->assertSame('https://www.youtube-nocookie.com/embed/_bc1234567-?autoplay=1', VideoEmbed::embed('https://youtu.be/_bc1234567-'));
+        $this->assertSame('/video-thumb/_bc1234567-.jpg', VideoEmbed::poster('https://youtu.be/_bc1234567-'));
+    }
 }

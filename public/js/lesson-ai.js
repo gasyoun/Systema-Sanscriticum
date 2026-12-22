@@ -183,6 +183,8 @@ window.lessonAi = function (config) {
         poll(task, token, run, startedAt) {
             var self = this;
             this._poll = setTimeout(function () {
+                if (run !== self._run) return;
+                if (Date.now() - startedAt >= 8 * 60 * 1000) return self.fail(task, 'timeout');
                 fetch(config.url + '/' + token, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
                     .then(function (res) { return res.json(); })
                     .then(function (data) {
