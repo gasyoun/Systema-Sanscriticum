@@ -98,8 +98,7 @@
                                 <p class="text-sm text-gray-600 font-semibold">Пока пусто за {{ $plabel }}.</p>
                                 <p class="text-xs text-gray-400 mt-1">
                                     @if(str_starts_with($b['key'], 'memrise_import'))
-                                        Импортируйте CSV: <code class="text-[10px]">php artisan leaderboard:import-memrise …</code>
-                                        и привяжите <code class="text-[10px]">users.memrise_username</code>.
+                                        Рейтинг появится после загрузки результатов Memrise.
                                     @elseif(str_starts_with($b['key'], 'lila'))
                                         Залогиньтесь и пройдите раунд на /lila — очки пишутся только авторизованным.
                                     @elseif(str_starts_with($b['key'], 'srs'))
@@ -147,7 +146,6 @@
             Неделя — с понедельника; месяц — с 1-го. Прана: только начисления (не траты).
             SRS: 1–4 очка за рейтинг FSRS. /lila: завершенные раунды (только вошедшие).
             Memrise: снимок импорта; week/month совпадают, пока нет свежего CSV.
-            Отключить ненужные топы: <code class="text-[10px]">config/leaderboards.php</code> → <code class="text-[10px]">enabled => false</code>.
         </p>
     </div>
 @endif
