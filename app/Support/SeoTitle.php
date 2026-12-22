@@ -82,6 +82,8 @@ final class SeoTitle
             $cut = mb_substr($cut, 0, $space);
         }
 
-        return rtrim($cut, " \t\n\r\0\x0B.,;:—–-").'…';
+        // A byte-wise rtrim mask containing Unicode dashes can strip
+        // bytes from unrelated Cyrillic or Devanagari characters.
+        return (preg_replace('/[ \t\n\r\x00\x0B.,;:—–-]+\z/u', '', $cut) ?? $cut).'…';
     }
 }
