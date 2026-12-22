@@ -54,4 +54,3 @@ test('the playground converts typographic avagraha apostrophes without changing 
         delete globalThis.document;
     }
 });
-
