@@ -98,7 +98,8 @@ class MaterialUrl
         }
 
         // Dropbox: dl=0 отдаёт HTML-превью, dl=1 — сам файл. rlkey сохраняем.
-        if (str_contains($host, 'dropbox.com')) {
+        $dropboxHost = rtrim($host, '.');
+        if ($dropboxHost === 'dropbox.com' || str_ends_with($dropboxHost, '.dropbox.com')) {
             return self::rebuild($url, ['dl' => '1'], ['raw']);
         }
 
