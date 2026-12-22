@@ -233,7 +233,8 @@
                     <p class="text-sm font-bold text-gray-400 text-center mb-2">Выберите перевод</p>
                     @foreach($mcChoices as $i => $choice)
                         <button type="button"
-                                wire:click="chooseMc({{ $i }})"
+                                wire:click="chooseMc({{ $i }}, {{ $card->id }})"
+                                wire:loading.attr="disabled"
                                 class="w-full text-left px-5 py-4 rounded-2xl border border-gray-100 bg-white hover:border-brand hover:bg-orange-50 font-semibold text-gray-800 transition-colors">
                             {{ $choice['text'] }}
                         </button>
@@ -250,7 +251,7 @@
             @if($mode === 'typing')
                 <div class="px-6 sm:px-10 py-6 border-t border-gray-100">
                     <label for="srs-typed" class="block text-sm font-bold text-gray-700 mb-2 text-center">Введите ответ</label>
-                    <form wire:submit.prevent="submitTyping" class="space-y-3">
+                    <form wire:submit.prevent="submitTyping({{ $card->id }})" class="space-y-3">
                         <input id="srs-typed"
                                aria-describedby="srs-typing-hint"
                                type="text"
