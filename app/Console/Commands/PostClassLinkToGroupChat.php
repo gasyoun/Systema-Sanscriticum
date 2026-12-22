@@ -133,6 +133,7 @@ class PostClassLinkToGroupChat extends Command
     private function buildText(Schedule $schedule, string $link): string
     {
         $title = htmlspecialchars(filled($schedule->title) ? $schedule->title : 'Занятие', ENT_QUOTES, 'UTF-8');
+        $link = htmlspecialchars($link, ENT_QUOTES, 'UTF-8');
         $day = Timezone::reminderDay($schedule->start);
         $time = $schedule->start->format('H:i');
 
