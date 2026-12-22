@@ -360,6 +360,32 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_speed_pause_survives_another_tab_advancing_the_queue(): void
+    {
+        $this->freezeTime();
+        $ids = $this->makeDeckWithCards(3)->cards()->orderBy('id')->pluck('id');
+        $user = User::factory()->create();
+        $first = Livewire::actingAs($user)->withQueryParams(['mode' => 'speed'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $second = Livewire::actingAs($user)->withQueryParams(['mode' => 'speed'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $first->call('speedTimeout', $ids[0])->call('$refresh')->assertSet('speedPaused', true);
+        $second->call('speedTimeout', $ids[0])->assertSet('speedPaused', false);
+        $this->assertDatabaseCount('srs_review_logs', 1);
+        $this->assertDatabaseHas('srs_review_logs', ['card_id' => $ids[0], 'rating' => Rating::Again->value]);
+        $second->call('grade', Rating::Good->value, $ids[1]);
+        $first->call('$refresh')->assertViewHas('card', fn ($card) => $card?->id === $ids[2])
+            ->assertSet('speedPaused', true)->assertSee('Продолжить')->assertDontSeeHtml('wire:key="speed-clock-')
+            ->call('speedTimeout', $ids[2])->assertSet('speedPaused', true)
+            ->call('resumeSpeed')->assertSet('speedPaused', false)->assertSeeHtml('wire:key="speed-clock-'.$ids[2].'"');
+        $this->assertDatabaseCount('srs_review_logs', 2);
+        $this->assertDatabaseHas('srs_review_logs', ['card_id' => $ids[1], 'rating' => Rating::Good->value]);
+        $this->assertDatabaseMissing('srs_review_logs', ['card_id' => $ids[2]]);
+        $first->call('speedTimeout', $ids[2]);
+        $this->assertDatabaseCount('srs_review_logs', 3);
+        $this->assertDatabaseHas('srs_review_logs', ['card_id' => $ids[2], 'rating' => Rating::Again->value]);
+    }
+
     public function test_refresh_keeps_reveal_and_draft_only_for_the_same_card(): void
     {
         $ids = $this->makeDeckWithCards(2)->cards()->orderBy('id')->pluck('id');
