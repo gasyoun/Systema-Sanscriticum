@@ -110,6 +110,7 @@ class ResponsiveDerivativesTest extends TestCase
 
     public function test_srcset_is_built_from_existing_variants(): void
     {
+        config()->set('app.url', 'https://samskrte.ru');
         $this->photoPng('media/sample.png', 1200, 900);
         $derivatives = app(ResponsiveDerivatives::class);
         $derivatives->generate('media/sample.png');
@@ -161,5 +162,42 @@ class ResponsiveDerivativesTest extends TestCase
         imagedestroy($image);
 
         Storage::disk('public')->put($path, $bytes);
+    }
+
+    public function test_remote_image_does_not_inherit_same_path_local_derivatives(): void
+    {
+        config()->set('app.url', 'https://site.example.test');
+        config()->set('app.asset_url', 'https://asset.example.test');
+        app('url')->useAssetOrigin('https://asset.example.test');
+        Storage::fake('public', ['url' => 'https://disk.example.test/storage']);
+        $disk = Storage::disk('public');
+        $disk->put('media/card-w400.webp', 'synthetic fixture');
+        $disk->put('media/card-w800.webp', 'synthetic fixture');
+        ResponsiveDerivatives::flushMemo();
+
+        $derivatives = app(ResponsiveDerivatives::class);
+        $relative = $derivatives->variantsForUrl('/storage/media/card.png');
+        $this->assertNotNull($relative);
+        $this->assertStringContainsString('https://disk.example.test/storage/media/card-w400.webp 400w', $relative['srcset']);
+
+        foreach ([
+            'media/card.png',
+            'https://site.example.test/storage/media/card.png?revision=1',
+            'https://asset.example.test/storage/media/card.png',
+            'https://disk.example.test/storage/media/card.png',
+            '//SITE.EXAMPLE.TEST/storage/media/card.png',
+        ] as $src) {
+            $this->assertSame($relative, $derivatives->variantsForUrl($src), $src);
+        }
+
+        // Test a warm path first: host validation must happen before the memo hit.
+        foreach ([
+            'https://unrelated.example.test/storage/media/card.png',
+            '//unrelated.example.test/storage/media/card.png',
+        ] as $src) {
+            $this->assertNull($derivatives->variantsForUrl($src), $src);
+        }
+
+        $this->assertSame($relative, $derivatives->variantsForUrl('/storage/media/card.png'));
     }
 }
