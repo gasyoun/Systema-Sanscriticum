@@ -480,20 +480,41 @@ jobs:
   mic-vendor-drift:
     name: Vendored message-intent-classifier drift check (pin)
     runs-on: ubuntu-latest
+    env:
+      # H9086 (17-12-2026): the ONE source of the advisory text. The live
+      # advisory step prints it when the secret is absent; the self-test step
+      # forces that same text and fails the job if the WARN marker or the GTD
+      # row reference is ever dropped from it.
+      MIC_ADVISORY_WARN: |-
+        ::warning title=mic-vendor pin gate ADVISORY — parity NOT verified (H9086)::WARN-MIC-PIN-ADVISORY — this green is NOT a parity pass: secrets.MIC_UPSTREAM_TOKEN is absent, so upstream tree byte-parity against PINNED_SHA was SKIPPED and only generated-JSON freshness + pin sanity ran (--self-only). Any later line saying "vendored snapshot matches pin" is UNVERIFIED in this run. To restore the full gate add the fine-grained read-only PAT as the MIC_UPSTREAM_TOKEN Actions secret (FINDINGS §2 token trap). GTD row: ZMF (Uprava/GTD_NEXT_ACTIONS.md).
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Read pinned SHA
         id: pin
         run: echo "sha=$(cat tools/message-intent-classifier/PINNED_SHA)" >> "$GITHUB_OUTPUT"
       # gasyoun/message-intent-classifier is PRIVATE: GITHUB_TOKEN cannot read it.
-      # The full tree-parity gate activates the moment a fine-grained read-only
-      # PAT (contents:read on that repo) is added as the MIC_UPSTREAM_TOKEN
-      # Actions secret; until then only JSON freshness + pin sanity run.
+      # The full tree-parity gate runs whenever a fine-grained read-only PAT
+      # (contents:read on that repo) is the MIC_UPSTREAM_TOKEN Actions secret.
+      # H9086: an ABSENT secret is a LOUD advisory, never a red required check —
+      # only JSON freshness + pin sanity run (--self-only), exit 0, and the step
+      # below names the degraded mode so the green cannot read as a parity pass.
       - name: Resolve upstream access
         id: access
         env:
           MIC_UPSTREAM_TOKEN: ${{ secrets.MIC_UPSTREAM_TOKEN }}
         run: echo "token_set=$([ -n "$MIC_UPSTREAM_TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      # Printed BEFORE the check runs, so the advisory survives a failing
+      # --self-only too: the annotation lands on the PR check, the text in the
+      # job summary.
+      - name: Advisory — upstream parity leg SKIPPED (MIC_UPSTREAM_TOKEN absent)
+        if: steps.access.outputs.token_set != 'true'
+        run: |
+          printf '%s\n' "$MIC_ADVISORY_WARN"
+          {
+            echo "## mic-vendor pin gate — ADVISORY (parity NOT verified)"
+            echo ""
+            printf '%s\n' "$MIC_ADVISORY_WARN" | sed 's/^::warning [^:]*:://'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Checkout upstream at pin
         if: steps.access.outputs.token_set == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -513,6 +534,34 @@ jobs:
           else
             python tools/check_mic_vendor_drift.py --self-only
           fi
+
+      # H9086 self-test: while the secret exists the advisory step above is
+      # skipped on every run, so a green log would never prove the advisory
+      # still prints. This runs the absent-token branch (the same --self-only
+      # call + the same MIC_ADVISORY_WARN text) with the token verifiably
+      # blanked and refuses the job if the WARN marker, its ::warning envelope
+      # or the GTD row reference went missing. The captured output is prefixed
+      # so the forced run raises no second annotation and cannot be mistaken
+      # for a live advisory.
+      - name: Advisory self-test — absent-token branch must print WARN-MIC-PIN-ADVISORY
+        env:
+          MIC_UPSTREAM_TOKEN: ""
+        run: |
+          [ -z "$MIC_UPSTREAM_TOKEN" ] || { echo "::error::self-test could not blank the token"; exit 1; }
+          out="$(
+            set -e
+            python tools/check_mic_vendor_drift.py --self-only
+            printf '%s\n' "$MIC_ADVISORY_WARN"
+          )"
+          printf '%s\n' "$out" | sed 's/^/[advisory self-test] /'
+          rc=0
+          printf '%s\n' "$out" | grep -q '^::warning [^:]*::WARN-MIC-PIN-ADVISORY' || rc=1
+          printf '%s\n' "$out" | grep -qF 'GTD row: ZMF' || rc=1
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::advisory self-test FAILED — the absent-token branch no longer prints a well-formed WARN-MIC-PIN-ADVISORY warning naming GTD row ZMF"
+            exit 1
+          fi
+          echo "advisory self-test PASS — absent-token branch prints WARN-MIC-PIN-ADVISORY and names GTD row ZMF"
 
   faq-corpus-drift:
     name: FAQ corpus — citation-key drift gate
