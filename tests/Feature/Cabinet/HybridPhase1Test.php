@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\Cabinet\RecoveryState;
 use App\Services\Cabinet\RecoveryStateResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -55,7 +56,7 @@ class HybridPhase1Test extends TestCase
         return compact('user', 'group', 'course', 'lesson');
     }
 
-    /** @test */
+    #[Test]
     public function hybrid_routes_404_when_flag_off(): void
     {
         config(['features.cabinet_hybrid' => false]);
@@ -66,7 +67,7 @@ class HybridPhase1Test extends TestCase
         $this->actingAs($user)->get(route('student.access'))->assertNotFound();
     }
 
-    /** @test */
+    #[Test]
     public function legacy_dashboard_unchanged_when_flag_off(): void
     {
         config(['features.cabinet_hybrid' => false]);
@@ -80,7 +81,7 @@ class HybridPhase1Test extends TestCase
             ->assertDontSee('data-today-band', false);
     }
 
-    /** @test */
+    #[Test]
     public function hybrid_home_renders_job_nav_and_today_band(): void
     {
         $this->enableHybrid();
@@ -103,7 +104,7 @@ class HybridPhase1Test extends TestCase
         $this->assertSame('normal', $event->event_data['mode'] ?? null);
     }
 
-    /** @test */
+    #[Test]
     public function today_band_debt_cta_posts_to_pay_bundle_instead_of_get_link(): void
     {
         // Прод-405 01-09-2026: карточка «Продолжить» рендерила платёжный CTA
@@ -138,7 +139,7 @@ class HybridPhase1Test extends TestCase
             ->assertDontSee('href="'.$payBundleUrl.'"', false);
     }
 
-    /** @test */
+    #[Test]
     public function hybrid_home_shows_flash_from_payment_redirects(): void
     {
         // Прод-кейс 01-09-2026: анти-дубль оплаты редиректил с session('error'),
@@ -163,7 +164,7 @@ class HybridPhase1Test extends TestCase
             ->assertSee('Дата оплаты перенесена.', false);
     }
 
-    /** @test */
+    #[Test]
     public function hybrid_access_page_shows_flash_too(): void
     {
         $this->enableHybrid();
@@ -176,7 +177,7 @@ class HybridPhase1Test extends TestCase
             ->assertSee('Сервис оплаты временно недоступен.', false);
     }
 
-    /** @test */
+    #[Test]
     public function today_band_lesson_cta_stays_a_plain_link(): void
     {
         // Регресс: обычный CTA «продолжить урок» — по-прежнему ссылка.
@@ -196,7 +197,7 @@ class HybridPhase1Test extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function hybrid_library_progress_access_render_when_flag_on(): void
     {
         $this->enableHybrid();
@@ -207,7 +208,7 @@ class HybridPhase1Test extends TestCase
         $this->actingAs($user)->get(route('student.access'))->assertOk()->assertSee('Оплата и доступ', false);
     }
 
-    /** @test */
+    #[Test]
     public function course_workspace_exposes_hash_addressable_tabs(): void
     {
         $this->enableHybrid();
@@ -224,7 +225,7 @@ class HybridPhase1Test extends TestCase
             ->assertSee('Доступ и продление', false);
     }
 
-    /** @test */
+    #[Test]
     public function declined_payment_enters_recovery_with_zero_offers_and_owned_access(): void
     {
         $this->enableHybrid();
@@ -271,7 +272,7 @@ class HybridPhase1Test extends TestCase
         $this->assertSame(RecoveryState::REASON_DECLINED_PAYMENT, $event->event_data['reason'] ?? null);
     }
 
-    /** @test */
+    #[Test]
     public function pending_payment_is_not_recovery(): void
     {
         $this->enableHybrid();
@@ -297,7 +298,7 @@ class HybridPhase1Test extends TestCase
             ->assertDontSee('data-cabinet-mode="recovery"', false);
     }
 
-    /** @test */
+    #[Test]
     public function later_paid_payment_clears_declined_recovery(): void
     {
         $this->enableHybrid();
@@ -343,9 +344,8 @@ class HybridPhase1Test extends TestCase
      * payments:expire-stale-checkouts flipped the 30-day-old link to failed with
      * updated_at = now — and the cabinet showed «Не проходит оплата» right after a
      * successful payment. Runs the real reaper so the two stay in contract.
-     *
-     * @test
      */
+    #[Test]
     public function stale_checkout_reaped_by_expiry_command_is_not_recovery(): void
     {
         $this->enableHybrid();
@@ -395,7 +395,7 @@ class HybridPhase1Test extends TestCase
             ->assertDontSee('Не проходит оплата', false);
     }
 
-    /** @test */
+    #[Test]
     public function timed_link_failed_after_expiry_is_not_recovery_but_decline_inside_window_is(): void
     {
         $this->enableHybrid();
@@ -436,7 +436,7 @@ class HybridPhase1Test extends TestCase
         $this->assertSame([(int) $declined->id], $state->faultPaymentIds);
     }
 
-    /** @test */
+    #[Test]
     public function expired_promise_enters_recovery(): void
     {
         $this->enableHybrid();
@@ -465,9 +465,8 @@ class HybridPhase1Test extends TestCase
      * a clearance check the student is held in recovery mode indefinitely with every
      * offer suppressed, despite having paid. On the pre-fix resolver this test fails
      * with the state still active.
-     *
-     * @test
      */
+    #[Test]
     public function later_paid_payment_clears_expired_promise_recovery(): void
     {
         $this->enableHybrid();
@@ -506,7 +505,7 @@ class HybridPhase1Test extends TestCase
         $this->assertFalse($state->suppressOffers());
     }
 
-    /** @test */
+    #[Test]
     public function unpaid_expired_promise_still_suppresses_offers(): void
     {
         $this->enableHybrid();
@@ -553,7 +552,7 @@ class HybridPhase1Test extends TestCase
         $this->assertSame(RecoveryState::REASON_EXPIRED_PROMISE, $state->reason);
     }
 
-    /** @test */
+    #[Test]
     public function homework_rework_appears_in_today_band_only_when_returned(): void
     {
         $this->enableHybrid();
@@ -582,7 +581,7 @@ class HybridPhase1Test extends TestCase
             ->assertSee($lesson->title, false);
     }
 
-    /** @test */
+    #[Test]
     public function offer_precedence_recovery_suppresses_before_any_primary_offer(): void
     {
         // Mirrors speka §1 ladder: recovery → zero offers (stronger than any
