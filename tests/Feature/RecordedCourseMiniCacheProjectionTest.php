@@ -10,7 +10,9 @@ use App\Models\LandingPage;
 use App\Models\Tariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\View;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
@@ -106,5 +108,90 @@ final class RecordedCourseMiniCacheProjectionTest extends TestCase
             ->filterXPath('//a[contains(@href,"/k/mini-cache-")]')
             ->each(fn (Crawler $anchor): string => $anchor->attr('href'));
         $this->assertSame($links, $warmLinks);
+    }
+
+    public function test_unrelated_promo_builder_does_not_load_recorded_mini_collection(): void
+    {
+        Http::preventStrayRequests();
+        $course = Course::factory()->create([
+            'slug' => 'mini-cache-conditional-course',
+            'title' => 'Синтетический архив для проверки',
+            'is_visible' => true,
+            'format' => 'recorded',
+        ]);
+        $other = ['type' => 'format_block', 'data' => [
+            'title' => 'Синтетический формат',
+            'items' => [['label' => 'Проверка', 'value' => 'Фикстура']],
+        ]];
+
+        foreach ([
+            'mini-cache-conditional-absent' => [$other],
+            'mini-cache-conditional-malformed' => [
+                $other, null, ['type' => 'recorded_courses_block'],
+                ['type' => 'recorded_courses_block', 'data' => 'invalid'],
+            ],
+        ] as $slug => $content) {
+            $page = LandingPage::create([
+                'title' => 'Синтетический лендинг',
+                'slug' => $slug,
+                'is_active' => true,
+                'is_listed' => false,
+                'content' => $content,
+            ]);
+            Cache::forget('recorded_courses_mini_v2'); // isolated test cache
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            try {
+                $response = $this->get(route('promo.show', $page->slug))
+                    ->assertOk()->assertSee('Синтетический формат')->assertSee('Фикстура');
+                $queries = collect(DB::getQueryLog())->filter(fn ($entry) => in_array('recorded', $entry['bindings'], true)
+                    && preg_match('/\\bfrom\\s+courses\\b/i', str_replace(['"', chr(96)], '', $entry['query'])) === 1);
+            } finally {
+                DB::disableQueryLog();
+                DB::flushQueryLog();
+            }
+            $this->assertCount(0, $queries);
+            $this->assertFalse(Cache::has('recorded_courses_mini_v2'));
+            $this->assertCount(0, (new Crawler($response->getContent()))
+                ->filterXPath('//a[contains(@href,"/k/mini-cache-conditional-course")]'));
+        }
+
+        $valid = LandingPage::create([
+            'title' => 'Синтетический лендинг с архивом',
+            'slug' => 'mini-cache-conditional-valid',
+            'is_active' => true,
+            'is_listed' => false,
+            'content' => [
+                $other,
+                ['type' => 'recorded_courses_block', 'data' => ['title' => 'Первый архив']],
+                ['type' => 'recorded_courses_block', 'data' => ['title' => 'Второй архив']],
+            ],
+        ]);
+        Cache::forget('recorded_courses_mini_v2');
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $response = $this->get(route('promo.show', $valid->slug))
+                ->assertOk()->assertSee('Первый архив')->assertSee('Второй архив');
+            $queries = collect(DB::getQueryLog())->filter(fn ($entry) => in_array('recorded', $entry['bindings'], true)
+                && preg_match('/\\bfrom\\s+courses\\b/i', str_replace(['"', chr(96)], '', $entry['query'])) === 1);
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+        $this->assertCount(1, $queries);
+        $this->assertTrue(Cache::has('recorded_courses_mini_v2'));
+        $links = (new Crawler($response->getContent()))
+            ->filterXPath('//a[contains(@href,"/k/mini-cache-conditional-course")]')
+            ->each(fn (Crawler $anchor): string => $anchor->attr('href'));
+        $this->assertSame(array_fill(0, 2, route('shop.course.show', $course->slug)), $links);
+
+        // Explicit view-data override remains authoritative even on a valid block.
+        Cache::forget('recorded_courses_mini_v2');
+        $supplied = collect();
+        $view = View::make('promo.show', ['page' => $valid, 'recordedCoursesMini' => $supplied]);
+        View::callComposer($view);
+        $this->assertSame($supplied, $view->getData()['recordedCoursesMini']);
+        $this->assertFalse(Cache::has('recorded_courses_mini_v2'));
     }
 }

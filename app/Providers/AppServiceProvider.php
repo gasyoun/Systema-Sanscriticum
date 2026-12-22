@@ -275,6 +275,17 @@ class AppServiceProvider extends ServiceProvider
                 return;
             }
 
+            // The builder dispatcher only includes valid rows. Other promo layouts
+            // render the mini block directly and still need the shared collection.
+            if ($view->name() === 'promo.show'
+                && ! collect($view->getData()['page']->content ?? [])->contains(
+                    fn ($block) => is_array($block)
+                        && ($block['type'] ?? null) === 'recorded_courses_block'
+                        && is_array($block['data'] ?? null),
+                )) {
+                return;
+            }
+
             $courses = Cache::remember('recorded_courses_mini_v2', 300, function () {
                 return Course::query()
                     ->where('is_visible', true)
