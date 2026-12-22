@@ -360,6 +360,30 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_stale_mc_choice_does_not_grade_next_card(): void
+    {
+        $ids = $this->makeDeckWithCards(5)->cards()->orderBy('id')->pluck('id');
+        $review = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'mc'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $index = array_search(true, array_column($review->get('mcChoices'), 'correct'), true);
+        $this->assertNotFalse($index);
+        $review->assertSeeHtml('wire:click="chooseMc('.$index.', '.$ids[0].')"')
+            ->call('chooseMc', $index, $ids[0])->call('chooseMc', $index, $ids[0]);
+        $this->assertDatabaseCount('srs_review_logs', 1);
+        $review->assertViewHas('card', fn ($card) => $card?->id === $ids[1]);
+    }
+
+    public function test_stale_typing_does_not_grade_next_card(): void
+    {
+        $ids = $this->makeDeckWithCards(2)->cards()->orderBy('id')->pluck('id');
+        $review = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'typing'])
+            ->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->assertSeeHtml('wire:submit.prevent="submitTyping('.$ids[0].')"')
+            ->set('typedAnswer', 'бог')->call('submitTyping', $ids[0])->call('submitTyping', $ids[0]);
+        $this->assertDatabaseCount('srs_review_logs', 1);
+        $review->assertViewHas('card', fn ($card) => $card?->id === $ids[1]);
+    }
+
     public function test_typing_hint_does_not_promise_automatic_transliteration(): void
     {
         $card = $this->makeDeckWithCards(1)->cards()->sole();
