@@ -360,6 +360,23 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_speed_switch_while_paused(): void
+    {
+        $deck = $this->makeDeckWithCards(3);
+        $other = $deck->replicate();
+        $other->slug = 'second-deck';
+        $other->save();
+        $ids = $deck->cards()->orderBy('id')->pluck('id');
+        Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'speed'])
+            ->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->call('grade', 3, $ids[0])->call('speedTimeout', $ids[0])->assertSet('speedPaused', false)
+            ->call('speedTimeout', $ids[1])->assertSet('speedPaused', true)
+            ->assertSeeHtml('value="'.url('/dvaram/koloda/second-deck?mode=speed').'"')
+            ->call('selectDeck', $other->id)->assertSet('speedPaused', false)
+            ->assertRedirect(url('/dvaram/koloda/second-deck?mode=speed'));
+        $this->assertDatabaseCount('srs_review_logs', 2);
+    }
+
     public function test_guest_duplicate_grade_does_not_skip_the_next_card(): void
     {
         $ids = $this->makeDeckWithCards(2)->cards()->orderBy('id')->pluck('id');

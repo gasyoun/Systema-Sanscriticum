@@ -58,6 +58,9 @@
                         @php
                             $deckSegment = \App\Livewire\SrsReview::deckPathSegment($d);
                             $deckUrl = url((($isGuest || request()->routeIs('srs.*')) ? '/koloda/' : '/dvaram/koloda/').$deckSegment);
+                            if (! $isGuest && $mode !== 'classic') {
+                                $deckUrl .= '?mode='.rawurlencode($mode);
+                            }
                         @endphp
                         <option value="{{ $deckUrl }}" @selected((int) $d->id === (int) ($deck?->id))>{{ $d->name }}</option>
                     @endforeach
