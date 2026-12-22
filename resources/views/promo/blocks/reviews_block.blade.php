@@ -96,6 +96,16 @@
 
         {{-- СЛАЙДЕР С КАРТОЧКАМИ --}}
         @if(!empty($data['reviews']))
+        @php
+            $screenshotIds = collect($data['reviews'])
+                ->flatMap(fn ($review) => $review['images'] ?? [])
+                ->filter(fn ($image) => is_numeric($image))
+                ->unique()
+                ->values();
+            $screenshotMedia = $screenshotIds->isNotEmpty()
+                ? \Awcodes\Curator\Models\Media::query()->whereIn('id', $screenshotIds->all())->get()
+                : collect();
+        @endphp
         <div class="relative">
             <div class="absolute top-0 left-0 w-12 h-full bg-gradient-to-r from-[#F9FAFB] to-transparent z-20 pointer-events-none md:hidden"></div>
             <div class="absolute top-0 right-0 w-12 h-full bg-gradient-to-l from-[#F9FAFB] to-transparent z-20 pointer-events-none md:hidden"></div>
@@ -256,7 +266,7 @@
                                             
                                             // Проверяем: это цифра от Куратора или старый путь?
                                             if (is_numeric($image)) {
-                                                $imageUrl = \Awcodes\Curator\Models\Media::find($image)?->url;
+                                                $imageUrl = $screenshotMedia->firstWhere('id', $image)?->url;
                                             } else {
                                                 $imageUrl = Storage::url($image);
                                             }
