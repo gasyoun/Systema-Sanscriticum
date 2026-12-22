@@ -86,6 +86,8 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
         ->whereNumber('schedule')
         ->middleware('throttle:6,1')
         ->name('student.guest-seat.destroy');
+    Route::get('/dvaram/buhler/chapters/{chapter}/conditions', [GatedAssetController::class, 'pupilSupplement'])
+        ->where('chapter', '32')->name('student.buhler.pupil-supplement');
     Route::get('/dvaram', [StudentController::class, 'dashboard'])->name('student.dashboard');
 
     Route::get('/dvaram/proverka', [CabinetMasteryController::class, 'show'])
