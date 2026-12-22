@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -35,7 +36,7 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
         Queue::fake();
         Mail::fake();
 
-        $this->fixturePath = tempnam(sys_get_temp_dir(), 'sc_srs_fixture_').'.tsv';
+        $this->fixturePath = tempnam(sys_get_temp_dir(), 'sc_srs_fixture_');
         file_put_contents($this->fixturePath, implode("\n", [
             "pack\tlemma_slp1\tsurface\tgloss_ru\tgloss_en\tlocus",
             "hitopadesa-0\tkatham\tkatham\tкак\thow\t1",
@@ -71,7 +72,7 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
         return $user;
     }
 
-    /** @test */
+    #[Test]
     public function feature_flag_off_imports_nothing(): void
     {
         config(['features.start_chteniya_cohort' => false]);
@@ -84,7 +85,7 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
         $this->assertSame(0, SrsDeck::query()->count());
     }
 
-    /** @test */
+    #[Test]
     public function dry_run_writes_nothing(): void
     {
         config(['features.start_chteniya_cohort' => true]);
@@ -98,7 +99,7 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
         $this->assertSame(0, SrsCard::query()->count());
     }
 
-    /** @test */
+    #[Test]
     public function entitled_user_gets_a_private_deck_with_every_lemma(): void
     {
         config(['features.start_chteniya_cohort' => true]);
@@ -114,7 +115,7 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
         $this->assertSame(2, SrsCard::query()->where('deck_id', $deck->id)->count());
     }
 
-    /** @test */
+    #[Test]
     public function a_non_entitled_user_gets_no_deck(): void
     {
         config(['features.start_chteniya_cohort' => true]);
@@ -127,7 +128,7 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
         $this->assertSame(0, SrsDeck::query()->where('user_id', $user->id)->count());
     }
 
-    /** @test */
+    #[Test]
     public function a_deposit_only_payer_gets_no_deck(): void
     {
         // Fail = mirrors StartChteniyaCohort::hasEntitlement()'s own deposit/trial fence.
@@ -148,7 +149,7 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
         $this->assertSame(0, SrsDeck::query()->where('user_id', $user->id)->count());
     }
 
-    /** @test */
+    #[Test]
     public function rerun_is_idempotent(): void
     {
         config(['features.start_chteniya_cohort' => true]);
@@ -164,7 +165,7 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
         $this->assertSame(2, SrsCard::query()->where('deck_id', $deck->id)->count());
     }
 
-    /** @test */
+    #[Test]
     public function each_entitled_user_gets_their_own_deck_never_a_shared_one(): void
     {
         config(['features.start_chteniya_cohort' => true]);
