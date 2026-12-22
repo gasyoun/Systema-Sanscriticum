@@ -847,13 +847,22 @@ var MINPAIRS = [
   { pairs: ['श', 'ष'] }, { pairs: ['ब', 'व'] }, { pairs: ['क', 'ख'] },
   { pairs: ['ग', 'घ'] }, { pairs: ['द', 'ध'] }, { pairs: ['स', 'श'] }
 ];
-function exListen(zone, b, exId) {
+function exListen(zone, b, exId, keyboard, retryStart) {
   if (!speakAvailable()) {
-    zone.innerHTML = '<p class="lede">🔊 В системе нет голоса хинди — упражнение недоступно. Установите голос хинди (Windows: Параметры → Время и язык → Речь) или пропустите: главное различие — церебральные «языком назад» и придыхание «единым порывом».</p>';
+    zone.innerHTML = '<p class="lede">🔊 ' + (speechOK ? 'Голос хинди пока недоступен.' : 'В системе нет голоса хинди — упражнение недоступно.') + ' Установите голос хинди (Windows: Параметры → Время и язык → Речь) или пропустите: главное различие — церебральные «языком назад» и придыхание «единым порывом».</p>';
+    if (speechOK) {
+      var retry = el('button', 'btn ghost', 'Проверить голос ещё раз');
+      retry.onclick = function (ev) {
+        detectVoice();
+        exListen(zone, b, exId, ev && ev.detail === 0, true);
+      };
+      zone.appendChild(retry);
+      if (keyboard) retry.focus();
+    }
     return;
   }
   var total = 8, done = 0, right = 0;
-  function render() {
+  function render(focusPlay, skipAutoSpeech) {
     if (done >= total) {
       var pct = Math.round(100 * right / total);
       zone.innerHTML = '<div class="quizq">На слух: <b>' + right + ' / ' + total + '</b> (' + pct + '%)</div>';
@@ -873,10 +882,10 @@ function exListen(zone, b, exId) {
     play.onclick = function () { speak(target); };
     row.appendChild(play);
     zone.appendChild(row);
+    if (focusPlay) play.focus();
     var opts = el('div', 'opts');
     opts.style.marginTop = '10px';
     var answered = false;
-    shuffle(mp.pairs.concat(pick(shuffle(MINPAIRS.filter(function (m) { return m !== mp; })).pairs))).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 3).concat([target]);
     var uniq = [];
     [target].concat(mp.pairs).forEach(function (x) { if (!uniq.includes(x)) uniq.push(x); });
     uniq = shuffle(uniq);
@@ -894,9 +903,9 @@ function exListen(zone, b, exId) {
     });
     zone.appendChild(opts);
     zone.appendChild(el('div', 'exscore', 'Звук ' + (done + 1) + ' / ' + total));
-    setTimeout(function () { speak(target); }, 300);
+    if (!skipAutoSpeech) setTimeout(function () { speak(target); }, 300);
   }
-  render();
+  render(keyboard, retryStart);
 }
 
 /* --- конструктор слов --- */
