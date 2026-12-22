@@ -360,6 +360,24 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_pairs_does_not_grade_a_round_twice_across_tabs(): void
+    {
+        $this->freezeTime();
+        $ids = $this->makeDeckWithCards(3)->cards()->orderBy('id')->pluck('id');
+        $user = User::factory()->create();
+        $first = Livewire::actingAs($user)->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $second = Livewire::actingAs($user)->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        foreach ([$first, $second] as $tab) {
+            foreach ($ids as $id) {
+                $tab->call('selectPairLeft', $id)->call('selectPairRight', $id);
+            }
+            $tab->assertSet('pairLeft', [])->assertSee('На сегодня все!');
+            $this->assertDatabaseCount('srs_review_logs', 3);
+        }
+    }
+
     public function test_speed_pause_survives_another_tab_advancing_the_queue(): void
     {
         $this->freezeTime();
