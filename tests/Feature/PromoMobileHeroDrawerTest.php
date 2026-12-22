@@ -30,4 +30,26 @@ final class PromoMobileHeroDrawerTest extends TestCase
             ->assertSeeInOrder([$title, 'ХОЧУ НА КУРС'])
             ->assertSee("isMobileFormOpen ? 'translate-y-0' : 'max-lg:invisible translate-y-full lg:translate-y-0'", false);
     }
+    public function test_generic_form_hero_hides_only_its_closed_mobile_drawer_after_initialization(): void
+    {
+        $landing = LandingPage::create([
+            'title' => 'Синтетическая форма',
+            'slug' => 'promo-mobile-hero-form-drawer',
+            'is_active' => true,
+            'content' => [[
+                'type' => 'new_hero_with_form',
+                'data' => [
+                    'title' => 'Синтетическая форма',
+                    'form_title' => 'Поля тестового выдвижного блока',
+                    'button_text' => 'Открыть тестовую форму',
+                ],
+            ]],
+        ]);
+
+        $this->get('/'.$landing->slug)
+            ->assertOk()
+            ->assertSee('Поля тестового выдвижного блока')
+            ->assertSee('id="hero-name-input"', false)
+            ->assertSee("isMobileFormOpen ? '' : 'max-lg:invisible max-lg:translate-y-full'", false);
+    }
 }
