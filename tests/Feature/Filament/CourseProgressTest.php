@@ -218,12 +218,21 @@ class CourseProgressTest extends TestCase
         $this->assertSame(2, $rows['c'.$course->id]['total']);
 
         $admin = User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]);
-        $this->actingAs($admin)->get('/admin/course-progress')->assertOk()
+        $response = $this->actingAs($admin)->get('/admin/course-progress')->assertOk()
             ->assertSee('Проверочный курс')
             ->assertSee('Проверочный поток')
             ->assertDontSee('Событие без курса или группы')
             ->assertDontSee('Блок 0')
             ->assertDontSee('0-е из 4');
+
+        $dom = new \DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($dom);
+        $region = $xpath->query('//*[@role="region" and @aria-label="Ход курсов по блокам" and @tabindex="0"]');
+        $this->assertSame(1, $region->length);
+        $this->assertSame(1, $xpath->query('.//table/caption[normalize-space(.)="Ход курсов по блокам"]', $region->item(0))->length);
+        $this->assertSame(7, $xpath->query('.//table/thead/tr/th[@scope="col"]', $region->item(0))->length);
+        $this->assertSame(14, $xpath->query('.//table/tbody/tr/td', $region->item(0))->length);
     }
 
     /** @test */
