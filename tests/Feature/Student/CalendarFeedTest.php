@@ -114,6 +114,24 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString("DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102", $response->getContent());
     }
 
+    public function test_calendar_reader_preserves_a_folded_lesson_url_in_both_fields(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $url = 'https://zoom.us/j/61?lang=ru&name=A%26B&ref='.str_repeat('abc', 24);
+        Schedule::create([
+            'title' => 'Практика',
+            'group_id' => $group->id,
+            'start' => now()->addDay(),
+            'zoom_join_url' => $url,
+        ]);
+
+        $ics = app(IcsFeedBuilder::class)->build($user);
+        $this->assertMatchesRegularExpression('/LOCATION:[^\r\n]+\r\n /', $ics);
+        $event = Reader::read($ics)->VEVENT;
+        $this->assertSame($url, (string) $event->LOCATION);
+        $this->assertSame('Zoom: '.$url, (string) $event->DESCRIPTION);
+    }
+
     public function test_calendar_reader_imports_a_new_year_lesson_and_its_reminder(): void
     {
         $this->travelTo(Carbon::parse('2030-12-31 15:00', 'Europe/Moscow'));
