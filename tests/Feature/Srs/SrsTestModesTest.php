@@ -188,6 +188,35 @@ class SrsTestModesTest extends TestCase
         ]);
     }
 
+    public function test_zero_answer_grades_good_in_typing_and_multiple_choice(): void
+    {
+        $deck = $this->makeDeckWithCards(5);
+        $card = $deck->cards()->oldest('id')->firstOrFail();
+        $card->update(['fields' => ['iast' => 'śūnya', 'translation' => '0']]);
+
+        foreach (['typing', 'mc'] as $mode) {
+            $user = User::factory()->create();
+            $review = Livewire::actingAs($user)->withQueryParams(['mode' => $mode])
+                ->test(SrsReview::class, ['slug' => 'test-deck'])
+                ->assertSet('mode', $mode)
+                ->assertSee('śūnya');
+
+            if ($mode === 'typing') {
+                $review->set('typedAnswer', '0')->call('submitTyping');
+            } else {
+                $index = array_search('0', array_column($review->get('mcChoices'), 'text'), true);
+                $this->assertNotFalse($index);
+                $review->call('chooseMc', $index);
+            }
+
+            $this->assertDatabaseHas('srs_review_logs', [
+                'user_id' => $user->id,
+                'card_id' => $card->id,
+                'rating' => Rating::Good->value,
+            ]);
+        }
+    }
+
     public function test_typing_mode_exact_grades_good(): void
     {
         $user = User::factory()->create();
