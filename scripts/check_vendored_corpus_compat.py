@@ -163,21 +163,32 @@ def check_reading_pack(label, pack, report):
     if stats['sentences'] != len(sentences):
         report.fail('%s: stats.sentences says %s, pack ships %d sentences'
                     % (label, stats['sentences'], len(sentences)))
-    shipped_tokens = sum(len(s.get('tokens') or []) for s in sentences)
-    if stats['tokens'] != shipped_tokens:
-        report.fail('%s: stats.tokens says %s, pack ships %d tokens'
-                    % (label, stats['tokens'], shipped_tokens))
+    shipped_tokens = 0
     for si, sentence in enumerate(sentences):
+        if not isinstance(sentence, dict):
+            report.fail('%s: sentence %d must be an object' % (label, si))
+            return
         lack = [k for k in READING_PACK_SENTENCE if k not in sentence]
         if lack:
             report.fail('%s: sentence %d lacks %s' % (label, si, ', '.join(lack)))
             return
-        for ti, token in enumerate(sentence['tokens']):
+        tokens = sentence['tokens']
+        if not isinstance(tokens, list):
+            report.fail('%s: sentence %d tokens must be a list' % (label, si))
+            return
+        shipped_tokens += len(tokens)
+        for ti, token in enumerate(tokens):
+            if not isinstance(token, dict):
+                report.fail('%s: sentence %d token %d must be an object' % (label, si, ti))
+                return
             lack = [k for k in READING_PACK_TOKEN if k not in token]
             if lack:
                 report.fail('%s: sentence %d token %d lacks %s'
                             % (label, si, ti, ', '.join(lack)))
                 return
+    if stats['tokens'] != shipped_tokens:
+        report.fail('%s: stats.tokens says %s, pack ships %d tokens'
+                    % (label, stats['tokens'], shipped_tokens))
 
 
 def check_subhashita_pack(label, pack, report):
