@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Calendar\IcsFeedBuilder;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class CalendarFeedTest extends TestCase
@@ -112,7 +113,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString("DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102", $response->getContent());
     }
 
-    /** @test */
+    #[Test]
     public function feed_returns_valid_vcalendar_with_schedule_events_in_utc(): void
     {
         [$user, $group] = $this->studentInGroup();
@@ -142,7 +143,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('zoom.us/j/123456', $body);
     }
 
-    /** @test */
+    #[Test]
     public function feed_includes_course_block_date_ranges_as_all_day_events(): void
     {
         [$user, $group] = $this->studentInGroup();
@@ -166,7 +167,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('Санскрит для начинающих', $body);
     }
 
-    /** @test */
+    #[Test]
     public function revoked_token_returns_404(): void
     {
         [$user] = $this->studentInGroup();
@@ -178,7 +179,7 @@ class CalendarFeedTest extends TestCase
         $response->assertNotFound();
     }
 
-    /** @test */
+    #[Test]
     public function wrong_token_returns_404(): void
     {
         [$user] = $this->studentInGroup();
@@ -189,7 +190,7 @@ class CalendarFeedTest extends TestCase
         $response->assertNotFound();
     }
 
-    /** @test */
+    #[Test]
     public function regenerate_revokes_old_token_and_issues_a_new_one(): void
     {
         [$user] = $this->studentInGroup();
@@ -214,7 +215,7 @@ class CalendarFeedTest extends TestCase
     // H6347 — преподавательский фид + VALARM + токен для teacher/admin
     // ==========================================
 
-    /** @test */
+    #[Test]
     public function feed_includes_schedules_of_groups_where_user_teaches(): void
     {
         [$user, $group] = $this->teacherLedGroup();
@@ -240,7 +241,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('DTSTART:20261017T060000Z', $body);
     }
 
-    /** @test */
+    #[Test]
     public function student_feed_does_not_gain_foreign_teacher_groups(): void
     {
         // Регресс-сторож: расширение под преподавателей не должно раздать
@@ -264,7 +265,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringNotContainsString('Чужое занятие', $body);
     }
 
-    /** @test */
+    #[Test]
     public function every_vevent_carries_valarm_minus_pt10m(): void
     {
         [$user, $group] = $this->studentInGroup();
@@ -296,7 +297,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('TRIGGER:'.IcsFeedBuilder::VALARM_TRIGGER, $body);
     }
 
-    /** @test */
+    #[Test]
     public function teacher_calendar_page_issues_feed_token_for_teacher_user(): void
     {
         [$user, $group] = $this->teacherLedGroup();
@@ -314,7 +315,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('BEGIN:VCALENDAR', $body);
     }
 
-    /** @test */
+    #[Test]
     public function teacher_calendar_page_serves_admin_and_redirects_plain_students(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -328,7 +329,7 @@ class CalendarFeedTest extends TestCase
             ->assertRedirect(route('student.calendar'));
     }
 
-    /** @test */
+    #[Test]
     public function teacher_calendar_regenerate_route_revokes_old_token(): void
     {
         [$user] = $this->teacherLedGroup();
