@@ -200,8 +200,8 @@ class IcsFeedBuilder
     private function escape(string $value): string
     {
         return str_replace(
-            ['\\', ',', ';', "\r\n", "\n"],
-            ['\\\\', '\\,', '\\;', '\\n', '\\n'],
+            ['\\', ',', ';', "\r\n", "\n", "\r"],
+            ['\\\\', '\\,', '\\;', '\\n', '\\n', '\\n'],
             $value
         );
     }
