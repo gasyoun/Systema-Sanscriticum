@@ -2484,4 +2484,7 @@ return [
 
     // Предупреждения о переводе часов. Включать отдельно после согласования расписания.
     'dst_shift_alerts' => env('DST_SHIFT_ALERTS_ENABLED', false) === true,
+
+    // Только видео прошедшего занятия по самозаписи. Не зависит от набора новых гостей.
+    'cross_course_guest_recordings' => (bool) env('CROSS_COURSE_GUEST_RECORDINGS', false),
 ];
