@@ -524,16 +524,23 @@ class SrsReview extends Component
             $this->pairsQueueEmpty = $queue->isEmpty();
             $left = [];
             $right = [];
+            $available = 0;
             foreach ($queue as $card) {
                 $prompt = CardFace::prompt($card);
                 $answer = CardFace::answer($card);
                 if ($prompt === '' || $answer === '') {
                     continue;
                 }
+                $available++;
+                // Keep indistinguishable buttons for a later round, not a random guess.
+                if (in_array($prompt, array_column($left, 'text'), true)
+                    || in_array($answer, array_column($right, 'text'), true)) {
+                    continue;
+                }
                 $left[] = ['id' => $card->id, 'text' => $prompt];
                 $right[] = ['id' => $card->id, 'text' => $answer];
                 // Look two cards ahead: split five as 3 + 2, not 4 + 1.
-                if (count($left) === 6) {
+                if ($available >= 6 && count($left) >= 4) {
                     break;
                 }
             }
@@ -541,7 +548,10 @@ class SrsReview extends Component
                 return;
             }
 
-            $size = count($left) === 5 ? 3 : 4;
+            $size = min(4, count($left));
+            if ($size > 2 && $available === $size + 1) {
+                $size--;
+            }
             $this->pairLeft = array_slice($left, 0, $size);
             $this->pairRight = array_slice($right, 0, $size);
             shuffle($this->pairRight);
