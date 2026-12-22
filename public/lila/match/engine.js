@@ -86,6 +86,7 @@
     timerEl.setAttribute("role", "timer");
     timerEl.setAttribute("aria-label", "Время раунда");
     var score    = el("span", "score");
+    score.setAttribute("role", "status");
     var hasHints = allPairs.some(function (p) {
       return (p.left && p.left.hint) || (p.right && p.right.hint);
     });
