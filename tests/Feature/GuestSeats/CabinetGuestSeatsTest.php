@@ -105,7 +105,7 @@ class CabinetGuestSeatsTest extends TestCase
         $this->guestCourse->update(['guest_visit_enabled' => false]);
         config()->set('features.cross_course_guest_recordings', true);
         config()->set('features.membership_recording_enforce', true);
-        $this->get(route('student.dashboard'))->assertOk()->assertDontSee('Записи открытых уроков');
+        $this->get(route('student.dashboard'))->assertOk()->assertDontSee('Записи гостевых уроков');
 
         // У записей из Zoom группа урока может быть не заполнена.
         $lesson = Lesson::factory()->for($this->guestCourse)->create([
@@ -115,9 +115,9 @@ class CabinetGuestSeatsTest extends TestCase
             'youtube_url' => 'https://youtu.be/GuestDemo01',
         ]);
         $gate = route('student.recording.gate', [$this->guestCourse->slug, $lesson->id, 'youtube']);
-        foreach (['student.dashboard', 'student.library'] as $page) {
-            config()->set('features.cabinet_hybrid', true);
-            $this->get(route($page))->assertOk()->assertSee('Записи открытых уроков')
+        config()->set('features.cabinet_hybrid', true);
+        foreach (['student.dashboard', 'student.library', 'student.open-lessons'] as $page) {
+            $this->get(route($page))->assertOk()->assertSee('Записи гостевых уроков')
                 ->assertSee($lesson->title)->assertSee($gate, false)->assertDontSee('GuestDemo01');
             $this->get($gate)->assertRedirect('https://www.youtube-nocookie.com/embed/GuestDemo01?enablejsapi=1&rel=0');
         }
