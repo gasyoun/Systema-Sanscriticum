@@ -127,6 +127,7 @@
   var dlBtn = document.getElementById("download");
   var jsonBtn = document.getElementById("copy-json");
   var lastConfig = null;
+  var previewApi = null;
   var groupSeq = 0;
 
   function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -233,10 +234,11 @@
       return;
     }
     lastConfig = cfg;
+    if (previewApi && typeof previewApi.destroy === "function") previewApi.destroy();
     previewEl.innerHTML = "";
     var mountEl = document.createElement("div");
     previewEl.appendChild(mountEl);
-    SortExercise.mount(mountEl, cfg);
+    previewApi = SortExercise.mount(mountEl, cfg);
     dlBtn.disabled = jsonBtn.disabled = false;
     var n = cfg.groups.reduce(function (s, g) { return s + g.items.length; }, 0);
     setStatus("Готово: " + cfg.groups.length + " групп, " + n + " элементов.", "ok");
