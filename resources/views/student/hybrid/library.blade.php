@@ -105,7 +105,9 @@
         @endif
     @endforeach
 
-    @if (collect($shelves)->every(fn ($c) => $c->isEmpty()))
+    @include('student.partials.guest-recordings')
+
+    @if ($guestRecordings->isEmpty() && collect($shelves)->every(fn ($c) => $c->isEmpty()))
         <div class="rounded-2xl border border-dashed border-gray-200 bg-white p-8 text-center mb-8">
             <p class="text-sm text-gray-500">Пока нет записей на полке. Курсы появятся здесь, когда откроется доступ.</p>
         </div>

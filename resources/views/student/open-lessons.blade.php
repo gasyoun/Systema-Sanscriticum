@@ -6,6 +6,8 @@
 @section('content')
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 font-nunito">
 
+    @include('student.partials.guest-recordings')
+
     <div class="mb-8 mt-6">
         <h2 class="text-3xl md:text-4xl font-extrabold text-[#101010] tracking-tight mb-2">
             Записи открытых уроков и вебинаров

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\Announcement;
 use App\Models\Lesson;
+use App\Services\Access\GuestSeatRecordings;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\LadderV2;
 
@@ -26,7 +27,9 @@ trait StudentMiscConcerns
             ->orderByDesc('id')
             ->get();
 
-        return view('student.open-lessons', compact('lessons'));
+        $guestRecordings = app(GuestSeatRecordings::class)->forUser(auth()->user());
+
+        return view('student.open-lessons', compact('lessons', 'guestRecordings'));
     }
 
     /**
