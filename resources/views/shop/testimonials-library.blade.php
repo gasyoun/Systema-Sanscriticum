@@ -75,6 +75,9 @@
     </div>
 
     <div class="glx-stage" id="glx-stage">
+        @if($testimonials->isEmpty())
+            <p class="p-8 text-center text-slate-900">Пока нет опубликованных отзывов.</p>
+        @endif
         <div class="glx-source" data-glx-source>
             @foreach ($testimonials as $t)
                 <div class="glx-item">
