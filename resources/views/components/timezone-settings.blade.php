@@ -2,6 +2,7 @@
     // H4434 — timezone settings card (MG 09-09-2026).
     /** @var \App\Models\User $authUser */
     $authUser = auth()->user();
+    $travelTz = $authUser->activeTravelTimezone();
     $effectiveTz = $authUser->effectiveTimezone();
     $isNonMsk = $authUser->isNonMskTimezone();
     $tzStatus = session('tz_status');
@@ -34,10 +35,9 @@
         </p>
     @endif
 
-    @if($authUser->tz_override)
+    @if($travelTz !== null)
         <p class="mt-3 text-xs font-semibold text-orange-700 bg-orange-50 border border-orange-100 rounded-xl px-3 py-2">
-            Временное пребывание: {{ $authUser->tz_override }} до
-            {{ $authUser->tz_override_until?->format('d.m.Y') }}.
+            Временное пребывание: {{ $authUser->tz_override }}@if($authUser->tz_override_until) до {{ $authUser->tz_override_until->format('d.m.Y') }}@endif.
             <form method="POST" action="{{ route('student.timezone.override.clear') }}" class="inline">
                 @csrf
                 <button type="submit" class="underline">Снять</button>
@@ -134,12 +134,15 @@
         </form>
 
         <p class="text-[11px] text-gray-400">
-            Мы определили вашу зону автоматически по часам устройства и не показываем ее никому.
+            @if($travelTz === null && $authUser->tz_source === 'device' && $effectiveTz)
+                Мы определили вашу зону автоматически по часам устройства и не показываем ее никому.
+            @endif
             Занятия всегда идут по московскому времени — местное рядом.
         </p>
     </div>
 </div>
 
+@if($travelTz === null && $authUser->tz_source !== 'manual')
 {{-- Silent device-TZ capture: один POST, если зона устройства не совпадает с сохраненной
      и источник не manual. Потом чип подтверждения (не модалка — MG-паттерн «silent + плашка»). --}}
 <script>
@@ -173,3 +176,4 @@
       }).catch(function () {});
 })();
 </script>
+@endif

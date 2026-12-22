@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\CaptureAttribution;
 use App\Models\LandingPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,12 @@ class PromoController extends Controller
 
         $useBuilder = ! empty($page->content) && is_array($page->content) && count($page->content) > 0;
 
-        return view($useBuilder ? 'promo.show' : 'promo.legacy', compact('page'));
+        // The January promo keeps its own copy; its hero leads to the deva
+        // form rather than opening a builder form this page does not include.
+        $januaryRegistrationHref = $useBuilder && $slug === config('marathon.january_landing_slug')
+            ? route('marathon.january.show', $request->only(CaptureAttribution::UTM_FIELDS)).'#marathon-form'
+            : null;
+
+        return view($useBuilder ? 'promo.show' : 'promo.legacy', compact('page', 'januaryRegistrationHref'));
     }
 }

@@ -8,6 +8,7 @@
     // записи (RecordingGateController); preview-урок они пускают гостю.
     $hasYoutube = \App\Http\Controllers\StudentController::parseVideoId($lesson->youtube_url, 'youtube') !== null;
     $hasRutube = \App\Http\Controllers\StudentController::parseVideoId($lesson->rutube_url, 'rutube') !== null;
+    $hasVk = \App\Http\Controllers\StudentController::parseVideoId($lesson->video_url, 'vk') !== null;
     $gateUrl = fn (string $player): string => route('student.recording.gate', [$course->slug, $lesson->id, $player]);
 @endphp
 
@@ -42,6 +43,10 @@
                             allow="autoplay; encrypted-media"></iframe>
                 @elseif($hasRutube)
                     <iframe src="{{ $gateUrl('rutube') }}"
+                            class="w-full h-full absolute inset-0" allowfullscreen
+                            allow="autoplay; encrypted-media"></iframe>
+                @elseif($hasVk)
+                    <iframe src="{{ $gateUrl('vk') }}"
                             class="w-full h-full absolute inset-0" allowfullscreen
                             allow="autoplay; encrypted-media"></iframe>
                 @elseif($lesson->video_url)

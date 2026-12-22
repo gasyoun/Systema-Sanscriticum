@@ -18,7 +18,8 @@ use Illuminate\Support\Collection;
  * Источник событий намеренно зеркалит StudentController::calendar() (те же
  * группы, тот же фильтр «карточка живёт до конца занятия»), плюс диапазоны
  * Course/CourseBlock как all-day события — фид не должен расходиться с тем,
- * что студент видит в кабинете.
+ * что студент видит в кабинете. Некорректное окончание (до/в момент старта)
+ * для iCalendar считается незаданным, чтобы не отдавать невалидный DTEND.
  *
  * H6347 (будильник T−10 Марциса): фид дополнительно включает группы, где
  * пользователь ПРЕПОДАЁТ (courses.teacher_id / course_teacher pivot), а не
@@ -65,17 +66,18 @@ class IcsFeedBuilder
             ->unique()
             ->values();
 
+        $now = now();
+        $defaultDurationStart = $now->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS);
+
         return Schedule::with(['course', 'group'])
             ->where(function ($query) use ($groupIds) {
                 $query->whereIn('group_id', $groupIds)
                     ->orWhereNull('group_id');
             })
-            ->where(function ($query) {
-                $query->where('end', '>=', now())
-                    ->orWhere(function ($q) {
-                        $q->whereNull('end')
-                            ->where('start', '>=', now()->subHours(Schedule::DEFAULT_DURATION_HOURS));
-                    });
+            ->where(function ($query) use ($now, $defaultDurationStart) {
+                $query->where(fn ($q) => $q->where('end', '>=', $now)->whereColumn('end', '>', 'start'))
+                    ->orWhere(fn ($q) => $q->where('start', '>=', $defaultDurationStart)
+                        ->where(fn ($end) => $end->whereNull('end')->orWhereColumn('end', '<=', 'start')));
             })
             ->orderBy('start', 'asc')
             ->get();
@@ -110,7 +112,10 @@ class IcsFeedBuilder
 
     private function scheduleToVevent(Schedule $schedule): array
     {
-        $end = $schedule->end ?? $schedule->start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS);
+        // RFC 5545 §3.8.2.2: a timed event must end strictly after its start.
+        $end = $schedule->end?->gt($schedule->start)
+            ? $schedule->end
+            : $schedule->start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS);
 
         $descriptionParts = [];
         if ($schedule->zoom_join_url) {
