@@ -62,7 +62,10 @@ class PublicWebinarTopicsEmptyStateTest extends TestCase
             'slug' => $slug,
             'is_active' => true,
             'content' => [
-                ['type' => 'audience_block', 'data' => ['title' => 'Синтетический вводный вебинар']],
+                ['type' => 'audience_block', 'data' => [
+                    'title' => 'Синтетический вводный вебинар',
+                    'items' => [['title' => 'Синтетическая аудитория']],
+                ]],
                 ['type' => 'webinar_topics_block', 'data' => $data],
             ],
         ]);

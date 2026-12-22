@@ -9,6 +9,7 @@ use App\Models\Tariff;
 use App\Support\SamskrtamRelated;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class SamskrtamRelatedTest extends TestCase
@@ -64,6 +65,28 @@ class SamskrtamRelatedTest extends TestCase
         $this->assertStringContainsString('id="samskrtam-related"', $html);
         $this->assertStringContainsString('https://samskrtam.ru/p/kochergina/', $html);
         $this->assertStringContainsString(SamskrtamRelated::HEADING, $html);
+    }
+
+    public function test_gita_article_link_describes_how_to_start_reading(): void
+    {
+        $articleUrl = 'https://samskrtam.ru/chitat-gitu-v-originale/';
+        $label = 'Как начать читать Гиту в оригинале';
+        $course = Course::factory()->create([
+            'slug' => 'izbrannye-glavy-iz-bxagavadgity-2-cikl',
+            'is_visible' => true,
+        ]);
+        Tariff::factory()->for($course)->create(['is_active' => true]);
+
+        $response = $this->get('/k/'.$course->slug)->assertOk();
+        $link = (new Crawler($response->getContent()))
+            ->filter('#samskrtam-related a[href="'.$articleUrl.'"]');
+
+        $this->assertCount(1, $link);
+        $this->assertSame($label, $link->text());
+
+        $labels = collect(SamskrtamRelated::loadAllowlist())
+            ->collapse()->where('url', $articleUrl)->pluck('anchor')->unique()->values()->all();
+        $this->assertSame([$label], $labels);
     }
 
     public function test_unmapped_course_and_donate_do_not_render_block(): void

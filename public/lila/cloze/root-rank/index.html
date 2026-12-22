@@ -80,9 +80,15 @@
     }
   };
 
-  document.getElementById("pg-h1").textContent = SgxLocale.pick(I18N, "h1");
-  document.getElementById("pg-footer").textContent = SgxLocale.pick(I18N, "footer");
-  SgxLocale.renderToggle(document.getElementById("locale-toggle"));
+  // The exercise still works in Russian without the optional language switch.
+  var locale = window.SgxLocale;
+  function localized(key) {
+    return locale ? locale.pick(I18N, key) : I18N.ru[key];
+  }
+
+  document.getElementById("pg-h1").textContent = localized("h1");
+  document.getElementById("pg-footer").textContent = localized("footer");
+  if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
 
   // Cumulative bands are the same order as the rank list, so rank -> band
   // is a plain arithmetic bucket -- no need to hand-author 25 blanks.
@@ -102,8 +108,8 @@
   });
 
   ClozeExercise.mount(document.getElementById("app"), {
-    task: SgxLocale.pick(I18N, "task"),
-    feedback: SgxLocale.pick(I18N, "feedback"),
+    task: localized("task"),
+    feedback: localized("feedback"),
     shuffle: false,
     segments: segments
   });

@@ -142,7 +142,11 @@ Route::prefix('slovar')->name('slovar.')->group(function () {
     Route::get('/', [DictionaryPageController::class, 'index'])
         ->name('index');
 
-    // slug — по заголовочному слову (не по строке×словарь), см. решение D3.
+    Route::get('/{slug}/forma/{variant}', [DictionaryPageController::class, 'show'])
+        ->where(['slug' => '[A-Za-z0-9\-]+', 'variant' => '[a-f0-9]{20}'])
+        ->name('variant');
+
+    // slug — существующий ASCII-адрес. При коллизии показываем выбор написания.
     Route::get('/{slug}', [DictionaryPageController::class, 'show'])
         ->where('slug', '[A-Za-z0-9\-]+')
         ->name('show');
