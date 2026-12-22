@@ -100,6 +100,7 @@ final class GuestSeatRecordings
             ->join('courses', 'courses.id', '=', 'lessons.course_id')
             ->where('courses.is_active', true)
             ->whereNull('s.deleted_at')
+            ->whereNotNull('s.group_id')
             ->where('s.start', '<', now())
             ->where(fn ($q) => $q->where('s.end', '<=', now())
                 ->orWhere(fn ($q) => $q->whereNull('s.end')
