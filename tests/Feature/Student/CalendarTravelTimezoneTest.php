@@ -24,17 +24,29 @@ class CalendarTravelTimezoneTest extends TestCase
     public static function openLessonStarts(): array
     {
         return [
-            ['Asia/Kolkata', '00:30', '22:00'],
-            ['America/Los_Angeles', '23:30', '10:30'],
+            ['Asia/Kolkata', '00:30', '22:00', -60, '00:00 МСК · 02:30 ваше'],
+            ['America/Los_Angeles', '23:30', '10:30', 0, '12:30 МСК · 01:30 ваше'],
+            ['Asia/Kolkata', '00:30', '22:00', 45, '22:45 МСК · 01:15 ваше'],
+            ['Asia/Kolkata', '00:30', '22:00', null, '00:00 МСК · 02:30 ваше'],
         ];
     }
 
     #[DataProvider('openLessonStarts')]
-    public function test_open_lesson_date_matches_the_local_start(string $zone, string $time, string $moscowStart): void
-    {
+    public function test_open_lesson_date_matches_the_local_start(
+        string $zone,
+        string $time,
+        string $moscowStart,
+        ?int $minutes,
+        string $expectedEnd,
+    ): void {
         $local = CarbonImmutable::parse('2031-02-27 '.$time, $zone);
         $this->actingAs(User::factory()->create(['timezone' => $zone]));
-        $schedule = Schedule::create(['title' => 'Урок', 'start' => $local->setTimezone('Europe/Moscow')]);
+        $start = $local->setTimezone('Europe/Moscow');
+        $schedule = Schedule::create([
+            'title' => '0',
+            'start' => $start,
+            'end' => $minutes === null ? null : $start->addMinutes($minutes),
+        ]);
         $this->withViewErrors([])->view('student.partials.guest-seats', [
             'guestSeatsEnabled' => true,
             'guestSeatCatalogue' => collect([[
@@ -43,7 +55,9 @@ class CalendarTravelTimezoneTest extends TestCase
                 'seats_left' => null,
             ]]),
         ])->assertSee($local->translatedFormat('d F, l'))
-            ->assertSee($moscowStart.' МСК · '.$local->format('H:i').' ваше');
+            ->assertSee($moscowStart.' МСК · '.$local->format('H:i').' ваше')
+            ->assertSee($expectedEnd)
+            ->assertSee('>0</p>', false);
     }
 
     public function test_dashboard_dates_the_next_lesson_in_the_travel_zone(): void

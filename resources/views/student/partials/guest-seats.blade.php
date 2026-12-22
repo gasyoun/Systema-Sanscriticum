@@ -45,7 +45,9 @@
                     /** @var \App\Models\Schedule $schedule */
                     $schedule = $item['schedule'];
                     $start = $schedule->start;
-                    $end = $schedule->end ?: ($start ? $start->copy()->addHours(\App\Models\Schedule::DEFAULT_DURATION_HOURS) : null);
+                    $end = $start && $schedule->end?->gt($start)
+                        ? $schedule->end
+                        : $start?->copy()->addHours(\App\Models\Schedule::DEFAULT_DURATION_HOURS);
                 @endphp
 
                 <div class="flex flex-col p-4">
@@ -60,7 +62,7 @@
                         {{ $course->title }}
                     </h3>
 
-                    @if($schedule->title)
+                    @if(filled($schedule->title))
                         <p class="text-gray-500 text-xs mb-2 line-clamp-2">{{ $schedule->title }}</p>
                     @endif
 
