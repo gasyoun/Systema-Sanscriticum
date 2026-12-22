@@ -114,10 +114,6 @@ class UnissuedCertificatesReport
     {
         $tuples ??= $this->tuples();
 
-        if ($tuples->isEmpty()) {
-            return User::query()->whereRaw('1 = 0');
-        }
-
         [$sql, $bindings] = $this->tuplesSql($tuples);
         $sub = DB::query()->fromRaw('('.$sql.') AS d', $bindings);
 
@@ -182,6 +178,16 @@ class UnissuedCertificatesReport
     /** @param Collection<int, array<string, mixed>> $tuples */
     private function tuplesSql(Collection $tuples): array
     {
+        if ($tuples->isEmpty()) {
+            // Preserve the report's filterable aliases even when there are no rows.
+            return [<<<'SQL'
+                SELECT NULL AS user_id, NULL AS milestone_id, NULL AS occurrence,
+                    NULL AS course_id, NULL AS document_type, NULL AS milestone_title,
+                    NULL AS group_id, NULL AS group_name, NULL AS trigger_date
+                WHERE 1 = 0
+                SQL, []];
+        }
+
         $connection = DB::connection();
         $driver = $connection->getDriverName();
         // Omit null-valued keys: a missing path is SQL NULL, including on MySQL
