@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 const source=readFileSync(new URL('../../public/lecture-editor.js',import.meta.url),'utf8');
 
-function fixture(rebuild = false) {
+function fixture(rebuild = false, initialText = 'synthetic original') {
   const requests = [], timers = [], nodes = [];
-  let reloads = 0;
+  let reloads = 0, caret = 0;
   function element(tag) {
     const e = { tag, children: [], style: {}, dataset: {}, disabled: false, textContent: '', contentEditable: 'false', className: '', events: {},
       classList: { add(name) { e.className += ' ' + name; } },
@@ -19,11 +19,26 @@ function fixture(rebuild = false) {
     return e;
   }
   const span = element('span'), paragraph = element('p'), turn = element('div');
-  span.textContent = 'synthetic original';
+  span.textContent = initialText;
   turn.dataset = { sectionId: 'fixture', blockIndex: '0' };
   paragraph.dataset = { paraIndex: '0' };
   span.closest = () => paragraph;
-  turn.querySelectorAll = selector => selector === '.para-text' ? [span] : [];
+  const textNode = {};
+  span.contains = node => node === textNode;
+  paragraph.querySelector = selector => selector === '.para-text' ? span : null;
+  turn.querySelectorAll = selector => selector === '.para-text' ? [span] : selector === 'p[data-para-index]' ? [paragraph] : [];
+  function selection() {
+    return { rangeCount: 1, getRangeAt() {
+      return { startContainer: textNode, startOffset: caret, cloneRange() {
+        let end = 0;
+        return {
+          selectNodeContents(node) { assert.equal(node, span); },
+          setEnd(node, offset) { assert.equal(node, textNode); end = offset; },
+          toString() { return span.textContent.slice(0, end); },
+        };
+      } };
+    } };
+  }
   const save = element('button'), status = element('span'), check = element('input');
   check.checked = rebuild;
   const document = { readyState: 'complete', head: element('head'), body: element('body'),
@@ -39,7 +54,7 @@ function fixture(rebuild = false) {
     },
   };
   runInNewContext(source, {
-    document, window: { __LECTURE_BUILDER__: { patchUrl: '/fixture', draftId:'fixture' } },
+    document, window: { __LECTURE_BUILDER__: { patchUrl: '/fixture', draftId:'fixture' }, getSelection: selection },
     console: { info(){}, error(){} }, alert(){}, confirm(){return true;},
     location: { reload(){reloads++;} }, setTimeout(fn){timers.push(fn);},
     fetch(url, opts) {
@@ -49,7 +64,8 @@ function fixture(rebuild = false) {
     }
   });
   const op = nodes.find(n=>n.className === 'le-op-btn');
-  return {span, save, status, check, requests, timers, op, reloads:()=>reloads};
+  const split = nodes.find(n=>n.title === 'Разбить абзац по курсору');
+  return {span, save, status, check, requests, timers, op, split, caretAt(prefix) { caret = prefix.length; }, reloads:()=>reloads};
 }
 const tick = () => new Promise(resolve => setImmediate(resolve));
 test('save locks all edits and structural controls until synthetic acknowledgement', async () => {
@@ -103,3 +119,24 @@ test('structural operations are single flight; failure unlocks', async()=>{
   assert.equal(f.span.contentEditable,'true');
   assert.equal(f.op.disabled,false);
 });
+
+
+for (const [prefix, expectedOffset] of [
+  ['𑌅𑌆धर्मः ', 8],
+  ['🕉 धर्मः ', 8],
+  ['धर्मः ', 6],
+  ['a\u0304tmā ', 6],
+]) {
+  test('split sends PHP codepoint offset after ' + JSON.stringify(prefix), async () => {
+    const f = fixture(false, prefix + 'योगः');
+    f.caretAt(prefix);
+    f.split.click();
+    assert.equal(f.requests.length, 1);
+    assert.deepEqual(f.requests[0].data, {
+      patches: [{ section_id: 'fixture', op: 'split_para', block_index: 0, para_index: 0, offset: expectedOffset }],
+      rebuild: true,
+    });
+    f.requests[0].finish(); await tick();
+    assert.equal(f.reloads(), 1);
+  });
+}
