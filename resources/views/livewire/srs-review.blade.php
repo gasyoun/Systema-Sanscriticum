@@ -22,10 +22,11 @@
      }"
      x-init="if (mode === 'speed') startSpeed(); $watch('mode', v => { stopSpeed(); if (v === 'speed') startSpeed(); })"
      @keydown.window="
-        if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return;
+        if ($event.defaultPrevented || $event.repeat || $event.isComposing || $event.ctrlKey || $event.metaKey || $event.altKey || $event.shiftKey) return;
+        if ($event.target.isContentEditable || $event.target.closest?.('input, textarea, select, button, a, audio, video, summary')) return;
         if (mode === 'classic' || mode === 'speed' || mode === 'difficult') {
-            if (event.key === ' ' || event.key === 'Enter') { if (!revealed) { event.preventDefault(); $wire.reveal(); } }
-            else if (['1','2','3','4'].includes(event.key)) { if (revealed) { event.preventDefault(); $wire.grade(parseInt(event.key)); } }
+            if ($event.key === ' ' || $event.key === 'Enter') { if (!revealed) { $event.preventDefault(); $wire.reveal(); } }
+            else if (['1','2','3','4'].includes($event.key)) { if (revealed) { $event.preventDefault(); $wire.grade(parseInt($event.key)); } }
         }
      ">
 
