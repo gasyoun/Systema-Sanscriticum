@@ -46,6 +46,9 @@ def main(argv: list[str] | None = None) -> int:
     except json.JSONDecodeError as e:
         return fail(f"manifest.json not valid JSON: {e}")
 
+    if not isinstance(manifest, dict):
+        return fail("manifest.json must be a JSON object")
+
     for key in REQUIRED_MANIFEST:
         if key not in manifest:
             return fail(f"manifest missing key: {key}")
@@ -53,6 +56,9 @@ def main(argv: list[str] | None = None) -> int:
     columns = manifest["columns"]
     if not isinstance(columns, dict) or not columns:
         return fail("manifest.columns must be a non-empty object")
+
+    if any(not isinstance(header, str) or not header.strip() for header in columns.values()):
+        return fail("manifest.columns values must be non-empty CSV header strings")
 
     if "translation" not in columns and "translation" not in columns.values():
         # allow either field-name keys or header values
@@ -65,9 +71,13 @@ def main(argv: list[str] | None = None) -> int:
 
     total_rows = 0
     for level in levels:
+        if not isinstance(level, dict):
+            return fail("manifest.levels entries must be objects")
         for k in ("index", "name", "file"):
             if k not in level:
                 return fail(f"level missing key {k}: {level}")
+        if not isinstance(level["file"], str) or not level["file"].strip():
+            return fail("level file must be a non-empty string")
         csv_path = root / level["file"]
         if not csv_path.is_file():
             return fail(f"level file missing: {csv_path}")
