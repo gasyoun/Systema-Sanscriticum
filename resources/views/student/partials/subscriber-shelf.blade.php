@@ -18,7 +18,7 @@
                         <div style="font-size: 13px; color: #7f8c8d; margin-bottom: 10px;">{{ $magnet->description }}</div>
                     @endif
                     @if ($url)
-                        <a href="{{ $url }}" target="_blank" rel="noopener"
+                        <a href="{{ $url }}" target="_blank" rel="noopener" aria-label="Скачать / открыть: {{ $magnet->title }}"
                             style="display: inline-block; padding: 8px 16px; background: #E85C24; color: #fff; border-radius: 8px; font-size: 13px; font-weight: 700; text-decoration: none;">
                             Скачать / открыть
                         </a>
