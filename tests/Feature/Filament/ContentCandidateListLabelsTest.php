@@ -16,8 +16,10 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 final class ContentCandidateListLabelsTest extends TestCase
@@ -57,6 +59,66 @@ final class ContentCandidateListLabelsTest extends TestCase
         }
         Queue::assertNothingPushed();
         Mail::assertNothingSent();
+    }
+
+    public function test_content_list_can_filter_existing_vk_and_scheduled_codes(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        config(['features.content_from_lectures' => true]);
+        $fixtures = [
+            [ContentCandidate::TYPE_VK_POST, ContentCandidate::STATUS_DRAFT],
+            [ContentCandidate::TYPE_VK_POST, ContentCandidate::STATUS_SCHEDULED],
+            [ContentCandidate::TYPE_EMAIL_BLAST, ContentCandidate::STATUS_SCHEDULED],
+            [ContentCandidate::TYPE_ARTICLE, ContentCandidate::STATUS_DRAFT],
+            ['fixture-type', 'fixture-status'],
+        ];
+        $records = [];
+        foreach ($fixtures as $i => [$type, $status]) {
+            $id = DB::table('content_candidates')->insertGetId([
+                'type' => $type, 'status' => $status, 'title' => 'Fixture candidate '.$i,
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            $records[] = ContentCandidate::findOrFail($id);
+        }
+        [$vkDraft, $vkScheduled, $emailScheduled, $articleDraft, $unknown] = $records;
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]));
+
+        $response = $this->get(ContentCandidateResource::getUrl('index'))->assertOk()
+            ->assertSeeText('Пост ВК')->assertSeeText('Запланирован');
+        $page = new Crawler($response->getContent());
+        $vkOption = $page->filter('option[value="vk_post"]');
+        $scheduledOption = $page->filter('option[value="scheduled"]');
+        $this->assertCount(1, $vkOption);
+        $this->assertSame('Пост ВК', $vkOption->text());
+        $this->assertCount(1, $scheduledOption);
+        $this->assertSame('Запланирован', $scheduledOption->text());
+
+        $table = Livewire::test(ListContentCandidates::class)->assertCanSeeTableRecords($records);
+        $this->assertSame('Пост ВК', $table->instance()->getTable()->getFilter('type')->getOptions()[ContentCandidate::TYPE_VK_POST]);
+        $this->assertSame('Запланирован', $table->instance()->getTable()->getFilter('status')->getOptions()[ContentCandidate::STATUS_SCHEDULED]);
+        $table->filterTable('type', ContentCandidate::TYPE_VK_POST)
+            ->assertCanSeeTableRecords([$vkDraft, $vkScheduled])
+            ->assertCanNotSeeTableRecords([$emailScheduled, $articleDraft, $unknown])
+            ->filterTable('status', ContentCandidate::STATUS_SCHEDULED)
+            ->assertCanSeeTableRecords([$vkScheduled])
+            ->assertCanNotSeeTableRecords([$vkDraft, $emailScheduled, $articleDraft, $unknown])
+            ->removeTableFilter('type')
+            ->assertCanSeeTableRecords([$vkScheduled, $emailScheduled])
+            ->assertCanNotSeeTableRecords([$vkDraft, $articleDraft, $unknown])
+            ->removeTableFilter('status')
+            ->assertCanSeeTableRecords($records);
+
+        foreach ($records as $record) {
+            $this->assertSame($record->getAttributes(), $record->fresh()->getAttributes());
+        }
+        $this->assertSame(count($records), ContentCandidate::count());
+        Queue::assertNothingPushed();
+        Mail::assertNothingSent();
+        Notification::assertNothingSent();
     }
 
     public function test_content_list_omits_draft_payload_and_unused_lesson_attributes(): void
