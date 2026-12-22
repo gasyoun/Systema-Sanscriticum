@@ -9,6 +9,7 @@ use App\Models\SrsDeck;
 use App\Models\User;
 use App\Services\Srs\SrsOnboardingFromGames;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -35,7 +36,7 @@ class SrsOnboardingFromGamesTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function flag_off_is_a_no_op_even_with_play_history(): void
     {
         config(['srs.enabled' => false]);
@@ -49,7 +50,7 @@ class SrsOnboardingFromGamesTest extends TestCase
         $this->assertDatabaseCount('srs_cards', 0);
     }
 
-    /** @test */
+    #[Test]
     public function empty_guest_history_is_a_no_op(): void
     {
         config(['srs.enabled' => true]);
@@ -61,7 +62,7 @@ class SrsOnboardingFromGamesTest extends TestCase
         $this->assertDatabaseCount('srs_decks', 0);
     }
 
-    /** @test */
+    #[Test]
     public function null_anon_id_is_a_no_op(): void
     {
         config(['srs.enabled' => true]);
@@ -73,7 +74,7 @@ class SrsOnboardingFromGamesTest extends TestCase
         $this->assertDatabaseCount('srs_decks', 0);
     }
 
-    /** @test */
+    #[Test]
     public function import_is_capped_at_20_distinct_lemmas(): void
     {
         config(['srs.enabled' => true]);
@@ -90,7 +91,7 @@ class SrsOnboardingFromGamesTest extends TestCase
         $this->assertDatabaseCount('srs_cards', 20);
     }
 
-    /** @test */
+    #[Test]
     public function distinct_lemmas_are_deduped_across_events(): void
     {
         config(['srs.enabled' => true]);
@@ -104,7 +105,7 @@ class SrsOnboardingFromGamesTest extends TestCase
         $this->assertDatabaseCount('srs_cards', 2);
     }
 
-    /** @test */
+    #[Test]
     public function second_login_creates_no_duplicate_cards_and_subscribes_once(): void
     {
         config(['srs.enabled' => true]);
@@ -125,7 +126,7 @@ class SrsOnboardingFromGamesTest extends TestCase
         $this->assertSame(1, $deck->subscribers()->count());
     }
 
-    /** @test */
+    #[Test]
     public function deck_is_a_system_deck_with_the_stable_slug(): void
     {
         config(['srs.enabled' => true]);
@@ -140,7 +141,7 @@ class SrsOnboardingFromGamesTest extends TestCase
         $this->assertSame('system', $deck->visibility);
     }
 
-    /** @test */
+    #[Test]
     public function two_users_sharing_a_lemma_do_not_duplicate_the_card(): void
     {
         config(['srs.enabled' => true]);
@@ -158,14 +159,14 @@ class SrsOnboardingFromGamesTest extends TestCase
         $this->assertSame(2, $deck->subscribers()->count());
     }
 
-    /** @test */
+    #[Test]
     public function import_endpoint_requires_auth(): void
     {
         $this->postJson('/api/games/srs-onboarding-import', ['anon_id' => 'guest006'])
             ->assertUnauthorized();
     }
 
-    /** @test */
+    #[Test]
     public function import_endpoint_reports_imported_count_for_the_authenticated_caller(): void
     {
         config(['srs.enabled' => true]);
@@ -187,7 +188,7 @@ class SrsOnboardingFromGamesTest extends TestCase
             ->assertJson(['imported' => 1]);
     }
 
-    /** @test */
+    #[Test]
     public function import_endpoint_rejects_anon_id_never_sent_by_this_session(): void
     {
         config(['srs.enabled' => true]);
