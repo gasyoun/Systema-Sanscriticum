@@ -85,13 +85,17 @@ function speakAvailable() { return speechOK && !!hiVoice; }
 /* ---------- состояние и прогресс ---------- */
 var LS_KEY = 'devanagari-course-v1';
 var state = { modules: {}, scores: {}, hw: {}, final: null };
+function scormAvailable() {
+  return typeof SCORM !== 'undefined' && SCORM && typeof SCORM.available === 'function' && SCORM.available();
+}
 function loadState() {
+  var raw = null;
   try {
-    var raw = localStorage.getItem(LS_KEY);
+    raw = localStorage.getItem(LS_KEY);
     if (raw) { var p = JSON.parse(raw); if (p && p.modules) state = p; }
   } catch (e) {}
   /* подмешиваем SCORM suspend_data, если локально пусто */
-  if (!localStorage.getItem(LS_KEY) && SCORM.available()) {
+  if (!raw && scormAvailable()) {
     try {
       var s = SCORM.getSuspend();
       if (s) { var q = JSON.parse(s); if (q && q.modules) state = q; }
@@ -100,7 +104,7 @@ function loadState() {
 }
 function saveState() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
-  if (SCORM.available()) {
+  if (scormAvailable()) {
     SCORM.setSuspend(JSON.stringify(state));
     SCORM.setLocation(location.hash || '#/');
   }
@@ -1070,7 +1074,7 @@ function exFinal(zone, b, exId) {
       state.final = { best: Math.max(pct, state.final ? state.final.best : 0), passed: !!(pct >= 80 || (state.final && state.final.passed)), date: new Date().toISOString() };
       saveState();
       updatePill();
-      if (SCORM.available()) {
+      if (scormAvailable()) {
         SCORM.reportScore(state.final.best);
         if (state.final.passed) SCORM.reportStatus('completed');
       }
