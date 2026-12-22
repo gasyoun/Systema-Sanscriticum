@@ -12,6 +12,7 @@ use App\Models\ScheduleAccessGrant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -91,7 +92,7 @@ class CabinetGuestSeatsTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function dashboard_offers_the_guest_course(): void
     {
         $this->actingAs($this->student)
@@ -102,7 +103,7 @@ class CabinetGuestSeatsTest extends TestCase
             ->assertSee('Занять место');
     }
 
-    /** @test */
+    #[Test]
     public function hybrid_home_offers_the_guest_course(): void
     {
         config()->set('features.cabinet_hybrid', true);
@@ -115,7 +116,7 @@ class CabinetGuestSeatsTest extends TestCase
             ->assertSee('Занять место');
     }
 
-    /** @test */
+    #[Test]
     public function dashboard_shows_at_most_two_guest_courses(): void
     {
         // Четыре гостевых курса в пуле → в блоке не больше двух карточек.
@@ -130,7 +131,7 @@ class CabinetGuestSeatsTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function dashboard_rotates_guest_courses_by_week(): void
     {
         Carbon::setTestNow('2026-12-07 12:00:00'); // ISO week 50
@@ -201,7 +202,7 @@ class CabinetGuestSeatsTest extends TestCase
         parent::tearDown();
     }
 
-    /** @test */
+    #[Test]
     public function dashboard_hides_the_course_once_the_right_is_used(): void
     {
         $this->bookSeat();
@@ -212,7 +213,7 @@ class CabinetGuestSeatsTest extends TestCase
             ->assertDontSee('одно бесплатное живое занятие');
     }
 
-    /** @test */
+    #[Test]
     public function dashboard_hides_catalogue_when_flag_is_off(): void
     {
         config()->set('features.cross_course_guest_seats', false);
@@ -223,7 +224,7 @@ class CabinetGuestSeatsTest extends TestCase
             ->assertDontSee('одно бесплатное живое занятие');
     }
 
-    /** @test */
+    #[Test]
     public function dashboard_ignores_courses_without_the_admin_flag(): void
     {
         $this->guestCourse->forceFill(['guest_visit_enabled' => false])->save();
@@ -234,7 +235,7 @@ class CabinetGuestSeatsTest extends TestCase
             ->assertDontSee('одно бесплатное живое занятие');
     }
 
-    /** @test */
+    #[Test]
     public function calendar_shows_granted_foreign_session_with_badge(): void
     {
         $this->bookSeat();
@@ -247,7 +248,7 @@ class CabinetGuestSeatsTest extends TestCase
             ->assertSee('Освободить место');
     }
 
-    /** @test */
+    #[Test]
     public function calendar_hides_foreign_session_without_a_seat(): void
     {
         $this->actingAs($this->student)
@@ -256,7 +257,7 @@ class CabinetGuestSeatsTest extends TestCase
             ->assertDontSee('Гостевое занятие по пранаяме');
     }
 
-    /** @test */
+    #[Test]
     public function calendar_hides_attendance_notices_for_guest_cards(): void
     {
         config()->set('features.attendance_notices', true);
