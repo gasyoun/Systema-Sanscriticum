@@ -25,26 +25,21 @@ class ProductLadderAnchors
     {
         $catalogUrl = route('shop.index');
 
-        // The advertised «за блок» amount must come from a whole-block offer.
-        $minBlockPrice = Tariff::query()
-            ->where('is_active', true)
-            ->where('type', 'block')
-            ->whereNull('block_half')
-            ->whereHas('course', fn ($q) => PrivateArchiveEligibility::scopePublic($q->where('is_visible', true)))
-            ->min('price');
-
-        $minRecordedPrice = Tariff::query()
-            ->where('is_active', true)
-            ->whereHas('course', fn ($q) => PrivateArchiveEligibility::scopePublic($q->where('is_visible', true))->where('format', 'recorded'))
-            ->min('price');
-
-        // Живой курс целиком (H1293): full-тариф видимого живого курса — одна
-        // оплата вместо поблочных. Только чтение, ценовая логика не меняется.
-        $minLiveFullPrice = Tariff::query()
-            ->where('is_active', true)
-            ->where('type', 'full')
-            ->whereHas('course', fn ($q) => PrivateArchiveEligibility::scopePublic($q->where('is_visible', true))->where('format', 'live'))
-            ->min('price');
+        // All three public price anchors share the same active, visible course scope.
+        // The whole-block minimum excludes halves; recorded and live-full keep their existing predicates.
+        $visibleCourses = PrivateArchiveEligibility::scopePublic(Course::query()->where('is_visible', true))
+            ->select(['id', 'format']);
+        $prices = Tariff::query()
+            ->where('tariffs.is_active', true)
+            ->joinSub($visibleCourses, 'visible_courses', fn ($join) => $join->on('tariffs.course_id', '=', 'visible_courses.id'))
+            ->selectRaw('MIN(CASE WHEN tariffs.type = ? AND tariffs.block_half IS NULL THEN tariffs.price END) AS min_block_price', ['block'])
+            ->selectRaw('MIN(CASE WHEN visible_courses.format = ? THEN tariffs.price END) AS min_recorded_price', ['recorded'])
+            ->selectRaw('MIN(CASE WHEN visible_courses.format = ? AND tariffs.type = ? THEN tariffs.price END) AS min_live_full_price', ['live', 'full'])
+            ->toBase()
+            ->first();
+        $minBlockPrice = $prices?->min_block_price;
+        $minRecordedPrice = $prices?->min_recorded_price;
+        $minLiveFullPrice = $prices?->min_live_full_price;
 
         // Бесплатная ступень: публичный пример курса, иначе открытое занятие для новичков.
         $freePreviewCourse = PrivateArchiveEligibility::scopePublic(Course::query())
