@@ -4,7 +4,26 @@
      toggle-эндпоинтом, строка уходит по событию favorite-toggled. --}}
 @if (config('features.course_favorites', false) && isset($favorites) && $favorites->isNotEmpty())
     <div class="mb-8" id="favorites-card" data-favorites-card
-         x-data="{ remove(event) { const row = event.target.closest('[data-favorite-row]'); if (row) { row.remove(); } } }"
+         x-data="{
+             remove(event) {
+                 const root = this.$root;
+                 const row = event.target.closest?.('[data-favorite-row]');
+                 if (!row || !root.contains(row)) return;
+                 const hadFocus = row.contains(document.activeElement);
+                 row.remove();
+                 const remaining = root.querySelector('[data-favorite-row]');
+                 if (remaining) {
+                     if (hadFocus) remaining.querySelector('[data-favorite]')?.focus();
+                 } else {
+                     const main = root.closest('main');
+                     root.remove();
+                     if (hadFocus && main) {
+                         if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+                         main.focus({ preventScroll: true });
+                     }
+                 }
+             }
+         }"
          x-on:favorite-toggled.document="if (! $event.detail.favorited) remove($event)">
         <div class="flex items-center justify-between mb-3">
             <h2 class="text-sm font-extrabold text-gray-900 uppercase tracking-wider">
