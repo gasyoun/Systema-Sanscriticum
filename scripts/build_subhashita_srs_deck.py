@@ -54,8 +54,15 @@ def docx_paras(path: Path):
         xml = z.read("word/document.xml")
     root = ET.fromstring(xml)
     out = []
+    separators = {W + "br", W + "cr", W + "tab"}
     for p in root.iter(W + "p"):
-        t = "".join(n.text or "" for n in p.iter(W + "t"))
+        # Keep each DOCX paragraph a single string, but never concatenate
+        # words across a manual line break or tab. Adjacent formatting runs
+        # without an explicit separator must still join verbatim.
+        t = "".join(
+            (n.text or "") if n.tag == W + "t" else " " if n.tag in separators else ""
+            for n in p.iter()
+        )
         if t.strip():
             out.append(t.strip())
     return out
