@@ -20,6 +20,28 @@ class CalendarTravelTimezoneTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_dashboard_dates_the_next_lesson_in_the_travel_zone(): void
+    {
+        config(['features.cabinet_hybrid' => true]);
+        $this->travelTo(CarbonImmutable::parse('2031-02-27 21:00', 'Europe/Moscow'));
+        $student = User::factory()->create(['timezone' => 'Europe/Moscow']);
+        $student->forceFill(['tz_override' => 'Asia/Kolkata', 'tz_override_until' => '2031-03-01'])->save();
+        $group = Group::create(['name' => 'Практика']);
+        $student->groups()->attach($group);
+        Schedule::create(['group_id' => $group->id, 'title' => 'Урок', 'start' => now()->addHour()]);
+
+        $this->actingAs($student);
+        $meta = $this->get(route('student.dashboard'))->assertOk()->viewData('nearestLive')['meta'];
+        $this->assertStringStartsWith('28 ', $meta);
+        $this->assertStringEndsWith('22:00 МСК · 00:30 ваше · Практика', $meta);
+
+        $this->travelTo(now()->addMinutes(40));
+        $response = $this->get(route('student.dashboard'))->assertOk()->assertSee('Сегодня, 22:00 МСК · 00:30 ваше · Практика');
+        $page = new Crawler($response->getContent());
+        $date = $page->filterXPath('//h2[contains(., "Добро пожаловать")]/following-sibling::p[1]')->text();
+        $this->assertSame(now('Asia/Kolkata')->translatedFormat('l, d F'), $date);
+    }
+
     public static function travelZones(): array
     {
         return [
