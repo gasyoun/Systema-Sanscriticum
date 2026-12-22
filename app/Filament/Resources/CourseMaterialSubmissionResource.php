@@ -81,7 +81,7 @@ class CourseMaterialSubmissionResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->query(CourseMaterialSubmission::query()->with(['course', 'submittedBy:id,name', 'reviewedBy:id,name']))
+            ->query(CourseMaterialSubmission::query()->with(['course:id,title', 'submittedBy:id,name', 'reviewedBy:id,name']))
             ->defaultSort('updated_at', 'desc')
             ->columns([
                 TextColumn::make('course.title')->label('Курс')->searchable()->wrap()->limit(60),
