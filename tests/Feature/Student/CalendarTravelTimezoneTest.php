@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Student;
 
+use App\Models\Course;
 use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\User;
@@ -19,6 +20,31 @@ use Tests\TestCase;
 class CalendarTravelTimezoneTest extends TestCase
 {
     use RefreshDatabase;
+
+    public static function openLessonStarts(): array
+    {
+        return [
+            ['Asia/Kolkata', '00:30', '22:00'],
+            ['America/Los_Angeles', '23:30', '10:30'],
+        ];
+    }
+
+    #[DataProvider('openLessonStarts')]
+    public function test_open_lesson_date_matches_the_local_start(string $zone, string $time, string $moscowStart): void
+    {
+        $local = CarbonImmutable::parse('2031-02-27 '.$time, $zone);
+        $this->actingAs(User::factory()->create(['timezone' => $zone]));
+        $schedule = Schedule::create(['title' => 'Урок', 'start' => $local->setTimezone('Europe/Moscow')]);
+        $this->withViewErrors([])->view('student.partials.guest-seats', [
+            'guestSeatsEnabled' => true,
+            'guestSeatCatalogue' => collect([[
+                'course' => new Course(['title' => 'Практика']),
+                'schedule' => $schedule,
+                'seats_left' => null,
+            ]]),
+        ])->assertSee($local->translatedFormat('d F, l'))
+            ->assertSee($moscowStart.' МСК · '.$local->format('H:i').' ваше');
+    }
 
     public function test_dashboard_dates_the_next_lesson_in_the_travel_zone(): void
     {
