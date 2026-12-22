@@ -76,6 +76,7 @@ class ContentCandidateResource extends Resource
             ContentCandidate::TYPE_ARTICLE => 'Статья',
             ContentCandidate::TYPE_STUDY_ARTIFACT => 'Учебный материал',
             ContentCandidate::TYPE_EMAIL_BLAST => 'Рассылка',
+            ContentCandidate::TYPE_VK_POST => 'Пост ВК',
         ];
         $statuses = [
             ContentCandidate::STATUS_DRAFT => 'Черновик',
@@ -83,15 +84,16 @@ class ContentCandidateResource extends Resource
             ContentCandidate::STATUS_PUBLISHED => 'Опубликован',
             ContentCandidate::STATUS_DISCARDED => 'Отклонён',
             ContentCandidate::STATUS_FAILED => 'Ошибка',
+            ContentCandidate::STATUS_SCHEDULED => 'Запланирован',
         ];
 
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('type')->label('Тип')->badge()
-                    ->formatStateUsing(fn (string $state): string => $types[$state] ?? ($state === ContentCandidate::TYPE_VK_POST ? 'Пост ВК' : $state)),
+                    ->formatStateUsing(fn (string $state): string => $types[$state] ?? $state),
                 Tables\Columns\TextColumn::make('status')->label('Статус')->badge()
-                    ->formatStateUsing(fn (string $state): string => $statuses[$state] ?? ($state === ContentCandidate::STATUS_SCHEDULED ? 'Запланирован' : $state)),
+                    ->formatStateUsing(fn (string $state): string => $statuses[$state] ?? $state),
                 Tables\Columns\TextColumn::make('lesson.title')->label('Лекция')->searchable()->wrap(),
                 Tables\Columns\TextColumn::make('title')->label('Заголовок')->searchable()->wrap(),
                 Tables\Columns\TextColumn::make('channel_target')->label('Канал'),
