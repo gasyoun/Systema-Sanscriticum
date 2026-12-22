@@ -13,6 +13,7 @@ use App\Support\StartChteniyaSrsDeck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -77,7 +78,7 @@ class CabinetReadingPackSrsTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function an_entitled_student_adds_the_tapped_lemma_to_their_private_deck(): void
     {
         $this->enableBothGates();
@@ -105,7 +106,7 @@ class CabinetReadingPackSrsTest extends TestCase
         $this->assertSame('1', $card->fields['locus']);
     }
 
-    /** @test */
+    #[Test]
     public function tapping_the_same_word_twice_does_not_create_a_second_card(): void
     {
         $this->enableBothGates();
@@ -119,7 +120,7 @@ class CabinetReadingPackSrsTest extends TestCase
         $this->assertSame(1, SrsCard::query()->count());
     }
 
-    /** @test */
+    #[Test]
     public function a_lemma_the_bulk_import_already_gave_them_is_not_duplicated(): void
     {
         // The whole reason StartChteniyaSrsDeck exists: H2106's import and this POST share
@@ -146,7 +147,7 @@ class CabinetReadingPackSrsTest extends TestCase
         $this->assertSame(1, SrsCard::query()->count());
     }
 
-    /** @test */
+    #[Test]
     public function a_logged_in_student_without_the_cohort_cannot_post(): void
     {
         $this->enableBothGates();
@@ -159,7 +160,7 @@ class CabinetReadingPackSrsTest extends TestCase
         $this->assertSame(0, SrsDeck::query()->count());
     }
 
-    /** @test */
+    #[Test]
     public function a_guest_is_redirected_to_login(): void
     {
         $this->enableBothGates();
@@ -168,7 +169,7 @@ class CabinetReadingPackSrsTest extends TestCase
             ->assertRedirect('/login');
     }
 
-    /** @test */
+    #[Test]
     public function either_flag_off_404s_even_for_an_entitled_student(): void
     {
         config(['features.kosha_reader' => true, 'features.start_chteniya_cohort' => false]);
@@ -185,7 +186,7 @@ class CabinetReadingPackSrsTest extends TestCase
         $this->assertSame(0, SrsCard::query()->count());
     }
 
-    /** @test */
+    #[Test]
     public function an_unoffered_slug_or_an_out_of_range_position_404s(): void
     {
         $this->enableBothGates();
@@ -202,7 +203,7 @@ class CabinetReadingPackSrsTest extends TestCase
         $this->assertSame(0, SrsCard::query()->count());
     }
 
-    /** @test */
+    #[Test]
     public function a_post_without_positions_is_rejected(): void
     {
         $this->enableBothGates();
@@ -214,7 +215,7 @@ class CabinetReadingPackSrsTest extends TestCase
         $this->assertSame(0, SrsCard::query()->count());
     }
 
-    /** @test */
+    #[Test]
     public function the_cabinet_page_offers_one_button_per_token_that_has_a_lemma(): void
     {
         // The degrade rule made structural: a token with no lemma gets no button, so the
@@ -241,7 +242,7 @@ class CabinetReadingPackSrsTest extends TestCase
         $this->assertSame($withLemma, substr_count((string) $html, '+ в колоду'));
     }
 
-    /** @test */
+    #[Test]
     public function the_public_demo_page_gets_no_add_to_srs_controls(): void
     {
         config(['features.kosha_reader' => true, 'features.start_chteniya_cohort' => false]);
