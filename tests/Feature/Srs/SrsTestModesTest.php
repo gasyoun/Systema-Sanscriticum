@@ -360,6 +360,19 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_mc_offers_classic_when_only_the_correct_answer_remains(): void
+    {
+        $cards = $this->makeDeckWithCards(2)->cards()->orderBy('id')->get();
+        $cards[0]->update(['fields' => ['iast' => 'deva', 'translation' => 'одно слово']]);
+        $cards[1]->update(['fields' => ['iast' => 'sura', 'translation' => 'одно  слово']]);
+        Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'mc'])
+            ->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->assertSet('mcChoices', [])->assertSee('Перейти в классику')
+            ->call('chooseMc', 0, $cards[0]->id)->call('setMode', 'classic')
+            ->assertSet('mode', 'classic')->assertRedirect(url('/dvaram/koloda/test-deck'));
+        $this->assertDatabaseCount('srs_review_logs', 0);
+    }
+
     public function test_mc_choices_distinguish_numeric_strings_and_collapse_html_spaces(): void
     {
         $cards = $this->makeDeckWithCards(6)->cards()->orderBy('id')->get();

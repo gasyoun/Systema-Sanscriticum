@@ -59,10 +59,13 @@ final class DistractorSampler
      */
     public function choices(SrsDeck $deck, SrsCard $correct, int $wrongCount = 3): array
     {
-        $answer = CardFace::answer($correct);
-        $items = [['text' => $answer, 'correct' => true]];
+        $wrongAnswers = $this->sample($deck, $correct, $wrongCount);
+        if ($wrongAnswers === []) {
+            return [];
+        }
+        $items = [['text' => CardFace::answer($correct), 'correct' => true]];
 
-        foreach ($this->sample($deck, $correct, $wrongCount) as $wrong) {
+        foreach ($wrongAnswers as $wrong) {
             $items[] = ['text' => $wrong, 'correct' => false];
         }
 
