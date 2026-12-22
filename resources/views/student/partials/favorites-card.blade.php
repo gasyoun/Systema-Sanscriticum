@@ -51,6 +51,7 @@
                     </div>
                     @include('shop.partials.favorite-heart', [
                         'favoriteKey' => $favorite->heartKey,
+                        'favoriteLabel' => $favorite->title,
                         'favorited' => true,
                     ])
                 </div>
