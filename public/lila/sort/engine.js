@@ -105,7 +105,11 @@
 
     // tray
     var trayWrap = el("div", "tray");
-    trayWrap.appendChild(el("p", "tray-label", "Карточки"));
+    var trayLabel = el("p", "tray-label");
+    var trayTarget = el("button", "group-target", "Карточки · вернуть выбранную");
+    trayTarget.type = "button";
+    trayLabel.appendChild(trayTarget);
+    trayWrap.appendChild(trayLabel);
     var tray = el("div", "drop");
     tray.dataset.gi = "tray";
     trayWrap.appendChild(tray);
@@ -246,15 +250,20 @@
         }
       });
     });
-    board.addEventListener("keydown", function (e) {
+    function cancelSelection(e) {
       if (e.key !== "Escape" || !selected || !e.target.closest(".group-target")) return;
       e.preventDefault();
       var card = selected;
       clearSelection();
       card.focus();
-    });
+    }
+    board.addEventListener("keydown", cancelSelection);
+    trayWrap.addEventListener("keydown", cancelSelection);
     trayWrap.addEventListener("click", function (e) {
-      if (selected && !e.target.closest(".card")) place(selected, tray);
+      if (selected && !e.target.closest(".card")) {
+        var fromKeyboard = e.detail === 0 && e.target.closest(".group-target") !== null;
+        place(selected, tray, fromKeyboard);
+      }
     });
 
     function check() {

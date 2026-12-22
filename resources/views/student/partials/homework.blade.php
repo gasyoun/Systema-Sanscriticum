@@ -284,20 +284,20 @@
                 @if($hwIsRework)
                     <p class="text-sm text-red-600 font-semibold mb-3"><i class="fas fa-rotate-left mr-1.5"></i>Преподаватель вернул работу — внесите правки и отправьте снова.</p>
                 @elseif($hwIsSubmitted)
-                    <p class="text-sm text-blue-700 font-semibold mb-3"><i class="fas fa-pen-to-square mr-1.5"></i>Работа уже на проверке — можно дополнить текст или файлы. Преподаватель увидит новое сообщение в переписке.</p>
+                    <p class="text-sm text-blue-700 font-semibold mb-3"><i class="fas fa-pen-to-square mr-1.5"></i>{{ $hwUnreviewed ? 'Работа сохранена — можно дополнить текст или файлы. На этом курсе работы не проверяются преподавателем.' : 'Работа уже на проверке — можно дополнить текст или файлы. Преподаватель увидит новое сообщение в переписке.' }}</p>
                 @endif
 
                 <label class="block text-[11px] font-extrabold uppercase tracking-wider text-gray-400 mb-1.5">Ваш ответ</label>
                 <textarea name="body" rows="5"
                           class="w-full rounded-2xl border border-gray-200 bg-gray-50 p-4 focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition text-sm resize-y"
-                          placeholder="Опишите решение, добавьте комментарий для преподавателя...">{{ $lastStudentBody }}</textarea>
+                          placeholder="{{ $hwUnreviewed ? 'Опишите решение…' : 'Опишите решение, добавьте комментарий для преподавателя...' }}">{{ $lastStudentBody }}</textarea>
 
                 @if(\App\Support\HomeworkFrameGate::appliesTo($lesson))
                     <div class="mt-4 rounded-2xl border border-orange-200 bg-orange-50/40 p-4" data-testid="homework-frame-fields">
                         <p class="text-[11px] font-extrabold uppercase tracking-wider text-brand mb-1">
                             Покажите ход работы <span class="text-red-500">*</span>
                         </p>
-                        <p class="text-xs text-gray-500 mb-3">Обязательно при отправке на проверку; черновик можно сохранить без этих полей.</p>
+                        <p class="text-xs text-gray-500 mb-3">{{ $hwUnreviewed ? 'Обязательно при сдаче работы; черновик можно сохранить без этих полей.' : 'Обязательно при отправке на проверку; черновик можно сохранить без этих полей.' }}</p>
                         @foreach(\App\Support\HomeworkFrameGate::FIELDS as $name => $meta)
                             <label class="block mb-3 last:mb-0">
                                 <span class="block text-xs font-bold text-gray-700 mb-1">{{ $meta['label'] }}</span>
@@ -345,7 +345,7 @@
                     <button type="submit" name="action" value="submit"
                             class="flex-1 bg-brand hover:bg-brand-hover text-white font-extrabold py-3.5 px-4 rounded-xl shadow-lg transition-all text-sm uppercase tracking-wider">
                         <i class="fas {{ $hwIsSubmitted || $hwIsRework ? 'fa-rotate' : 'fa-paper-plane' }} mr-2"></i>
-                        {{ $hwIsSubmitted ? 'Обновить работу' : ($hwIsRework ? 'Отправить снова' : 'Отправить на проверку') }}
+                        {{ $hwIsSubmitted ? 'Обновить работу' : ($hwIsRework ? 'Отправить снова' : ($hwUnreviewed ? 'Сохранить работу' : 'Отправить на проверку')) }}
                     </button>
                     @unless($hwIsSubmitted)
                         <button type="submit" name="action" value="draft"

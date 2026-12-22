@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Support\Impersonation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -37,6 +38,8 @@ class CabinetTourTest extends TestCase
         $resp->assertSee('open-cabinet-tour', false);
         // Финальный CTA ведёт в существующий quiz «Проверить кабинет».
         $resp->assertSee(route('student.cabinet-mastery'), false);
+        $tour = (new Crawler($resp->getContent()))->filter('[data-testid="cabinet-tour"]');
+        $this->assertSame('close(true)', $tour->selectLink('Проверить кабинет')->attr('x-on:click'));
     }
 
     public function test_flag_off_renders_no_tour(): void

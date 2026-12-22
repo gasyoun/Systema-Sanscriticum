@@ -151,21 +151,31 @@
             return file || null;
         }
 
+        const previewUrls = new WeakMap();
+        function updatePreview(preview, file) {
+            const previous = previewUrls.get(preview);
+            if (previous) URL.revokeObjectURL(previous);
+            previewUrls.delete(preview);
+            preview.classList.toggle('hidden', !file);
+            if (file) {
+                const url = URL.createObjectURL(file);
+                previewUrls.set(preview, url);
+                preview.src = url;
+            } else {
+                preview.removeAttribute('src');
+            }
+        }
+
         const avatar = document.getElementById('avatar');
         const avatarPreview = document.getElementById('avatar-preview');
         avatar.addEventListener('change', function () {
-            const file = check(avatar);
-            avatarPreview.classList.toggle('hidden', !file);
-            if (file) avatarPreview.src = URL.createObjectURL(file);
+            updatePreview(avatarPreview, check(avatar));
         });
 
         const video = document.getElementById('video');
         const videoPreview = document.getElementById('video-preview');
         video.addEventListener('change', function () {
-            const file = check(video);
-            videoPreview.classList.toggle('hidden', !file);
-            if (file) videoPreview.src = URL.createObjectURL(file);
-            else videoPreview.removeAttribute('src');
+            updatePreview(videoPreview, check(video));
         });
 
         form.addEventListener('submit', function () {

@@ -26,11 +26,11 @@
                    class="flex items-baseline justify-between gap-4 px-4 py-3 rounded-xl bg-[#161b28] border border-gray-700/60 hover:border-brand/50 transition-colors">
                     <span class="text-gray-200">
                         @if(count($packs) > 1)
-                            <span class="text-gray-600 mr-2">{{ $entry['position'] }}.</span>
+                            <span class="text-gray-400 mr-2">{{ $entry['position'] }}.</span>
                         @endif
                         {{ $entry['title'] }}
                     </span>
-                    <span class="text-gray-500 text-xs shrink-0">
+                    <span class="text-gray-400 text-xs shrink-0">
                         {{ $entry['stats']['sentences'] }} предл. · {{ $entry['stats']['tokens'] }} слов
                     </span>
                 </a>

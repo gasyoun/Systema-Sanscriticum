@@ -134,6 +134,7 @@
             {{-- CTA финального слайда: существующий quiz «Проверить кабинет» --}}
             <a href="{{ route('student.cabinet-mastery') }}"
                x-show="step === total - 1"
+               x-on:click="close(true)"
                class="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 text-sm font-bold hover:border-brand hover:text-brand transition-colors shadow-sm">
                 <i class="fas fa-clipboard-check"></i> Проверить кабинет
             </a>

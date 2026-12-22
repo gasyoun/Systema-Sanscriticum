@@ -164,8 +164,10 @@ class CourseCatalog extends Component
     #[Computed]
     public function teachers()
     {
+        $visibleCourses = fn ($q) => PrivateArchiveEligibility::scopePublic($q->withOwnCatalogCard()->where('is_visible', true));
+
         return Teacher::query()
-            ->whereHas('courses', fn ($q) => PrivateArchiveEligibility::scopePublic($q->withOwnCatalogCard()->where('is_visible', true)))
+            ->where(fn ($query) => $query->whereHas('courses', $visibleCourses)->orWhereHas('coTaughtCourses', $visibleCourses))
             ->orderBy('name')
             ->get(['id', 'name']);
     }

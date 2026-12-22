@@ -120,11 +120,11 @@
                                 $already = in_array($item->getKey(), $votedItemIds, true);
                                 $teacherUrl = $itemTeacherUrls[$item->getKey()] ?? null;
                                 $myPref = $votedItemPrefs[$item->getKey()] ?? null; // H4206
-                                // Название курса кликабельно всегда: привязанный
-                                // курс → страница курса; без привязки → поиск каталога.
-                                $titleUrl = $item->course && $item->course->is_visible
+                                // Если публичной страницы курса ещё нет, оставить
+                                // название на карточке голосования, как в итогах шапки.
+                                $titleUrl = $item->course?->is_visible
                                     ? route('shop.course.show', $item->course->slug)
-                                    : ($item->course_title ? '/online/poisk/'.App\Support\ShopCatalogUrl::encodeWords($item->course_title) : null);
+                                    : null;
                                 // Обложка — та же плашка, что на карточке каталога,
                                 // баннером на всю ширину карточки: дизайнерский
                                 // баннер 4:3 → фолбэк image_path

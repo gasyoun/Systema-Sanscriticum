@@ -49,7 +49,7 @@ try {
         for (let n = 1; n <= 3; n++) {
             const { nodeId } = await cdp.send('DOM.querySelector', {
                 nodeId: root.nodeId,
-                selector: 'select[aria-label^="Пропуск ' + n + ' — "]',
+                selector: '.passage > span.blank:nth-of-type(' + n + ') select',
             });
             assert.ok(nodeId);
             const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
@@ -68,6 +68,28 @@ try {
         assert.equal(await status.textContent(), 'Верно 1 из 11.');
     }
 
+    async function names() {
+        const { root } = await cdp.send('DOM.getDocument');
+        const { nodeIds } = await cdp.send('DOM.querySelectorAll', {
+            nodeId: root.nodeId, selector: 'select.cloze-select',
+        });
+        return Promise.all(nodeIds.map(async nodeId => {
+            const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
+            return node.name?.value;
+        }));
+    }
+
+    const baseNames = Array.from({ length: 11 }, (_, i) => 'Пропуск ' + (i + 1));
+    const glosses = ['идет', 'дрожит', 'вянет', 'цветет', 'стоит', 'говорит', 'плодоносит', 'распускается', 'читает', 'падает', 'сияет'];
+    const hintNames = baseNames.map((name, i) => name + ' — ' + glosses[i]);
+    assert.deepEqual(await names(), baseNames);
+    await page.getByRole('button', { name: 'Показать подсказки' }).press('Enter');
+    assert.deepEqual(await names(), hintNames);
+    await reset.press('Enter');
+    assert.deepEqual(await names(), hintNames);
+    await page.getByRole('button', { name: 'Скрыть подсказки' }).press('Enter');
+    assert.deepEqual(await names(), baseNames);
+
     assert.deepEqual(await descriptions(), ['', '', '']);
     await check.focus();
     await page.keyboard.press('Tab');
@@ -78,6 +100,13 @@ try {
     await choose(second, 'स्फुरति');
     await pressCheck('Enter');
     assert.deepEqual(await descriptions(), ['Ответ неверный.', 'Ответ верный.', '']);
+    await page.getByRole('button', { name: 'Показать подсказки' }).press('Enter');
+    assert.deepEqual(await names(), hintNames);
+    assert.deepEqual(await descriptions(), ['Ответ неверный.', 'Ответ верный.', '']);
+    await page.getByRole('button', { name: 'Скрыть подсказки' }).press('Enter');
+    assert.deepEqual(await names(), baseNames);
+    assert.deepEqual(await descriptions(), ['Ответ неверный.', 'Ответ верный.', '']);
+    await check.focus();
 
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
@@ -97,7 +126,8 @@ try {
     assert.equal(await second.inputValue(), '');
     assert.equal(await status.textContent(), '');
     assert.deepEqual(await descriptions(), ['', '', '']);
-    console.log('Cloze keyboard check, accessible per-field feedback, edit and reset passed.');
+    assert.deepEqual(await names(), baseNames);
+    console.log('Cloze keyboard check, accessible hints, per-field feedback, edit and reset passed.');
 } finally {
     await browser.close();
 }

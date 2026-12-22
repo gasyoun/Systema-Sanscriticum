@@ -211,6 +211,12 @@
 
     function wireSlot(slot) {
       var td = slot.td;
+      td.tabIndex = 0;
+      td.addEventListener("keydown", function (ev) {
+        if (ev.target !== td || (ev.key !== "Enter" && ev.key !== " ")) return;
+        ev.preventDefault();
+        td.click();
+      });
       td.addEventListener("click", function () {
         if (selectedCard) placeInto(slot, selectedCard);
       });

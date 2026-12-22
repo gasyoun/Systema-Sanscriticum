@@ -22,6 +22,11 @@ class ExerciseValidatorSamplerTest extends TestCase
             'answer' => 'guṇa',
             'answer_normalized' => 'guṇa',
         ], 'vṛddhi'));
+        $this->assertTrue($v->answersMatch(['answer' => 'guṇa'], "gun\u{0323}a"));
+        $this->assertTrue($v->answersMatch(['answer' => 'гуна'], "\u{00A0}ГУНА\u{202F}"));
+        $this->assertTrue($v->answersMatch(['answer' => 'ёлка'], 'елка'));
+        $this->assertFalse($v->answersMatch(['answer' => 'guṇa'], 'guna'));
+
     }
 
     public function test_rejects_duplicate_distractors_and_missing_sources(): void

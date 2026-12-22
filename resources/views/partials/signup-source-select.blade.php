@@ -15,7 +15,7 @@
         ? 'block w-full rounded-xl bg-[#0A0D14] border border-[#1F2636] text-white focus:border-[#38BDF8] focus:ring-1 focus:ring-[#38BDF8] py-3 px-4 transition'
         : 'block w-full rounded-xl border-gray-200 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 py-3 px-4 transition';
 @endphp
-<select name="signup_source" class="{{ $classes }}">
+<select name="signup_source" @isset($selectId) id="{{ $selectId }}" @endisset class="{{ $classes }}">
     <option value="">— не указывать —</option>
     @foreach ($labels as $value => $label)
         <option value="{{ $value }}" @selected(old('signup_source') === $value)>{{ $label }}</option>

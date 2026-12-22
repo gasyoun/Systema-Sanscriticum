@@ -75,6 +75,16 @@ class HindiTranscriptDrillExtractorTest extends TestCase
         $this->assertFalse(HindiTranscriptDrillExtractor::answersMatch('книга', 'тетрадь'));
     }
 
+    public function test_answer_match_preserves_meaningful_hindi_marks(): void
+    {
+        foreach ([['काल', 'कल'], ['पानी', 'पान'], ['कर्म', 'करम'], ['हैं', 'है'], ['किताब', 'कतब']] as [$expected, $wrong]) {
+            $this->assertFalse(HindiTranscriptDrillExtractor::answersMatch($expected, $wrong));
+        }
+        foreach ([['क़लम', 'क़लम'], ['kitāb', "kita\u{0304}b"], ['पानी', 'पानी।'], ['ёлка', 'ЕЛКА!']] as [$expected, $correct]) {
+            $this->assertTrue(HindiTranscriptDrillExtractor::answersMatch($expected, $correct));
+        }
+    }
+
     /**
      * @return list<array{formatted_time:string,start:float,end:float,text:string,safe_text:string}>
      */

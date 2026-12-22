@@ -87,12 +87,16 @@ if (mount) {
             };
 
             const root = createRoot(mount);
+            const savedBackground = scenePayload.scene?.appState?.viewBackgroundColor;
 
             root.render(
                 createElement(Excalidraw, {
                     initialData: {
                         elements: scenePayload.scene ? scenePayload.scene.elements : [],
-                        appState: { viewBackgroundColor: '#ffffff' },
+                        appState: {
+                            viewBackgroundColor: typeof savedBackground === 'string' && savedBackground.trim() !== ''
+                                ? savedBackground : '#ffffff',
+                        },
                         libraryItems: libraryPayload.libraryItems || [],
                         scrollToContent: true,
                     },
