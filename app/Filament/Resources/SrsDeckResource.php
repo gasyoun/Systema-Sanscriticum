@@ -15,6 +15,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
@@ -216,6 +217,7 @@ class SrsDeckResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['noteType:id,name', 'course:id,title', 'lesson:id,title']))
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->label('Название')
