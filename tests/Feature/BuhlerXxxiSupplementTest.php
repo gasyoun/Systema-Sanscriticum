@@ -12,6 +12,7 @@ use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Membership\BuhlerPupilSupplements;
+use App\Services\Membership\PaidShikshaEligibility;
 use App\Support\BuhlerLessonPages;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -67,7 +68,7 @@ final class BuhlerXxxiSupplementTest extends TestCase
         $this->assertNotContains(BuhlerPupilSupplements::PATH, (array) $this->lesson->attachments);
         $this->get($this->uri())->assertRedirect();
 
-        foreach (['top', 'block', 'manual', 'conditional', 'unpaid', 'future', 'grace-only', 'revoked', 'different payer', 'wrong sku', 'zero amount', 'legacy sku', 'foreign term', 'missing stamp', 'string stamp', 'generic period'] as $case) {
+        foreach (['block', 'manual', 'conditional', 'unpaid', 'future', 'grace-only', 'revoked', 'different payer', 'wrong sku', 'zero amount', 'legacy sku', 'foreign term', 'missing stamp', 'string stamp', 'generic period'] as $case) {
             $user = User::factory()->create();
             $this->makeFixture($user, $case);
             $this->actingAs($user)->get($this->uri())
@@ -75,13 +76,15 @@ final class BuhlerXxxiSupplementTest extends TestCase
             $this->assertStringNotContainsString($this->uri(), view('student.partials.membership-status')->render(), $case);
         }
 
-        $user = User::factory()->create();
-        $this->makeFixture($user, 'club');
-        $response = $this->actingAs($user)->get($this->uri());
-        $response->assertOk()->assertDownload(BuhlerPupilSupplements::FILENAME)
-            ->assertStreamedContent('FIXTURE_PRIVATE_PDF');
-        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
-        $this->assertStringContainsString($this->uri(), view('student.partials.membership-status')->render());
+        foreach (['club', 'top'] as $tier) {
+            $user = User::factory()->create();
+            $this->makeFixture($user, $tier);
+            $response = $this->actingAs($user)->get($this->uri());
+            $response->assertOk()->assertDownload(BuhlerPupilSupplements::FILENAME)
+                ->assertStreamedContent('FIXTURE_PRIVATE_PDF');
+            $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+            $this->assertStringContainsString($this->uri(), view('student.partials.membership-status')->render());
+        }
     }
 
     public function test_actual_order_creation_and_late_settlement_preserve_offer_origin(): void
@@ -89,13 +92,13 @@ final class BuhlerXxxiSupplementTest extends TestCase
         Storage::disk('buhler-private')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
         Storage::disk('buhler-private')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
 
-        foreach ([false, true] as $offerAtOrder) {
+        foreach ([[false, 'club'], [true, 'club'], [false, 'top'], [true, 'top']] as [$offerAtOrder, $tier]) {
             $user = User::factory()->create();
             config()->set('features.membership_three_tier_offer', $offerAtOrder);
             $user->groups()->syncWithoutDetaching([$this->group->id]);
             $payment = Payment::create([
                 'user_id' => $user->id, 'course_id' => $this->club->id,
-                'amount' => 2000, 'tariff' => 'membership_club_1m', 'status' => 'pending',
+                'amount' => $tier === 'top' ? 5000 : 2000, 'tariff' => "membership_{$tier}_1m", 'status' => 'pending',
             ]);
             $this->assertSame($offerAtOrder, $payment->fresh()->claim_meta['membership_offer'] ?? false);
             $this->actingAs($user)->get($this->uri())->assertNotFound();
@@ -231,10 +234,10 @@ final class BuhlerXxxiSupplementTest extends TestCase
     {
         Storage::disk('buhler-private')->put(BuhlerPupilSupplements::READY, hash('sha256', 'FIXTURE_PRIVATE_PDF'));
         Storage::disk('buhler-private')->put(BuhlerPupilSupplements::PATH, 'FIXTURE_PRIVATE_PDF');
-        foreach ([false, true] as $enforced) {
+        foreach ([[false, 'club'], [true, 'club'], [false, 'top'], [true, 'top']] as [$enforced, $tier]) {
             config()->set('features.money_refund_access_rules', $enforced);
             $user = User::factory()->create();
-            $this->makeFixture($user, 'club');
+            $this->makeFixture($user, $tier);
             $this->actingAs($user)->get($this->uri())->assertOk();
             $payment = Payment::query()->where('user_id', $user->id)->sole();
             Payment::withoutEvents(fn () => Payment::create([
@@ -295,6 +298,54 @@ final class BuhlerXxxiSupplementTest extends TestCase
         ClubMembership::where('user_id', $user->id)->update(['revoked_at' => now()]);
         $this->get($uri)->assertNotFound();
         $this->assertStringNotContainsString($uri, view('student.partials.membership-status')->render());
+    }
+
+    public function test_sold_period_and_immutable_sku_must_match_both_tier_and_term(): void
+    {
+        $check = app(PaidShikshaEligibility::class);
+        foreach ([
+            [MembershipTier::Top, 3, 'membership_top_3m', true],
+            [MembershipTier::Top, 12, 'membership_top_12m', true],
+            [MembershipTier::Club, 3, 'membership_club_3m', true],
+            [MembershipTier::Club, 12, 'membership_club_12m', true],
+            [MembershipTier::Top, 1, 'membership_club_1m', false],
+            [MembershipTier::Club, 1, 'membership_top_1m', false],
+            [MembershipTier::Top, 3, 'membership_top_1m', false],
+            [MembershipTier::Club, 1, 'membership_club_3m', false],
+            [MembershipTier::Top, 2, 'membership_top_2m', false],
+            [MembershipTier::Free, 1, 'membership_free_1m', false],
+            [MembershipTier::Basic, 1, 'membership_basic_1m', false],
+            [MembershipTier::Standard, 12, 'membership_standard_12m', false],
+            [MembershipTier::Professional, 12, 'membership_professional_12m', false],
+        ] as [$tier, $months, $sku, $expected]) {
+            $user = User::factory()->create();
+            $this->makeFixture($user, 'club');
+            $period = ClubMembership::where('user_id', $user->id)->sole();
+            $period->update(['tier_code' => $tier, 'term_months' => $months]);
+            Payment::withoutEvents(fn () => $period->payment->update(['tariff' => $sku]));
+            $this->assertSame($expected, $check->confirms($user), $tier->value.' '.$months.' '.$sku);
+        }
+    }
+
+    public function test_paid_top_keeps_the_same_cohort_and_chapter_window_for_xxxii(): void
+    {
+        $user = User::factory()->create();
+        $this->makeFixture($user, 'top');
+        $this->actingAs($user);
+        $disk = Storage::disk('buhler-private');
+        $disk->put(BuhlerPupilSupplements::SECOND_READY, hash('sha256', 'FIXTURE_PUPIL_XXXII'));
+        $disk->put(BuhlerPupilSupplements::SECOND_PATH, 'FIXTURE_PUPIL_XXXII');
+        $uri = route('student.buhler.pupil-supplement', ['chapter' => 32]);
+        $this->get($uri)->assertOk()->assertStreamedContent('FIXTURE_PUPIL_XXXII');
+        $user->groups()->detach();
+        $this->get($uri)->assertNotFound();
+        $user->groups()->attach($this->group->id);
+        $state = (array) DB::table('buhler_cohort_release_states')->where('group_id', $this->group->id)->sole();
+        unset($state['id']);
+        DB::table('buhler_cohort_release_states')->insert(array_replace($state, [
+            'generation' => 2, 'last_completed_chapter' => 29,
+        ]));
+        $this->get($uri)->assertNotFound()->assertDontSee('FIXTURE_PUPIL_XXXII');
     }
 
     private function bindFixtureRelease(?string $package = null): void
