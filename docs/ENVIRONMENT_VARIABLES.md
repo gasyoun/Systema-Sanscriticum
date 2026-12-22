@@ -288,6 +288,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `DOZHIM_OPERATOR_TG_CHAT_ID` | required | `—` | config/services.php:187 |
 | `DOZHIM_QUEUE` | optional | `false` | config/features.php:1381 |
 | `DOZHIM_UNPAID_DEAL_HOURS` | optional | `24` | config/dozhim.php:17 |
+| `DST_SHIFT_ALERTS_ENABLED` | feature-flag | `false` | config/features.php:2486 |
 | `DUNNING_APPROACHING_DAYS` | optional | `3` | config/dunning.php:21 |
 | `DUNNING_SUSPENDED_AFTER_DAYS` | optional | `14` | config/dunning.php:22 |
 | `DYNAMODB_CACHE_TABLE` | optional | `'cache'` | config/cache.php:88 |
