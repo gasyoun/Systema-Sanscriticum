@@ -30,7 +30,7 @@ class LectureClipListTimecodeTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->actingAs(User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]));
 
-        $lesson = Lesson::factory()->for(Course::factory())->create();
+        $lesson = Lesson::factory()->for(Course::factory())->create(['title' => 'Fixture lesson title', 'topic' => str_repeat('x', 8192)]);
         $clip = fn (string $title, int $start, int $end): LectureClip => LectureClip::create([
             'lesson_id' => $lesson->id,
             'title' => $title,
@@ -41,11 +41,22 @@ class LectureClipListTimecodeTest extends TestCase
         $boundary = $clip('Учебный клип на границе часа', 3599, 3600);
         $late = $clip('Учебный клип после часа', 3661, 4200);
 
+        $loaded = [];
+        Lesson::retrieved(static function (Lesson $row) use ($lesson, &$loaded): void {
+            if ($row->id === $lesson->id) {
+                $loaded[] = array_keys($row->getAttributes());
+            }
+        });
         $this->get(LectureClipResource::getUrl('index'))
             ->assertOk()
             ->assertSee($late->title)
             ->assertSee('01:01:01')
-            ->assertSee('01:10:00');
+            ->assertSee('01:10:00')
+            ->assertSee('Fixture lesson title');
+        $this->assertContains(['id', 'title'], $loaded);
+        foreach ($loaded as $fields) {
+            $this->assertEmpty(array_diff($fields, ['id', 'title']));
+        }
 
         Livewire::test(ListLectureClips::class)
             ->assertTableColumnFormattedStateSet('start_seconds', '00:00', $early)
