@@ -42,6 +42,32 @@ class BeginnerPilotOfferTest extends TestCase
         $this->get(route('beginner-pilot.show'))->assertDontSee('start=5337', false);
     }
 
+    public function test_verified_excerpt_accepts_short_youtube_links_without_relaxing_eligibility(): void
+    {
+        $lesson = Lesson::factory()->free()->create([
+            'course_id' => Course::factory()->create()->id,
+            'youtube_url' => 'https://youtu.be/FmdnLXZ4UFo',
+        ]);
+        config(['beginner_pilot.preview_lesson_id' => $lesson->id]);
+
+        foreach (['https://youtu.be/FmdnLXZ4UFo', 'https://youtu.be/FmdnLXZ4UFo?t=5'] as $url) {
+            $lesson->update(['youtube_url' => $url]);
+            $this->get(route('beginner-pilot.show'))->assertOk()
+                ->assertSee($url, false)
+                ->assertSee('start=5337&amp;end=5440', false);
+        }
+        $lesson->update(['youtube_url' => 'https://youtu.be/ABCDEFGHIJK']);
+        $this->get(route('beginner-pilot.show'))->assertOk()->assertSee('https://youtu.be/ABCDEFGHIJK', false)
+            ->assertDontSee('start=5337', false);
+        $lesson->update(['youtube_url' => 'https://youtu.be/not-a-valid-path']);
+        $this->get(route('beginner-pilot.show'))->assertOk()->assertDontSee('https://youtu.be/not-a-valid-path', false);
+        $lesson->update(['youtube_url' => 'https://youtu.be/FmdnLXZ4UFo', 'is_free' => false]);
+        $this->get(route('beginner-pilot.show'))->assertOk()->assertDontSee('https://youtu.be/FmdnLXZ4UFo', false)
+            ->assertDontSee('start=5337', false);
+        $lesson->update(['is_free' => true, 'is_published' => false]);
+        $this->get(route('beginner-pilot.show'))->assertOk()->assertDontSee('https://youtu.be/FmdnLXZ4UFo', false);
+    }
+
     public function test_future_schedule_requires_staffing_confirmation_and_explicit_end(): void
     {
         $schedule = Schedule::create(['title' => 'Intro', 'start' => now()->addDays(4), 'end' => now()->addDays(4)->addHour(), 'link' => 'https://example.test/join/beginner']);
