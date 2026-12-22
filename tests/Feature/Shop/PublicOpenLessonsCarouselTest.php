@@ -41,6 +41,24 @@ class PublicOpenLessonsCarouselTest extends TestCase
         $this->assertCount(2, $section->filter('button h3'));
     }
 
+    public function test_guest_two_platform_lesson_has_both_player_options(): void
+    {
+        Http::preventStrayRequests();
+        $course = Course::factory()->create();
+        Lesson::factory()->for($course)->free()->create([
+            'title' => 'Публичная запись теста',
+            'lesson_date' => now()->subDay(),
+            'show_on_main' => true,
+            'youtube_url' => 'https://www.youtube.com/watch?v=A0000000001',
+            'rutube_url' => 'https://rutube.ru/video/00000000000000000000000000000001/',
+        ]);
+        $response = $this->get('/')->assertOk();
+        $page = new Crawler($response->getContent());
+        $card = $page->filterXPath('//button[.//h3[normalize-space(.)="Публичная запись теста"]]');
+        $this->assertCount(1, $card);
+        $this->assertMatchesRegularExpression('/@click="open\((?=[^"]*youtube)(?=[^"]*rutube)[^"]+\)"/', $response->getContent());
+    }
+
     private function renderOpenArchiveWith(int $count): Crawler
     {
         Http::preventStrayRequests();
