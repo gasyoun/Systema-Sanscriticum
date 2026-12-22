@@ -34,7 +34,12 @@
   <main>
     <p class="eyebrow">संस्कृतम् · क्रियापदम्</p>
     <h1>Выберите нужный глагол</h1>
-    <div id="app"></div>
+    <div id="app">
+      <div class="clozex">
+        <p class="task" id="cloze-load-status" role="status" hidden>Не удалось загрузить задание. Попробуйте ещё раз.</p>
+        <button id="cloze-retry" type="button" hidden>Повторить загрузку</button>
+      </div>
+    </div>
   </main>
   <footer>
     Заполните каждый пропуск подходящей формой глагола. Подсказки дают русский перевод искомого глагола;
@@ -46,10 +51,19 @@
 <script src="/lila/telemetry.js" data-drill="cloze" data-band="verb-fill" defer></script>
 <script src="../engine.js"></script>
 <script>
+(function () {
   // Passage: गजः … । नेत्रं … । माला … ॥  etc.  Each blank lists the correct
   // form first (LearningApps convention); the engine shuffles at render and
   // tracks correctness by value.
-  ClozeExercise.mount(document.getElementById("app"), {
+  var app = document.getElementById("app");
+  if (!window.ClozeExercise || typeof window.ClozeExercise.mount !== "function") {
+    document.getElementById("cloze-load-status").hidden = false;
+    var retry = document.getElementById("cloze-retry");
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
+  ClozeExercise.mount(app, {
     task: "Выберите нужный глагол для каждого пропуска, затем нажмите «Проверить».",
     feedback: "Отлично, верное решение!",
     segments: [
@@ -78,6 +92,7 @@
       "॥"
     ]
   });
+})();
 </script>
 </body>
 </html>
