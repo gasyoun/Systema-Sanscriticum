@@ -58,7 +58,7 @@
                             <span class="truncate">{{ $lesson->course->title ?? 'Без курса' }}</span>
                         </div>
                         <span class="inline-flex items-center gap-1 text-xs font-bold text-brand shrink-0">
-                            Смотреть
+                            Открыть
                             <i class="fas fa-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform"></i>
                         </span>
                     </div>
