@@ -85,6 +85,8 @@ class SrsReview extends Component
     /** Speed: seconds remaining for current card. */
     public int $speedSeconds = 10;
 
+    public bool $speedPaused = false;
+
     public int $speedLimit = 10;
 
     /** Request-local MC queue; never dehydrated into Livewire client state. */
@@ -244,17 +246,31 @@ class SrsReview extends Component
 
     public function reveal(): void
     {
+        if ($this->speedPaused) {
+            return;
+        }
         $this->revealed = true;
     }
 
-    public function grade(int $rating): void
+    public function grade(int $rating, ?int $expectedCardId = null): void
     {
+        $this->gradeCurrent($rating, $expectedCardId, false);
+    }
+
+    private function gradeCurrent(int $rating, ?int $expectedCardId, bool $timeout): void
+    {
+        if ($this->speedPaused) {
+            return;
+        }
         $deck = $this->currentDeck();
         if ($deck === null) {
             return;
         }
 
         if ($this->isGuest) {
+            if ($expectedCardId !== null && $this->guestQueue($deck)->first()?->id !== $expectedCardId) {
+                return;
+            }
             $this->guestGraded++;
             $this->resetCardUi();
 
@@ -263,7 +279,7 @@ class SrsReview extends Component
 
         $service = app(ReviewService::class);
         $card = $this->queue($service, $deck)->first();
-        if ($card === null) {
+        if ($card === null || ($expectedCardId !== null && $card->id !== $expectedCardId)) {
             return;
         }
 
@@ -273,6 +289,7 @@ class SrsReview extends Component
             $this->difficultReviewedIds[] = $card->id;
         }
         $this->resetCardUi();
+        $this->speedPaused = $timeout;
         $this->prepareModeState();
     }
 
@@ -390,12 +407,17 @@ class SrsReview extends Component
     }
 
     /** Speed mode: timer expired without grade. */
-    public function speedTimeout(): void
+    public function speedTimeout(int $cardId): void
     {
         if ($this->mode !== 'speed') {
             return;
         }
-        $this->grade(Rating::Again->value);
+        $this->gradeCurrent(Rating::Again->value, $cardId, true);
+    }
+
+    public function resumeSpeed(): void
+    {
+        $this->speedPaused = false;
     }
 
     public function mediaUrl(?string $path): ?string
@@ -453,6 +475,7 @@ class SrsReview extends Component
 
     private function resetCardUi(): void
     {
+        $this->speedPaused = false;
         $this->preparedMcQueue = null;
         $this->revealed = false;
         $this->mcChoices = [];

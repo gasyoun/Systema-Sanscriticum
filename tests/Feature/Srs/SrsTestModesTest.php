@@ -360,21 +360,45 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_guest_duplicate_grade_does_not_skip_the_next_card(): void
+    {
+        $ids = $this->makeDeckWithCards(2)->cards()->orderBy('id')->pluck('id');
+        Livewire::test(SrsReview::class, ['slug' => 'test-deck'])
+            ->assertSet('isGuest', true)
+            ->call('reveal')
+            ->call('grade', 3, $ids[0])
+            ->call('grade', 3, $ids[0])
+            ->assertSet('guestGraded', 1)
+            ->assertViewHas('card', fn ($card) => $card?->id === $ids[1]);
+        $this->assertDatabaseCount('srs_review_logs', 0);
+    }
+
     public function test_speed_timeout_grades_again(): void
     {
         $user = User::factory()->create();
-        $this->makeDeckWithCards(2);
+        $deck = $this->makeDeckWithCards(2);
+        $ids = $deck->cards()->orderBy('id')->pluck('id');
 
-        Livewire::actingAs($user)
+        $review = Livewire::actingAs($user)
             ->withQueryParams(['mode' => 'speed'])
             ->test(SrsReview::class, ['slug' => 'test-deck'])
-            ->assertSet('mode', 'speed')
-            ->call('speedTimeout');
+            ->assertSet('mode', 'speed');
 
-        $this->assertDatabaseHas('srs_review_logs', [
-            'user_id' => $user->id,
-            'rating' => Rating::Again->value,
-        ]);
+        foreach ($ids as $index => $id) {
+            $review->assertSeeHtml('wire:key="speed-clock-'.$id.'"')->call('speedTimeout', $id);
+            $review->assertDontSeeHtml('wire:key="speed-clock-');
+            if ($index === 0) {
+                $review->assertSee('Продолжить')->call('grade', 3)->call('speedTimeout', $ids[1])
+                    ->call('resumeSpeed')->call('speedTimeout', $id)->call('grade', 3, $id);
+            }
+            $this->assertDatabaseCount('srs_review_logs', $index + 1);
+            $this->assertDatabaseHas('srs_review_logs', [
+                'user_id' => $user->id,
+                'card_id' => $id,
+                'rating' => Rating::Again->value,
+            ]);
+        }
+        $review->assertDontSeeHtml('wire:key="speed-clock-');
     }
 
     public function test_pairs_mode_builds_columns(): void

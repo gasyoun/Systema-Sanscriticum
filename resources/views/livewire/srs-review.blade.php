@@ -1,32 +1,17 @@
 <div class="font-nunito max-w-3xl mx-auto px-4 py-8"
      x-data="{
         revealed: @entangle('revealed'),
-        speedSeconds: @entangle('speedSeconds'),
         mode: @js($mode),
-        timer: null,
-        startSpeed() {
-            if (this.mode !== 'speed' || this.timer) return;
-            this.timer = setInterval(() => {
-                if (this.speedSeconds <= 0) {
-                    clearInterval(this.timer);
-                    this.timer = null;
-                    $wire.speedTimeout();
-                    return;
-                }
-                this.speedSeconds = this.speedSeconds - 1;
-            }, 1000);
-        },
-        stopSpeed() {
-            if (this.timer) { clearInterval(this.timer); this.timer = null; }
-        }
      }"
-     x-init="if (mode === 'speed') startSpeed(); $watch('mode', v => { stopSpeed(); if (v === 'speed') startSpeed(); })"
      @keydown.window="
         if ($event.defaultPrevented || $event.repeat || $event.isComposing || $event.ctrlKey || $event.metaKey || $event.altKey || $event.shiftKey) return;
         if ($event.target.isContentEditable || $event.target.closest?.('input, textarea, select, button, a, audio, video, summary')) return;
         if (mode === 'classic' || mode === 'speed' || mode === 'difficult') {
             if ($event.key === ' ' || $event.key === 'Enter') { if (!revealed) { $event.preventDefault(); $wire.reveal(); } }
-            else if (['1','2','3','4'].includes($event.key)) { if (revealed) { $event.preventDefault(); $wire.grade(parseInt($event.key)); } }
+            else if (revealed && ['1','2','3','4'].includes($event.key)) {
+                const button = $el.querySelector(`[data-srs-grade='${$event.key}']:enabled`);
+                if (button) { $event.preventDefault(); button.click(); }
+            }
         }
      ">
 
@@ -122,8 +107,22 @@
             <span>Осталось на сегодня: <span class="text-gray-700">{{ $remaining }}</span></span>
         @endif
 
-        @if($mode === 'speed' && ($card || false))
-            <span class="ml-auto inline-flex items-center gap-1 text-brand"
+        @if($mode === 'speed' && $card && ! $speedPaused)
+            <span wire:key="speed-clock-{{ $card->id }}"
+                  class="ml-auto inline-flex items-center gap-1 text-brand"
+                  x-data="{
+                      speedSeconds: {{ (int) $speedSeconds }},
+                      timer: null,
+                      init() {
+                          this.timer = setInterval(() => {
+                              if (document.hidden) return;
+                              if (--this.speedSeconds > 0) return;
+                              clearInterval(this.timer);
+                              $wire.speedTimeout({{ (int) $card->id }});
+                          }, 1000);
+                      },
+                      destroy() { clearInterval(this.timer); }
+                  }"
                   x-text="'⏱ ' + speedSeconds + ' с'"></span>
         @endif
     </div>
@@ -174,6 +173,13 @@
         @endif
 
     {{-- ===== CARD MODES (classic / mc / typing / speed / difficult) ===== --}}
+    @elseif($card && $speedPaused)
+        <div class="text-center">
+            <p role="status">Время вышло. Карточка вернется на повторение.</p>
+            <button type="button" wire:click="resumeSpeed" class="mt-4 rounded-xl bg-brand px-5 py-3 font-bold text-white">
+                Продолжить
+            </button>
+        </div>
     @elseif($card)
         <div wire:key="card-{{ $card->id }}-{{ $mode }}"
              class="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
@@ -300,7 +306,7 @@
                             ];
                         @endphp
                         @foreach($buttons as $val => $b)
-                            <button type="button" wire:click="grade({{ $val }})"
+                            <button type="button" data-srs-grade="{{ $val }}" wire:click="grade({{ $val }}, {{ $card->id }})"
                                     class="flex flex-col items-center py-3 px-2 rounded-2xl border {{ $b[2] }} {{ $b[1] }} font-bold transition-colors">
                                 <span class="text-[10px] font-bold text-gray-400 mb-1">{{ $val }}</span>
                                 <span>{{ $b[0] }}</span>

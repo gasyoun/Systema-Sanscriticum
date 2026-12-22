@@ -4,14 +4,19 @@ import assert from 'node:assert/strict';
 import { compileFunction } from 'node:vm';
 
 const view = readFileSync('resources/views/livewire/srs-review.blade.php', 'utf8');
-const handler = compileFunction(view.match(/@keydown\.window="([^"]+)"/)[1], ['$event', '$wire', 'mode', 'revealed']);
+const handler = compileFunction(view.match(/@keydown\.window="([^"]+)"/)[1], ['$event', '$wire', 'mode', 'revealed', '$el']);
 
-function press(key, tagName, revealed = false, extra = {}) {
+function press(key, tagName, revealed = false, extra = {}, available = true) {
     const calls = [];
     const target = { tagName, closest: selector => selector.split(', ').includes(tagName.toLowerCase()) };
     handler({ key, target, preventDefault: () => calls.push('prevent'), ...extra }, {
-        reveal: () => calls.push('reveal'), grade: rating => calls.push(rating),
-    }, 'classic', revealed);
+        reveal: () => calls.push('reveal'),
+    }, 'classic', revealed, {
+        querySelector(selector) {
+            assert.equal(selector, `[data-srs-grade='${key}']:enabled`);
+            return available ? { click: () => calls.push(Number(key)) } : null;
+        },
+    });
     return calls;
 }
 
@@ -27,6 +32,7 @@ test('review shortcuts work without stealing browser commands or repeating grade
     assert.deepEqual(press('Enter', 'BODY'), ['prevent', 'reveal']);
     assert.deepEqual(press(' ', 'BODY'), ['prevent', 'reveal']);
     assert.deepEqual(press('3', 'BODY', true), ['prevent', 3]);
+    assert.deepEqual(press('3', 'BODY', true, {}, false), []);
     for (const flag of ['ctrlKey', 'metaKey', 'altKey', 'shiftKey', 'isComposing', 'repeat', 'defaultPrevented']) {
         assert.deepEqual(press('3', 'BODY', true, { [flag]: true }), [], flag);
     }
