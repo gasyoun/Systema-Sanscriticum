@@ -199,5 +199,54 @@ class GateTest(unittest.TestCase):
         self.assertFailsWith('matches neither the manifest nor the recorded known-defect bytes')
 
 
+class SyntheticReadingPackShapeTest(unittest.TestCase):
+    """Use only fake packs, with valid manifest bytes and SHA to isolate compatibility."""
+
+    def check_tokens(self, tokens, token_count=None):
+        pack = {
+            'title': 'Synthetic', 'ref': 'test', 'text_name': 'test', 'source': 'fixture',
+            'stats': {'sentences': 1, 'tokens': len(tokens) if token_count is None else token_count,
+                      'linked_tokens': 0, 'link_rate_pct': 0},
+            'sentences': [{'locus': '1', 'text': 'धर्मः', 'tokens': tokens}],
+        }
+        with tempfile.TemporaryDirectory(prefix='reading-pack-shape-') as data_dir:
+            name = 'synthetic_pack'
+            directory = os.path.join(data_dir, name)
+            os.makedirs(directory)
+            filename = 'sample.json'
+            path = os.path.join(directory, filename)
+            write_json(path, pack)
+            digest, size = gate.sha256_of(path)
+            write_json(os.path.join(directory, 'MANIFEST.json'), {'packs': [{
+                'pin_path': filename, 'sha256': digest, 'bytes': size, 'kind': 'reading_pack',
+            }]})
+            report = gate.Report()
+            self.assertEqual(1, gate.check_freeze_dir(data_dir, name, report))
+        return report.failures
+
+    def test_string_token_with_required_field_names_is_not_an_object(self):
+        failures = self.check_tokens(['form lemma'])
+        self.assertTrue(any('token 0 must be an object' in line for line in failures), failures)
+
+    def test_object_tokens_container_is_not_a_list(self):
+        failures = self.check_tokens({'form lemma': {'form': 'धर्मः', 'lemma': None}})
+        self.assertTrue(any('tokens must be a list' in line for line in failures), failures)
+
+    def test_list_token_with_required_field_names_is_not_an_object(self):
+        failures = self.check_tokens([['form', 'lemma']])
+        self.assertTrue(any('token 0 must be an object' in line for line in failures), failures)
+
+    def test_missing_lemma_and_wrong_stats_still_fail(self):
+        failures = self.check_tokens([{'form': 'धर्मः'}])
+        self.assertTrue(any('lacks lemma' in line for line in failures), failures)
+        failures = self.check_tokens([{'form': 'धर्मः', 'lemma': None}], token_count=2)
+        self.assertTrue(any('stats.tokens says' in line for line in failures), failures)
+
+    def test_valid_list_and_nullable_lemma_and_empty_tokens_remain_accepted(self):
+        self.assertEqual([], self.check_tokens([{'form': 'धर्मः', 'lemma': None},
+                                                 {'form': 'योगः', 'lemma': 'yoga'}]))
+        self.assertEqual([], self.check_tokens([]))
+
+
 if __name__ == '__main__':
     unittest.main()
