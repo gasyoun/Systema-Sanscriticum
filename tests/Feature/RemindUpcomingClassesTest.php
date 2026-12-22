@@ -11,6 +11,7 @@ use App\Models\Schedule;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -48,6 +49,32 @@ class RemindUpcomingClassesTest extends TestCase
         ]);
 
         return compact('group', 'student', 'schedule');
+    }
+
+    public static function midnightCases(): array
+    {
+        return [
+            ['23:55', 'завтра в <b>00:05</b>', 'сегодня в <b>02:35</b>'],
+            ['21:25', 'сегодня в <b>21:35</b>', 'завтра в <b>00:05</b>'],
+        ];
+    }
+
+    #[DataProvider('midnightCases')]
+    public function test_reminder_dates_each_time_in_its_own_zone(string $now, string $moscow, string $local): void
+    {
+        Bus::fake();
+        $this->travelTo(today()->setDate(2031, 2, 27)->setTimeFromTimeString($now));
+        $this->enable();
+        ['student' => $student, 'schedule' => $schedule] = $this->groupWithStudent(null);
+        $student->forceFill(['timezone' => 'Europe/Moscow', 'tz_override' => 'Asia/Kolkata', 'tz_override_until' => '2031-03-01'])->save();
+        $schedule->update(['title' => '0']);
+
+        $this->artisan('classes:remind-upcoming')->assertSuccessful();
+        Bus::assertDispatched(SendMessengerAlerts::class, 1);
+        $text = Bus::dispatched(SendMessengerAlerts::class)->first()->text;
+        $this->assertStringContainsString($moscow.' (МСК)', $text);
+        $this->assertStringContainsString('Asia/Kolkata) — '.$local, $text);
+        $this->assertStringContainsString('«0»', $text);
     }
 
     /** Рубильник выключен (дефолт) — поведение байт-в-байт как до 28-08-2026. */
