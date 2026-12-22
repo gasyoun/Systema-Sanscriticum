@@ -256,7 +256,7 @@
       '.page{max-width:1000px;margin:0 auto;padding:28px 20px 60px}\n</style>\n</head>\n<body>\n' +
       '<div class="page"><div id="app"></div></div>\n<script>\n' + js + '\n' +
       'SortExercise.mount(document.getElementById("app"), ' +
-      JSON.stringify(cfg, null, 2) + ');\n' + '<\/script>\n</body>\n</html>\n';
+      JSON.stringify(cfg, null, 2).replace(/</g, "\\u003c") + ');\n' + '<\/script>\n</body>\n</html>\n';
   }
 
   function readExportAsset(path) {

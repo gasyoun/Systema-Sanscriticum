@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Student;
 
 use App\Support\Lyw\LessonPackTreeGuard;
+use Illuminate\Support\Facades\File;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Tests\TestCase;
@@ -25,6 +26,31 @@ class LessonPackTreeGuardTest extends TestCase
         'nol-palomnichestvo' => true,
         'nol-yoga' => true,
     ];
+
+    /** @var list<string> */
+    private array $ownedTempRoots = [];
+
+    protected function tearDown(): void
+    {
+        try {
+            foreach ($this->ownedTempRoots as $root) {
+                if (is_dir($root)) {
+                    $this->assertTrue(File::deleteDirectory($root));
+                }
+            }
+        } finally {
+            parent::tearDown();
+        }
+    }
+
+    private function createTempRoot(string $prefix): string
+    {
+        $root = sys_get_temp_dir().'/'.$prefix.bin2hex(random_bytes(16));
+        $this->assertTrue(mkdir($root, 0700));
+        $this->ownedTempRoots[] = $root;
+
+        return $root;
+    }
 
     public function test_committed_tree_satisfies_every_enabled_group(): void
     {
@@ -63,8 +89,7 @@ class LessonPackTreeGuardTest extends TestCase
 
     public function test_empty_tree_is_allowed_while_master_switch_is_off(): void
     {
-        $empty = sys_get_temp_dir().'/lyw-empty-'.uniqid('', true);
-        mkdir($empty, 0777, true);
+        $empty = $this->createTempRoot('lyw-empty-');
 
         config([
             'lyw.enabled' => false,
@@ -92,7 +117,7 @@ class LessonPackTreeGuardTest extends TestCase
     private function copyCommittedTree(): string
     {
         $src = base_path('resources/data/lesson_packs');
-        $dst = sys_get_temp_dir().'/lyw-guard-'.uniqid('', true);
+        $dst = $this->createTempRoot('lyw-guard-');
         $this->copyDirectory($src, $dst);
 
         return $dst;

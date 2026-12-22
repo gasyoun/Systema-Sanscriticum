@@ -84,7 +84,7 @@ class Timezone
 
         try {
             new \DateTimeZone($tz);
-        } catch (\Exception) {
+        } catch (\Exception|\ValueError) {
             return false;
         }
 
