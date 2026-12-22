@@ -39,6 +39,20 @@ class StudentAvailabilityTest extends TestCase
         ], $extra));
     }
 
+    public function test_every_availability_control_has_a_distinct_accessible_name(): void
+    {
+        $user = User::factory()->create();
+        $response = $this->actingAs($user)->get(route('student.availability'))->assertOk();
+        $page = new Crawler($response->getContent());
+        $controls = $page->filter('[name^="days["]');
+        $this->assertCount(112, $controls);
+        $labels = $controls->each(fn (Crawler $control) => $control->attr('aria-label'));
+        $this->assertCount(112, array_unique($labels));
+        $this->assertNotContains(null, $labels);
+        $this->assertSame('Понедельник, интервал 1: Включить интервал', $labels[0]);
+        $this->assertSame('Воскресенье, интервал 2: Дата начала цикла', $labels[111]);
+    }
+
     public function test_no_rows_keeps_current_behavior(): void
     {
         $user = User::factory()->create();
