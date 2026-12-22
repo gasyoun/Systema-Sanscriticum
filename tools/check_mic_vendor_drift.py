@@ -116,7 +116,10 @@ def main() -> int:
             print(f"::error::{failure}")
         return 1
 
-    print(f"vendored snapshot matches pin {pin[:12]}; generated JSON fresh ({len(yaml_files)} rule files)")
+    if args.upstream is None:
+        print(f"pin NOT verified ({pin[:12]}); generated JSON fresh ({len(yaml_files)} rule files)")
+    else:
+        print(f"vendored snapshot matches pin {pin[:12]}; generated JSON fresh ({len(yaml_files)} rule files)")
     return 0
 
 
