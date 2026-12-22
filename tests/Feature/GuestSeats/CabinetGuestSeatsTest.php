@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\GuestSeats;
 
+use App\Enums\RecordingKind;
 use App\Models\Course;
 use App\Models\Group;
 use App\Models\Lesson;
@@ -93,6 +94,21 @@ class CabinetGuestSeatsTest extends TestCase
         ]);
     }
 
+    private function recording(array $attributes = []): Lesson
+    {
+        return Lesson::factory()->for($this->guestCourse)->create($attributes + [
+            'lesson_date' => $this->guestSession->start,
+            'group_id' => $this->guestGroup->id,
+            'title' => 'Дыхание и ритм',
+            'youtube_url' => 'https://youtu.be/GuestDemo01',
+        ]);
+    }
+
+    private function gate(Lesson $lesson, string $player = 'youtube'): string
+    {
+        return route('student.recording.gate', [$this->guestCourse->slug, $lesson->id, $player]);
+    }
+
     #[Test]
     public function student_can_replay_a_missed_guest_lesson_after_publication_without_unlocking_the_course(): void
     {
@@ -104,17 +120,13 @@ class CabinetGuestSeatsTest extends TestCase
         Carbon::setTestNow('2027-01-15 12:00:00');
         $this->guestCourse->update(['guest_visit_enabled' => false]);
         config()->set('features.cross_course_guest_recordings', true);
+        config()->set('features.cross_course_guest_seats', false);
         config()->set('features.membership_recording_enforce', true);
         $this->get(route('student.dashboard'))->assertOk()->assertDontSee('Записи гостевых уроков');
 
         // У записей из Zoom группа урока может быть не заполнена.
-        $lesson = Lesson::factory()->for($this->guestCourse)->create([
-            'lesson_date' => $this->guestSession->start,
-            'group_id' => null,
-            'title' => 'Дыхание и ритм',
-            'youtube_url' => 'https://youtu.be/GuestDemo01',
-        ]);
-        $gate = route('student.recording.gate', [$this->guestCourse->slug, $lesson->id, 'youtube']);
+        $lesson = $this->recording(['group_id' => null]);
+        $gate = $this->gate($lesson);
         config()->set('features.cabinet_hybrid', true);
         foreach (['student.dashboard', 'student.library', 'student.open-lessons'] as $page) {
             $this->get(route($page))->assertOk()->assertSee('Записи гостевых уроков')
@@ -126,6 +138,105 @@ class CabinetGuestSeatsTest extends TestCase
         $this->get(route('student.dashboard'))->assertOk()->assertSee($gate, false);
         $this->get(route('student.lesson', [$this->guestCourse->slug, $lesson->id]))
             ->assertRedirect(route('student.course', $this->guestCourse->slug));
+        $this->get(route('student.course', $this->guestCourse->slug))->assertNotFound();
+    }
+
+    #[Test]
+    public function guest_replay_checks_the_owner_flag_and_active_self_booking_on_each_request(): void
+    {
+        $seat = $this->bookSeat();
+        Carbon::setTestNow('2026-12-10 12:00:00');
+        $gate = $this->gate($this->recording());
+        config()->set('features.cross_course_guest_recordings', false);
+        $this->actingAs($this->student)->get($gate)->assertNotFound();
+        $this->get(route('student.dashboard'))->assertOk()->assertDontSee($gate, false);
+
+        config()->set('features.cross_course_guest_recordings', true);
+        $this->actingAs(User::factory()->create())->get($gate)->assertNotFound();
+        $this->get(route('student.open-lessons'))->assertOk()->assertDontSee($gate, false);
+        $this->actingAs($this->student)->get($gate)->assertRedirect();
+
+        $seat->update(['expires_at' => now()->subMinute()]);
+        $this->get($gate)->assertNotFound();
+        $seat->update(['expires_at' => null, 'source' => ScheduleAccessGrant::SOURCE_ADMIN]);
+        $this->get($gate)->assertNotFound();
+        $seat->update(['source' => ScheduleAccessGrant::SOURCE_SELF, 'revoked_at' => now()]);
+        $this->get($gate)->assertNotFound();
+        $this->get(route('student.dashboard'))->assertOk()->assertDontSee($gate, false);
+    }
+
+    #[Test]
+    public function guest_replay_requires_a_finished_session_and_a_published_course_recording(): void
+    {
+        config()->set('features.cross_course_guest_recordings', true);
+        $this->bookSeat();
+        $lesson = $this->recording();
+        $gate = $this->gate($lesson);
+        $this->actingAs($this->student)->get($gate)->assertNotFound();
+        Carbon::setTestNow('2026-12-09 19:00:00');
+        $this->get($gate)->assertNotFound();
+        $this->guestSession->update(['end' => null]);
+        $this->get($gate)->assertNotFound();
+
+        Carbon::setTestNow('2026-12-09 20:01:00');
+        $this->get($gate)->assertRedirect();
+        $lesson->update(['is_published' => false]);
+        $this->get($gate)->assertNotFound();
+        $lesson->update(['is_published' => true, 'recording_kind' => RecordingKind::ClubStream->value]);
+        $this->get($gate)->assertNotFound();
+        $lesson->update(['recording_kind' => RecordingKind::CourseLesson->value, 'youtube_url' => null]);
+        $this->get(route('student.dashboard'))->assertOk()->assertDontSee('Записи гостевых уроков');
+        $lesson->update(['youtube_url' => 'https://youtu.be/GuestDemo01']);
+        $this->guestSession->delete();
+        $this->get($gate)->assertNotFound();
+    }
+
+    #[Test]
+    public function guest_replay_never_guesses_between_sessions_or_lessons(): void
+    {
+        config()->set('features.cross_course_guest_recordings', true);
+        $seat = $this->bookSeat();
+        Carbon::setTestNow('2026-12-10 12:00:00');
+        $lesson = $this->recording(['group_id' => null]);
+        $gate = $this->gate($lesson);
+        $otherSession = $this->guestSession->replicate();
+        $otherSession->group_id = Group::factory()->create()->id;
+        $otherSession->save();
+        $this->actingAs($this->student)->get($gate)->assertNotFound();
+
+        $lesson->update(['group_id' => $this->guestGroup->id]);
+        $foreign = $this->recording(['group_id' => $otherSession->group_id]);
+        $next = $this->recording(['lesson_date' => '2026-12-10']);
+        $this->get($gate)->assertRedirect();
+        $this->get($this->gate($foreign))->assertNotFound();
+        $this->get($this->gate($next))->assertNotFound();
+        $this->get(route('student.dashboard'))->assertOk()->assertSee($gate, false)
+            ->assertDontSee($this->gate($foreign), false)->assertDontSee($this->gate($next), false);
+
+        $seat->update(['course_id' => $this->ownCourse->id]);
+        $this->get($gate)->assertNotFound();
+        $seat->update(['course_id' => $this->guestCourse->id]);
+        $otherSession->update(['group_id' => $this->guestGroup->id]);
+        $this->get($gate)->assertNotFound();
+        $otherSession->delete();
+        $this->get($gate)->assertRedirect();
+        $duplicate = $this->recording();
+        $this->get($gate)->assertNotFound();
+        $this->get($this->gate($duplicate))->assertNotFound();
+    }
+
+    #[Test]
+    public function guest_replay_hides_unplayable_links_and_keeps_private_rutube_urls_out_of_the_cabinet(): void
+    {
+        config()->set('features.cross_course_guest_recordings', true);
+        $this->bookSeat();
+        Carbon::setTestNow('2026-12-10 12:00:00');
+        $lesson = $this->recording(['youtube_url' => 'not a video']);
+        $this->actingAs($this->student)->get(route('student.dashboard'))->assertOk()->assertDontSee('Записи гостевых уроков');
+        $lesson->update(['rutube_url' => 'https://rutube.ru/video/private/'.str_repeat('a', 32).'/?p=guest-demo']);
+        $gate = $this->gate($lesson, 'rutube');
+        $this->get(route('student.dashboard'))->assertOk()->assertSee($gate, false)->assertDontSee('guest-demo');
+        $this->get($gate)->assertRedirect('https://rutube.ru/play/embed/'.str_repeat('a', 32).'?p=guest-demo');
     }
 
     #[Test]
