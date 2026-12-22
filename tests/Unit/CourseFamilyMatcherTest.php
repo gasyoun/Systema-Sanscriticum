@@ -105,6 +105,29 @@ class CourseFamilyMatcherTest extends TestCase
         $this->assertSame(0, $this->matcher->ordinal('Кашмирский шиваизм 2025 в записи'));
     }
 
+    public function test_canonical_abbreviated_parts_share_the_family_and_keep_ordinals(): void
+    {
+        $base = 'Синтетический санскрит';
+        $family = $this->matcher->familySlug($base);
+        foreach ([
+            [$base.' (ч. 3) 2026', 3],
+            [$base.' (ч.2) 2025', 2],
+            [$base.' (Ч. 1) 2024', 1],
+            [$base.' часть 3 2026', 3],
+            [$base.' (2 поток, 2026)', 2],
+        ] as [$title, $ordinal]) {
+            $this->assertSame($family, $this->matcher->familySlug($title), $title);
+            $this->assertSame($ordinal, $this->matcher->ordinal($title), $title);
+            $this->assertSame([$ordinal, sprintf('%03d', $ordinal)], $this->matcher->ordinalFor($title, null));
+        }
+
+        $this->assertNotSame($family, $this->matcher->familySlug('Синтетический хинди (ч. 3) 2026'));
+        $this->assertSame($family, $this->matcher->familySlug($base.' 2025 в записи'));
+        $this->assertSame(0, $this->matcher->ordinal($base.' 2025 в записи'));
+        $this->assertNotSame($family, $this->matcher->familySlug($base.' 3 ч. лекции'));
+        $this->assertSame(0, $this->matcher->ordinal($base.' 3 ч. лекции'));
+    }
+
     /** @test */
     public function unnumbered_streams_sort_by_first_payment_after_numbered_ones(): void
     {
