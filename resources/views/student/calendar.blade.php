@@ -6,7 +6,7 @@
 @php
     // H4434 — эффективная зона ученика (null = МСК); dual-display для нон-МСК.
     $tz = $userTz ?? null;
-    $isNonMsk = $tz !== null && $tz !== 'Europe/Moscow';
+    $isNonMsk = filled($tz) && $tz !== 'Europe/Moscow';
 @endphp
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 font-nunito">
 
