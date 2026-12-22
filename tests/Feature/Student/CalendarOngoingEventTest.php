@@ -8,6 +8,7 @@ use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -27,7 +28,7 @@ class CalendarOngoingEventTest extends TestCase
         return [$user, $group];
     }
 
-    /** @test */
+    #[Test]
     public function ongoing_event_stays_visible_until_it_ends(): void
     {
         [$user, $group] = $this->studentInGroup();
@@ -65,7 +66,7 @@ class CalendarOngoingEventTest extends TestCase
             ->assertDontSee('Прошедшее занятие');
     }
 
-    /** @test */
+    #[Test]
     public function event_without_end_uses_default_duration_window(): void
     {
         [$user, $group] = $this->studentInGroup();
@@ -90,7 +91,7 @@ class CalendarOngoingEventTest extends TestCase
             ->assertDontSee('Протухло без конца');
     }
 
-    /** @test */
+    #[Test]
     public function calendar_loads_attendance_notices_when_enabled(): void
     {
         config()->set('features.attendance_notices', true);
