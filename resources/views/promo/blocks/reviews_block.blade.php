@@ -23,6 +23,7 @@
             videoOpen: false,
             embedUrl: '',
             chooserOptions: [],
+            videoTrigger: null,
             cookieName: 'preferredVideoPlatform',
             getPref() {
                 const prefix = this.cookieName + '=';
@@ -36,8 +37,9 @@
                 d.setTime(d.getTime() + 365 * 24 * 60 * 60 * 1000);
                 document.cookie = this.cookieName + '=' + encodeURIComponent(platform) + ';expires=' + d.toUTCString() + ';path=/;SameSite=Lax';
             },
-            open(options) {
+            open(options, trigger = null) {
                 if (!options || options.length === 0) return;
+                this.videoTrigger = trigger;
                 if (options.length === 1) {
                     this.embedUrl = options[0].embed;
                     this.chooserOptions = [];
@@ -53,16 +55,22 @@
                     }
                 }
                 this.videoOpen = true;
+                if (trigger) this.$nextTick(() => this.$refs.videoClose?.focus());
             },
             pick(opt) {
                 this.savePref(opt.platform);
                 this.embedUrl = opt.embed;
                 this.chooserOptions = [];
+                if (this.videoTrigger) this.$nextTick(() => this.$refs.videoClose?.focus());
             },
             closeVideo() {
+                if (!this.videoOpen) return;
+                const trigger = this.videoTrigger;
                 this.videoOpen = false;
                 this.embedUrl = '';
                 this.chooserOptions = [];
+                this.videoTrigger = null;
+                if (trigger) this.$nextTick(() => trigger.focus({preventScroll: true}));
             }
          }"
          @keydown.escape.window="closeVideo()">
@@ -186,7 +194,8 @@
                             {{-- ВИДЕООТЗЫВ — реальный постер + выбор плеера (как на главной) --}}
                             @if(!empty($options))
                                 <button type="button"
-                                        @click="open(@js($options))"
+                                        aria-label="Смотреть видеоотзыв {{ $review['name'] ?? '' }}"
+                                        @click="open(@js($options), $el)"
                                         class="relative w-full h-48 mb-5 rounded-2xl overflow-hidden bg-gray-900 group/video cursor-pointer shadow-sm border border-gray-100 block">
 
                                     {{-- Постер: кадр ролика (YouTube) либо темный fallback --}}
@@ -332,7 +341,7 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0">
 
-            <button type="button" @click="closeVideo()" aria-label="Закрыть"
+            <button type="button" @click="closeVideo()" x-ref="videoClose" aria-label="Закрыть"
                     class="fixed top-4 right-4 md:top-6 md:right-6 w-11 h-11 bg-white/15 hover:bg-brand text-white rounded-full flex items-center justify-center backdrop-blur-sm transition-colors z-[10000]">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -369,7 +378,7 @@
             {{-- 2. Плеер --}}
             <template x-if="!!embedUrl">
                 <div class="relative w-full max-w-5xl bg-black rounded-2xl md:rounded-[2rem] overflow-hidden shadow-2xl aspect-video">
-                    <iframe :src="embedUrl" class="w-full h-full border-0 absolute inset-0"
+                    <iframe :src="embedUrl" title="Видеоотзыв" class="w-full h-full border-0 absolute inset-0"
                             allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
                 </div>
             </template>
