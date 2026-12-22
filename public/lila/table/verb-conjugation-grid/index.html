@@ -39,7 +39,10 @@
   <a class="catalog-back" href="../">К списку таблиц</a>
   <p class="eyebrow">संस्कृतम् · तिङन्तम्</p>
   <h1>Спряжение глаголов · таблица</h1>
-  <div id="app"></div>
+  <div id="app">
+    <p id="exercise-load-status" role="status" hidden>Не удалось загрузить упражнение.</p>
+    <button id="exercise-load-retry" type="button" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     Заполните ячейки таблицы формами настоящего времени.
     <!-- LearningApps source: https://learningapps.org/display?v=pibs0sxdj25 -->
@@ -51,6 +54,14 @@
 <script src="/lila/telemetry.js" data-drill="table" data-band="verb-conjugation-grid" defer></script>
 <script src="../engine.js"></script>
 <script>
+  (function () {
+    if (!window.TableExercise || typeof window.TableExercise.mount !== "function") {
+      document.getElementById("exercise-load-status").hidden = false;
+      var retry = document.getElementById("exercise-load-retry");
+      retry.hidden = false;
+      retry.addEventListener("click", function () { window.location.reload(); });
+      return;
+    }
   TableExercise.mount(document.getElementById("app"), {
     task: "Заполните ячейки таблицы",
     feedback: "Здорово, ты верно выполнил задание.",
@@ -65,6 +76,7 @@
       ["ते", "नमन्ति", "वदन्ति", "क्रीडन्ति", "नृत्यन्ति"]
     ]
   });
+  })();
 </script>
 </body>
 </html>
