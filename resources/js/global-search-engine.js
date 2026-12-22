@@ -24,6 +24,10 @@ export async function boot(indexUrl) {
         threshold: 0.35,
         ignoreLocation: true,
         minMatchCharLength: 2,
+        getFn(item, path) {
+            const value = Fuse.config.getFn(item, path);
+            return typeof value === 'string' ? value.normalize('NFC') : value;
+        },
         keys: [
             { name: 'title', weight: 0.75 },
             { name: 'hint', weight: 0.25 },
@@ -33,7 +37,7 @@ export async function boot(indexUrl) {
     return {
         search(q, limit = 5) {
             return fuse
-                .search(q, { limit })
+                .search(q.normalize('NFC'), { limit })
                 .map((hit) => hit.item);
         },
     };
