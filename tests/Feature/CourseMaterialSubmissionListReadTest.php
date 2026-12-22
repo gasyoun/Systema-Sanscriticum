@@ -21,7 +21,7 @@ class CourseMaterialSubmissionListReadTest extends TestCase
     {
         Http::preventStrayRequests();
         Queue::fake();
-        $course = Course::factory()->create(['title' => 'Учебный курс очереди']);
+        $course = Course::factory()->create(['title' => 'Учебный курс очереди', 'description' => str_repeat('x', 8192)]);
         $author = User::factory()->create(['name' => 'Учебный автор']);
         $reviewer = User::factory()->create(['name' => 'Учебный куратор']);
         $manager = User::factory()->create(['role' => Roles::MANAGER]);
@@ -32,6 +32,12 @@ class CourseMaterialSubmissionListReadTest extends TestCase
             'status' => CourseMaterialSubmission::STATUS_IN_PROGRESS,
         ]);
 
+        $courseAttributes = [];
+        Course::retrieved(static function (Course $loaded) use ($course, &$courseAttributes): void {
+            if ($loaded->id === $course->id) {
+                $courseAttributes[] = array_keys($loaded->getAttributes());
+            }
+        });
         $loaded = [];
         User::retrieved(static function (User $user) use ($author, $reviewer, &$loaded): void {
             if (in_array($user->id, [$author->id, $reviewer->id], true)) {
@@ -46,6 +52,10 @@ class CourseMaterialSubmissionListReadTest extends TestCase
             ->assertSee($reviewer->name)
             ->assertSee('В работе');
 
+        $this->assertContains(['id', 'title'], $courseAttributes);
+        foreach ($courseAttributes as $attributes) {
+            $this->assertEmpty(array_diff($attributes, ['id', 'title']));
+        }
         $this->assertSame([['id', 'name']], $loaded[$author->id] ?? []);
         $this->assertSame([['id', 'name']], $loaded[$reviewer->id] ?? []);
         Queue::assertNothingPushed();
