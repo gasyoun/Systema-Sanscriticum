@@ -60,7 +60,7 @@ class SrsReview extends Component
     public array $mcChoices = [];
 
     #[Locked]
-    public ?int $mcCardId = null;
+    public ?int $displayedCardId = null;
 
     public ?string $mcFeedback = null;
 
@@ -483,7 +483,7 @@ class SrsReview extends Component
         $this->preparedMcQueue = null;
         $this->revealed = false;
         $this->mcChoices = [];
-        $this->mcCardId = null;
+        $this->displayedCardId = null;
         $this->mcFeedback = null;
         $this->typedAnswer = '';
         $this->typingFeedback = null;
@@ -515,7 +515,6 @@ class SrsReview extends Component
             $this->preparedMcUserId = (int) auth()->id();
             $card = $this->preparedMcQueue->first();
             if ($card !== null) {
-                $this->mcCardId = $card->id;
                 $this->mcChoices = app(DistractorSampler::class)->choices($deck, $card, 3);
             }
 
@@ -659,9 +658,16 @@ class SrsReview extends Component
             ? $service->previewIntervals(auth()->user(), $card)
             : [];
 
+        $cardChanged = $this->displayedCardId !== $card?->id;
+        if ($cardChanged) {
+            $this->displayedCardId = $card?->id;
+            $this->revealed = false;
+            $this->typedAnswer = '';
+            $this->typingFeedback = null;
+        }
+
         // A prepared queue already sampled this card, even when no alternatives exist.
-        if ($prepared === null && $this->mode === 'mc' && ($this->mcCardId !== $card?->id || $this->mcChoices === [])) {
-            $this->mcCardId = $card?->id;
+        if ($prepared === null && $this->mode === 'mc' && ($cardChanged || $this->mcChoices === [])) {
             $this->mcFeedback = null;
             $this->mcChoices = $card !== null && $deck !== null
                 ? app(DistractorSampler::class)->choices($deck, $card, 3)
