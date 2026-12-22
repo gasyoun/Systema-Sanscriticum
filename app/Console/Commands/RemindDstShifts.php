@@ -33,6 +33,12 @@ class RemindDstShifts extends Command
 
     public function handle(): int
     {
+        if (! config('features.dst_shift_alerts', false)) {
+            $this->info('Предупреждения о переводе часов отключены.');
+
+            return self::SUCCESS;
+        }
+
         // Юзеры с явной нон-МСК зоной. Ни timezone, ни оверрайда — значит МСК
         // или неизвестно; таких не тревожим (никаких догадок по IP).
         $users = User::query()

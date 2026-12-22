@@ -1786,6 +1786,9 @@ return [
      */
     'membership_renewal_reminders' => (bool) env('MEMBERSHIP_RENEWAL_REMINDERS', false),
 
+    // Предупреждения о переводе часов. Включать отдельно после согласования расписания.
+    'dst_shift_alerts' => env('DST_SHIFT_ALERTS_ENABLED', false) === true,
+
     /*
      | Grammar Lab explorer (H2493 / G2). Import and tables are additive;
      | this flag gates every public/cabinet route and payload. Default OFF:

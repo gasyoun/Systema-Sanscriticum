@@ -20,6 +20,7 @@ class RemindDstShiftsTest extends TestCase
 
     public function test_weekly_alert_uses_the_first_rostered_lesson_from_the_transition_instant(): void
     {
+        config(['features.dst_shift_alerts' => true]);
         Mail::fake();
         Http::fake();
         Queue::fake();
@@ -65,10 +66,19 @@ class RemindDstShiftsTest extends TestCase
         ]);
 
         $this->travelTo(Carbon::parse('2026-03-28 19:59', 'Europe/Madrid'));
+        $this->assertFalse(config('features.dst_shift_alerts'));
+        config(['features.dst_shift_alerts' => true]);
         $this->artisan('tz:remind-dst-shifts')->assertSuccessful();
         Mail::assertNothingSent();
 
         $this->travelTo(Carbon::parse('2026-03-28 20:00', 'Europe/Madrid'));
+        config(['features.dst_shift_alerts' => false]);
+        $this->artisan('tz:remind-dst-shifts')->assertSuccessful();
+        Mail::assertNothingSent();
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('tz_alerts_sent', 0);
+
+        config(['features.dst_shift_alerts' => true]);
         $this->artisan('tz:remind-dst-shifts')->assertSuccessful();
         $mail = Mail::sent(DstShiftAlertMail::class)->sole();
         $mail->assertTo($user->email);
