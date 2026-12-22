@@ -11,7 +11,6 @@ use App\Services\Access\BuhlerChapterWindow;
 use App\Services\Access\BuhlerCohortReleaseStateReader;
 use App\Services\Access\BuhlerFullSettlementProof;
 use App\Support\BuhlerLessonPages;
-use Illuminate\Support\Facades\Storage;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\WhitespacePathNormalizer;
 
@@ -158,32 +157,15 @@ final class BuhlerPupilSupplements
         // The preparer writes regular single-link files owned by the serving
         // process with mode 0600, under private 0700 directories. Validate the
         // opened handle as well as its path. A deployment mismatch is a refusal.
-        if (! function_exists('posix_geteuid') || config('filesystems.disks.local.driver') !== 'local'
-            || config('filesystems.disks.public.driver') !== 'local'
-            || config('filesystems.disks.local.serve', false) !== false
-            || config('filesystems.disks.local.visibility', 'private') !== 'private') {
-            return null;
-        }
-        $disk = Storage::disk('local');
-        $root = realpath($disk->path(''));
-        if (! is_string($root)) {
+        $root = app(BuhlerPrivateStorage::class)->root();
+        if ($root === null) {
             return null;
         }
         $uid = posix_geteuid();
-        $stat = @lstat($root);
-        if ($stat === false || ! in_array($stat['uid'], [0, $uid], true) || ($stat['mode'] & 0170022) !== 0040000) {
-            return null;
-        }
         $filename = $root.'/'.$path;
         clearstatcache(true, $filename);
         if (realpath($filename) !== $filename) {
             return null;
-        }
-        foreach ([public_path(), Storage::disk('public')->path('')] as $public) {
-            $publicRoot = realpath($public) ?: rtrim($public, '/');
-            if ($filename === $publicRoot || str_starts_with($filename, $publicRoot.'/')) {
-                return null;
-            }
         }
         foreach ([dirname(dirname($filename)), dirname($filename)] as $dir) {
             clearstatcache(true, $dir);
