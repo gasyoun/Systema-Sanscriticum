@@ -66,7 +66,7 @@
 
                     @if($start)
                         <p class="text-gray-400 text-xs mb-0.5">
-                            {{ $start->translatedFormat('d F, l') }}
+                            {{ $start->copy()->timezone($guestTz ?? config('app.timezone'))->translatedFormat('d F, l') }}
                         </p>
                         <p class="text-gray-600 text-xs font-semibold mb-2">
                             <i class="far fa-clock mr-1 opacity-70"></i>{{ \App\Support\Timezone::render($start, $guestTz) }}
