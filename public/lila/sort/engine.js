@@ -167,12 +167,21 @@
     }
 
     function clearSelection() {
-      if (selected) selected.classList.remove("selected");
+      if (selected) {
+        selected.classList.remove("selected");
+        selected.setAttribute("aria-pressed", "false");
+      }
       selected = null;
     }
     function selectCard(c) {
-      if (selected === c) { clearSelection(); return; }
+      if (selected === c) {
+        clearSelection();
+        placementStatus.textContent = "Выбор снят.";
+        return;
+      }
       clearSelection(); selected = c; c.classList.add("selected");
+      c.setAttribute("aria-pressed", "true");
+      placementStatus.textContent = "Карточка «" + c.querySelector(".word").textContent + "» выбрана. Выберите группу.";
     }
     function clearMark(c) {
       c.classList.remove("correct", "wrong");
@@ -217,6 +226,7 @@
       c.setAttribute("draggable", "true");
       c.setAttribute("tabindex", "0");
       c.setAttribute("role", "button");
+      c.setAttribute("aria-pressed", "false");
       c.dataset.gi = correctGi;
       c.dataset.qid = qid;
       c.dataset.baseLabel = item.text || "";
@@ -272,6 +282,7 @@
       e.preventDefault();
       var card = selected;
       clearSelection();
+      placementStatus.textContent = "Выбор снят.";
       card.focus();
     }
     board.addEventListener("keydown", cancelSelection);
