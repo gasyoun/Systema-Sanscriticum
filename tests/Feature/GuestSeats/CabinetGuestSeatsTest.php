@@ -6,6 +6,7 @@ namespace Tests\Feature\GuestSeats;
 
 use App\Models\Course;
 use App\Models\Group;
+use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\ScheduleAccessGrant;
@@ -90,6 +91,41 @@ class CabinetGuestSeatsTest extends TestCase
             'source' => ScheduleAccessGrant::SOURCE_SELF,
             'granted_at' => now(),
         ]);
+    }
+
+    #[Test]
+    public function student_can_replay_a_missed_guest_lesson_after_publication_without_unlocking_the_course(): void
+    {
+        $this->actingAs($this->student)
+            ->post(route('student.guest-seat.store', $this->guestSession))
+            ->assertRedirect()->assertSessionHasNoErrors();
+
+        // Старая бронь, эфир пропущен, новых мест на курсе уже нет.
+        Carbon::setTestNow('2027-01-15 12:00:00');
+        $this->guestCourse->update(['guest_visit_enabled' => false]);
+        config()->set('features.cross_course_guest_recordings', true);
+        config()->set('features.membership_recording_enforce', true);
+        $this->get(route('student.dashboard'))->assertOk()->assertDontSee('Записи открытых уроков');
+
+        // У записей из Zoom группа урока может быть не заполнена.
+        $lesson = Lesson::factory()->for($this->guestCourse)->create([
+            'lesson_date' => $this->guestSession->start,
+            'group_id' => null,
+            'title' => 'Дыхание и ритм',
+            'youtube_url' => 'https://youtu.be/GuestDemo01',
+        ]);
+        $gate = route('student.recording.gate', [$this->guestCourse->slug, $lesson->id, 'youtube']);
+        foreach (['student.dashboard', 'student.library'] as $page) {
+            config()->set('features.cabinet_hybrid', true);
+            $this->get(route($page))->assertOk()->assertSee('Записи открытых уроков')
+                ->assertSee($lesson->title)->assertSee($gate, false)->assertDontSee('GuestDemo01');
+            $this->get($gate)->assertRedirect('https://www.youtube-nocookie.com/embed/GuestDemo01?enablejsapi=1&rel=0');
+        }
+
+        config()->set('features.cabinet_hybrid', false);
+        $this->get(route('student.dashboard'))->assertOk()->assertSee($gate, false);
+        $this->get(route('student.lesson', [$this->guestCourse->slug, $lesson->id]))
+            ->assertRedirect(route('student.course', $this->guestCourse->slug));
     }
 
     #[Test]
