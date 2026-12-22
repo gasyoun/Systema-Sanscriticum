@@ -7,6 +7,8 @@ namespace Tests\Feature\Filament;
 use App\Filament\Resources\ContentCandidateResource;
 use App\Filament\Resources\ContentCandidateResource\Pages\ListContentCandidates;
 use App\Models\ContentCandidate;
+use App\Models\Course;
+use App\Models\Lesson;
 use App\Models\User;
 use App\Support\Roles;
 use Filament\Facades\Filament;
@@ -53,6 +55,50 @@ final class ContentCandidateListLabelsTest extends TestCase
             $this->assertSame($type, $records[$i]->fresh()->type);
             $this->assertSame($status, $records[$i]->fresh()->status);
         }
+        Queue::assertNothingPushed();
+        Mail::assertNothingSent();
+    }
+
+    public function test_content_list_omits_draft_payload_and_unused_lesson_attributes(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Queue::fake();
+        config(['features.content_from_lectures' => true]);
+        $course = Course::factory()->create();
+        $lesson = Lesson::factory()->for($course)->create(['title' => 'Учебная лекция']);
+        $body = str_repeat('Синтетический текст черновика. ', 100);
+        $id = DB::table('content_candidates')->insertGetId([
+            'type' => ContentCandidate::TYPE_ARTICLE,
+            'status' => ContentCandidate::STATUS_DRAFT,
+            'lesson_id' => $lesson->id,
+            'title' => 'Учебный контент-кандидат',
+            'body' => $body,
+            'quote' => 'Синтетическая цитата',
+            'meta' => json_encode(['fixture' => str_repeat('a', 1000)]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $candidate = ContentCandidate::findOrFail($id);
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]));
+        $this->get(ContentCandidateResource::getUrl('index'))->assertOk()
+            ->assertSeeText($candidate->title)
+            ->assertSeeText($lesson->title)
+            ->assertDontSeeText('Синтетический текст черновика.');
+        $component = Livewire::test(ListContentCandidates::class)->assertCanSeeTableRecords([$candidate]);
+        $row = $component->instance()->getTableRecords()->first();
+        $this->assertSame($candidate->id, $row->id);
+        $this->assertSame($lesson->title, $row->lesson->title);
+        $this->assertArrayNotHasKey('body', $row->getAttributes());
+        $this->assertArrayNotHasKey('quote', $row->getAttributes());
+        $this->assertArrayNotHasKey('meta', $row->getAttributes());
+        $this->assertEqualsCanonicalizing(['id', 'title'], array_keys($row->lesson->getAttributes()));
+
+        // Individual record actions still resolve the complete candidate.
+        $resolved = $component->instance()->getTableRecord((string) $candidate->id);
+        $this->assertSame($candidate->getAttributes(), $resolved->getAttributes());
+        $this->assertSame($candidate->getAttributes(), $candidate->fresh()->getAttributes());
         Queue::assertNothingPushed();
         Mail::assertNothingSent();
     }
