@@ -39,7 +39,6 @@ class RemindDstShifts extends Command
             ->where(function ($q) {
                 $q->whereNotNull('timezone')->orWhereNotNull('tz_override');
             })
-            ->with('groups')
             ->chunkById(200, function ($chunk, int $total): void {
                 foreach ($chunk as $user) {
                     $this->processUser($user);
@@ -66,7 +65,7 @@ class RemindDstShifts extends Command
             return;
         }
 
-        $session = DstShiftAdvisor::firstSessionAfter($user, $transition['date']->copy()->timezone('UTC')->startOfDay());
+        $session = DstShiftAdvisor::firstSessionAfter($user, $transition['instant']);
 
         if (! $session instanceof Schedule) {
             return; // Переход не задевает занятий — молчим.

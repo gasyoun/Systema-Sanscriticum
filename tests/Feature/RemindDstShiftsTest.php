@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\DstShiftAlertMail;
+use App\Models\Course;
 use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\User;
@@ -16,6 +17,35 @@ use Tests\TestCase;
 class RemindDstShiftsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_weekly_alert_uses_the_first_rostered_lesson_from_the_transition_instant(): void
+    {
+        Mail::fake();
+        Http::fake();
+        Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-22 10:00', 'Europe/Moscow'));
+        $user = User::factory()->create(['timezone' => 'Europe/Madrid', 'telegram_id' => null]);
+        $group = Group::create(['name' => 'Практика']);
+        $former = Group::create(['name' => 'Архив']);
+        $user->groups()->attach($group);
+        $user->groups()->attach($former, ['left_at' => now()->subDay()]);
+        $course = Course::factory()->create();
+        $course->groups()->attach($group);
+        $transition = Carbon::parse('2026-03-29 04:00', 'Europe/Moscow');
+        Schedule::create(['title' => 'До перехода', 'start' => $transition->copy()->subMinute(), 'group_id' => $group->id]);
+        Schedule::create(['title' => 'Вне групп', 'start' => $transition]);
+        Schedule::create(['title' => 'Другой курс', 'start' => $transition->copy()->addHour(), 'course_id' => Course::factory()->create()->id]);
+        Schedule::create(['title' => 'Бывшая группа', 'start' => $transition->copy()->addHours(2), 'course_id' => $course->id, 'group_id' => $former->id]);
+
+        $this->artisan('tz:remind-dst-shifts')->assertSuccessful();
+        Mail::assertNothingSent();
+        Schedule::create(['title' => 'Общий урок', 'start' => $transition->copy()->addHours(3), 'course_id' => $course->id]);
+        $this->artisan('tz:remind-dst-shifts')->assertSuccessful();
+        Mail::assertSent(DstShiftAlertMail::class, fn ($mail) => $mail->hasTo($user->email)
+            && str_contains($mail->messageText, '«Общий урок»'));
+        Mail::assertSent(DstShiftAlertMail::class, 1);
+        Http::assertNothingSent();
+    }
 
     public function test_evening_alert_starts_at_local_eight_and_is_not_repeated(): void
     {
