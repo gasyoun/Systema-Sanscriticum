@@ -483,8 +483,12 @@ final class LessonAiService
         $total = 0;
         foreach (array_keys($scored) as $i) {
             $len = mb_strlen($lines[$i]['text']);
-            if ($total + $len > $budget || count($keep) >= 30) {
+            if (count($keep) >= 30) {
                 break;
+            }
+            if ($total + $len > $budget) {
+                // A long ASR fragment may not fit, but later relevant ones can.
+                continue;
             }
             $keep[$i] = true;
             $total += $len;
