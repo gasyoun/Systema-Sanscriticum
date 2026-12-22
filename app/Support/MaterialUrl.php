@@ -119,7 +119,20 @@ class MaterialUrl
 
         return self::host($url) === 'drive.google.com'
             && self::hasDriveResourceKey($url)
-            && self::driveFileDownloadUrl($url) === $downloadUrl;
+            && self::driveFileDownloadUrl($url, legacy: true) === $downloadUrl;
+    }
+
+    /** Re-derive only an exact malformed URL from the historical Drive parser. */
+    public static function correctedLegacyDriveDownloadUrl(string $sourceUrl, string $downloadUrl): ?string
+    {
+        $url = trim($sourceUrl);
+        if (self::host($url) !== 'drive.google.com' || self::driveFileDownloadUrl($url, legacy: true) !== $downloadUrl) {
+            return null;
+        }
+
+        $corrected = self::downloadUrl($url);
+
+        return $corrected !== $downloadUrl ? $corrected : null;
     }
 
     private static function hasDriveResourceKey(string $url): bool
@@ -129,9 +142,12 @@ class MaterialUrl
         return is_string($query) && preg_match('/(?:^|&)resourcekey=[^&]+/i', $query) === 1;
     }
 
-    private static function driveFileDownloadUrl(string $url): ?string
+    private static function driveFileDownloadUrl(string $url, bool $legacy = false): ?string
     {
-        return preg_match('#/file/d/([^/]+)#', $url, $m) === 1
+        // Preserve the historical parser only when recognizing its stored output.
+        $path = $legacy ? $url : parse_url($url, PHP_URL_PATH);
+
+        return is_string($path) && preg_match('#/file/d/([^/]+)#', $path, $m) === 1
             ? 'https://drive.google.com/uc?export=download&id='.$m[1]
             : null;
     }

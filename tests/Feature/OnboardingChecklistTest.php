@@ -83,6 +83,30 @@ class OnboardingChecklistTest extends TestCase
         $this->assertTrue($checklist['allComplete']);
     }
 
+    public function test_homework_hint_distinguishes_saved_draft_from_submission(): void
+    {
+        config(['features.cabinet_hybrid' => false]);
+        [$user, $course, $lesson] = $this->studentWithCourse();
+        $draft = HomeworkSubmission::create([
+            'user_id' => $user->id,
+            'lesson_id' => $lesson->id,
+            'course_id' => $course->id,
+            'status' => HomeworkSubmission::STATUS_DRAFT,
+            'last_activity_at' => now(),
+        ]);
+        $step = collect(OnboardingChecklist::for($user)['steps'])->firstWhere('key', 'homework');
+        $this->assertFalse($step['done']);
+        $this->actingAs($user)->get(route('student.dashboard'))->assertOk()
+            ->assertSee('сохранённый черновик не засчитывается')
+            ->assertDontSee('потом дополните по комментариям куратора');
+
+        $draft->update(['status' => HomeworkSubmission::STATUS_SUBMITTED]);
+        $step = collect(OnboardingChecklist::for($user->fresh())['steps'])->firstWhere('key', 'homework');
+        $this->assertTrue($step['done']);
+        $this->get(route('student.dashboard'))->assertOk()
+            ->assertDontSee('сохранённый черновик не засчитывается');
+    }
+
     /** @test */
     public function homework_step_auto_completes_when_course_has_no_homework(): void
     {

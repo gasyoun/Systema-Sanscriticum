@@ -24,7 +24,13 @@
 
         {{-- КВИЗ ПОДБОРА КУРСА --}}
         <section class="mb-16 lg:mb-20" data-analytics="onramp-quiz">
+            <noscript>
+                <p class="max-w-2xl mx-auto rounded-2xl bg-[#111622] border border-[#1F2636] p-6 text-slate-200">
+                    Для опроса нужен JavaScript. <a href="#course-levels" class="text-[#38BDF8] underline">Выберите уровень вручную</a>.
+                </p>
+            </noscript>
             <div class="max-w-2xl mx-auto rounded-2xl bg-[#111622] border border-[#1F2636] p-6 sm:p-8"
+                 x-cloak
                  x-data="{
                      quiz: @js($quiz),
                      step: @js($quiz['first']),
@@ -78,7 +84,7 @@
         @include('shop.partials.ladder')
 
         {{-- УРОВНИ --}}
-        <section class="mb-16 lg:mb-20" data-analytics="levels-explainer">
+        <section id="course-levels" class="mb-16 lg:mb-20 scroll-mt-24" data-analytics="levels-explainer">
             <h2 class="text-3xl font-bold text-white mb-8">Какой у вас уровень?</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 @foreach([

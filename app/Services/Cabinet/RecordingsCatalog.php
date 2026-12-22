@@ -139,6 +139,7 @@ final class RecordingsCatalog
     private function candidateCourses(User $user): Collection
     {
         return Course::query()
+            ->select('id', 'title', 'slug', 'format', 'is_completed')
             ->openInCabinet($user)
             ->with(['lessons' => function ($q) {
                 $q->select('id', 'course_id', 'title', 'group_id', 'sort_order', 'created_at', 'homework_enabled', 'homework_prompt')

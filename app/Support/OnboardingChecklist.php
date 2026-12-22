@@ -101,7 +101,7 @@ class OnboardingChecklist
             [
                 'key' => 'homework',
                 'label' => 'Сдайте домашнее задание',
-                'hint' => 'Даже черновик — потом дополните по комментариям куратора.',
+                'hint' => 'Отправьте работу, даже если это черновой вариант: сохранённый черновик не засчитывается.',
                 'icon' => 'fa-pen-to-square',
                 'done' => ! $hasHomeworkLessons || $submittedHomework,
                 'url' => $courseUrl,

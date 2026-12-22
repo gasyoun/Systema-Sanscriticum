@@ -112,11 +112,18 @@
             credentials: 'same-origin',
         }).then(function (response) {
             var type = response.headers.get('content-type') || '';
-            if (response.status === 401 || response.redirected || type.indexOf('application/json') === -1) {
-                // Гость: web-мидлвари отвечает редиректом — ведём на вход
-                // (голос уже отложен в сессии, его засчитает вход).
+            var loginRedirect = false;
+            if (response.redirected && response.url) {
+                var target = new URL(response.url, window.location.origin);
+                loginRedirect = target.origin === window.location.origin && target.pathname === '/login';
+            }
+            if (response.status === 401 || loginRedirect) {
+                // Only an authentication response should send a guest to login.
                 window.location.href = '/login';
 
+                return;
+            }
+            if (response.redirected || !response.ok || type.indexOf('application/json') === -1) {
                 return;
             }
 

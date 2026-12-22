@@ -121,21 +121,23 @@ class SupportQuestionsWeekly extends Page
             array_merge($previous->payload, ['is_incomplete' => $previous->is_incomplete]),
         );
 
-        $student = $current->payload['populations'][SupportQuestionClassification::POPULATION_STUDENT]['by_category'] ?? [];
-        $enquiry = $current->payload['populations'][SupportQuestionClassification::POPULATION_ENQUIRY]['by_category'] ?? [];
-        $prevStudent = $previous->payload['populations'][SupportQuestionClassification::POPULATION_STUDENT]['by_category'] ?? [];
-        $prevEnquiry = $previous->payload['populations'][SupportQuestionClassification::POPULATION_ENQUIRY]['by_category'] ?? [];
-
         $deltas = [];
-        foreach (QuestionMessageClassifier::CATEGORY_ORDER as $category) {
-            $now = ($student[$category] ?? 0) + ($enquiry[$category] ?? 0);
-            $before = ($prevStudent[$category] ?? 0) + ($prevEnquiry[$category] ?? 0);
-            $deltas[$category] = [
-                'now' => $now,
-                'before' => $before,
-                'change' => $now - $before,
-                'pct' => ($ready['ready'] && $before > 0) ? round(($now - $before) / $before * 100) : null,
-            ];
+        if ($ready['ready']) {
+            foreach ([SupportQuestionClassification::POPULATION_STUDENT, SupportQuestionClassification::POPULATION_ENQUIRY] as $population) {
+                $nowCategories = $current->payload['populations'][$population]['by_category'] ?? [];
+                $previousCategories = $previous->payload['populations'][$population]['by_category'] ?? [];
+
+                foreach (QuestionMessageClassifier::CATEGORY_ORDER as $category) {
+                    $now = $nowCategories[$category] ?? 0;
+                    $before = $previousCategories[$category] ?? 0;
+                    $deltas[$population][$category] = [
+                        'now' => $now,
+                        'before' => $before,
+                        'change' => $now - $before,
+                        'pct' => $before > 0 ? round(($now - $before) / $before * 100) : null,
+                    ];
+                }
+            }
         }
 
         return [
