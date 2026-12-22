@@ -8,6 +8,8 @@ use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class CertificateVerifyShareTest extends TestCase
@@ -86,5 +88,19 @@ class CertificateVerifyShareTest extends TestCase
             ->assertSee('Сертификат не найден')
             ->assertDontSee('t.me/share/url', false)
             ->assertDontSee('data-copy-url', false);
+    }
+
+    public function test_certificate_verification_names_the_catalogue_link_by_destination(): void
+    {
+        Http::preventStrayRequests();
+        $response = $this->get(route('certificate.verify', ['number' => '2099-ZZZZZ']))
+            ->assertOk()->assertSeeText('Сертификат не найден');
+        $page = new Crawler($response->getContent());
+        $returnLink = $page->filter('main')->selectLink('К каталогу курсов');
+
+        $this->assertCount(1, $returnLink);
+        $href = $returnLink->attr('href');
+        $this->assertSame(route('shop.index'), $href);
+        $this->get($href)->assertOk()->assertSeeText('Курсы санскрита и хинди онлайн');
     }
 }
