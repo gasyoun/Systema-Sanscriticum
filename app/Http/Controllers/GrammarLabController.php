@@ -57,7 +57,7 @@ class GrammarLabController extends Controller
         if ($cluster !== '') {
             $q->where('cluster', $cluster);
         }
-        $topics = $q->with('sources')->get();
+        $topics = $q->get(['topic_id', 'slug', 'title_ru', 'summary_ru']);
         $clusters = GrammarTopic::query()
             ->where('status', 'published')
             ->whereNotNull('cluster')
