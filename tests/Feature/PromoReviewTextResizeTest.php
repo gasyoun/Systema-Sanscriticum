@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\LandingPage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 final class PromoReviewTextResizeTest extends TestCase
@@ -71,5 +72,50 @@ final class PromoReviewTextResizeTest extends TestCase
         $this->assertStringContainsString('abc12345678', $opener[0]);
         $this->assertStringContainsString('deadbeef0000', $opener[0]);
         $this->assertStringContainsString('video_ext.php?oid=-12345', $opener[0]);
+    }
+
+    public function test_review_navigation_only_exists_with_a_slider_and_has_named_directions(): void
+    {
+        Http::preventStrayRequests();
+        foreach ([
+            'review-nav-missing' => [],
+            'review-nav-empty' => ['reviews' => []],
+            'review-nav-populated' => ['reviews' => [
+                ['name' => 'Учебный автор А', 'text' => 'Синтетический отзыв А'],
+                ['name' => 'Учебный автор Б', 'text' => 'Синтетический отзыв Б'],
+            ]],
+        ] as $slug => $data) {
+            $landing = LandingPage::create([
+                'title' => 'Синтетическая страница отзывов',
+                'slug' => $slug,
+                'is_active' => true,
+                'is_listed' => false,
+                'content' => [[
+                    'type' => 'reviews_block',
+                    'data' => ['title' => 'Синтетический блок отзывов'] + $data,
+                ]],
+            ]);
+            $response = $this->get(route('promo.show', $landing->slug))
+                ->assertOk()->assertSee('Синтетический блок отзывов');
+            $html = $response->getContent();
+            $page = new Crawler($html);
+            preg_match_all('/<button\\b[^>]*\\$refs\\.slider\\.scrollBy[^>]*>/', $html, $navigation);
+            $populated = ! empty($data['reviews']);
+            $this->assertCount($populated ? 1 : 0, $page->filter('[x-ref="slider"]'));
+            $this->assertCount($populated ? 2 : 0, $navigation[0]);
+            if ($populated) {
+                foreach ([
+                    'Предыдущие отзывы' => -380,
+                    'Следующие отзывы' => 380,
+                ] as $name => $offset) {
+                    $this->assertCount(1, $page->filter('button[type="button"][aria-label="'.$name.'"]'));
+                    $this->assertStringContainsString(
+                        '@click="$refs.slider.scrollBy({left: '.$offset.", behavior: 'smooth'})\"",
+                        $html,
+                    );
+                }
+                $response->assertSeeInOrder(['Учебный автор А', 'Учебный автор Б']);
+            }
+        }
     }
 }
