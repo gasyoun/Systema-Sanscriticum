@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\Group;
 use App\Models\Lesson;
 use App\Services\Schedule\TextbookScale;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,6 +79,40 @@ class TextbookScaleTest extends TestCase
         ]);
 
         $this->assertSame(5, TextbookScale::cursor(Lesson::where('course_id', $course->id)->get()));
+    }
+
+    public function test_public_kochergina_canvas_respects_manual_values_in_either_order(): void
+    {
+        config(['features.schedule_full_post' => true]);
+
+        foreach ([[[10, null], [15, 7]], [[15, 7], [10, null]]] as $index => $rows) {
+            $number = 91 + $index;
+            $course = Course::factory()->create([
+                'title' => 'Грамматика по Кочергиной '.$number,
+                'slug' => 'canvas-fixture-'.$number,
+                'is_active' => true,
+                'is_visible' => true,
+            ]);
+            $group = Group::factory()->create(['name' => 'Кочергина гр. '.$number]);
+            $course->groups()->attach($group->id);
+
+            foreach ($rows as $offset => [$titleLesson, $explicitLesson]) {
+                Lesson::create([
+                    'course_id' => $course->id,
+                    'group_id' => $group->id,
+                    'title' => 'Кочергина '.$titleLesson.' (читка)',
+                    'lesson_date' => now()->subDays(3 - $offset),
+                    'textbook_lesson' => $explicitLesson,
+                ]);
+            }
+        }
+
+        $response = $this->get('/raspisanie/kochergina')->assertOk();
+        $response->assertSeeText('Кочергина гр. 91')
+            ->assertSeeText('Кочергина гр. 92')
+            ->assertDontSeeText('Урок 15 из 40');
+
+        $this->assertSame(2, substr_count($response->getContent(), 'Урок 10 из 40'));
     }
 
     /** @test */

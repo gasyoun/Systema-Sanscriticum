@@ -114,8 +114,7 @@ Route::view('/uptime', 'uptime')->name('uptime.show');
 // ВАЖНО: до catch-all /{slug}.
 // ═══════════════════════════════════════════════════════════════
 Route::get('/poisk', [SearchController::class, 'form'])->name('search.form');
-// The final parameter must accept slashes: Laravel matches after decoding %2F.
-Route::get('/poisk/{q}', [SearchController::class, 'results'])->where('q', '.+')->name('search.results');
+Route::get('/poisk/{q}', [SearchController::class, 'results'])->name('search.results');
 
 // ═══════════════════════════════════════════════════════════════
 // СТАТЬИ (блог) — ВАЖНО: должно быть до catch-all /{slug}
@@ -143,7 +142,11 @@ Route::prefix('slovar')->name('slovar.')->group(function () {
     Route::get('/', [DictionaryPageController::class, 'index'])
         ->name('index');
 
-    // slug — по заголовочному слову (не по строке×словарь), см. решение D3.
+    Route::get('/{slug}/forma/{variant}', [DictionaryPageController::class, 'show'])
+        ->where(['slug' => '[A-Za-z0-9\-]+', 'variant' => '[a-f0-9]{20}'])
+        ->name('variant');
+
+    // slug — существующий ASCII-адрес. При коллизии показываем выбор написания.
     Route::get('/{slug}', [DictionaryPageController::class, 'show'])
         ->where('slug', '[A-Za-z0-9\-]+')
         ->name('show');

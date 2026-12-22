@@ -325,6 +325,7 @@ class PublicSchedulePageController extends Controller
             && collect($posts)->every(fn (FullSchedulePost $p): bool => $p->cadence === null);
 
         $next = null;
+        $nextIsOverview = false;
         $lessonsCount = 0;
         $pastTotal = 0;
 
@@ -332,14 +333,22 @@ class PublicSchedulePageController extends Controller
             $lessonsCount += count($post->lessons);
             $pastTotal += $post->pastCount;
 
-            foreach ($post->lessons as $lesson) {
-                if ($lesson['is_past']) {
+            // Обзорное — такой же кандидат на ближайшее событие, но не урок:
+            // помечаем его, чтобы не показывать номер следующего занятия.
+            $events = $post->lessons;
+            if ($post->overview !== null) {
+                array_unshift($events, $post->overview + ['is_overview' => true]);
+            }
+
+            foreach ($events as $event) {
+                if ($event['is_past']) {
                     continue;
                 }
 
-                $start = Carbon::parse($lesson['start']);
+                $start = Carbon::parse($event['start']);
                 if ($next === null || $start->lt($next)) {
                     $next = $start;
+                    $nextIsOverview = $event['is_overview'] ?? false;
                 }
             }
         }
@@ -356,7 +365,7 @@ class PublicSchedulePageController extends Controller
                 ? ScheduleLabel::teacherDisplay($course->teacher->name)
                 : null,
             'nextLabel' => ScheduleLabel::nextLabel($next),
-            'progress' => ScheduleLabel::progressLabel($pastTotal, $next),
+            'progress' => $nextIsOverview ? null : ScheduleLabel::progressLabel($pastTotal, $next),
             'irregular' => $irregular,
             // H6313: бейдж вида на единице расписания. Обзорное занятие и так
             // подписано внутри поста («Обзорное занятие (не в счёт N)»).

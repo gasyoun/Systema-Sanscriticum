@@ -3,6 +3,39 @@
 @section('title', 'Проверка сертификата')
 
 @push('head')
+    {{-- Печать страницы подтверждения в браузере, не PDF самого документа. --}}
+    <style>
+        @media print {
+            body {
+                display: block;
+                min-height: 0;
+                background: #fff;
+            }
+
+            body > :not(main),
+            [data-certificate-result] ~ * {
+                display: none !important;
+            }
+
+            [data-certificate-verification] {
+                display: block;
+                padding: 0;
+            }
+
+            [data-certificate-result] {
+                break-inside: avoid;
+                overflow: visible;
+                border-color: #64748b;
+            }
+
+            [data-certificate-result],
+            [data-certificate-result] * {
+                color: #111827;
+                background: transparent;
+                box-shadow: none;
+            }
+        }
+    </style>
     @if($certificate)
         <meta property="og:type" content="website">
         <meta property="og:url" content="{{ url()->current() }}">
@@ -20,12 +53,12 @@
 @endpush
 
 @section('content')
-<div class="container mx-auto px-4 py-12 md:py-20 flex justify-center">
+<div data-certificate-verification class="container mx-auto px-4 py-12 md:py-20 flex justify-center">
     <div class="w-full max-w-xl">
 
         @if($certificate)
             {{-- ═══ СЕРТИФИКАТ ПОДТВЕРЖДЕН ═══ --}}
-            <div class="bg-[#111622] border border-[#1F2636] rounded-3xl overflow-hidden shadow-2xl">
+            <div data-certificate-result class="bg-[#111622] border border-[#1F2636] rounded-3xl overflow-hidden shadow-2xl">
 
                 <div class="bg-emerald-500/10 border-b border-emerald-500/20 px-6 py-6 text-center">
                     <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/30">
@@ -93,7 +126,7 @@
             ])
         @else
             {{-- ═══ НЕ НАЙДЕН ═══ --}}
-            <div class="bg-[#111622] border border-[#1F2636] rounded-3xl overflow-hidden shadow-2xl">
+            <div data-certificate-result class="bg-[#111622] border border-[#1F2636] rounded-3xl overflow-hidden shadow-2xl">
                 <div class="bg-red-500/10 border-b border-red-500/20 px-6 py-6 text-center">
                     <div class="w-16 h-16 mx-auto rounded-full bg-red-500/90 text-white flex items-center justify-center shadow-lg shadow-red-500/30">
                         <i class="fas fa-times text-2xl"></i>

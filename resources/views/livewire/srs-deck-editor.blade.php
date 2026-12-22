@@ -106,8 +106,23 @@
 
             {{-- Card list --}}
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                <div class="px-5 py-3 border-b border-gray-100 font-bold text-gray-700">
-                    Карточки ({{ $cards->count() }}{{ $cards->count() >= 100 ? '+' : '' }})
+                <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-gray-100 font-bold text-gray-700">
+                    <span>Карточки ({{ $cards->total() }})</span>
+                    @if($cards->hasPages())
+                        <nav aria-label="Страницы карточек" class="inline-flex items-center gap-2 text-sm">
+                            <button type="button" wire:click="previousPage('{{ $cards->getPageName() }}')"
+                                    @disabled($cards->onFirstPage())
+                                    class="rounded-lg bg-gray-50 px-3 py-2 hover:bg-gray-100 disabled:opacity-50">
+                                Назад
+                            </button>
+                            <span aria-live="polite">Страница {{ $cards->currentPage() }} из {{ $cards->lastPage() }}</span>
+                            <button type="button" wire:click="nextPage('{{ $cards->getPageName() }}')"
+                                    @disabled(!$cards->hasMorePages())
+                                    class="rounded-lg bg-gray-50 px-3 py-2 hover:bg-gray-100 disabled:opacity-50">
+                                Вперёд
+                            </button>
+                        </nav>
+                    @endif
                 </div>
                 @forelse($cards as $card)
                     @php $f = $card->fields ?? []; @endphp

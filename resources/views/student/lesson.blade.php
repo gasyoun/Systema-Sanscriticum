@@ -201,6 +201,27 @@
              return null;
          },
 
+         selectPlayer(next) {
+             if (next === this.player) return;
+             const incoming = document.getElementById(next + '-player');
+             if (!incoming) return;
+
+             // x-show не останавливает скрытый iframe. Выгружаем его,
+             // а при возврате снова открываем те же ворота записи.
+             const outgoing = document.getElementById(this.player + '-player');
+             const previousSrc = outgoing?.getAttribute('src');
+             if (previousSrc && previousSrc !== 'about:blank') {
+                 outgoing.dataset.recordingSource = previousSrc;
+                 outgoing.setAttribute('src', 'about:blank');
+             }
+
+             this.player = next;
+             if (incoming.dataset.recordingSource) {
+                 incoming.setAttribute('src', incoming.dataset.recordingSource);
+                 delete incoming.dataset.recordingSource;
+             }
+         },
+
          init() {
              // Один общий парсер postMessage на все хосты, живущие на этом
              // транспорте (YouTube/RuTube) — адаптеры в video-resume.js.
@@ -414,22 +435,22 @@
                 </div>
                 <div class="flex gap-2 flex-wrap">
                     @if($kinescopePilotActive)
-                        <button type="button" @click="player = 'kinescope'" :class="player === 'kinescope' ? 'bg-brand text-white shadow-[0_0_15px_rgba(232,92,36,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
+                        <button type="button" @click="selectPlayer('kinescope')" :class="player === 'kinescope' ? 'bg-brand text-white shadow-[0_0_15px_rgba(232,92,36,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
                             <i class="fas fa-film mr-2 text-sm"></i> Kinescope
                         </button>
                     @endif
                     @if($hasRutube && ($hasYoutube || $kinescopePilotActive))
-                        <button type="button" @click="player = 'rutube'" :class="player === 'rutube' ? 'bg-[#0057b7] text-white shadow-[0_0_15px_rgba(0,87,183,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
+                        <button type="button" @click="selectPlayer('rutube')" :class="player === 'rutube' ? 'bg-[#0057b7] text-white shadow-[0_0_15px_rgba(0,87,183,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
                             <img src="https://rutube.ru/favicon.ico" :class="player === 'rutube' ? '' : 'opacity-50 grayscale'" class="w-3.5 h-3.5 mr-2 transition-all"> RuTube
                         </button>
                     @endif
                     @if($hasVk && ($hasYoutube || $hasRutube || $kinescopePilotActive))
-                        <button type="button" @click="player = 'vk'" :class="player === 'vk' ? 'bg-[#0077FF] text-white shadow-[0_0_15px_rgba(0,119,255,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
+                        <button type="button" @click="selectPlayer('vk')" :class="player === 'vk' ? 'bg-[#0077FF] text-white shadow-[0_0_15px_rgba(0,119,255,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
                             <img src="https://vk.com/images/icons/favicons/fav_logo_2x.ico" :class="player === 'vk' ? '' : 'opacity-50 grayscale'" class="w-3.5 h-3.5 mr-2 transition-all" alt=""> VK Видео
                         </button>
                     @endif
                     @if($hasYoutube && ($hasRutube || $kinescopePilotActive || $hasVk))
-                        <button type="button" @click="player = 'youtube'" :class="player === 'youtube' ? 'bg-[#ff0000] text-white shadow-[0_0_15px_rgba(255,0,0,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
+                        <button type="button" @click="selectPlayer('youtube')" :class="player === 'youtube' ? 'bg-[#ff0000] text-white shadow-[0_0_15px_rgba(255,0,0,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
                             <i class="fab fa-youtube mr-2 text-sm" :class="player === 'youtube' ? 'text-white' : 'text-gray-500'"></i> YouTube
                         </button>
                     @endif

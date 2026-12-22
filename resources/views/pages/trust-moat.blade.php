@@ -9,6 +9,19 @@
 
 @push('head')
     <meta name="robots" content="index, follow">
+    <style>
+        .trust-moat-course-link {
+            background-color: #c04514;
+            transition-property: background-color;
+        }
+        @media (hover: hover) {
+            .trust-moat-course-link:hover { background-color: #a83c13; }
+        }
+        .trust-moat-course-link:focus-visible {
+            outline: 2px solid #101010;
+            outline-offset: 2px;
+        }
+    </style>
 @endpush
 
 @section('content')
@@ -53,7 +66,7 @@
         {{-- Закрывающий CTA → каталог курсов --}}
         <div class="flex flex-col sm:flex-row gap-3 mb-3">
             <a href="{{ route('shop.index') }}"
-               class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand text-white font-semibold hover:bg-brand-hover transition-colors shadow-sm">
+               class="trust-moat-course-link inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-colors shadow-sm">
                 Посмотреть курсы
                 <i class="fas fa-arrow-right"></i>
             </a>
