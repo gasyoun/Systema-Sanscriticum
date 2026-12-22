@@ -8,6 +8,7 @@ use App\Enums\MembershipTier;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * H8849: lesson-first разборы Бюлера как клубный сервис (денежный контур).
@@ -99,8 +100,14 @@ final class LessonFirstClubServiceTest extends MembershipTestCase
             ->assertOk()
             ->assertSee('Гид-маршрут по уроку');
 
-        $this->actingAs($club)->get('/dvaram/lesson-first?q=visarga')
-            ->assertOk();
+        $response = $this->actingAs($club)->get('/dvaram/lesson-first?q=visarga&lesson=XXX')->assertOk();
+        $page = new Crawler($response->getContent());
+        $form = $page->filter('form[action="'.route('student.lesson-first').'"]');
+        $this->assertSame('GET', $form->attr('method'));
+        $this->assertSame('Поиск по теме, правилу, автору или локусу', $form->filter('label[for="lesson-first-search"]')->text());
+        $this->assertSame('visarga', $form->filter('input#lesson-first-search[name="q"]')->attr('value'));
+        $this->assertSame('Урок', $form->filter('label[for="lesson-first-lesson"]')->text());
+        $this->assertSame('XXX', $form->filter('select#lesson-first-lesson[name="lesson"] option[selected]')->attr('value'));
     }
 
     public function test_service_grants_no_course_access_rows(): void
