@@ -875,14 +875,15 @@ function exListen(zone, b, exId) {
 function exBuild(zone, b, exId) {
   var words = b.words.filter(function (w) { return BUILD_WORDS[w]; });
   var wi = -1, solved = 0;
-  function next() {
+  function next(ev) {
     wi++;
     if (wi >= words.length) {
       var pct = Math.round(100 * solved / words.length);
       zone.innerHTML = '<div class="quizq">Собрано слов: <b>' + solved + ' / ' + words.length + '</b></div>';
       var again = el('button', 'btn', 'Сначала');
-      again.onclick = function () { wi = -1; solved = 0; next(); };
+      again.onclick = function (event) { wi = -1; solved = 0; next(event); };
       zone.appendChild(again);
+      if (ev && ev.detail === 0) again.focus();
       saveScore(exId, pct);
       return;
     }
@@ -902,14 +903,24 @@ function exBuild(zone, b, exId) {
     zone.appendChild(el('div', 'quizq', 'Соберите слово по слогам:'));
     var slotsEl = el('div', 'build-slots');
     slots.forEach(function (_, i) {
-      var s = el('div', 'slot'); s.dataset.i = i;
-      s.onclick = function () {
+      var s = el('button', 'slot'); s.dataset.i = i;
+      s.type = 'button'; s.disabled = true;
+      s.onclick = function (event) {
         if (wordSolved) return;
-        if (slots[i]) { clearCheck(); slots[i] = null; s.textContent = ''; s.classList.remove('filled'); placed--; syncPool(); }
+        if (slots[i]) {
+          clearCheck(); slots[i] = null; s.textContent = ''; s.classList.remove('filled');
+          s.disabled = true; s.title = ''; placed--; syncPool();
+          if (event && event.detail === 0) focusAvailable();
+        }
       };
       slotsEl.appendChild(s);
     });
     var pool = el('div', 'build-pool');
+    function focusAvailable() {
+      var target = Array.prototype.find.call(pool.children, function (t) { return !t.disabled; }) ||
+        Array.prototype.find.call(slotsEl.children, function (s) { return !s.disabled; });
+      if (target) target.focus();
+    }
     function syncPool() {
       pool.innerHTML = '';
       var usedCount = {};
@@ -918,18 +929,25 @@ function exBuild(zone, b, exId) {
         var cnt = (usedCount[o.p] || 0);
         var tile = el('button', 'tile' + (cnt > 0 ? ' used' : ''), o.p);
         tile.dataset.p = o.p;
-        tile.onclick = function () {
-          if (tile.classList.contains('used')) return;
+        tile.type = 'button';
+        tile.onclick = function (event) {
+          if (wordSolved || tile.classList.contains('used')) return;
           for (var k = 0; k < slots.length; k++) {
             if (slots[k] === null) {
               slots[k] = o.p; placed++;
               slotsEl.children[k].textContent = o.p;
               slotsEl.children[k].classList.add('filled');
+              slotsEl.children[k].disabled = false;
+              slotsEl.children[k].title = 'Удалить слог';
               break;
             }
           }
           syncPool();
-          if (placed === slots.length) check();
+          var nextButton = placed === slots.length ? check() : null;
+          if (event && event.detail === 0) {
+            if (wordSolved && nextButton) nextButton.focus();
+            else focusAvailable();
+          }
         };
         pool.appendChild(tile);
       });
@@ -950,6 +968,7 @@ function exBuild(zone, b, exId) {
             }
           });
         } else t.classList.remove('used');
+        t.disabled = t.classList.contains('used');
       });
     }
     function check() {
@@ -959,7 +978,11 @@ function exBuild(zone, b, exId) {
       var res = el('div', 'quizq', ok
         ? '<span style="color:var(--good)">✓ Верно!</span> <span class="dev">' + w.parts.join('') + '</span> — <b>' + esc(w.iast) + '</b>, ' + esc(w.ru)
         : '<span style="color:var(--bad)">Не тот порядок — щёлкните по слоту, чтобы убрать слог. Слово: <b>' + esc(w.iast) + '</b> (' + esc(w.ru) + ')</span>');
-      if (ok) { wordSolved = true; solved++; if (speakAvailable()) speak(w.parts.join('')); }
+      if (ok) {
+        wordSolved = true; solved++;
+        Array.prototype.forEach.call(slotsEl.children, function (s) { s.disabled = true; s.title = ''; });
+        if (speakAvailable()) speak(w.parts.join(''));
+      }
       zone.insertBefore(res, slotsEl);
       checkedResult = res;
       var show = el('button', 'btn ghost', 'Показать слово');
@@ -974,10 +997,12 @@ function exBuild(zone, b, exId) {
       row.appendChild(nb);
       zone.appendChild(row);
       checkedActions = row;
+      return nb;
     }
     zone.appendChild(slotsEl);
     zone.appendChild(pool);
     syncPool();
+    if (ev && ev.detail === 0) focusAvailable();
   }
   next();
 }

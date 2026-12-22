@@ -238,7 +238,9 @@ table.matrix td .cell:hover { color: var(--accent); }
   min-width: 64px; height: 64px; border: 2px dashed var(--line); border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
   font-family: var(--devfont); font-size: 30px; background: var(--paper);
+  padding: 0; color: inherit;
 }
+.slot:focus-visible, .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .slot.filled { border-style: solid; border-color: var(--accent); cursor: pointer; }
 .tile {
   min-width: 64px; height: 64px; border: 1.5px solid var(--line); border-radius: 10px;
