@@ -175,8 +175,11 @@ window.lessonAi = function (config) {
                 return res.json().catch(function () { return { status: 'error', error: res.status === 419 ? 'session' : 'provider' }; });
             }).then(function (data) {
                 if (run !== self._run) return;
+                if (data && data.status === 'pending' && (typeof data.token !== 'string' || !data.token.trim())) {
+                    return self.fail(task, 'bad-answer');
+                }
                 self.handle(task, data);
-                if (data && data.status === 'pending' && data.token) self.poll(task, data.token, run, Date.now());
+                if (data && data.status === 'pending') self.poll(task, data.token, run, Date.now());
             }).catch(function () {
                 if (run === self._run) self.fail(task, 'network');
             });
@@ -191,7 +194,7 @@ window.lessonAi = function (config) {
                     .then(function (res) { return res.json(); })
                     .then(function (data) {
                         if (run !== self._run) return;
-                        if (data.status === 'pending') {
+                        if (data && data.status === 'pending') {
                             if (Date.now() - startedAt > 8 * 60 * 1000) return self.fail(task, 'timeout');
                             return self.poll(task, token, run, startedAt);
                         }
@@ -232,7 +235,8 @@ window.lessonAi = function (config) {
                 if (code === 'limit' && this.trial) return this.fail(task, 'limit-trial');
                 return this.fail(task, code);
             }
-            if (data.status !== 'done') return;
+            if (data.status === 'pending') return;
+            if (data.status !== 'done') return this.fail(task, 'bad-answer');
             this.state = 'done';
             this.html = data.html || '';
             this.md = data.md || '';
