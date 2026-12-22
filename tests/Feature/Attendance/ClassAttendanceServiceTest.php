@@ -11,6 +11,7 @@ use App\Models\ScheduleJoinClick;
 use App\Models\User;
 use App\Models\WebinarAttendance;
 use App\Services\ClassAttendanceService;
+use App\Services\Support\HelpdeskStudentContextService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -86,6 +87,49 @@ class ClassAttendanceServiceTest extends TestCase
         $this->assertCount(1, $history);
         $this->assertSame('present', $history->first()['status']);
         $this->assertSame($past->id, $history->first()['schedule']->id);
+    }
+
+    public function test_student_history_excludes_parallel_group_sessions_before_limit(): void
+    {
+        $course = Course::factory()->create();
+        $own = Group::create(['name' => 'Own fixture']);
+        $parallel = Group::create(['name' => 'Parallel fixture']);
+        $course->groups()->attach([$own->id, $parallel->id]);
+        $student = User::factory()->create();
+        $own->users()->attach($student->id);
+
+        foreach ([1, 2] as $hours) {
+            Schedule::create([
+                'title' => 'Parallel fixture', 'start' => now()->subHours($hours),
+                'group_id' => $parallel->id, 'course_id' => $course->id,
+            ]);
+        }
+        $attended = Schedule::create([
+            'title' => 'Own fixture lesson', 'start' => now()->subHours(3),
+            'group_id' => $own->id, 'course_id' => $course->id,
+        ]);
+        $wide = Schedule::create([
+            'title' => 'Course-wide fixture', 'start' => now()->subHours(4),
+            'group_id' => null, 'course_id' => $course->id,
+        ]);
+        Schedule::create(['title' => 'Future fixture', 'start' => now()->addDay(), 'group_id' => $own->id]);
+        Schedule::create(['title' => 'Unlinked fixture', 'start' => now()->subHours(2)]);
+        WebinarAttendance::create([
+            'schedule_id' => $attended->id, 'user_id' => $student->id,
+            'zoom_participant_uuid' => 'fixture-own', 'joined_at' => $attended->start, 'duration_seconds' => 3600,
+        ]);
+        ScheduleJoinClick::record($wide->id, $student->id, 'cabinet');
+
+        $service = app(ClassAttendanceService::class);
+        foreach ([2, 20] as $limit) {
+            $history = $service->forStudent($student, $limit);
+            $this->assertSame([$attended->id, $wide->id], $history->pluck('schedule.id')->all());
+            $this->assertSame(['present', 'clicked'], $history->pluck('status')->all());
+            $this->assertSame(60, $history->first()['minutes']);
+        }
+
+        $context = app(HelpdeskStudentContextService::class)->forUser($student);
+        $this->assertSame([$attended->id, $wide->id], $context['attendance']->pluck('schedule.id')->all());
     }
 
     /** @test */
