@@ -43,13 +43,10 @@ trait StudentScheduleConcerns
                     ->orWhereIn('id', $grantedIds);
             })
             ->where(function ($query) {
-                // Карточка живёт, пока занятие не закончилось: по end, а для
-                // записей без end — DEFAULT_DURATION_HOURS от старта (как в
-                // Schedule::isLive() и в самой карточке). Иначе карточка со
-                // ссылкой исчезала ровно в момент начала идущего занятия.
+                // Как в ICS: без корректного конца считаем длительность от старта.
                 $query->where('end', '>=', now())
                     ->orWhere(function ($q) {
-                        $q->whereNull('end')
+                        $q->where(fn ($end) => $end->whereNull('end')->orWhereColumn('end', '<=', 'start'))
                             ->where('start', '>=', now()->subHours(Schedule::DEFAULT_DURATION_HOURS));
                     });
             })
