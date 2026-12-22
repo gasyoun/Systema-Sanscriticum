@@ -21,16 +21,24 @@ class CalendarTravelTimezoneTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_dashboard_falls_back_to_moscow_for_a_blank_home_zone_outside_travel(): void
+    public static function unusableHomeZones(): array
+    {
+        return [[''], ['Not/A_Timezone']];
+    }
+
+    #[DataProvider('unusableHomeZones')]
+    public function test_dashboard_falls_back_to_moscow_for_an_unusable_home_zone_outside_travel(string $zone): void
     {
         config(['features.cabinet_hybrid' => true]);
         $this->travelTo(CarbonImmutable::parse('2031-02-27 21:00', 'Europe/Moscow'));
-        $student = User::factory()->create(['timezone' => '']);
+        $student = User::factory()->create(['timezone' => $zone]);
         $group = Group::create(['name' => 'Практика']);
         $student->groups()->attach($group);
         Schedule::create(['group_id' => $group->id, 'title' => 'Урок', 'start' => now()->addHour()]);
 
         $this->actingAs($student)->get(route('student.dashboard'))->assertOk()->assertSee('Сегодня, 22:00 · Практика');
+        $this->actingAs($student)->get(route('student.calendar'))->assertOk()->assertSee('22:00');
+        $this->assertSame($zone, $student->refresh()->timezone);
         $this->assertNull($student->effectiveTimezone());
         $this->assertFalse($student->isNonMskTimezone());
 
