@@ -345,6 +345,7 @@ class SrsReview extends Component
             return;
         }
         $this->pairSelectedLeft = $id;
+        $this->pairsFeedback = null;
     }
 
     public function selectPairRight(int $id): void
