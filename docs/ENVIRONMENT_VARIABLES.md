@@ -471,7 +471,8 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `LESSON_BANNERS_TEMPLATE_DISK` | optional | `'public'` | config/lesson_banners.php:32 |
 | `LESSON_QA_ENABLED` | feature-flag | `false` | config/features.php:294 |
 | `LESSON_SYNC_SECRET` | secret | `—` | config/services.php:88 |
-| `LIVEWIRE_UPLOAD_MAX_KB` | optional | `102400` | config/livewire.php:42 |
+| `LIVEWIRE_TEMP_UPLOAD_DISK` | optional | `'local'` | config/livewire.php:45 |
+| `LIVEWIRE_UPLOAD_MAX_KB` | optional | `102400` | config/livewire.php:46 |
 | `LOGIN_THROTTLE_DECAY_SECONDS` | optional | `60` | config/login_throttle.php:24 |
 | `LOGIN_THROTTLE_ENABLED` | feature-flag | `true` | config/login_throttle.php:20 |
 | `LOGIN_THROTTLE_MAX_ATTEMPTS` | optional | `5` | config/login_throttle.php:22 |
