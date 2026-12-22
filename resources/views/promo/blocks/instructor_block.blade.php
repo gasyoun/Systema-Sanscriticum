@@ -52,18 +52,18 @@
             <div class="grid grid-cols-3 gap-3 md:gap-5">
                 @foreach($data['publications'] as $pub)
                     @php
-                        $tag = !empty($pub['url']) ? 'a' : 'div';
                         // Хелпер: разрешаем только безопасные URL-схемы (anti-XSS: javascript: и data: запрещены).
                         $safeUrl = '';
                         if (!empty($pub['url']) && preg_match('#^https?://#i', $pub['url'])) {
                             $safeUrl = 'href="'.e($pub['url']).'" target="_blank" rel="noopener noreferrer"';
                         }
+                        $tag = $safeUrl !== '' ? 'a' : 'div';
                         $href = $safeUrl;
                         // Достаем картинку книги из Curator
                         $pubImageUrl = !empty($pub['image']) ? \Awcodes\Curator\Models\Media::find($pub['image'])?->url : null;
                     @endphp
                     
-                    <{{ $tag }} {!! $href !!} class="group flex flex-col items-start {{ !empty($pub['url']) ? 'cursor-pointer' : 'cursor-default' }}">
+                    <{{ $tag }} {!! $href !!} class="flex flex-col items-start {{ $safeUrl !== '' ? 'group cursor-pointer' : 'cursor-default' }}">
                         
                         {{-- Вертикальная обложка --}}
                         <div class="w-full aspect-[2/3] bg-gray-200 rounded-lg overflow-hidden relative shadow-[4px_4px_10px_rgba(0,0,0,0.12)] border-l-2 border-white/60 mb-3 transition-all duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[4px_10px_20px_rgba(232,92,36,0.25)]">
