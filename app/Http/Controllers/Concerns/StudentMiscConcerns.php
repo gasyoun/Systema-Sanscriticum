@@ -25,7 +25,7 @@ trait StudentMiscConcerns
             ->with('course:id,title,slug')
             ->orderByDesc('lesson_date')
             ->orderByDesc('id')
-            ->get();
+            ->get(['id', 'course_id', 'lesson_date', 'title', 'topic']);
 
         $guestRecordings = app(GuestSeatRecordings::class)->forUser(auth()->user());
 

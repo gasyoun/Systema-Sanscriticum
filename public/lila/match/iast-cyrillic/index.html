@@ -57,7 +57,11 @@
   <div id="locale-toggle"></div>
   <p class="eyebrow">संस्कृतम् · लिप्यन्तरणम्</p>
   <h1>IAST ↔ кириллица</h1>
-  <div id="app"></div>
+  <div id="app">
+    <p id="exercise-load-status" role="status" hidden></p>
+    <button id="exercise-load-retry" type="button" hidden>Повторить загрузку</button>
+    <noscript><p>Для выполнения упражнения включите JavaScript.</p></noscript>
+  </div>
   <footer>
     40 слов, уже знакомых по упражнениям «Роды существительных» и «Найди пару
     для глагола» — теперь в паре с их кириллическим чтением. Соедините
@@ -69,17 +73,20 @@
 <script src="/lila/telemetry.js" data-drill="match" data-band="iast-cyrillic" defer></script>
 <script src="/lila/locale.js"></script>
 <script src="../engine.js"></script>
-<script>
+<script>(function () {
+
   var I18N = {
     ru: {
       task: "Соедините санскритское слово в IAST (латиница) с его кириллическим чтением. В наборе 40 слов, по 10 за раунд. " +
             "Нажмите карточку, затем её пару — или перетащите одну на другую.",
-      feedback: "Раунд решён: все слова в этой подборке сопоставлены верно."
+      feedback: "Раунд решён: все слова в этой подборке сопоставлены верно.",
+      loadError: "Не удалось загрузить упражнение.", retry: "Повторить загрузку"
     },
     en: {
       task: "Match each Sanskrit word in IAST (Latin) with its Cyrillic reading. There are 40 words in the set and 10 per round. " +
             "Click a card, then its pair — or drag one onto the other.",
-      feedback: "Round complete: every word in this round has been matched correctly."
+      feedback: "Round complete: every word in this round has been matched correctly.",
+      loadError: "Could not load the exercise.", retry: "Retry"
     }
   };
 
@@ -88,6 +95,17 @@
     return locale ? locale.pick(I18N, key) : I18N.ru[key];
   }
   if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
+
+  if (!window.MatchExercise || typeof window.MatchExercise.mount !== "function") {
+    var status = document.getElementById("exercise-load-status");
+    status.textContent = text("loadError");
+    status.hidden = false;
+    var retry = document.getElementById("exercise-load-retry");
+    retry.textContent = text("retry");
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
 
   MatchExercise.mount(document.getElementById("app"), {
     task: text("task"),
@@ -138,6 +156,7 @@
       { left: { text: "las-" },     right: { text: "лас-" } }
     ]
   });
-</script>
+
+})();</script>
 </body>
 </html>
