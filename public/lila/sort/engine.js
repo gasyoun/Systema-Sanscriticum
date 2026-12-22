@@ -159,6 +159,13 @@
       timerEl.textContent = timerText(now() - timerStart);
     }
 
+    function destroy() {
+      if (timerHandle !== null) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+      }
+    }
+
     function clearSelection() {
       if (selected) selected.classList.remove("selected");
       selected = null;
@@ -362,7 +369,7 @@
     resetBtn.addEventListener("click", build);
 
     build();
-    return { check: check, reset: build, element: container };
+    return { check: check, reset: build, element: container, destroy: destroy };
   }
 
   global.SortExercise = { mount: mount };
