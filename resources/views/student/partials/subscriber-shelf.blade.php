@@ -9,7 +9,7 @@
         <h2 style="margin: 0 0 4px; font-size: 20px; color: #c0531f; font-weight: 600;">🎁 Полка подписчика</h2>
         <p style="margin: 0 0 16px; font-size: 14px; color: #7f6f57;">Бесплатные материалы, доступные вам как подписчику рассылки.</p>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 14px;">
             @foreach ($subscriberMagnets as $magnet)
                 @php $url = $magnet->publicUrl(); @endphp
                 <div style="border: 1px solid #f0e6d2; border-radius: 10px; padding: 16px; background: #fcf9f2;">
