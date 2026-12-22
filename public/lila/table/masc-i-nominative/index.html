@@ -39,7 +39,10 @@
   <a class="catalog-back" href="../">К списку таблиц</a>
   <p class="eyebrow">संस्कृतम् · पुंलिङ्गम्</p>
   <h1>Номинатив мужского рода на -i</h1>
-  <div id="app"></div>
+  <div id="app">
+    <p id="exercise-load-status" role="status" hidden>Не удалось загрузить упражнение.</p>
+    <button id="exercise-load-retry" type="button" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     Заполните таблицу номинатива основ на -i (ед. / дв. / мн.).
     <!-- LearningApps source: https://learningapps.org/display?v=phhtmewp325 -->
@@ -51,6 +54,14 @@
 <script src="/lila/telemetry.js" data-drill="table" data-band="masc-i-nominative" defer></script>
 <script src="../engine.js"></script>
 <script>
+  (function () {
+    if (!window.TableExercise || typeof window.TableExercise.mount !== "function") {
+      document.getElementById("exercise-load-status").hidden = false;
+      var retry = document.getElementById("exercise-load-retry");
+      retry.hidden = false;
+      retry.addEventListener("click", function () { window.location.reload(); });
+      return;
+    }
   TableExercise.mount(document.getElementById("app"), {
     task: "Заполните таблицу",
     feedback: "Здорово, ты верно выполнил задание.",
@@ -63,6 +74,7 @@
       ["Мн. ч.", "कपयः", "नृपतयः", "सारथयः"]
     ]
   });
+  })();
 </script>
 </body>
 </html>

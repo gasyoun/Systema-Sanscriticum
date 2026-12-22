@@ -90,7 +90,7 @@ class MaterialsController extends Controller
         return Lesson::shownOnMain()
             ->with('course:id,slug,title')
             ->latest('lesson_date')
-            ->get()
+            ->get(['id', 'course_id', 'title', 'youtube_url', 'rutube_url', 'video_url', 'duration_seconds', 'lesson_date'])
             ->map(function (Lesson $lesson): ?array {
                 // Как в open-lessons-carousel: без распознанной видео-ссылки
                 // карточка не рендерится — мёртвых кнопок «Смотреть» не бывает.
@@ -148,9 +148,9 @@ class MaterialsController extends Controller
         return Course::query()
             ->where('is_visible', true)
             ->whereHas('previewLesson')
-            ->with(['previewLesson', 'teacher:id,name'])
+            ->with('previewLesson:id,course_id,title,duration_seconds,lesson_date')
             ->orderByDesc('id')
-            ->get()
+            ->get(['id', 'slug', 'title', 'image_path', 'created_at'])
             ->map(fn (Course $course): array => [
                 'type' => 'lesson',
                 'title' => $course->previewLesson->title,

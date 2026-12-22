@@ -118,7 +118,7 @@ final class PranaSettings
             'lifetime' => $lifetime,
             'next_name' => $next['name'] ?? null,
             'next_min' => isset($next['min']) ? (int) $next['min'] : null,
-            'progress' => max(0, min(100, $progress)),
+            'progress' => max(0, min($next === null ? 100 : 99, $progress)),
         ];
     }
 
