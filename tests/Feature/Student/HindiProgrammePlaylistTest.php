@@ -161,6 +161,32 @@ class HindiProgrammePlaylistTest extends TestCase
         );
     }
 
+    public function test_each_lesson_has_one_sequential_keyboard_destination(): void
+    {
+        config(['features.hindi_programme_playlist' => true, 'features.cabinet_hybrid' => false]);
+        [$user, $gr2, $gr3, $gr5, $l2, $l3, $l5] = $this->seedVicSableShape();
+        $html = $this->actingAs($user)->get(route('student.programme.hindi'))->assertOk()->getContent();
+        $page = new Crawler($html);
+        foreach ([$l2, $l3, $l5] as $lesson) {
+            $row = $page->filter('[data-lesson-id="'.$lesson->id.'"]');
+            $title = $row->filterXPath('.//a[h2]');
+            $this->assertCount(1, $title);
+            $href = $title->attr('href');
+            $links = $row->filter('a')->reduce(fn (Crawler $link) => $link->attr('href') === $href);
+            $this->assertCount(3, $links);
+            $sequential = $links->reduce(fn (Crawler $link) => $link->attr('tabindex') !== '-1');
+            $this->assertCount(1, $sequential);
+            $this->assertSame($lesson->title, $sequential->text());
+            foreach ($links as $node) {
+                $link = new Crawler($node);
+                $this->assertNotSame('true', $link->attr('aria-hidden'));
+                if ($link->attr('tabindex') === '-1') {
+                    $this->assertSame('Открыть занятие: '.$lesson->title, $link->attr('aria-label'));
+                }
+            }
+        }
+    }
+
     public function test_playlist_stamps_attachment_once_when_needed_and_skips_disabled_work(): void
     {
         config(['features.hindi_programme_playlist' => true, 'features.cabinet_hybrid' => false]);
