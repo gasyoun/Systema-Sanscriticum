@@ -45,7 +45,11 @@
         </p>
     @endif
 
-    <div id="tz-settings" class="hidden mt-4 space-y-4">
+    @php
+        $dateError = isset($errors) && $errors->has('tz_override_until');
+        $firstTravelEnd = today()->addDay();
+    @endphp
+    <div id="tz-settings" @class(['hidden' => !$dateError, 'mt-4 space-y-4'])>
         {{-- Ручной селектор --}}
         <form method="POST" action="{{ route('student.timezone.update') }}" class="flex flex-col sm:flex-row gap-2">
             @csrf
@@ -120,17 +124,24 @@
                           'Asia/Jerusalem' => 'Израиль', 'Europe/Riga' => 'Латвия',
                           'Asia/Almaty' => 'Казахстан', 'Asia/Tashkent' => 'Узбекистан',
                           'Europe/Paris' => 'Франция', 'Europe/Rome' => 'Италия'] as $v => $l)
-                    <option value="{{ $v }}">{{ $l }}</option>
+                    <option value="{{ $v }}" @selected($dateError && old('tz_override') === $v)>{{ $l }}</option>
                 @endforeach
             </select>
             <label class="sr-only" for="tz-override-until">До какой даты</label>
-            <input type="date" id="tz-override-until" name="tz_override_until"
+            <input type="date" id="tz-override-until" name="tz_override_until" required
+                   min="{{ $firstTravelEnd->toDateString() }}"
+                   @if($dateError) aria-invalid="true" aria-describedby="tz-date-error" @endif
                    class="text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white text-gray-700">
             <button type="submit"
                     class="px-4 py-2 bg-gray-800 hover:bg-black text-white text-xs font-extrabold rounded-xl uppercase tracking-wide">
                 Задать
             </button>
         </form>
+        @if($dateError)
+            <p id="tz-date-error" role="alert" class="text-sm text-red-700">
+                Укажите дату окончания поездки не раньше {{ $firstTravelEnd->format('d.m.Y') }}.
+            </p>
+        @endif
 
         <p class="text-[11px] text-gray-400">
             @if($travelTz === null && $authUser->tz_source === 'device' && $effectiveTz)
