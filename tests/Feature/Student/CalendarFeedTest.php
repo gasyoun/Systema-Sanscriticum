@@ -162,6 +162,25 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('zoom.us/j/123456', $body);
     }
 
+    public function test_zero_titles_survive_in_event_summaries_and_alarms(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $course = Course::factory()->create(['title' => 'Санскрит']);
+        $group->courses()->attach($course->id);
+        Schedule::create(['title' => '0', 'start' => now()->addDay(), 'group_id' => $group->id]);
+        CourseBlock::factory()->for($course)->withDates(now()->addDay(), now()->addDays(2))->create(['title' => '0']);
+
+        $response = $this->get(route('student.calendar.feed', [
+            'user' => $user->id,
+            'token' => $user->calendarFeedToken()->token,
+        ]))->assertOk();
+        $lines = explode("\r\n", $response->getContent());
+        $this->assertContains('SUMMARY:0', $lines);
+        $this->assertContains('DESCRIPTION:Через 10 минут: 0', $lines);
+        $this->assertContains('SUMMARY:Санскрит — 0', $lines);
+        $this->assertContains('DESCRIPTION:Санскрит — 0', $lines);
+    }
+
     #[Test]
     public function feed_includes_course_block_date_ranges_as_all_day_events(): void
     {
