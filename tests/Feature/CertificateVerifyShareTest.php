@@ -53,6 +53,31 @@ class CertificateVerifyShareTest extends TestCase
         $this->assertStringContainsString('Моя справка Общества ревнителей санскрита', urldecode($response->getContent()));
     }
 
+    public function test_verification_loads_only_missing_snapshot_relations_with_minimal_columns(): void
+    {
+        $complete = $this->certificate();
+        $response = $this->get('/verify/'.$complete->number)->assertOk()
+            ->assertSee('Иван Петров')->assertSee('Основы санскрита');
+        $shown = $response->viewData('certificate');
+        $this->assertFalse($shown->relationLoaded('user'));
+        $this->assertFalse($shown->relationLoaded('course'));
+
+        $fallback = $this->certificate(['student_name' => '', 'course_title' => '']);
+        $fallback->user()->update(['name' => 'Учебный Ученик']);
+        $fallback->course()->update(['title' => 'Учебный курс']);
+        $response = $this->get('/verify/'.$fallback->number)->assertOk()
+            ->assertSee('Учебный Ученик')->assertSee('Учебный курс');
+        $this->assertSame(['id', 'name'], array_keys($response->viewData('certificate')->user->getAttributes()));
+        $this->assertSame(['id', 'title'], array_keys($response->viewData('certificate')->course->getAttributes()));
+
+        $mixed = $this->certificate(['student_name' => '', 'course_title' => 'Историческое название']);
+        $mixed->user()->update(['name' => 'Иное учебное имя']);
+        $response = $this->get('/verify/'.$mixed->number)->assertOk()
+            ->assertSee('Иное учебное имя')->assertSee('Историческое название');
+        $this->assertTrue($response->viewData('certificate')->relationLoaded('user'));
+        $this->assertFalse($response->viewData('certificate')->relationLoaded('course'));
+    }
+
     /** @test */
     public function not_found_page_has_no_share_block(): void
     {
