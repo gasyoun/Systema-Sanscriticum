@@ -44,6 +44,7 @@ function fixture(healthy = false) {
     };
     const api = new Function(
         'window', 'document', 'groupsEl', 'statusEl', 'previewEl', 'dlBtn', 'jsonBtn', 'SortExercise',
+        'var previewApi = null;\n' +
         'var lastConfig = null;\n' + source +
         '\nreturn { build, setEngine(e) { SortExercise = e; window.SortExercise = e; }, getConfig: () => lastConfig };',
     )(window, document, groupsEl, statusEl, previewEl, dlBtn, jsonBtn, window.SortExercise);
