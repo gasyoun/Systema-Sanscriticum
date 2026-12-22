@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Filament\Pages\TeacherGuide;
 use App\Models\ProductDoc;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
+use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
+use League\CommonMark\GithubFlavoredMarkdownConverter;
+use League\CommonMark\Parser\MarkdownParser;
 
 /**
  * Поиск по каталогу: поля таблицы, затем заголовки и FAQ внутри docs/*.md.
@@ -72,9 +77,10 @@ final class ProductDocSearch
         $hits = [];
         $lines = preg_split("/\R/u", $markdown) ?: [];
         $inFaq = false;
+        $idsByLine = self::headingIds($markdown, $doc);
 
-        foreach ($lines as $line) {
-            if (preg_match('/^(#{1,3})\s+(.+)$/u', $line, $m) !== 1) {
+        foreach ($lines as $index => $line) {
+            if (! isset($idsByLine[$index + 1]) || preg_match('/^(#{1,3})\s+(.+)$/u', $line, $m) !== 1) {
                 if ($inFaq && mb_stripos(mb_strtolower($line), $lowerNeedle) !== false) {
                     $hits[] = [
                         'doc' => $doc,
@@ -89,7 +95,7 @@ final class ProductDocSearch
             }
 
             $heading = trim($m[2]);
-            $id = self::headingId($heading);
+            $id = $idsByLine[$index + 1];
             $isFaqHeading = (bool) preg_match('/часть\s+iv|частые вопросы/iu', $heading);
             $inFaq = $isFaqHeading;
 
@@ -105,6 +111,32 @@ final class ProductDocSearch
         }
 
         return $hits;
+    }
+
+    /** @return array<int, string> */
+    private static function headingIds(string $markdown, ProductDoc $doc): array
+    {
+        // Use the same permalink processor as the guide, including duplicate
+        // suffixes and all heading levels that reserve an ID. TeacherGuide
+        // predates the custom Cyrillic slug normalizer.
+        $converter = new GithubFlavoredMarkdownConverter(MarkdownGuide::headingOptions(
+            defaultSlugNormalizer: $doc->source_path === TeacherGuide::SOURCE,
+        ));
+        $environment = $converter->getEnvironment();
+        $environment->addExtension(new HeadingPermalinkExtension);
+        $document = (new MarkdownParser($environment))->parse($markdown);
+
+        $ids = [];
+        foreach ($document->iterator() as $node) {
+            if ($node instanceof Heading && $node->getStartLine() !== null) {
+                $id = $node->data->get('attributes/id');
+                if (is_string($id) && $id !== '') {
+                    $ids[$node->getStartLine()] = $id;
+                }
+            }
+        }
+
+        return $ids;
     }
 
     public static function headingId(string $heading): string
