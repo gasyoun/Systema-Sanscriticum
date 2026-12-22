@@ -127,22 +127,24 @@
   var dlBtn = document.getElementById("download");
   var jsonBtn = document.getElementById("copy-json");
   var lastConfig = null;
+  var groupSeq = 0;
 
   function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
   function groupBlock(data) {
     data = data || {};
+    var id = "sort-group-" + (++groupSeq);
     var wrap = document.createElement("div");
     wrap.className = "group-card";
     wrap.innerHTML =
       '<div class="ghead"><b class="gname">Группа</b>' +
       '<button class="btn small danger remove" type="button">Удалить</button></div>' +
       '<div class="row2">' +
-        '<div><label>Название группы</label><input type="text" class="g-label" value="' + esc(data.label||"") + '"></div>' +
-        '<div><label>Подзаголовок (необязательно)</label><input type="text" class="g-sub" value="' + esc(data.sub||"") + '"></div>' +
+        '<div><label for="' + id + '-label">Название группы</label><input id="' + id + '-label" type="text" class="g-label" value="' + esc(data.label||"") + '"></div>' +
+        '<div><label for="' + id + '-sub">Подзаголовок (необязательно)</label><input id="' + id + '-sub" type="text" class="g-sub" value="' + esc(data.sub||"") + '"></div>' +
       '</div>' +
-      '<label>Элементы (по одному в строке)</label>' +
-      '<textarea class="g-items" placeholder="देवः | devaḥ · бог">' + esc(data.itemsText||"") + '</textarea>';
+      '<label for="' + id + '-items">Элементы (по одному в строке)</label>' +
+      '<textarea id="' + id + '-items" class="g-items" placeholder="देवः | devaḥ · бог">' + esc(data.itemsText||"") + '</textarea>';
     wrap.querySelector(".remove").addEventListener("click", function () {
       wrap.remove(); renumber();
     });
