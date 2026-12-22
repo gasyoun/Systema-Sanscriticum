@@ -12,6 +12,7 @@ use App\Models\LessonView;
 use App\Models\User;
 use App\Support\OnboardingChecklist;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class OnboardingChecklistTest extends TestCase
@@ -116,6 +117,22 @@ class OnboardingChecklistTest extends TestCase
 
         $homeworkStep = collect($checklist['steps'])->firstWhere('key', 'homework');
         $this->assertTrue($homeworkStep['done'], 'Без уроков с ДЗ шаг считается выполненным.');
+    }
+
+    public function test_dashboard_onboarding_links_announce_their_step(): void
+    {
+        config(['features.cabinet_hybrid' => false]);
+        [$user] = $this->studentWithCourse();
+        $expected = array_slice(OnboardingChecklist::for($user)['steps'], 0, 3);
+
+        $response = $this->actingAs($user)->get(route('student.dashboard'))->assertOk();
+        $page = new Crawler($response->getContent());
+        foreach ($expected as $step) {
+            $link = $page->filterXPath('//a[@aria-label="Перейти: '.$step['label'].'"]');
+            $this->assertCount(1, $link);
+            $this->assertSame($step['url'], $link->attr('href'));
+            $this->assertSame('Перейти', $link->text());
+        }
     }
 
     /** @test */
