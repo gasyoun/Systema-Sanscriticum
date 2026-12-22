@@ -100,21 +100,22 @@
     <h2 class="text-xl font-bold text-gray-900 mb-3">Статусы</h2>
     <div class="overflow-hidden rounded-2xl border border-gray-200 mb-8 bg-white shadow-sm">
         <table class="w-full text-sm">
+            <caption class="sr-only">Статусы домашних заданий</caption>
             <tbody class="divide-y divide-gray-100">
                 <tr class="bg-gray-50/80">
-                    <td class="px-2 py-3 sm:px-4 font-bold text-gray-800">Черновик</td>
+                    <th scope="row" class="px-2 py-3 sm:px-4 font-bold text-gray-800 text-left">Черновик</th>
                     <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">Сохранили, но еще не отправили</td>
                 </tr>
                 <tr>
-                    <td class="px-2 py-3 sm:px-4 font-bold text-blue-700">На проверке</td>
+                    <th scope="row" class="px-2 py-3 sm:px-4 font-bold text-blue-700 text-left">На проверке</th>
                     <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">У куратора; можно дописать или удалить свой ошибочный файл</td>
                 </tr>
                 <tr class="bg-gray-50/80">
-                    <td class="px-2 py-3 sm:px-4 font-bold text-red-700">На доработку</td>
+                    <th scope="row" class="px-2 py-3 sm:px-4 font-bold text-red-700 text-left">На доработку</th>
                     <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">Прочитайте замечания и отправьте снова</td>
                 </tr>
                 <tr>
-                    <td class="px-2 py-3 sm:px-4 font-bold text-emerald-700">Принято</td>
+                    <th scope="row" class="px-2 py-3 sm:px-4 font-bold text-emerald-700 text-left">Принято</th>
                     <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">Зачтено — менять нельзя</td>
                 </tr>
             </tbody>
