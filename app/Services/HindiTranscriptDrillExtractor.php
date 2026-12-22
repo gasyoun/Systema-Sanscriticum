@@ -174,8 +174,9 @@ final class HindiTranscriptDrillExtractor
      */
     private function pairFrom(string $hindi, string $gloss): ?array
     {
-        $hindi = trim($hindi, " \t\n\r\0\x0B«»\"'");
-        $gloss = trim($gloss, " \t\n\r\0\x0B«»\"'.!?,;:—–-");
+        // trim() treats its character mask as bytes and can cut a UTF-8 letter in half.
+        $hindi = preg_replace('/\A[\s\x00«»\x22\x27]+|[\s\x00«»\x22\x27]+\z/u', '', $hindi) ?? $hindi;
+        $gloss = preg_replace('/\A[\s\x00«»\x22\x27.!?,;:—–-]+|[\s\x00«»\x22\x27.!?,;:—–-]+\z/u', '', $gloss) ?? $gloss;
         if ($hindi === '' || $gloss === '' || mb_strlen($gloss) > 40) {
             return null;
         }
@@ -190,7 +191,7 @@ final class HindiTranscriptDrillExtractor
         $cyrHindi = [];
         $latin = [];
         foreach ($tokens as $token) {
-            $bare = trim($token, "«»\"'");
+            $bare = $token; // tokens() already returns only letters and combining marks.
             if ($bare === '') {
                 continue;
             }
