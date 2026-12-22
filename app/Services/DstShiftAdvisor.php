@@ -109,56 +109,32 @@ class DstShiftAdvisor
 
         $startUtc = $session->start->copy()->timezone('UTC');
 
-        // Локальное wall-time занятия по правилам ЗОНЫ на дату занятия
-        // (симуляция «до/после» перехода: смещаем момент на разницу оффсетов
-        // вокруг даты перехода, смотрим, меняются ли часы).
+        // Сравниваем одно и то же занятие при смещениях до и после перехода.
         $transitions = $zone->getTransitions(
             $startUtc->copy()->subDays(10)->getTimestamp(),
-            $startUtc->copy()->addDays(10)->getTimestamp(),
+            $startUtc->getTimestamp() + 1, // Верхняя граница исключается; учитываем сам момент перехода.
         );
 
         if ($transitions === false || count($transitions) < 2) {
             return null;
         }
 
-        // Оффсет, действующий на момент занятия (последний переход <= start).
-        $activeOffset = $transitions[0]['offset'];
-        foreach ($transitions as $tr) {
-            if ($tr['ts'] <= $startUtc->getTimestamp()) {
-                $activeOffset = $tr['offset'];
-            } else {
-                break;
-            }
-        }
-
-        // Wall-time занятия в активной зоне...
-        $wallActive = (clone $startUtc)
-            ->setTimezone($tz)
-            ->format('H:i');
-
-        // ...и wall-time, если бы действовал ДРУГОЙ оффсет (соседний переход ±1ч).
-        // Это предсказывает, что увидит юзер после перевода часов.
-        foreach ($transitions as $tr) {
-            $other = $tr['offset'];
-            if ($other === $activeOffset) {
+        $beforeOffset = $transitions[0]['offset'];
+        foreach ($transitions as $transition) {
+            $afterOffset = $transition['offset'];
+            if ($afterOffset === $beforeOffset) {
                 continue;
             }
 
-            $shifted = $startUtc->copy()->getTimestamp() + ($other - $activeOffset);
-            $wallOther = Carbon::createFromTimestamp($shifted, 'UTC')
-                ->setTimezone($tz)
-                ->format('H:i');
+            // Повторная конвертация через зону на границе могла бы применить DST дважды.
+            $msk = $startUtc->copy()->timezone('Europe/Moscow')->format('H:i');
 
-            if ($wallOther !== $wallActive) {
-                $msk = $session->start->timezone('Europe/Moscow')->format('H:i');
-
-                return [
-                    'before' => $wallActive,
-                    'after' => $wallOther,
-                    'mskBefore' => $msk,
-                    'mskAfter' => $msk, // МСК не меняется — занятие по-прежнему в то же МСК-время
-                ];
-            }
+            return [
+                'before' => $startUtc->copy()->addSeconds($beforeOffset)->format('H:i'),
+                'after' => $startUtc->copy()->addSeconds($afterOffset)->format('H:i'),
+                'mskBefore' => $msk,
+                'mskAfter' => $msk,
+            ];
         }
 
         return null;
