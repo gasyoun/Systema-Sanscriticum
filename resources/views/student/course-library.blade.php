@@ -68,7 +68,7 @@
             <div class="mb-10">
                 <h3 class="text-xs font-black uppercase tracking-widest text-gray-400 mb-4">
                     <a href="{{ route('student.lesson', ['slug' => $course->slug, 'lessonId' => $lessonId]) }}"
-                       class="hover:text-brand transition-colors">
+                       class="text-gray-600 hover:text-gray-800 hover:underline focus-visible:text-gray-800 focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-700 transition-colors">
                         К уроку: {{ $lesson->title }}
                     </a>
                 </h3>
