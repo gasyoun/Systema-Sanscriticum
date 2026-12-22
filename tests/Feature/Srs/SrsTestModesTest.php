@@ -360,6 +360,19 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_pairs_retry_clears_previous_error_without_grading(): void
+    {
+        $ids = $this->makeDeckWithCards(2)->cards()->orderBy('id')->pluck('id');
+        Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->call('selectPairLeft', $ids[0])->call('selectPairRight', $ids[1])
+            ->assertSee('Не пара')->assertSet('pairSelectedLeft', null)
+            ->call('selectPairLeft', $ids[1])->assertDontSee('Не пара')
+            ->assertSet('pairSelectedLeft', $ids[1])
+            ->call('selectPairRight', $ids[1])->assertSet('pairMatched', [$ids[1]]);
+        $this->assertDatabaseCount('srs_review_logs', 0);
+    }
+
     public function test_stale_mc_choice_does_not_grade_next_card(): void
     {
         $ids = $this->makeDeckWithCards(5)->cards()->orderBy('id')->pluck('id');
