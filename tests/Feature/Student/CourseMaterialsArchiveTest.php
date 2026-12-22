@@ -129,6 +129,47 @@ class CourseMaterialsArchiveTest extends TestCase
         }
     }
 
+    public function test_reserved_files_are_never_in_generic_zip_including_previous_cache(): void
+    {
+        $course = Course::factory()->create(['title' => 'Test']);
+        $group = Group::create(['name' => 'Archive test']);
+        $course->groups()->attach($group);
+        $student = $this->enrolledStudent($course, $group);
+        $safe = 'lesson-materials/ordinary.pdf';
+        $reserved = 'lesson-materials/buhler-xxxii-paid-shiksha-supplement.pdf';
+        $staged = 'private-cabinet-staging/buhler-xxxii/conditions.pdf';
+        $other = 'paid-supplements/buhler-xxxii/ready-v1';
+        Storage::disk('local')->put($safe, 'ORDINARY');
+        foreach ([$reserved, $staged, $other] as $path) {
+            foreach (['local', 'public'] as $disk) {
+                Storage::disk($disk)->put($path, 'NOT_FOR_ZIP');
+            }
+        }
+        $lesson = Lesson::factory()->create([
+            'title' => 'Lesson', 'course_id' => $course->id, 'group_id' => $group->id,
+            'attachments' => [$safe, ['path' => $reserved], $staged, $other],
+        ]);
+        $oldPath = Storage::disk('local')->path('pre-fence.zip');
+        $old = new ZipFile;
+        $old->addFromString('old-reserved-file.pdf', 'NOT_FOR_ZIP');
+        $old->saveAsFile($oldPath);
+        $old->close();
+        foreach ([[$safe => true, $reserved => true], [$safe => true]] as $knownPaths) {
+            $scope = hash('sha256', serialize([['full'], [$lesson->id => $knownPaths]]));
+            Cache::put('course_materials:v2:'.$course->id.':'.$scope, $oldPath, now()->addHour());
+        }
+        $response = $this->actingAs($student)->get(route('student.course.materials.download', $course->slug))->assertOk();
+        $zip = (new ZipFile)->openFromString($this->streamBytes($response));
+        try {
+            $this->assertSame('ORDINARY', $zip->getEntryContents('Test/Урок 01 - Lesson/ordinary.pdf'));
+            foreach (['old-reserved-file.pdf', 'Test/Урок 01 - Lesson/'.basename($reserved), 'Test/Урок 01 - Lesson/conditions.pdf', 'Test/Урок 01 - Lesson/ready-v1'] as $entry) {
+                $this->assertFalse($zip->hasEntry($entry), $entry);
+            }
+        } finally {
+            $zip->close();
+        }
+    }
+
     private function enrolledStudent(Course $course, Group $group): User
     {
         $student = User::factory()->create();
