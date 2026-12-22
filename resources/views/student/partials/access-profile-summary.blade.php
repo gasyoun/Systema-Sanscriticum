@@ -22,10 +22,17 @@
                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-gray-700 text-xs font-bold hover:border-brand">
                     Сброс пароля / вход по email
                 </a>
-                <a href="{{ route('student.access') }}"
-                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-gray-700 text-xs font-bold hover:border-brand">
-                    Оплата и доступ
-                </a>
+                @if (config('features.cabinet_hybrid'))
+                    <a href="{{ route('student.access') }}"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-gray-700 text-xs font-bold hover:border-brand">
+                        Оплата и доступ
+                    </a>
+                @else
+                    <button type="button" x-on:click="activeTab = 'payments'"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-gray-700 text-xs font-bold hover:border-brand">
+                        Мои оплаты
+                    </button>
+                @endif
             </div>
         </div>
     </div>
