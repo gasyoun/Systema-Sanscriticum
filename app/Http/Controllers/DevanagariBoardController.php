@@ -47,6 +47,7 @@ class DevanagariBoardController extends Controller
         $validated = $request->validate([
             'scene' => ['required', 'array'],
             'scene.elements' => ['present', 'array'],
+            'scene.appState.viewBackgroundColor' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
 
         $payload = json_encode($validated['scene'], JSON_UNESCAPED_UNICODE);

@@ -14,6 +14,7 @@ use App\Models\Tariff;
 use App\Models\User;
 use App\Services\Membership\ClubMembershipService;
 use Illuminate\Support\Carbon;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * H3916: подписка «в записи» — сетка A (MG 06-09-2026), 6-месячное окно,
@@ -202,6 +203,27 @@ final class SubscriptionRecordedTest extends MembershipTestCase
     }
 
     // --- Лендинг ---
+
+    public function test_landing_does_not_advertise_unavailable_tariffs_as_free(): void
+    {
+        Course::factory()->create(['format' => 'recorded', 'is_visible' => true, 'club_included' => true]);
+        $this->artisan('membership:install-subscription-tariffs')->assertSuccessful();
+
+        $annual = Tariff::query()->where('title', 'like', '%Стандарт (год)%')->firstOrFail();
+        Tariff::query()->where('course_id', $this->clubCourse->id)
+            ->whereKeyNot($annual->id)->update(['is_active' => false]);
+
+        $response = $this->get('/podpiska-zapisi')->assertOk()
+            ->assertSee(route('checkout.show', $annual), false)
+            ->assertDontSee('от 0 ₽')
+            ->assertDontSee('Есть пробный квартал');
+        $page = new Crawler($response->getContent());
+        $meta = $page->filter('meta[name="description"]')->attr('content');
+        $this->assertStringContainsString('Стандарт 20 000 ₽/год', $meta);
+        $this->assertStringNotContainsString('Профессионал', $meta);
+        $this->assertStringNotContainsString('пробный квартал', $meta);
+        $this->assertCount(1, $page->selectLink('Оформить'));
+    }
 
     public function test_landing_is_dark_until_flag_is_on(): void
     {

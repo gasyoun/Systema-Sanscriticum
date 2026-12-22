@@ -33,7 +33,7 @@
                         <label class="flex items-center gap-2 w-28 shrink-0">
                             <input type="checkbox" name="days[{{ $day }}][{{ $slot }}][enabled]" value="1"
                                    class="rounded border-gray-300 text-brand"
-                                   @checked($row !== null)>
+                                   @checked(old('days') !== null ? in_array(old('days.'.$day.'.'.$slot.'.enabled'), [true, 1, '1'], true) : $row !== null)>
                             <span class="font-bold text-sm text-gray-800">{{ $slot === 0 ? $day : '' }}</span>
                         </label>
                         <input type="time" name="days[{{ $day }}][{{ $slot }}][start]"

@@ -107,10 +107,12 @@
                             if (count) count.textContent = data.votes;
                             el.outerHTML = '<span class="text-xs font-bold text-green-600"><i class="fas fa-check mr-1"></i>Голос учтен</span>';
                         } else {
-                            el.textContent = 'Не вышло';
+                            el.disabled = false;
+                            el.textContent = 'Не вышло — повторить';
                         }
                     } catch (e) {
-                        el.textContent = 'Ошибка сети';
+                        el.disabled = false;
+                        el.textContent = 'Ошибка сети — повторить';
                     }
                 },
             };

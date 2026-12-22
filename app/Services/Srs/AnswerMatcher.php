@@ -64,7 +64,7 @@ final class AnswerMatcher
         // ё → е (Russian typing).
         $s = str_replace('ё', 'е', $s);
 
-        return $s;
+        return trim(preg_replace('/\s+/u', ' ', $s) ?? $s);
     }
 
     private function isSoftMatch(string $a, string $b): bool

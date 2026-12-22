@@ -167,7 +167,10 @@
     }
 
     function clearSelection() {
-      if (selected) selected.classList.remove("selected");
+      if (selected) {
+        selected.classList.remove("selected");
+        selected.setAttribute("aria-pressed", "false");
+      }
       selected = null;
     }
     function selectCard(card) {
@@ -175,10 +178,19 @@
       clearSelection();
       selected = card;
       card.classList.add("selected");
+      card.setAttribute("aria-pressed", "true");
+    }
+    function updateCardName(card) {
+      var label = card.dataset.baseLabel;
+      if (card.dataset.hueSlot != null) label += " — связь " + (Number(card.dataset.hueSlot) + 1);
+      if (card.classList.contains("correct")) label += " — верно";
+      if (card.classList.contains("wrong")) label += " — неверно";
+      card.setAttribute("aria-label", label);
     }
     function clearMark(card) {
       card.classList.remove("correct", "wrong");
       card.querySelector(".mark").textContent = "";
+      updateCardName(card);
     }
     function clearAllMarks() {
       Array.prototype.forEach.call(board.querySelectorAll(".card"), clearMark);
@@ -238,7 +250,9 @@
       c.dataset.pid = String(pid);
       c.dataset.side = side;
       var label = (item.text || "") + (item.hint ? (" — " + item.hint) : "");
+      c.dataset.baseLabel = label;
       c.setAttribute("aria-label", label);
+      c.setAttribute("aria-pressed", "false");
       var html = '<span class="badge" aria-hidden="true"></span>';
       html += '<span class="word">' + esc(item.text) + '</span>';
       if (item.hint) html += '<span class="hint">' + esc(item.hint) + '</span>';
@@ -303,6 +317,7 @@
           clearMark(c);
           c.classList.add(ok ? "correct" : "wrong");
           c.querySelector(".mark").textContent = ok ? "✓" : "✕";
+          updateCardName(c);
         });
         // H4692 — a check press that scored this pair wrong is a difficulty signal.
         if (!ok && itemStats[lc.dataset.pid]) itemStats[lc.dataset.pid].wrong++;

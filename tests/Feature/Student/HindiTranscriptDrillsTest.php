@@ -91,6 +91,15 @@ class HindiTranscriptDrillsTest extends TestCase
             ])
             ->assertOk()
             ->assertJson(['ok' => false, 'correct_answer' => 'книга']);
+
+        $cloze = collect($items)->first(fn ($item) => $item['type'] === 'cloze' && $item['answer'] === 'पानी');
+        $this->assertNotNull($cloze);
+        foreach (['पान' => false, 'पानी' => true] as $answer => $correct) {
+            $this->postJson(route('student.lesson.drills.check', [$course->slug, $lesson->id]), [
+                'item_id' => $cloze['id'],
+                'answer' => $answer,
+            ])->assertOk()->assertJson(['ok' => $correct, 'correct_answer' => $correct ? null : 'पानी']);
+        }
     }
 
     public function test_sanskrit_lesson_is_not_served(): void

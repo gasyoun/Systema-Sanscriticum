@@ -24,7 +24,7 @@ class DictionaryPageController extends Controller
     public function index(Request $request): View
     {
         $dictionaries = Dictionary::where('is_active', true)
-            ->withCount('words')
+            ->withCount(['words' => fn ($q) => $q->whereNotNull('slug')])
             ->orderBy('name')
             ->get();
 

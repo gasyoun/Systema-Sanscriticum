@@ -76,7 +76,7 @@ final class GrammarLadder
                 'has_access' => (bool) $hasAccess,
                 'total_lessons' => $total,
                 'completed_lessons' => $done,
-                'percent' => $total > 0 ? (int) round(($done / $total) * 100) : ($completed ? 100 : 0),
+                'percent' => $total > 0 ? ($done >= $total ? 100 : min(99, (int) round(($done / $total) * 100))) : ($completed ? 100 : 0),
                 'is_completed' => $completed,
                 'status' => self::STATUS_LOCKED, // filled below
             ];

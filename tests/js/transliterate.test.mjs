@@ -28,12 +28,16 @@ test('the playground converts IAST names regardless of case without rewriting th
             ['Śiva', 'Siva', 'शिव'],
             ['Maria', 'maria', 'मरिअ'],
             ['kṛṣṇa', 'kfzRa', 'कृष्ण'],
+            ['oṃ', 'oM', 'ओं'],
+            ['ā', 'A', 'आ'],
         ]) {
-            nodes['hub-transliterate-input'].value = iast;
-            inputEvents.get('input')();
-            assert.equal(nodes['hub-result-iast'].textContent, iast);
-            assert.equal(nodes['hub-result-slp1'].textContent, slp1, iast);
-            assert.equal(nodes['hub-result-deva'].textContent, devanagari, iast);
+            for (const input of [iast, iast.normalize('NFD')]) {
+                nodes['hub-transliterate-input'].value = input;
+                inputEvents.get('input')();
+                assert.equal(nodes['hub-result-iast'].textContent, input);
+                assert.equal(nodes['hub-result-slp1'].textContent, slp1, input);
+                assert.equal(nodes['hub-result-deva'].textContent, devanagari, input);
+            }
         }
     } finally {
         delete globalThis.document;

@@ -89,7 +89,7 @@ class ClassAttendanceService
             ->where('start', '<=', now())
             ->where(function ($q) use ($groupIds): void {
                 $q->whereIn('group_id', $groupIds)
-                    ->orWhereHas('course.groups', fn ($g) => $g->whereIn('groups.id', $groupIds));
+                    ->orWhere(fn ($courseWide) => $courseWide->whereNull('group_id')->whereHas('course.groups', fn ($g) => $g->whereIn('groups.id', $groupIds)));
             })
             ->with(['group', 'course'])
             ->orderByDesc('start')
