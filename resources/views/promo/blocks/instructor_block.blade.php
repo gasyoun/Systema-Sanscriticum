@@ -1,3 +1,19 @@
+@php
+    $mediaIds = collect([$data['image'] ?? null])
+        ->concat(collect($data['publications'] ?? [])->map(fn ($publication) => $publication['image'] ?? null))
+        ->filter(fn ($id) => !empty($id) && is_numeric($id))
+        ->unique()
+        ->values();
+    $publicationMedia = $mediaIds->isNotEmpty()
+        ? \Awcodes\Curator\Models\Media::query()->whereIn('id', $mediaIds->all())->get()
+        : collect();
+    $mediaUrl = fn ($id) => empty($id)
+        ? null
+        : (is_numeric($id)
+            ? $publicationMedia->firstWhere('id', $id)?->url
+            : \Awcodes\Curator\Models\Media::find($id)?->url);
+@endphp
+
 <section class="py-12 lg:py-20 bg-[#F9FAFB] font-nunito relative overflow-hidden">
     
     {{-- Скрытый фоновый блик --}}
@@ -19,7 +35,7 @@
         
         <div class="relative rounded-[2.5rem] overflow-hidden aspect-[4/5] z-10 bg-gray-100 shadow-[0_10px_30px_rgba(0,0,0,0.1)]">
             @php
-                $instructorImageUrl = !empty($data['image']) ? \Awcodes\Curator\Models\Media::find($data['image'])?->url : null;
+                $instructorImageUrl = $mediaUrl($data['image'] ?? null);
             @endphp
             
             @if($instructorImageUrl)
@@ -60,7 +76,7 @@
                         $tag = $safeUrl !== '' ? 'a' : 'div';
                         $href = $safeUrl;
                         // Достаем картинку книги из Curator
-                        $pubImageUrl = !empty($pub['image']) ? \Awcodes\Curator\Models\Media::find($pub['image'])?->url : null;
+                        $pubImageUrl = $mediaUrl($pub['image'] ?? null);
                     @endphp
                     
                     <{{ $tag }} {!! $href !!} class="flex flex-col items-start {{ $safeUrl !== '' ? 'group cursor-pointer' : 'cursor-default' }}">
