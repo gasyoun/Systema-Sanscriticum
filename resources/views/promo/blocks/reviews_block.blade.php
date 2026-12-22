@@ -3,6 +3,21 @@
             // Лайтбокс для скриншотов (картинок).
             lightboxOpen: false,
             lightboxMedia: '',
+            lightboxTrigger: null,
+            openLightbox(url, trigger) {
+                this.lightboxMedia = url;
+                this.lightboxTrigger = trigger;
+                this.lightboxOpen = true;
+                this.$nextTick(() => this.$refs.lightboxClose?.focus());
+            },
+            closeLightbox() {
+                if (!this.lightboxOpen) return;
+                const trigger = this.lightboxTrigger;
+                this.lightboxOpen = false;
+                this.lightboxMedia = '';
+                this.lightboxTrigger = null;
+                this.$nextTick(() => trigger?.focus({preventScroll: true}));
+            },
 
             // Видео: выбор плеера + запоминание выбора (как в карусели на главной).
             videoOpen: false,
@@ -246,15 +261,16 @@
                                         @endphp
 
                                         @if($imageUrl)
-                                            <div class="shrink-0 cursor-zoom-in group/img"
-                                                 @click="lightboxOpen = true; lightboxMedia = '{{ $imageUrl }}'">
-                                                <div class="w-16 h-16 rounded-xl overflow-hidden border border-gray-100 relative">
-                                                    <img src="{{ $imageUrl }}" class="w-full h-full object-cover group-hover/img:scale-110 transition-transform duration-500">
-                                                    <div class="absolute inset-0 bg-black/20 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
+                                            <button type="button" class="shrink-0 cursor-zoom-in group/img focus-visible:outline-2 focus-visible:outline-brand rounded-xl"
+                                                 aria-label="Увеличить скриншот отзыва {{ $review['name'] ?? '' }} ({{ $loop->parent->iteration }}.{{ $loop->iteration }})"
+                                                 x-on:click="openLightbox(@js($imageUrl), $el)">
+                                                <span class="block w-16 h-16 rounded-xl overflow-hidden border border-gray-100 relative">
+                                                    <img src="{{ $imageUrl }}" alt="" class="w-full h-full object-cover group-hover/img:scale-110 transition-transform duration-500">
+                                                    <span class="absolute inset-0 bg-black/20 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
                                                         <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" /></svg>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                                    </span>
+                                                </span>
+                                            </button>
                                         @endif
                                     @endforeach
                                 </div>
@@ -274,15 +290,17 @@
          x-transition.opacity.duration.300ms
          class="fixed inset-0 z-[9999] flex items-center justify-center bg-[#101010]/95 p-4 sm:p-8 backdrop-blur-md"
          style="display: none;"
-         @keydown.escape.window="lightboxOpen = false; lightboxMedia = ''">
+         role="dialog" aria-modal="true" aria-label="Скриншот отзыва"
+         @keydown.escape.window="closeLightbox()"
+         @keydown.tab.prevent="$refs.lightboxClose.focus()">
 
-        <button @click="lightboxOpen = false; lightboxMedia = ''" class="absolute top-6 right-6 w-12 h-12 bg-white/10 hover:bg-brand text-white rounded-full flex items-center justify-center transition-colors z-[10000]">
+        <button type="button" x-ref="lightboxClose" aria-label="Закрыть скриншот" @click="closeLightbox()" class="absolute top-6 right-6 w-12 h-12 bg-white/10 hover:bg-brand text-white rounded-full flex items-center justify-center transition-colors z-[10000]">
             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
 
-        <div @click.outside="lightboxOpen = false; lightboxMedia = ''" class="relative max-w-5xl w-full flex justify-center items-center rounded-2xl overflow-hidden mx-auto transition-all duration-300">
+        <div @click.outside="closeLightbox()" class="relative max-w-5xl w-full flex justify-center items-center rounded-2xl overflow-hidden mx-auto transition-all duration-300">
             <template x-if="lightboxOpen">
-                <img :src="lightboxMedia" class="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl">
+                <img :src="lightboxMedia" alt="Скриншот отзыва" class="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl">
             </template>
         </div>
     </div>

@@ -115,7 +115,8 @@ class SanskritGlossary
     /** Must mirror build_sa_ru_glossary.py norm_key(): NFC, lower-case, trim. */
     public static function normalizeKey(string $iast): string
     {
-        $iast = trim($iast);
+        // Python's strip() also removes Unicode separators such as NBSP.
+        $iast = preg_replace('/\A[\p{Z}\s\x00]+|[\p{Z}\s\x00]+\z/u', '', $iast) ?? trim($iast);
         if ($iast === '') {
             return '';
         }

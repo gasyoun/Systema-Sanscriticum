@@ -30,9 +30,10 @@
                             </template>
                         @endforeach
                         @if (count($recording->players) > 1)
-                            <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Выбор плеера">
+                            <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Выбор плеера: {{ $recording->course }} · {{ $recording->title }} · {{ $start->translatedFormat('j F Y') }}">
                                 @foreach ($recording->players as $label => $url)
                                     <button type="button" @click="player = {{ $loop->index }}" :aria-pressed="player === {{ $loop->index }}"
+                                            aria-label="{{ $label }} — {{ $recording->course }} · {{ $recording->title }} · {{ $start->translatedFormat('j F Y') }}"
                                             class="min-h-11 rounded-xl border border-gray-200 px-4 text-sm font-bold text-gray-800 aria-pressed:bg-sky-800 aria-pressed:text-white focus-visible:outline-offset-2">
                                         {{ $label }}
                                     </button>

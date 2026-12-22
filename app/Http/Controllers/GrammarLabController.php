@@ -127,7 +127,7 @@ class GrammarLabController extends Controller
     public function compare(Request $request, string $slug): View|Response
     {
         $this->assertEntitled($request);
-        $topic = $this->publishedTopic($slug);
+        $topic = $this->publishedTopic($slug, withSources: true);
         $this->recordView($request, $topic);
         $this->pilot->record($request->user(), GrammarLabPilot::EVENT_TASK, [
             'topic_id' => $topic->topic_id,
@@ -248,13 +248,15 @@ class GrammarLabController extends Controller
         ]);
     }
 
-    private function publishedTopic(string $slug): GrammarTopic
+    private function publishedTopic(string $slug, bool $withSources = false): GrammarTopic
     {
-        $topic = GrammarTopic::query()
+        $query = GrammarTopic::query()
             ->where('slug', $slug)
-            ->where('status', 'published')
-            ->with('sources')
-            ->first();
+            ->where('status', 'published');
+        if ($withSources) {
+            $query->with('sources');
+        }
+        $topic = $query->first();
         abort_if($topic === null, 404);
 
         return $topic;
