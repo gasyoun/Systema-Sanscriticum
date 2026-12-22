@@ -109,7 +109,7 @@
                     <div class="absolute left-0 top-0 bottom-0 w-1 bg-green-500"></div>
                 @endif
                 <div class="p-5 md:p-6 flex items-start gap-4">
-                    <a href="{{ $row['url'] }}" class="shrink-0 w-10 h-10 rounded-xl bg-orange-50 text-brand flex items-center justify-center font-extrabold text-sm">
+                    <a href="{{ $row['url'] }}" class="shrink-0 w-10 h-10 rounded-xl bg-orange-50 text-brand flex items-center justify-center font-extrabold text-sm" tabindex="-1" aria-label="Открыть занятие: {{ $lesson->title }}">
                         <i class="fas fa-play"></i>
                     </a>
                     <div class="min-w-0 flex-1">
@@ -149,7 +149,7 @@
                             @endif
                         </div>
                     </div>
-                    <a href="{{ $row['url'] }}" class="text-gray-300 group-hover:text-brand mt-2" aria-hidden="true">
+                    <a href="{{ $row['url'] }}" class="text-gray-300 group-hover:text-brand mt-2" tabindex="-1" aria-label="Открыть занятие: {{ $lesson->title }}">
                         <i class="fas fa-chevron-right"></i>
                     </a>
                 </div>
