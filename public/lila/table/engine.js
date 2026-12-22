@@ -62,6 +62,7 @@
     timerEl.setAttribute("role", "timer");
     timerEl.setAttribute("aria-label", "Время раунда");
     var score = el("span", "score");
+    score.setAttribute("role", "status");
     toolbar.appendChild(checkBtn);
     toolbar.appendChild(resetBtn);
     toolbar.appendChild(spacer);
@@ -121,11 +122,21 @@
       return r < fixedRows || c < fixedCols;
     }
 
-    function clearMarks() {
+    function updateSlotName(slot) {
+      var label = "Ячейка " + (slot.r + 1) + "," + (slot.c + 1);
+      if (slot.placed) label += " — " + slot.placed.getAttribute("data-value");
+      if (slot.td.classList.contains("correct")) label += " — Ответ верный";
+      if (slot.td.classList.contains("wrong")) label += " — Ответ неверный";
+      slot.td.setAttribute("aria-label", label);
+    }
+
+    function clearMarks(skipScore) {
       slots.forEach(function (s) {
         s.td.classList.remove("correct", "wrong", "target");
+        updateSlotName(s);
       });
       feedback.classList.remove("show");
+      if (!skipScore) updateScore();
     }
 
     function placedCount() {
@@ -136,7 +147,10 @@
     }
 
     function deselectCard() {
-      if (selectedCard) selectedCard.classList.remove("selected");
+      if (selectedCard) {
+        selectedCard.classList.remove("selected");
+        selectedCard.setAttribute("aria-pressed", "false");
+      }
       selectedCard = null;
       slots.forEach(function (s) { s.td.classList.remove("target"); });
     }
@@ -170,13 +184,14 @@
       slot.td.appendChild(cardEl);
       slot.placed = cardEl;
       deselectCard();
-      clearMarks();
+      clearMarks(true);
       updateScore();
     }
 
     function wireCard(card) {
       card.setAttribute("draggable", "true");
       card.tabIndex = 0;
+      card.setAttribute("aria-pressed", "false");
       card.addEventListener("click", function (ev) {
         if (card.classList.contains("placed")) {
           // A different selection can be placed in this occupied cell.
@@ -189,6 +204,7 @@
         deselectCard();
         selectedCard = card;
         card.classList.add("selected");
+        card.setAttribute("aria-pressed", "true");
         slots.forEach(function (s) {
           if (!s.placed) s.td.classList.add("target");
         });
@@ -204,6 +220,7 @@
         deselectCard();
         card.classList.add("dragging");
         selectedCard = card;
+        card.setAttribute("aria-pressed", "true");
       });
       card.addEventListener("dragend", function () {
         card.classList.remove("dragging");
@@ -261,8 +278,8 @@
             td.innerHTML = '<span class="fixed-text">' + esc(val) + "</span>";
           } else {
             td.className = "empty fillable";
-            td.setAttribute("aria-label", "Ячейка " + (r + 1) + "," + (c + 1));
             var slot = { r: r, c: c, answer: val, td: td, placed: null, ms: null, wrong: 0 };
+            updateSlotName(slot);
             slots.push(slot);
             wireSlot(slot);
             if (val) answers.push(val);
@@ -289,7 +306,7 @@
       var allFilled = true;
       slots.forEach(function (s) {
         s.td.classList.remove("correct", "wrong", "target");
-        if (!s.placed) { allFilled = false; return; }
+        if (!s.placed) { allFilled = false; updateSlotName(s); return; }
         var val = s.placed.getAttribute("data-value") || "";
         if (val === s.answer) {
           s.td.classList.add("correct");
@@ -298,6 +315,7 @@
           s.td.classList.add("wrong");
           s.wrong++;   // H4840 — difficulty signal
         }
+        updateSlotName(s);
       });
       score.textContent = "Верно " + correct + " / " + slots.length;
       var solved = allFilled && correct === slots.length;
