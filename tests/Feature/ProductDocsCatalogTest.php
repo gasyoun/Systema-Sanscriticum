@@ -16,6 +16,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class ProductDocsCatalogTest extends TestCase
@@ -51,6 +52,36 @@ class ProductDocsCatalogTest extends TestCase
                 ->assertSee('Как пользоваться кабинетом', false)
                 ->assertSee('Как работать бухгалтеру', false);
         }
+    }
+
+    public function test_manual_links_have_distinct_accessible_names(): void
+    {
+        $this->panel();
+        $books = collect([
+            ProductDoc::factory()->create(['title' => 'Руководство "А" & <пример>', 'url_path' => '/admin', 'faq_fragment' => 'faq-a', 'quiz_audience' => 'student']),
+            ProductDoc::factory()->create(['title' => 'Руководство Б', 'url_path' => '/admin', 'faq_fragment' => 'faq-b', 'quiz_audience' => 'student']),
+            ProductDoc::factory()->create(['title' => 'Руководство В', 'url_path' => '/admin', 'faq_fragment' => null, 'quiz_audience' => null]),
+        ]);
+
+        $response = $this->actingAs($this->user(Roles::ADMIN))->get(DocumentationCatalog::getUrl())->assertOk();
+        $page = new Crawler($response->getContent());
+        $allNames = [];
+        foreach ($books as $book) {
+            $links = collect([
+                'Открыть' => $book->href(),
+                'FAQ' => $book->faqHref(),
+                'Проверка' => $book->quizHref(),
+            ])->filter();
+            foreach ($links as $label => $href) {
+                $name = $label.': '.$book->title;
+                $link = $page->filter('a[aria-label]')->reduce(fn ($node) => $node->attr('aria-label') === $name);
+                $this->assertCount(1, $link);
+                $this->assertSame($href, $link->attr('href'));
+                $this->assertSame($label, $link->text());
+                $allNames[] = $name;
+            }
+        }
+        $this->assertCount(7, array_unique($allNames));
     }
 
     public function test_admin_does_not_see_super_meta(): void
