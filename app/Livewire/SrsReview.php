@@ -247,7 +247,7 @@ class SrsReview extends Component
         $this->revealed = true;
     }
 
-    public function grade(int $rating): void
+    public function grade(int $rating, ?int $expectedCardId = null): void
     {
         $deck = $this->currentDeck();
         if ($deck === null) {
@@ -263,7 +263,7 @@ class SrsReview extends Component
 
         $service = app(ReviewService::class);
         $card = $this->queue($service, $deck)->first();
-        if ($card === null) {
+        if ($card === null || ($expectedCardId !== null && $card->id !== $expectedCardId)) {
             return;
         }
 
@@ -390,12 +390,12 @@ class SrsReview extends Component
     }
 
     /** Speed mode: timer expired without grade. */
-    public function speedTimeout(): void
+    public function speedTimeout(int $cardId): void
     {
         if ($this->mode !== 'speed') {
             return;
         }
-        $this->grade(Rating::Again->value);
+        $this->grade(Rating::Again->value, $cardId);
     }
 
     public function mediaUrl(?string $path): ?string

@@ -115,7 +115,7 @@
                               if (document.hidden) return;
                               if (--this.speedSeconds > 0) return;
                               clearInterval(this.timer);
-                              $wire.speedTimeout();
+                              $wire.speedTimeout({{ (int) $card->id }});
                           }, 1000);
                       },
                       destroy() { clearInterval(this.timer); }

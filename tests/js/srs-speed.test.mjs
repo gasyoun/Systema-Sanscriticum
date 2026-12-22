@@ -5,14 +5,14 @@ import { compileFunction } from 'node:vm';
 
 const view = readFileSync('resources/views/livewire/srs-review.blade.php', 'utf8');
 const clock = view.match(/wire:key="speed-clock-[^"]+"[^>]*?x-data="([^"]+)"/)[1];
-const create = compileFunction('return (' + clock.replace('{{ (int) $speedSeconds }}', '10') + ')',
+const create = compileFunction('return (' + clock.replace('{{ (int) $speedSeconds }}', '10').replace('{{ (int) $card->id }}', '42') + ')',
     ['setInterval', 'clearInterval', '$wire', 'document']);
 
 test('each speed card gets one countdown and leaving cancels it', t => {
     t.mock.timers.enable({ apis: ['setInterval'] });
     let calls = 0;
     const page = { hidden: false };
-    const mount = () => create(setInterval, clearInterval, { speedTimeout: () => calls++ }, page);
+    const mount = () => create(setInterval, clearInterval, { speedTimeout(id) { assert.equal(id, 42); calls++; } }, page);
     for (const before of [0, 1]) {
         const card = mount();
         card.init();
