@@ -183,12 +183,12 @@
                     $audioUrl = $this->mediaUrl($f['audio'] ?? null);
                     $imageUrl = $this->mediaUrl($f['image'] ?? null);
                 @endphp
-                @if(!empty($f['devanagari']))
+                @if(filled($f['devanagari'] ?? null))
                     <div class="text-6xl sm:text-7xl font-bold text-[#E3122C] font-sanskrit mb-2">{{ $f['devanagari'] }}</div>
-                    @if(!empty($f['iast']))
+                    @if(filled($f['iast'] ?? null))
                         <div class="text-xl font-semibold text-gray-600 mt-1">{{ $f['iast'] }}</div>
                     @endif
-                @elseif(!empty($f['iast']))
+                @elseif(filled($f['iast'] ?? null))
                     <div class="text-5xl font-bold text-gray-900 mb-2">{{ $f['iast'] }}</div>
                 @elseif($promptText !== '')
                     <div class="text-4xl font-bold text-gray-900 mb-2">{{ $promptText }}</div>
@@ -269,10 +269,10 @@
                         </div>
                     @endif
                     <div class="flex items-center justify-center gap-3 flex-wrap mb-4">
-                        @if(!empty($f['iast']) && empty($f['devanagari']))
+                        @if(filled($f['iast'] ?? null) && blank($f['devanagari'] ?? null))
                             <span class="text-xl font-bold text-gray-900">{{ $f['iast'] }}</span>
                         @endif
-                        @if(!empty($f['cyrillic']))
+                        @if(filled($f['cyrillic'] ?? null))
                             <span class="text-sm font-medium text-gray-500 bg-gray-50 px-2 py-1 rounded-md">[{{ $f['cyrillic'] }}]</span>
                         @endif
                     </div>
