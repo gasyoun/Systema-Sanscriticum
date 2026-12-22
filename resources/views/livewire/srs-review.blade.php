@@ -8,7 +8,10 @@
         if ($event.target.isContentEditable || $event.target.closest?.('input, textarea, select, button, a, audio, video, summary')) return;
         if (mode === 'classic' || mode === 'speed' || mode === 'difficult') {
             if ($event.key === ' ' || $event.key === 'Enter') { if (!revealed) { $event.preventDefault(); $wire.reveal(); } }
-            else if (['1','2','3','4'].includes($event.key)) { if (revealed) { $event.preventDefault(); $wire.grade(parseInt($event.key)); } }
+            else if (revealed && ['1','2','3','4'].includes($event.key)) {
+                const button = $el.querySelector(`[data-srs-grade='${$event.key}']:enabled`);
+                if (button) { $event.preventDefault(); button.click(); }
+            }
         }
      ">
 
@@ -303,7 +306,7 @@
                             ];
                         @endphp
                         @foreach($buttons as $val => $b)
-                            <button type="button" wire:click="grade({{ $val }}, {{ $card->id }})"
+                            <button type="button" data-srs-grade="{{ $val }}" wire:click="grade({{ $val }}, {{ $card->id }})"
                                     class="flex flex-col items-center py-3 px-2 rounded-2xl border {{ $b[2] }} {{ $b[1] }} font-bold transition-colors">
                                 <span class="text-[10px] font-bold text-gray-400 mb-1">{{ $val }}</span>
                                 <span>{{ $b[0] }}</span>
