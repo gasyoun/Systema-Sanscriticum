@@ -128,14 +128,17 @@ class CabinetReadingPackSrsTest extends TestCase
         $this->enableBothGates();
         $user = $this->entitledUser();
 
-        $fixture = tempnam(sys_get_temp_dir(), 'sc_srs_h2111_').'.tsv';
+        $fixture = tempnam(sys_get_temp_dir(), 'sc_srs_h2111_');
         file_put_contents($fixture, implode("\n", [
             "pack\tlemma_slp1\tsurface\tgloss_ru\tgloss_en\tlocus",
             "hitopadesa-0\tsidDi\tsiddhiḥ\tуспех\tsuccess\t1",
         ])."\n");
 
-        $this->artisan('srs:import-start-chteniya-cohort', ['--path' => $fixture])->assertSuccessful();
-        @unlink($fixture);
+        try {
+            $this->artisan('srs:import-start-chteniya-cohort', ['--path' => $fixture])->assertSuccessful();
+        } finally {
+            unlink($fixture);
+        }
 
         $this->assertSame(1, SrsCard::query()->count());
 
