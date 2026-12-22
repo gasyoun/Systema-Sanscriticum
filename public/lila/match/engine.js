@@ -380,6 +380,14 @@
       updateScore();
     }
 
+    board.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !selected || !e.target.closest(".card")) return;
+      e.preventDefault();
+      var card = selected;
+      clearSelection();
+      card.focus();
+    });
+
     // clicking empty column space clears the current selection
     board.addEventListener("click", function (e) {
       if (!e.target.closest(".card")) clearSelection();
