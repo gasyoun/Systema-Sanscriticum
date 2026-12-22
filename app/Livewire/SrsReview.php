@@ -85,6 +85,8 @@ class SrsReview extends Component
     /** Speed: seconds remaining for current card. */
     public int $speedSeconds = 10;
 
+    public bool $speedPaused = false;
+
     public int $speedLimit = 10;
 
     /** Request-local MC queue; never dehydrated into Livewire client state. */
@@ -244,11 +246,22 @@ class SrsReview extends Component
 
     public function reveal(): void
     {
+        if ($this->speedPaused) {
+            return;
+        }
         $this->revealed = true;
     }
 
     public function grade(int $rating, ?int $expectedCardId = null): void
     {
+        $this->gradeCurrent($rating, $expectedCardId, false);
+    }
+
+    private function gradeCurrent(int $rating, ?int $expectedCardId, bool $timeout): void
+    {
+        if ($this->speedPaused) {
+            return;
+        }
         $deck = $this->currentDeck();
         if ($deck === null) {
             return;
@@ -273,6 +286,7 @@ class SrsReview extends Component
             $this->difficultReviewedIds[] = $card->id;
         }
         $this->resetCardUi();
+        $this->speedPaused = $timeout;
         $this->prepareModeState();
     }
 
@@ -395,7 +409,12 @@ class SrsReview extends Component
         if ($this->mode !== 'speed') {
             return;
         }
-        $this->grade(Rating::Again->value, $cardId);
+        $this->gradeCurrent(Rating::Again->value, $cardId, true);
+    }
+
+    public function resumeSpeed(): void
+    {
+        $this->speedPaused = false;
     }
 
     public function mediaUrl(?string $path): ?string
@@ -453,6 +472,7 @@ class SrsReview extends Component
 
     private function resetCardUi(): void
     {
+        $this->speedPaused = false;
         $this->preparedMcQueue = null;
         $this->revealed = false;
         $this->mcChoices = [];

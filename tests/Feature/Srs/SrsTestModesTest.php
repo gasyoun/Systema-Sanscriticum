@@ -371,10 +371,14 @@ class SrsTestModesTest extends TestCase
             ->test(SrsReview::class, ['slug' => 'test-deck'])
             ->assertSet('mode', 'speed');
 
-        foreach ($ids as $id) {
+        foreach ($ids as $index => $id) {
             $review->assertSeeHtml('wire:key="speed-clock-'.$id.'"')->call('speedTimeout', $id);
-            $review->call('speedTimeout', $id);
-            $this->assertDatabaseCount('srs_review_logs', $ids->search($id) + 1);
+            $review->assertDontSeeHtml('wire:key="speed-clock-');
+            if ($index === 0) {
+                $review->assertSee('Продолжить')->call('grade', 3)->call('speedTimeout', $ids[1])
+                    ->call('resumeSpeed')->call('speedTimeout', $id)->call('grade', 3, $id);
+            }
+            $this->assertDatabaseCount('srs_review_logs', $index + 1);
             $this->assertDatabaseHas('srs_review_logs', [
                 'user_id' => $user->id,
                 'card_id' => $id,

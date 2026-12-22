@@ -104,7 +104,7 @@
             <span>Осталось на сегодня: <span class="text-gray-700">{{ $remaining }}</span></span>
         @endif
 
-        @if($mode === 'speed' && $card)
+        @if($mode === 'speed' && $card && ! $speedPaused)
             <span wire:key="speed-clock-{{ $card->id }}"
                   class="ml-auto inline-flex items-center gap-1 text-brand"
                   x-data="{
@@ -170,6 +170,13 @@
         @endif
 
     {{-- ===== CARD MODES (classic / mc / typing / speed / difficult) ===== --}}
+    @elseif($card && $speedPaused)
+        <div class="text-center">
+            <p role="status">Время вышло. Карточка вернется на повторение.</p>
+            <button type="button" wire:click="resumeSpeed" class="mt-4 rounded-xl bg-brand px-5 py-3 font-bold text-white">
+                Продолжить
+            </button>
+        </div>
     @elseif($card)
         <div wire:key="card-{{ $card->id }}-{{ $mode }}"
              class="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
@@ -296,7 +303,7 @@
                             ];
                         @endphp
                         @foreach($buttons as $val => $b)
-                            <button type="button" wire:click="grade({{ $val }})"
+                            <button type="button" wire:click="grade({{ $val }}, {{ $card->id }})"
                                     class="flex flex-col items-center py-3 px-2 rounded-2xl border {{ $b[2] }} {{ $b[1] }} font-bold transition-colors">
                                 <span class="text-[10px] font-bold text-gray-400 mb-1">{{ $val }}</span>
                                 <span>{{ $b[0] }}</span>
