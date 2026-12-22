@@ -111,7 +111,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 111	duh	duh	доить	flag	soft_rare		2	доить:V:2:4.33			
 112	sah	sah	мочь	ok			5	мочь:V:5:3029.42			
 113	hiṃs	hiṃs	вредить	flag	soft_rare		2	вредить:V:2:9.06			
-114	lip	lip	пятнаться	flag	rare			пятнаться:V:-:-	пятнать	0.69	1
+114	lip	lip	пятнать	flag	rare		1	пятнать:V:1:0.69			
 115	khyā	khyā	в битве	ok	phrase		3	битва:S:3:33.06			
 116	śuc	śuc	скорбеть	flag	soft_rare		2	скорбеть:V:2:5.71			
 117	vī	vī	птицы	ok			4	птица:S:4:119.07			
@@ -451,7 +451,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 459	si	si	связывающий	ok			3	связывать:V:3:32.65			
 460	sūd	sūd	сделай привлекательными	ok	phrase		3	сделать:V:4:786.76 привлекательный:A:3:16.93			
 462	ścut	ścut	протекают по каплям	ok	phrase		3	протекать:V:3:19.11 капля:S:3:48.47			
-463	dhvṛ	dhvṛ	чтобы сражать	flag	phrase,rare		1	сражать:V:1:0.28	навредить	1.83	2
+463	dhvṛ	dhvṛ	навредить	flag	soft_rare		2	навредить:V:2:1.83			
 464	1 dī / 2 dī	dī	летать	ok			3	летать:V:3:44.55			
 465	sridh	sridh	допустивших ошибки	ok	phrase		3	допустить:V:3:66.63 ошибка:S:3:93.06			
 466	tuś	tuś	получить	ok			4	получить:V:4:535.99			
