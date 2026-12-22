@@ -124,6 +124,7 @@ class AdminDocumentResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('addedBy:id,name'))
             ->columns([
                 Tables\Columns\TextColumn::make('title')
                     ->label('Название')

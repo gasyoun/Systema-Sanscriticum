@@ -60,13 +60,14 @@
         var pendingText = null;
         var queued = false;
         var lastError = null;
+        var confirmationNeeded = false;
         var destroyed = false;
 
         function isDirty() {
             // Undo can return to lastSaved while a different value is still
             // on its way to the server. Keep the navigation guard until the
             // pending write has settled and the intended text is confirmed.
-            return getText() !== lastSaved || (inFlight && pendingText !== lastSaved);
+            return confirmationNeeded || getText() !== lastSaved || (inFlight && pendingText !== lastSaved);
         }
 
         function emit() {
@@ -119,7 +120,7 @@
                 return Promise.resolve(false);
             }
             var snapshot = getText();
-            if (snapshot === lastSaved && !lastError) {
+            if (snapshot === lastSaved && !lastError && !confirmationNeeded) {
                 emit();
                 return Promise.resolve(true);
             }
@@ -145,8 +146,10 @@
                         if (res && res.ok) {
                             lastSaved = snapshot;
                             savedAt = now();
+                            confirmationNeeded = false;
                         } else {
                             lastError = { status: res && res.status ? res.status : 0 };
+                            confirmationNeeded = true;
                         }
                         settle();
                     },
@@ -156,6 +159,7 @@
                         }
                         // Сетевой сбой: текст не трогаем, остаётся dirty.
                         lastError = { status: 0 };
+                        confirmationNeeded = true;
                         settle();
                     }
                 );
