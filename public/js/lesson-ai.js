@@ -62,6 +62,7 @@ window.lessonAi = function (config) {
         cached: false,
         question: '',
         selection: '',
+        _lastExplain: '',
         notesBefore: null,
         flash: '',
         pick: { show: false, x: 0, y: 0, text: '' },
@@ -140,6 +141,7 @@ window.lessonAi = function (config) {
                 this.title = TITLES.explain;
                 return this.fail('explain', 'no-selection');
             }
+            this._lastExplain = t;
             this.start('explain', { text: t });
         },
         ask() { this.start('ask', { question: this.question.trim() }); },
@@ -256,7 +258,7 @@ window.lessonAi = function (config) {
         },
 
         retry() {
-            if (this.task === 'explain') return this.explain(this.selection);
+            if (this.task === 'explain') return this.explain(this._lastExplain || this.selection);
             if (this.task) this[this.task]();
         },
 
