@@ -111,7 +111,9 @@ class ArticleController extends Controller
             ->get();
 
         // Общее число опубликованных — для пункта "Все статьи" в сайдбаре
-        $totalCount = Article::published()->count();
+        $totalCount = $categorySlug === null && ($search === null || $search === '')
+            ? $articles->total()
+            : Article::published()->count();
 
         return view('articles.index', compact(
             'articles', 'categories', 'totalCount', 'categorySlug', 'categoryName', 'search', 'canonicalPath', 'indexable'
