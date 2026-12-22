@@ -53,6 +53,8 @@
   <p class="about" id="pg-about">Те же 25 самых частых санскритских глагольных корней (Digital Corpus of Sanskrit,
     Oliver Hellwig, CC BY&nbsp;4.0) — но карточки на этот раз без деванагари: соедините русский перевод
     с санскритским корнем (IAST). Подходит тем, кто ещё не читает деванагари.</p>
+  <p id="roots-load-status" role="status" hidden></p>
+  <button type="button" id="roots-retry" hidden></button>
   <div id="app"></div>
   <footer>
     Источник частотности: Digital Corpus of Sanskrit, пересчитано в
@@ -76,6 +78,8 @@
              "перевод с санскритским корнем (IAST). Подходит тем, кто ещё не читает деванагари.",
       task: "Соедините русский перевод корня слева с самим корнем (IAST) справа.",
       feedback: "Верно! Это 25 самых частых глагольных корней санскритского корпуса.",
+      loadFailed: "Не удалось загрузить карточки. Попробуйте ещё раз.",
+      retry: "Повторить загрузку",
       leftTitle: "Перевод (RU)",
       rightTitle: "Корень (IAST)"
     },
@@ -86,6 +90,8 @@
              "gloss with the Sanskrit root (IAST). For learners who don't read Devanāgarī yet.",
       task: "Match each root's Russian gloss on the left with the root itself (IAST) on the right.",
       feedback: "Correct! These are the 25 most frequent verbal roots in the Sanskrit corpus.",
+      loadFailed: "Unable to load the cards. Please try again.",
+      retry: "Retry loading",
       leftTitle: "Gloss (RU)",
       rightTitle: "Root (IAST)"
     }
@@ -98,21 +104,32 @@
   document.getElementById("pg-about").textContent = localize("about");
   if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
 
-  var pairs = ROOT_BANDS.top25.map(function (row) {
-    return {
-      left: { text: row.gloss_ru },
-      right: { text: row.iast, hint: row.top_form }
-    };
-  });
-  MatchExercise.mount(document.getElementById("app"), {
-    task: localize("task"),
-    feedback: localize("feedback"),
-    leftTitle: localize("leftTitle"),
-    rightTitle: localize("rightTitle"),
-    shuffle: true,
-    acceptIdenticalLeftText: true,
-    pairs: pairs
-  });
+  if (!window.ROOT_BANDS || !Array.isArray(window.ROOT_BANDS.top25) || !window.ROOT_BANDS.top25.length ||
+      !window.MatchExercise || typeof window.MatchExercise.mount !== "function") {
+    var status = document.getElementById("roots-load-status");
+    var retry = document.getElementById("roots-retry");
+    status.textContent = localize("loadFailed");
+    status.hidden = false;
+    retry.textContent = localize("retry");
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+  } else {
+    var pairs = ROOT_BANDS.top25.map(function (row) {
+      return {
+        left: { text: row.gloss_ru },
+        right: { text: row.iast, hint: row.top_form }
+      };
+    });
+    MatchExercise.mount(document.getElementById("app"), {
+      task: localize("task"),
+      feedback: localize("feedback"),
+      leftTitle: localize("leftTitle"),
+      rightTitle: localize("rightTitle"),
+      shuffle: true,
+      acceptIdenticalLeftText: true,
+      pairs: pairs
+    });
+  }
 </script>
 </body>
 </html>
