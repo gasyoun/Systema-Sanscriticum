@@ -9,6 +9,7 @@ use App\Models\MarketingSetting;
 use App\Models\Schedule;
 use App\Models\User;
 use App\Services\ClassRoster;
+use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -108,7 +109,7 @@ class RemindUpcomingClasses extends Command
         });
     }
 
-    private function dayLabel(\Carbon\CarbonInterface $start): string
+    private function dayLabel(CarbonInterface $start): string
     {
         return match (true) {
             $start->isToday() => 'сегодня',
