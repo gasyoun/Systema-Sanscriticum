@@ -131,12 +131,22 @@ class ClassAttendanceService
             ->get();
 
         $students = $group->users()->orderBy('name')->get();
-        $scheduleIds = $schedules->pluck('id');
+        if ($students->isEmpty() || $schedules->isEmpty()) {
+            return ['schedules' => $schedules, 'students' => $students, 'status' => []];
+        }
 
-        $present = WebinarAttendance::whereIn('schedule_id', $scheduleIds)
-            ->whereNotNull('user_id')->get()
+        $scheduleIds = $schedules->modelKeys();
+        $studentIds = $students->modelKeys();
+
+        // Для матрицы важно только наличие пары, без повторных входов Zoom
+        // и без участников других групп общего занятия курса.
+        $present = WebinarAttendance::whereIntegerInRaw('schedule_id', $scheduleIds)
+            ->whereIntegerInRaw('user_id', $studentIds)
+            ->distinct()->get(['schedule_id', 'user_id'])
             ->groupBy(fn (WebinarAttendance $a) => $a->schedule_id.'-'.$a->user_id);
-        $clicks = ScheduleJoinClick::whereIn('schedule_id', $scheduleIds)->get()
+        $clicks = ScheduleJoinClick::whereIntegerInRaw('schedule_id', $scheduleIds)
+            ->whereIntegerInRaw('user_id', $studentIds)
+            ->get(['schedule_id', 'user_id'])
             ->groupBy(fn (ScheduleJoinClick $c) => $c->schedule_id.'-'.$c->user_id);
 
         $status = [];
