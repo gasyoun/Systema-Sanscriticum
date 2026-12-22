@@ -33,13 +33,18 @@ class RemindDstShifts extends Command
 
     public function handle(): int
     {
+        if (! config('features.dst_shift_alerts', false)) {
+            $this->info('Предупреждения о переводе часов отключены.');
+
+            return self::SUCCESS;
+        }
+
         // Юзеры с явной нон-МСК зоной. Ни timezone, ни оверрайда — значит МСК
         // или неизвестно; таких не тревожим (никаких догадок по IP).
         $users = User::query()
             ->where(function ($q) {
                 $q->whereNotNull('timezone')->orWhereNotNull('tz_override');
             })
-            ->with('groups')
             ->chunkById(200, function ($chunk, int $total): void {
                 foreach ($chunk as $user) {
                     $this->processUser($user);
@@ -66,7 +71,7 @@ class RemindDstShifts extends Command
             return;
         }
 
-        $session = DstShiftAdvisor::firstSessionAfter($user, $transition['date']->copy()->timezone('UTC')->startOfDay());
+        $session = DstShiftAdvisor::firstSessionAfter($user, $transition['instant']);
 
         if (! $session instanceof Schedule) {
             return; // Переход не задевает занятий — молчим.
@@ -79,12 +84,12 @@ class RemindDstShifts extends Command
         }
 
         $transitionDate = $transition['date']->toDateString();
-        $startLocal = $session->start->copy()->timezone($tz);
+        $title = e(filled($session->title) ? $session->title : 'занятие');
 
         // --- Stage 1: T−7 дней ---
         if ($now->gte($transition['date']->copy()->subDays(7)->timezone($tz)->startOfDay())
             && $now->lt($transition['date']->copy()->subDay())) {
-            $this->sendOnce($user, $transitionDate, 'd7', function () use ($shift, $transition, $tz, $session): string {
+            $this->sendOnce($user, $transitionDate, 'd7', function () use ($shift, $transition, $tz, $title): string {
                 return sprintf(
                     "⏰ <b>Перевод часов в вашей стране</b>\n\n".
                     "Намасте! %s в вашей зоне (%s) переводят часы.\n".
@@ -92,7 +97,7 @@ class RemindDstShifts extends Command
                     'Проверьте будильник, чтобы не опоздать.',
                     $transition['date']->timezone($tz)->translatedFormat('d F'),
                     $tz,
-                    $session->title ?: 'занятие',
+                    $title,
                     $shift['mskBefore'],
                     $shift['after'],
                     $shift['before'],
@@ -101,14 +106,14 @@ class RemindDstShifts extends Command
         }
 
         // --- Stage 2: T−1 день, вечером по ЛОКАЛЬНОМУ времени юзера (20:00 его часов) ---
-        $eveningLocal = $transition['date']->copy()->subDay()->setTime(20, 0, $tz);
-        if ($now->gte($eveningLocal->timezone('UTC')) && $now->lt($transition['date']->copy()->timezone('UTC')->startOfDay())) {
-            $this->sendOnce($user, $transitionDate, 'd1_evening', function () use ($shift, $tz, $session): string {
+        $eveningLocal = $transition['date']->copy()->subDay()->setTime(20, 0);
+        if ($now->gte($eveningLocal) && $now->lt($transition['date'])) {
+            $this->sendOnce($user, $transitionDate, 'd1_evening', function () use ($shift, $tz, $title): string {
                 return sprintf(
                     "⏰ <b>Завтра перевод часов</b>\n\n".
                     "Намасте! С завтрашнего дня занятие «%s» в вашем времени (%s) начнется в <b>%s</b> вместо %s. Московское время занятия не меняется.\n\n".
                     'Не забудьте про сдвиг — иначе можно не попасть на занятие (группа собирается, кворум важен).',
-                    $session->title ?: 'занятие',
+                    $title,
                     $tz,
                     $shift['after'],
                     $shift['before'],
@@ -146,7 +151,8 @@ class RemindDstShifts extends Command
         if ($user->telegram_id) {
             $user->sendTelegramMessage($message);
         } elseif ($user->email) {
-            \Mail::to($user->email)->send(new DstShiftAlertMail($user, $message));
+            $plain = htmlspecialchars_decode(strip_tags($message), ENT_QUOTES);
+            \Mail::to($user->email)->send(new DstShiftAlertMail($user, $plain));
         }
 
         TzAlertSent::create([

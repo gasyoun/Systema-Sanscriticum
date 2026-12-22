@@ -28,7 +28,7 @@ class DstShiftAdvisor
     /**
      * Следующий перевод часов в зоне юзера после $from (UTC-момент).
      *
-     * @return array{date: Carbon, beforeOffset: int, afterOffset: int}|null
+     * @return array{instant: Carbon, date: Carbon, beforeOffset: int, afterOffset: int}|null
      */
     public static function nextTransition(string $tz, Carbon $from): ?array
     {
@@ -61,7 +61,8 @@ class DstShiftAdvisor
             }
 
             return [
-                'date' => $ts->timezone($tz)->startOfDay(),
+                'instant' => $ts,
+                'date' => $ts->copy()->timezone($tz)->startOfDay(),
                 'beforeOffset' => $transitions[$i - 1]['offset'] ?? $transitions[0]['offset'],
                 'afterOffset' => $tr['offset'],
             ];
@@ -71,18 +72,24 @@ class DstShiftAdvisor
     }
 
     /**
-     * Первое занятие юзера после даты перехода (его локальная дата).
-     * Занятия ищем по его группам; переход, не задевающий занятие, молчит.
+     * Первое занятие с момента перехода. Как в ClassRoster, группа приоритетнее курса.
      */
     public static function firstSessionAfter(User $user, Carbon $transitionStartUtc): ?Schedule
     {
-        $groupIds = $user->groups()->pluck('groups.id');
+        $groupIds = $user->activeGroups()->pluck('groups.id');
+        if ($groupIds->isEmpty()) {
+            return null;
+        }
 
         return Schedule::query()
             ->where(function ($q) use ($groupIds) {
-                $q->whereIn('group_id', $groupIds)->orWhereNull('group_id');
+                $q->whereIn('group_id', $groupIds)
+                    ->orWhere(function ($courseWide) use ($groupIds) {
+                        $courseWide->whereNull('group_id')
+                            ->whereHas('course.groups', fn ($groups) => $groups->whereIn('groups.id', $groupIds));
+                    });
             })
-            ->where('start', '>=', $transitionStartUtc)
+            ->where('start', '>=', $transitionStartUtc->copy()->timezone('Europe/Moscow'))
             ->orderBy('start')
             ->first();
     }

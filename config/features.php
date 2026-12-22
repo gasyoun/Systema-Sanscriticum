@@ -2481,4 +2481,7 @@ return [
      | Аварийный OFF — BUHLER_BLOCK_CLUB_GATE=false.
      */
     'buhler_block_club_gate' => (bool) env('BUHLER_BLOCK_CLUB_GATE', true),
+
+    // Предупреждения о переводе часов. Включать отдельно после согласования расписания.
+    'dst_shift_alerts' => env('DST_SHIFT_ALERTS_ENABLED', false) === true,
 ];
