@@ -109,10 +109,6 @@ final class ProductDocSearch
 
     public static function headingId(string $heading): string
     {
-        $t = mb_strtolower(trim($heading));
-        $t = preg_replace('/[^\p{L}\p{N}\s-]+/u', '', $t) ?? $t;
-        $t = preg_replace('/\s+/u', '-', trim($t)) ?? $t;
-
-        return $t;
+        return MarkdownGuide::headingSlug($heading);
     }
 }

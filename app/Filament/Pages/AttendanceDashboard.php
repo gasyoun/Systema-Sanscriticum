@@ -228,7 +228,7 @@ class AttendanceDashboard extends Page
                 $forecast = TextbookScale::finishForecast($projection['projection_sessions'], null, $cadence);
             }
 
-            $rows[] = [
+            $rows[$course->id] = [
                 'course' => (string) $course->title,
                 'group' => $course->groups->pluck('name')->implode(', '),
                 'family' => $family,
@@ -243,14 +243,19 @@ class AttendanceDashboard extends Page
         }
 
         // Совместимость: соседи семейства в допуске ±2 урока (MG: перенос по курсору).
-        foreach ($rows as &$row) {
+        $titleCounts = array_count_values(array_column($rows, 'course'));
+        foreach ($rows as $courseId => &$row) {
             $compatible = [];
-            foreach ($rows as $other) {
-                if ($other['family'] !== $row['family'] || $other['course'] === $row['course']) {
+            foreach ($rows as $otherId => $other) {
+                if ($other['family'] !== $row['family'] || $otherId === $courseId) {
                     continue;
                 }
                 if (abs($other['cursor'] - $row['cursor']) <= 2) {
-                    $compatible[] = $other['course'].' (Урок '.$other['cursor'].')';
+                    $label = $other['course'];
+                    if ($titleCounts[$label] > 1) {
+                        $label .= ' · '.$other['group'].' · #'.$otherId;
+                    }
+                    $compatible[] = $label.' (Урок '.$other['cursor'].')';
                 }
             }
             $row['compatible'] = $compatible;

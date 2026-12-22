@@ -55,14 +55,7 @@ final class MarkdownGuide
                     {
                         public function normalize(string $text, array $context = []): string
                         {
-                            $slug = mb_strtolower(trim(($context['prefix'] ?? '').$text), 'UTF-8');
-                            $slug = preg_replace('/\s+/u', '-', $slug) ?? $slug;
-                            // Existing guide fragments keep Cyrillic and numbers such as ½.
-                            $slug = preg_replace('/[^\p{L}\p{N}\p{M}_-]+/u', '', $slug) ?? $slug;
-                            $slug = $slug !== '' ? $slug : 'section';
-                            $length = $context['length'] ?? 0;
-
-                            return $length > 0 ? mb_substr($slug, 0, $length, 'UTF-8') : $slug;
+                            return MarkdownGuide::headingSlug($text, $context);
                         }
                     },
                 ],
@@ -70,6 +63,18 @@ final class MarkdownGuide
             $screenshotBase,
             $screenshotPrefix,
         );
+    }
+
+    public static function headingSlug(string $text, array $context = []): string
+    {
+        $slug = mb_strtolower(trim(($context['prefix'] ?? '').$text), 'UTF-8');
+        $slug = preg_replace('/\s+/u', '-', $slug) ?? $slug;
+        // Existing guide fragments keep Cyrillic and numbers such as ½.
+        $slug = preg_replace('/[^\p{L}\p{N}\p{M}_-]+/u', '', $slug) ?? $slug;
+        $slug = $slug !== '' ? $slug : 'section';
+        $length = $context['length'] ?? 0;
+
+        return $length > 0 ? mb_substr($slug, 0, $length, 'UTF-8') : $slug;
     }
 
     private static function resolveScreenshots(
