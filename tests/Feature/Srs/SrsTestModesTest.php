@@ -360,6 +360,24 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_refresh_keeps_reveal_and_draft_only_for_the_same_card(): void
+    {
+        $ids = $this->makeDeckWithCards(2)->cards()->orderBy('id')->pluck('id');
+        $user = User::factory()->create();
+        $classic = Livewire::actingAs($user)->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->call('reveal')->call('$refresh')->assertSet('revealed', true);
+        $typing = Livewire::actingAs($user)->withQueryParams(['mode' => 'typing'])
+            ->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->set('typedAnswer', 'бог')->call('$refresh')->assertSet('typedAnswer', 'бог');
+        Livewire::actingAs($user)->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->call('grade', Rating::Good->value, $ids[0]);
+        foreach ([$classic, $typing] as $tab) {
+            $tab->call('$refresh')->assertViewHas('card', fn ($card) => $card?->id === $ids[1]);
+        }
+        $this->assertSame([false, ''], [$classic->get('revealed'), $typing->get('typedAnswer')]);
+        $this->assertDatabaseCount('srs_review_logs', 1);
+    }
+
     public function test_mc_refresh_replaces_choices_after_another_tab_advances(): void
     {
         $ids = $this->makeDeckWithCards(3)->cards()->orderBy('id')->pluck('id');
