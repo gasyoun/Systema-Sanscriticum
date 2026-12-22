@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Student;
 
+use App\Models\Course;
 use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -26,6 +28,27 @@ class CalendarOngoingEventTest extends TestCase
         $user->groups()->attach($group->id);
 
         return [$user, $group];
+    }
+
+    public function test_calendar_headings_fall_back_for_blank_titles_but_keep_zero(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $course = Course::factory()->create(['title' => 'Грамматика']);
+        $group->courses()->attach($course->id);
+        foreach (['', '  ', '0'] as $index => $title) {
+            Schedule::create([
+                'group_id' => $group->id,
+                'course_id' => $index === 0 ? $course->id : null,
+                'title' => $title,
+                'start' => now()->addDays($index + 1),
+            ]);
+        }
+
+        $response = $this->actingAs($user)->get(route('student.calendar'))->assertOk();
+        $page = new Crawler($response->getContent());
+        $headings = $page->filterXPath('//h3[contains(@class, "line-clamp-2")]')
+            ->each(fn (Crawler $heading) => $heading->text());
+        $this->assertSame(['Грамматика', 'Событие', '0'], $headings);
     }
 
     #[Test]

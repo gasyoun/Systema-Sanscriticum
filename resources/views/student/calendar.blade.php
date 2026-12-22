@@ -150,7 +150,7 @@
 
                             {{-- Название --}}
                             <h3 class="text-base md:text-lg font-bold text-[#101010] group-hover:text-brand transition-colors leading-tight mb-2 line-clamp-2">
-                                {{ $event->title ?? ($event->course->title ?? 'Событие') }}
+                                {{ filled($event->title) ? $event->title : (filled($event->course?->title) ? $event->course->title : 'Событие') }}
                             </h3>
 
                             {{-- Описание --}}
