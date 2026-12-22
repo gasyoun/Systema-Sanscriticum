@@ -112,7 +112,7 @@ class DstShiftAdvisor
         // Сравниваем одно и то же занятие при смещениях до и после перехода.
         $transitions = $zone->getTransitions(
             $startUtc->copy()->subDays(10)->getTimestamp(),
-            $startUtc->getTimestamp() + 1, // Верхняя граница исключается; учитываем сам момент перехода.
+            $startUtc->getTimestamp() + 1, // Включаем сам момент перехода, точную границу проверяем ниже.
         );
 
         if ($transitions === false || count($transitions) < 2) {
@@ -122,7 +122,7 @@ class DstShiftAdvisor
         $beforeOffset = $transitions[0]['offset'];
         foreach ($transitions as $transition) {
             $afterOffset = $transition['offset'];
-            if ($afterOffset === $beforeOffset) {
+            if ($transition['ts'] > $startUtc->getTimestamp() || $afterOffset === $beforeOffset) {
                 continue;
             }
 
