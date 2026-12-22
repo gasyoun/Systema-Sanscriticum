@@ -55,9 +55,7 @@
                          x-transition:enter="transition ease-out duration-300"
                          x-transition:enter-start="opacity-0 translate-y-4"
                          x-transition:enter-end="opacity-100 translate-y-0"
-                         class="w-full h-full"
-                         style="display: none;" 
-                         x-init="$el.style.display = 'block'">
+                         class="w-full h-full">
                         
                         <a href="{{ url('/' . $landing->slug) }}" class="group block h-full relative transition-transform duration-300 hover:-translate-y-1">
     

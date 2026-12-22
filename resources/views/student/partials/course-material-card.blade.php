@@ -4,7 +4,8 @@
     Ссылка ведет наружу, поэтому target=_blank + rel="noopener noreferrer",
     и хост показан явно — студент видит, куда его отправляют, до клика.
 --}}
-<a href="{{ $material->effectiveUrl() }}"
+@php($destinationUrl = $material->effectiveUrl())
+<a href="{{ $destinationUrl }}"
    target="_blank"
    rel="noopener noreferrer"
    class="group bg-white rounded-2xl border border-gray-200 p-5 hover:border-brand/40 hover:shadow-[0_8px_30px_rgba(232,92,36,0.08)] hover:-translate-y-0.5 transition-all duration-200 flex flex-col">
@@ -35,7 +36,7 @@
     <div class="mt-auto pt-3 border-t border-gray-100 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2 text-xs text-gray-500 min-w-0">
             <i class="fas fa-cloud text-gray-400 shrink-0"></i>
-            <span class="truncate">{{ $material->host ?? 'внешняя ссылка' }}</span>
+            <span class="truncate">{{ \App\Support\MaterialUrl::host($destinationUrl) ?? 'внешняя ссылка' }}</span>
         </div>
         <span class="inline-flex items-center gap-1 text-xs font-bold text-brand shrink-0">
             Открыть
