@@ -142,7 +142,24 @@ final class TranscriptParser
             $root = $root[0]['json'] ?? $root[0];
         }
 
-        return $root['results']['channels'][0]['alternatives'][0]['words'] ?? [];
+        $words = $root['results']['channels'][0]['alternatives'][0]['words'] ?? [];
+        if (! is_array($words)) {
+            return [];
+        }
+
+        // The ingest endpoint relies on this check before saving the transcript.
+        // Reject malformed records rather than silently persisting a partial/empty transcript.
+        foreach ($words as $word) {
+            if (! is_array($word)) {
+                return [];
+            }
+            $text = $word['punctuated_word'] ?? $word['word'] ?? null;
+            if (! is_string($text) || trim($text) === '') {
+                return [];
+            }
+        }
+
+        return $words;
     }
 
     /**
