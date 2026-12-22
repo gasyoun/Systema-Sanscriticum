@@ -370,7 +370,8 @@
         const pre = range.cloneRange();
         pre.selectNodeContents(span);
         pre.setEnd(range.startContainer, range.startOffset);
-        return pre.toString().length;
+        // PHP's mb_substr consumes codepoints, not DOM UTF-16 code units.
+        return Array.from(pre.toString()).length;
     }
 
     // ── Старт ────────────────────────────────────────────────────────────────
