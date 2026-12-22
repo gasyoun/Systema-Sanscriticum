@@ -5,38 +5,79 @@ declare(strict_types=1);
 namespace App\Services\Access;
 
 use App\Enums\RecordingKind;
+use App\Http\Controllers\StudentController;
 use App\Models\Lesson;
 use App\Models\Schedule;
 use App\Models\ScheduleAccessGrant;
 use App\Models\User;
+use App\Support\KinescopePilot;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /** Самозапись дает доступ только к видео. Посещение эфира и новая квота не нужны. */
 final class GuestSeatRecordings
 {
-    /** @return Collection<int, Lesson> */
+    /** @return Collection<int, object{title: string, course: string, start: Carbon, players: array<string, string>}> */
     public function forUser(User $user): Collection
     {
         if (! config('features.cross_course_guest_recordings')) {
             return collect();
         }
 
-        return $this->recordings($user)
+        $lessons = $this->recordings($user)
             ->orderByDesc('s.start')
             ->withCasts(['session_start' => 'datetime'])
             ->get([
                 'lessons.id', 'lessons.course_id', 'lessons.title', 's.start as session_start',
                 'courses.slug as course_slug', 'courses.title as course_title',
                 'lessons.youtube_url', 'lessons.rutube_url', 'lessons.video_url',
-            ])->unique('id')->values();
+            ]);
+
+        // В представление передаем только адреса ворот, не ссылки на закрытые видео.
+        $cards = collect();
+        foreach ($lessons->unique('id') as $lesson) {
+            $players = $this->players($lesson);
+            if ($players !== []) {
+                $cards->push((object) [
+                    'title' => $lesson->title,
+                    'course' => $lesson->course_title,
+                    'start' => $lesson->session_start,
+                    'players' => $players,
+                ]);
+            }
+        }
+
+        return $cards;
     }
 
     public function allows(User $user, Lesson $lesson): bool
     {
         return config('features.cross_course_guest_recordings')
             && $this->recordings($user)->whereKey($lesson->id)->exists();
+    }
+
+    /** @return array<string, string> Название плеера => адрес внутри кабинета. */
+    private function players(Lesson $lesson): array
+    {
+        $available = array_filter([
+            'kinescope' => KinescopePilot::embedForLesson($lesson, $lesson->course_id) ? 'Kinescope' : null,
+            'rutube' => StudentController::parseVideoId($lesson->rutube_url, 'rutube') ? 'RuTube' : null,
+            'youtube' => StudentController::parseVideoId($lesson->youtube_url, 'youtube') ? 'YouTube' : null,
+            'vk' => StudentController::parseVideoId($lesson->video_url, 'vk') ? 'VK Видео' : null,
+        ]);
+        if ($available === [] && str_starts_with((string) $lesson->video_url, 'https://')
+            && filter_var($lesson->video_url, FILTER_VALIDATE_URL)) {
+            $available['video'] = 'Видео';
+        }
+
+        $urls = [];
+        foreach ($available as $key => $label) {
+            $urls[$label] = route('student.recording.gate', [$lesson->course_slug, $lesson->id, $key]);
+        }
+
+        return $urls;
     }
 
     /** @return Builder<Lesson> */
