@@ -63,7 +63,7 @@ final class SanitizedHtml
 
         // Префикс заставляет XML-парсер читать вход как UTF-8 (HTML-ENTITIES убраны в PHP 8.1).
         $doc->loadHTML(
-            '<?xml encoding="utf-8"?><!DOCTYPE html><body>'.mb_encode_numericentity($html, [0x80, 0x10FFFF, 0, 0xFFFF], 'UTF-8').'</body>',
+            '<?xml encoding="utf-8"?><!DOCTYPE html><body>'.mb_encode_numericentity($html, [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8').'</body>',
             LIBXML_NOERROR | LIBXML_NOWARNING,
         );
 
