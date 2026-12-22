@@ -135,7 +135,8 @@ class ProductDocResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('title')->label('Название')->searchable()->wrap(),
                 Tables\Columns\TextColumn::make('slug')->label('Slug'),
-                Tables\Columns\TextColumn::make('audience')->label('Аудитория'),
+                Tables\Columns\TextColumn::make('audience')->label('Аудитория')
+                    ->formatStateUsing(fn (ProductDoc $record): string => $record->audienceLabel()),
                 Tables\Columns\IconColumn::make('is_seeded')->label('Посеяна')->boolean(),
                 Tables\Columns\IconColumn::make('is_active')->label('В каталоге')->boolean(),
             ])

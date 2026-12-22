@@ -263,6 +263,10 @@
       applyRenderMode();
 
       el.card.classList.toggle("is-locked", !showWord);
+      [el.cardWord, el.cardMeta, el.cardGloss].forEach(function (node) {
+        if (showWord) node.removeAttribute("aria-hidden");
+        else node.setAttribute("aria-hidden", "true");
+      });
       el.cardEye.textContent = t(locale, "Акшара · слово", "Akṣara · word");
       el.cardSound.textContent =
         ak.devanagari + " · " + ak.iast + " · " + ak.cyrillic;
