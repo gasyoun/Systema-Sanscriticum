@@ -127,7 +127,7 @@ class StorageGrowthWidgetTest extends TestCase
     {
         // Осталось 60 МБ, темп 30 МБ/мес → 2 месяца, ceil = 2 (пессимистично рано).
         $widget = app(StorageGrowthWidget::class);
-        $eta = now()->copy()->addMonths(2);
+        $eta = now()->startOfMonth()->addMonths(2);
 
         $this->assertSame(
             '~'.match ((int) $eta->format('n')) {
