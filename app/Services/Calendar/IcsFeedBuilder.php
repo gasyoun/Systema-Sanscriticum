@@ -124,13 +124,14 @@ class IcsFeedBuilder
             $descriptionParts[] = 'Ссылка: '.$schedule->link;
         }
 
+        $title = filled($schedule->title) ? $schedule->title : ($schedule->course->title ?? 'Занятие');
         $lines = [
             'BEGIN:VEVENT',
             'UID:schedule-'.$schedule->id.'@'.$this->uidHost(),
             'DTSTAMP:'.$this->utcStamp(now()),
             'DTSTART:'.$this->utcStamp($schedule->start),
             'DTEND:'.$this->utcStamp($end),
-            'SUMMARY:'.$this->escape($schedule->title ?: ($schedule->course->title ?? 'Занятие')),
+            'SUMMARY:'.$this->escape($title),
         ];
 
         if ($descriptionParts !== []) {
@@ -143,9 +144,7 @@ class IcsFeedBuilder
         // H6347 — будильник T−10 в каждом VEVENT. ВАЖНО: подписанные (webcal)
         // календари Google/Samsung VALARM игнорируют — дефолт-алерт ставится
         // в приложении (docs/ops/TEACHER_ALARM_T10_SAMSUNG_RUNBOOK.md).
-        array_push($lines, ...$this->valarmLines(
-            'Через 10 минут: '.($schedule->title ?: ($schedule->course->title ?? 'Занятие'))
-        ));
+        array_push($lines, ...$this->valarmLines('Через 10 минут: '.$title));
 
         $lines[] = 'END:VEVENT';
 
@@ -158,6 +157,7 @@ class IcsFeedBuilder
         // DTEND для all-day событий в RFC 5545 эксклюзивен — берём день ПОСЛЕ
         // последнего дня блока (ends_at, если задан, иначе тот же день, что start).
         $end = ($block->ends_at ?? $block->starts_at)->copy()->startOfDay()->addDay();
+        $title = ($block->course->title ?? 'Курс').' — '.(filled($block->title) ? $block->title : 'блок '.$block->number);
 
         return [
             'BEGIN:VEVENT',
@@ -165,9 +165,9 @@ class IcsFeedBuilder
             'DTSTAMP:'.$this->utcStamp(now()),
             'DTSTART;VALUE=DATE:'.$start->format('Ymd'),
             'DTEND;VALUE=DATE:'.$end->format('Ymd'),
-            'SUMMARY:'.$this->escape(($block->course->title ?? 'Курс').' — '.($block->title ?: 'блок '.$block->number)),
+            'SUMMARY:'.$this->escape($title),
             'TRANSP:TRANSPARENT',
-            ...$this->valarmLines(($block->course->title ?? 'Курс').' — '.($block->title ?: 'блок '.$block->number)),
+            ...$this->valarmLines($title),
             'END:VEVENT',
         ];
     }
@@ -200,8 +200,8 @@ class IcsFeedBuilder
     private function escape(string $value): string
     {
         return str_replace(
-            ['\\', ',', ';', "\r\n", "\n"],
-            ['\\\\', '\\,', '\\;', '\\n', '\\n'],
+            ['\\', ',', ';', "\r\n", "\n", "\r"],
+            ['\\\\', '\\,', '\\;', '\\n', '\\n', '\\n'],
             $value
         );
     }

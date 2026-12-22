@@ -113,6 +113,25 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString("DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102", $response->getContent());
     }
 
+    public function test_multiline_titles_round_trip_through_utf8_folding(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $prefix = str_repeat('Я', 33).'अ';
+        Schedule::create([
+            'title' => $prefix."\rЧтение\r\nРазбор\nИтоги",
+            'start' => now()->addDay(),
+            'group_id' => $group->id,
+        ]);
+
+        $body = app(IcsFeedBuilder::class)->build($user);
+        foreach (explode("\r\n", $body) as $line) {
+            $this->assertLessThanOrEqual(75, strlen($line));
+            $this->assertTrue(mb_check_encoding($line, 'UTF-8'));
+        }
+        $unfolded = str_replace("\r\n ", '', $body);
+        $this->assertContains('SUMMARY:'.$prefix.'\nЧтение\nРазбор\nИтоги', explode("\r\n", $unfolded));
+    }
+
     #[Test]
     public function feed_returns_valid_vcalendar_with_schedule_events_in_utc(): void
     {
@@ -141,6 +160,25 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('DTSTART:20260810T120000Z', $body);
         $this->assertStringContainsString('DTEND:20260810T130000Z', $body);
         $this->assertStringContainsString('zoom.us/j/123456', $body);
+    }
+
+    public function test_zero_titles_survive_in_event_summaries_and_alarms(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $course = Course::factory()->create(['title' => 'Санскрит']);
+        $group->courses()->attach($course->id);
+        Schedule::create(['title' => '0', 'start' => now()->addDay(), 'group_id' => $group->id]);
+        CourseBlock::factory()->for($course)->withDates(now()->addDay(), now()->addDays(2))->create(['title' => '0']);
+
+        $response = $this->get(route('student.calendar.feed', [
+            'user' => $user->id,
+            'token' => $user->calendarFeedToken()->token,
+        ]))->assertOk();
+        $lines = explode("\r\n", $response->getContent());
+        $this->assertContains('SUMMARY:0', $lines);
+        $this->assertContains('DESCRIPTION:Через 10 минут: 0', $lines);
+        $this->assertContains('SUMMARY:Санскрит — 0', $lines);
+        $this->assertContains('DESCRIPTION:Санскрит — 0', $lines);
     }
 
     #[Test]
