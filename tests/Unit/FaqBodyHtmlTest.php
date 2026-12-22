@@ -42,6 +42,23 @@ class FaqBodyHtmlTest extends TestCase
         $this->assertStringNotContainsString('Nm7qsgeK3tUNUA."', $html);
     }
 
+    public function test_quoted_and_angle_bracket_urls_keep_escaped_boundaries_outside_link(): void
+    {
+        $url = 'https://example.test/guide?x=1&y=two';
+        $escapedUrl = 'https://example.test/guide?x=1&amp;y=two';
+        foreach ([
+            ['"', '"', '&quot;', '&quot;'],
+            ["'", "'", '&#039;', '&#039;'],
+            ['<', '>', '&lt;', '&gt;'],
+        ] as [$open, $close, $escapedOpen, $escapedClose]) {
+            $html = FaqBodyHtml::render($open.$url.$close.'.');
+            $this->assertSame(
+                $escapedOpen.'<a href="'.$escapedUrl.'" target="_blank" rel="noopener noreferrer">'.$escapedUrl.'</a>'.$escapedClose.'.',
+                $html,
+            );
+        }
+    }
+
     /** @test */
     public function linkify_cannot_be_used_to_inject_attributes(): void
     {

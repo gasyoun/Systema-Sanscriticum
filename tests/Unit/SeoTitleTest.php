@@ -37,6 +37,30 @@ class SeoTitleTest extends TestCase
         $this->assertStringEndsWith('| ОРС', $title);
     }
 
+    public function test_truncation_preserves_unicode_characters_at_the_cut_boundary(): void
+    {
+        foreach (['ओ', 'औ', 'р'] as $letter) {
+            $input = str_repeat($letter, 61);
+            $plain = SeoTitle::plain($input);
+            $this->assertTrue(mb_check_encoding($plain, 'UTF-8'));
+            $this->assertSame(str_repeat($letter, 59).'…', $plain);
+            $this->assertSame(60, mb_strlen($plain));
+
+            $branded = SeoTitle::render($input);
+            $this->assertTrue(mb_check_encoding($branded, 'UTF-8'));
+            $this->assertSame(str_repeat($letter, 53).'… | ОРС', $branded);
+            $this->assertSame(60, mb_strlen($branded));
+        }
+    }
+
+    public function test_truncation_still_removes_only_trailing_punctuation(): void
+    {
+        foreach (['—', '–', '.', '-'] as $punctuation) {
+            $this->assertSame(str_repeat('x', 58).'…', SeoTitle::plain(str_repeat('x', 58).$punctuation.'extra'));
+            $this->assertSame(str_repeat('x', 52).'… | ОРС', SeoTitle::render(str_repeat('x', 52).$punctuation.'extra'));
+        }
+    }
+
     public function test_existing_brand_is_stripped_before_reappending(): void
     {
         $this->assertSame(
