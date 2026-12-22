@@ -12,6 +12,8 @@ use Illuminate\Support\Str;
 
 final class MetodichkaController extends Controller
 {
+    private const MIXED_BUHLER_HANDOUT = 'buhler-metodichka-buhler-v1-uprazhneniia-2026';
+
     public function index(Request $request, ClubEntitlement $entitlement): View
     {
         abort_unless(app(ThreeTierOffer::class)->surfacesVisibleFor($request->user()), 404);
@@ -72,6 +74,13 @@ final class MetodichkaController extends Controller
 
         $payload = json_decode((string) file_get_contents($path), true) ?: [];
 
-        return is_array($payload['items'] ?? null) ? $payload['items'] : [];
+        $items = is_array($payload['items'] ?? null) ? $payload['items'] : [];
+
+        // Keep the mixed-audience handout out of the pupil index, search and
+        // detail until separate audience-approved versions are available.
+        return array_values(array_filter(
+            $items,
+            static fn (array $item): bool => ($item['slug'] ?? null) !== self::MIXED_BUHLER_HANDOUT,
+        ));
     }
 }
