@@ -27,15 +27,20 @@ class QuestionsReviewImportGateTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->sheet = storage_path('app/support-questions/test-import-gate-sheet.tsv');
-        if (! is_dir(dirname($this->sheet))) {
-            mkdir(dirname($this->sheet), 0775, true);
-        }
+        // A private per-test fixture prevents parallel workers sharing the import sheet.
+        $directory = storage_path('framework/testing/questions-import-'.bin2hex(random_bytes(16)));
+        mkdir($directory, 0700);
+        $this->sheet = $directory.'/import-gate-sheet.tsv';
     }
 
     protected function tearDown(): void
     {
-        @unlink($this->sheet);
+        if (isset($this->sheet)) {
+            if (is_file($this->sheet)) {
+                unlink($this->sheet);
+            }
+            rmdir(dirname($this->sheet));
+        }
         parent::tearDown();
     }
 
