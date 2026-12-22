@@ -274,8 +274,10 @@ class WaitlistEntryResource extends Resource
                             return $query;
                         }
 
+                        // whereHas передаёт Builder, а не BelongsToMany:
+                        // wherePivot() здесь превращается в запрос по колонке pivot.
                         return $query->whereHas('student.courses', fn (Builder $q) => $q
-                            ->wherePivot('left_after_block', (int) $data['value']));
+                            ->where('course_user.left_after_block', (int) $data['value']));
                     }),
 
                 // Win-back / риск неоплаты: есть непогашенное обещание оплаты
