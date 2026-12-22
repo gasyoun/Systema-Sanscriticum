@@ -81,11 +81,14 @@
     }
   };
 
-  SgxLocale.renderToggle(document.getElementById("locale-toggle"));
+  var locale = window.SgxLocale;
+  function localize(key) { return locale ? locale.pick(I18N, key) : I18N.ru[key]; }
+
+  if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
 
   MatchExercise.mount(document.getElementById("app"), {
-    task: SgxLocale.pick(I18N, "task"),
-    feedback: SgxLocale.pick(I18N, "feedback"),
+    task: localize("task"),
+    feedback: localize("feedback"),
     leftTitle: "Санскрит (IAST)",
     rightTitle: "Перевод",
     pairs: [
