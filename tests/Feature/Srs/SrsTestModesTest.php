@@ -360,6 +360,24 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_typing_hint_does_not_promise_automatic_transliteration(): void
+    {
+        $card = $this->makeDeckWithCards(1)->cards()->sole();
+        $card->update(['fields' => ['iast' => 'deva', 'translation' => 'бог']]);
+        foreach (['дева' => Rating::Again, 'БОГ' => Rating::Good] as $answer => $rating) {
+            $user = User::factory()->create();
+            Livewire::actingAs($user)->withQueryParams(['mode' => 'typing'])
+                ->test(SrsReview::class, ['slug' => 'test-deck'])
+                ->assertSeeHtml('aria-describedby="srs-typing-hint"')
+                ->assertSeeHtml('id="srs-typing-hint"')
+                ->assertSee('Регистр букв не важен')
+                ->assertDontSee('или IAST / кириллицу')
+                ->assertDontSee('принимаем транслит и кириллицу')
+                ->set('typedAnswer', $answer)->call('submitTyping');
+            $this->assertDatabaseHas('srs_review_logs', ['user_id' => $user->id, 'rating' => $rating->value]);
+        }
+    }
+
     public function test_speed_switch_while_paused(): void
     {
         $deck = $this->makeDeckWithCards(3);

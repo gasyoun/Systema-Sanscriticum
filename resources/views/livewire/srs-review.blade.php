@@ -249,9 +249,10 @@
             {{-- Typing --}}
             @if($mode === 'typing')
                 <div class="px-6 sm:px-10 py-6 border-t border-gray-100">
-                    <label for="srs-typed" class="block text-sm font-bold text-gray-400 mb-2 text-center">Введите перевод (или IAST / кириллицу)</label>
+                    <label for="srs-typed" class="block text-sm font-bold text-gray-700 mb-2 text-center">Введите ответ</label>
                     <form wire:submit.prevent="submitTyping" class="space-y-3">
                         <input id="srs-typed"
+                               aria-describedby="srs-typing-hint"
                                type="text"
                                wire:model="typedAnswer"
                                autocomplete="off"
@@ -263,7 +264,7 @@
                             Проверить
                         </button>
                     </form>
-                    <p class="text-xs text-gray-400 text-center mt-3">P2b: пока без экранной клавиатуры деванагари — принимаем транслит и кириллицу.</p>
+                    <p id="srs-typing-hint" class="text-sm text-gray-600 text-center mt-3">Регистр букв не важен. Варианты написания зависят от карточки.</p>
                 </div>
             @endif
 
