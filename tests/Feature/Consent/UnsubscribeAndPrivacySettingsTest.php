@@ -179,6 +179,21 @@ class UnsubscribeAndPrivacySettingsTest extends TestCase
             ->get(route('student.messages'))
             ->assertOk()
             ->assertSee('Рассылки и персональные данные')
+            ->assertSee('('.$user->email.')')
             ->assertSee('name="email_announcements"', false);
+    }
+
+    public function test_messages_page_does_not_present_a_placeholder_as_an_announcement_address(): void
+    {
+        $user = User::factory()->create(['email' => 'synthetic-123@no-email.com']);
+
+        $this->actingAs($user)
+            ->get(route('student.messages'))
+            ->assertOk()
+            ->assertSee('Адрес для рассылки не указан')
+            ->assertDontSee('('.$user->email.')')
+            ->assertSee('name="email_announcements"', false)
+            ->assertSee('name="messenger_announcements"', false)
+            ->assertSee('action="'.route('student.notifications.update').'"', false);
     }
 }
