@@ -39,7 +39,11 @@
   <a class="catalog-back" href="../"><span aria-hidden="true">←</span> Упражнения на пары</a>
   <p class="eyebrow">संस्कृतम् · अनुवादः</p>
   <h1>Перевод с русского</h1>
-  <div id="app"></div>
+  <noscript><p class="about">Чтобы открыть карточки, включите JavaScript и обновите страницу.</p></noscript>
+  <div id="app">
+    <p class="about" id="match-load-status" role="status" hidden></p>
+    <button type="button" id="match-retry" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     9 предложений: русский ↔ санскрит. Соедините каждую пару.
     <!-- LearningApps source: https://learningapps.org/display?v=pmadaq8vt25 -->
@@ -51,6 +55,16 @@
 <script src="/lila/telemetry.js" data-drill="match" data-band="ru-sa-sentences" defer></script>
 <script src="../engine.js"></script>
 <script>
+(function () {
+  if (!window.MatchExercise || typeof window.MatchExercise.mount !== "function") {
+    var status = document.getElementById("match-load-status");
+    var retry = document.getElementById("match-retry");
+    status.textContent = "Не удалось загрузить карточки. Попробуйте ещё раз.";
+    status.hidden = false;
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
   MatchExercise.mount(document.getElementById("app"), {
     task: "Найдите пару: соедините русский перевод с санскритским предложением.",
     feedback: "Здорово, ты нашел правильное решение.",
@@ -69,6 +83,7 @@
       { left: { text: "Что расцветает? Тот лотос расцветает." }, right: { text: "किं विकसति। तत् कमलं विकसति" } }
     ]
   });
+})();
 </script>
 </body>
 </html>
