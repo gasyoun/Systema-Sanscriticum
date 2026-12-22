@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -215,6 +216,29 @@ class LessonPackTest extends TestCase
             ->get(route('student.lesson.lessonpack', [$course->slug, $lesson->id,
                 'level' => 'nol', 'interest' => 'base']))
             ->assertNotFound();
+    }
+
+    public function test_visible_profile_names_describe_the_pack_actually_served(): void
+    {
+        config(['lyw.enabled' => true]);
+        $this->installFixturePacks();
+        [$user, $course, $lesson] = $this->seedSanskritLesson();
+
+        foreach ([
+            ['base', 'base', 'база', 'база'],
+            ['nol', 'base', 'база', 'база'],
+            ['base', 'yoga', 'база', 'база'],
+            ['nol', 'yoga', 'с нуля', 'йога'],
+            ['nol', 'ayurveda', 'с нуля', 'аюрведа'],
+        ] as [$level, $interest, $levelLabel, $interestLabel]) {
+            $response = $this->actingAs($user)
+                ->get(route('student.lesson.lessonpack', [$course->slug, $lesson->id, 'level' => $level, 'interest' => $interest]))
+                ->assertOk()
+                ->assertSee('data-lyw-profile="'.$level.'/'.$interest.'"', false);
+            $page = new Crawler($response->getContent());
+            $this->assertSame('Уровень: '.$levelLabel, $page->filter('[data-testid="lyw-level"]')->text());
+            $this->assertSame('Интерес: '.$interestLabel, $page->filter('[data-testid="lyw-interest"]')->text());
+        }
     }
 
     public function test_malformed_manifest_returns_clean_404(): void
