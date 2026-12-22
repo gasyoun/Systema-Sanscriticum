@@ -82,6 +82,24 @@ class SrsDeckTaxonomyTest extends TestCase
         self::assertSame('mega', SrsDeck::sizeTierFor(11685));
     }
 
+    public function test_both_deck_lists_show_full_card_counts(): void
+    {
+        $labels = [0 => 'карточек', 1 => 'карточка', 2 => 'карточки', 11 => 'карточек', 21 => 'карточка'];
+        foreach ($labels as $count => $label) {
+            $deck = $this->makeDeck('count-'.$count, 'Колода '.$count);
+            for ($i = 0; $i < $count; $i++) {
+                $deck->cards()->create(['direction' => 'front_back', 'fields' => ['iast' => 'deva'.$i]]);
+            }
+        }
+
+        $public = $this->get('/koloda')->assertOk();
+        $cabinet = $this->actingAs(User::factory()->create())->get('/dvaram/koloda')->assertOk();
+        foreach ($labels as $count => $label) {
+            $public->assertSee(">{$count} {$label}</span>", false);
+            $cabinet->assertSee(">{$count} {$label}</span>", false);
+        }
+    }
+
     public function test_public_koloda_renders_filters_and_filters_by_topic(): void
     {
         $this->makeDeck('xtest-roots', 'XTESTA Корневая колода', 'roots', 'intermediate');
