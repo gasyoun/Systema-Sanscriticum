@@ -38,7 +38,7 @@
                             <label class="flex items-start gap-2 text-gray-700 cursor-pointer">
                                 <input type="radio" name="answers[{{ $qid }}]" value="{{ $key }}"
                                        class="mt-1"
-                                       @checked(($answers[$qid] ?? '') === $key)>
+                                       @checked(($result ? ($answers[$qid] ?? '') : old('answers.'.$qid, $answers[$qid] ?? '')) === $key)>
                                 <span>{{ $label }}</span>
                             </label>
                         @endforeach
