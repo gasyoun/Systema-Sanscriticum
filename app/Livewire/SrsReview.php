@@ -294,7 +294,7 @@ class SrsReview extends Component
     }
 
     /** Multiple-choice: pick index into $mcChoices. */
-    public function chooseMc(int $index): void
+    public function chooseMc(int $index, ?int $expectedCardId = null): void
     {
         if ($this->mode !== 'mc' || $this->isGuest) {
             return;
@@ -307,11 +307,11 @@ class SrsReview extends Component
 
         $this->mcFeedback = ($choice['correct'] ?? false) ? 'correct' : 'wrong';
         $rating = ($choice['correct'] ?? false) ? Rating::Good : Rating::Again;
-        $this->grade($rating->value);
+        $this->grade($rating->value, $expectedCardId);
     }
 
     /** Typing mode submit. */
-    public function submitTyping(): void
+    public function submitTyping(?int $expectedCardId = null): void
     {
         if ($this->mode !== 'typing' || $this->isGuest) {
             return;
@@ -323,7 +323,7 @@ class SrsReview extends Component
         }
 
         $card = $this->queue(app(ReviewService::class), $deck)->first();
-        if ($card === null) {
+        if ($card === null || ($expectedCardId !== null && $card->id !== $expectedCardId)) {
             return;
         }
 
@@ -336,7 +336,7 @@ class SrsReview extends Component
             default => Rating::Again,
         };
 
-        $this->grade($rating->value);
+        $this->grade($rating->value, $card->id);
     }
 
     public function selectPairLeft(int $id): void

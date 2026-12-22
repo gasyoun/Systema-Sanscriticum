@@ -38,7 +38,7 @@
         <x-slot name="heading">Открытий уроков по дням (30 дней)</x-slot>
         <x-slot name="description">Сколько уроков студенты открыли впервые в каждый день.</x-slot>
 
-        <div class="flex items-end gap-1 h-40" style="min-height: 10rem;">
+        <div class="flex items-end gap-1 h-40" style="min-height: 10rem;" aria-hidden="true">
             @foreach ($daily as $date => $count)
                 <div class="flex-1 flex flex-col items-center justify-end h-full" title="{{ $date }}: {{ $count }}">
                     <div class="w-full rounded-t bg-primary-500/80"
@@ -50,6 +50,20 @@
             <span>{{ array_key_first($daily) }}</span>
             <span>сегодня</span>
         </div>
+        <details class="mt-3 text-sm">
+            <summary class="cursor-pointer font-medium">Точные значения по дням</summary>
+            <table class="mt-2 w-full text-left text-sm">
+                <caption class="sr-only">Открытий уроков по дням (30 дней)</caption>
+                <thead>
+                    <tr><th scope="col" class="py-1 pr-3">Дата</th><th scope="col" class="py-1">Открытий</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($daily as $date => $count)
+                        <tr><th scope="row" class="py-1 pr-3 font-normal">{{ $date }}</th><td class="py-1 tabular-nums">{{ $count }}</td></tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </details>
     </x-filament::section>
 
     {{-- Прогресс студентов (меньше всего прошедшие — сверху) --}}

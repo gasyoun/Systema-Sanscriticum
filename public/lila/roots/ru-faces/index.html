@@ -91,9 +91,12 @@
     }
   };
 
-  document.getElementById("pg-h1").textContent = SgxLocale.pick(I18N, "h1");
-  document.getElementById("pg-about").textContent = SgxLocale.pick(I18N, "about");
-  SgxLocale.renderToggle(document.getElementById("locale-toggle"));
+  var locale = window.SgxLocale;
+  function localize(key) { return locale ? locale.pick(I18N, key) : I18N.ru[key]; }
+
+  document.getElementById("pg-h1").textContent = localize("h1");
+  document.getElementById("pg-about").textContent = localize("about");
+  if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
 
   var pairs = ROOT_BANDS.top25.map(function (row) {
     return {
@@ -102,10 +105,10 @@
     };
   });
   MatchExercise.mount(document.getElementById("app"), {
-    task: SgxLocale.pick(I18N, "task"),
-    feedback: SgxLocale.pick(I18N, "feedback"),
-    leftTitle: SgxLocale.pick(I18N, "leftTitle"),
-    rightTitle: SgxLocale.pick(I18N, "rightTitle"),
+    task: localize("task"),
+    feedback: localize("feedback"),
+    leftTitle: localize("leftTitle"),
+    rightTitle: localize("rightTitle"),
     shuffle: true,
     acceptIdenticalLeftText: true,
     pairs: pairs
