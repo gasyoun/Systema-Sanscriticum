@@ -35,7 +35,7 @@ class CourseLandingPageTest extends TestCase
         $response->assertDontSee('Отзывы учеников');
         $response->assertDontSee('Частые вопросы');
         // Статичные блоки на месте — страница не сломана.
-        $response->assertSee('Как проходит оплата');
+        $response->assertSee('Сейчас выбрать тариф на этой странице нельзя.');
         $response->assertSee('Технические требования');
     }
 
