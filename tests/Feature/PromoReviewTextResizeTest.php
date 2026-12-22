@@ -118,4 +118,43 @@ final class PromoReviewTextResizeTest extends TestCase
             }
         }
     }
+
+    public function test_review_video_triggers_name_the_authors_and_pass_the_focus_return_target(): void
+    {
+        Http::preventStrayRequests();
+        $landing = LandingPage::create([
+            'title' => 'Учебные видеоотзывы',
+            'slug' => 'promo-review-video-focus',
+            'is_active' => true,
+            'is_listed' => false,
+            'content' => [[
+                'type' => 'reviews_block',
+                'data' => ['reviews' => [
+                    ['name' => 'Учебный автор А', 'rutube_link' => 'https://rutube.ru/video/deadbeef0000/'],
+                    ['name' => 'Учебный автор Б', 'vk_link' => 'https://vk.com/video-12345_67890'],
+                    ['name' => 'Учебный автор В', 'youtube_link' => 'https://youtu.be/abc12345678'],
+                    ['name' => 'Учебный автор без видео'],
+                ]],
+            ]],
+        ]);
+        $response = $this->get(route('promo.show', $landing->slug))->assertOk();
+        $html = $response->getContent();
+        $page = new Crawler($html);
+        $buttons = $page->filter('button[aria-label^="Смотреть видеоотзыв"]');
+        $this->assertSame([
+            'Смотреть видеоотзыв Учебный автор А',
+            'Смотреть видеоотзыв Учебный автор Б',
+            'Смотреть видеоотзыв Учебный автор В',
+        ], $buttons->each(fn (Crawler $button) => $button->attr('aria-label')));
+        preg_match_all('/<button\\b[^>]*@click="open\\([^"\\n]*"[^>]*>/', $html, $openers);
+        $this->assertCount(3, $openers[0]);
+        foreach ($openers[0] as $opener) {
+            $this->assertStringContainsString(', $el)"', $opener);
+        }
+        foreach (['deadbeef0000', 'video_ext.php?oid=-12345', 'abc12345678'] as $index => $expected) {
+            $this->assertStringContainsString($expected, $openers[0][$index]);
+        }
+        $this->assertCount(1, $page->filter('button[type="button"][x-ref="videoClose"][aria-label="Закрыть"]'));
+        $this->assertCount(1, $page->filter('iframe[title="Видеоотзыв"]'));
+    }
 }

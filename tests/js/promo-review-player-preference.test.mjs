@@ -7,7 +7,7 @@ const start = source.indexOf("cookieName: 'preferredVideoPlatform'");
 const end = source.indexOf('            pick(opt)', start);
 assert.ok(start !== -1 && end > start);
 const methods = source.slice(start, end);
-assert.ok(methods.includes('open(options)'));
+assert.ok(methods.includes('open(options, trigger = null)'));
 const options = [
     { platform: 'youtube', embed: '/synthetic-youtube' },
     { platform: 'rutube', embed: '/synthetic-rutube' },
