@@ -27,7 +27,20 @@
         </div>
     </form>
 
-    @include('student.visualdcs._list', ['items' => $items, 'surface' => $surface, 'preview' => false, 'progressById' => $progressById])
+    @if($release && empty($items))
+        @if($total > 0)
+            <p class="text-sm text-gray-600">На этой странице нет записей.
+                <a class="font-bold text-gray-900 underline decoration-brand decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                   href="{{ route('student.visualdcs.index', ['surface' => $surface, 'page' => 1, 'q' => $q ?: null]) }}">К первой странице</a>.
+            </p>
+        @elseif($q !== '')
+            <p class="text-sm text-gray-600">По запросу ничего не найдено.</p>
+        @else
+            <p class="text-sm text-gray-600">В этом разделе пока нет записей.</p>
+        @endif
+    @else
+        @include('student.visualdcs._list', ['items' => $items, 'surface' => $surface, 'preview' => false, 'progressById' => $progressById])
+    @endif
 
     @if(($total ?? 0) > ($perPage ?? 50))
         <nav class="mt-6 flex items-center justify-between text-sm" aria-label="Страницы">
