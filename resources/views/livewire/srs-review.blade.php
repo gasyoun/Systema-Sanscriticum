@@ -1,26 +1,8 @@
 <div class="font-nunito max-w-3xl mx-auto px-4 py-8"
      x-data="{
         revealed: @entangle('revealed'),
-        speedSeconds: @entangle('speedSeconds'),
         mode: @js($mode),
-        timer: null,
-        startSpeed() {
-            if (this.mode !== 'speed' || this.timer) return;
-            this.timer = setInterval(() => {
-                if (this.speedSeconds <= 0) {
-                    clearInterval(this.timer);
-                    this.timer = null;
-                    $wire.speedTimeout();
-                    return;
-                }
-                this.speedSeconds = this.speedSeconds - 1;
-            }, 1000);
-        },
-        stopSpeed() {
-            if (this.timer) { clearInterval(this.timer); this.timer = null; }
-        }
      }"
-     x-init="if (mode === 'speed') startSpeed(); $watch('mode', v => { stopSpeed(); if (v === 'speed') startSpeed(); })"
      @keydown.window="
         if ($event.defaultPrevented || $event.repeat || $event.isComposing || $event.ctrlKey || $event.metaKey || $event.altKey || $event.shiftKey) return;
         if ($event.target.isContentEditable || $event.target.closest?.('input, textarea, select, button, a, audio, video, summary')) return;
@@ -122,8 +104,22 @@
             <span>Осталось на сегодня: <span class="text-gray-700">{{ $remaining }}</span></span>
         @endif
 
-        @if($mode === 'speed' && ($card || false))
-            <span class="ml-auto inline-flex items-center gap-1 text-brand"
+        @if($mode === 'speed' && $card)
+            <span wire:key="speed-clock-{{ $card->id }}"
+                  class="ml-auto inline-flex items-center gap-1 text-brand"
+                  x-data="{
+                      speedSeconds: {{ (int) $speedSeconds }},
+                      timer: null,
+                      init() {
+                          this.timer = setInterval(() => {
+                              if (document.hidden) return;
+                              if (--this.speedSeconds > 0) return;
+                              clearInterval(this.timer);
+                              $wire.speedTimeout();
+                          }, 1000);
+                      },
+                      destroy() { clearInterval(this.timer); }
+                  }"
                   x-text="'⏱ ' + speedSeconds + ' с'"></span>
         @endif
     </div>

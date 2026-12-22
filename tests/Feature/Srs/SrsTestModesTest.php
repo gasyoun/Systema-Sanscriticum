@@ -363,18 +363,23 @@ class SrsTestModesTest extends TestCase
     public function test_speed_timeout_grades_again(): void
     {
         $user = User::factory()->create();
-        $this->makeDeckWithCards(2);
+        $deck = $this->makeDeckWithCards(2);
+        $ids = $deck->cards()->orderBy('id')->pluck('id');
 
-        Livewire::actingAs($user)
+        $review = Livewire::actingAs($user)
             ->withQueryParams(['mode' => 'speed'])
             ->test(SrsReview::class, ['slug' => 'test-deck'])
-            ->assertSet('mode', 'speed')
-            ->call('speedTimeout');
+            ->assertSet('mode', 'speed');
 
-        $this->assertDatabaseHas('srs_review_logs', [
-            'user_id' => $user->id,
-            'rating' => Rating::Again->value,
-        ]);
+        foreach ($ids as $id) {
+            $review->assertSeeHtml('wire:key="speed-clock-'.$id.'"')->call('speedTimeout');
+            $this->assertDatabaseHas('srs_review_logs', [
+                'user_id' => $user->id,
+                'card_id' => $id,
+                'rating' => Rating::Again->value,
+            ]);
+        }
+        $review->assertDontSeeHtml('wire:key="speed-clock-');
     }
 
     public function test_pairs_mode_builds_columns(): void
