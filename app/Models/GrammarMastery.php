@@ -36,6 +36,16 @@ class GrammarMastery extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function stateLabel(): string
+    {
+        return match ($this->state) {
+            self::UNSEEN => 'Не изучено',
+            self::LEARNING => 'В процессе',
+            self::MASTERED => 'Освоено',
+            default => $this->state,
+        };
+    }
+
     public function isMastered(): bool
     {
         return $this->state === self::MASTERED;

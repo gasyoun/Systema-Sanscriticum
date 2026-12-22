@@ -31,7 +31,7 @@
         @endif
     </div>
     @if(!empty($mastery))
-        <p class="text-sm text-gray-600 mb-6">Освоение: {{ $mastery->state }}</p>
+        <p class="text-sm text-gray-600 mb-6">Освоение: {{ $mastery->stateLabel() }}</p>
     @endif
 
     <h2 class="text-lg font-bold mb-3">Свидетельства словарей</h2>
