@@ -35,6 +35,20 @@
             Поиск: <span class="text-brand">{{ $q }}</span>
         </h1>
 
+        <form action="{{ route('search.form') }}" method="GET" role="search" aria-label="Уточнение запроса"
+              class="mb-4 flex flex-wrap items-end gap-2">
+            <label for="search-results-q" class="min-w-0 flex-1 text-sm text-gray-300">
+                Изменить запрос
+                <input id="search-results-q" name="q" type="search" value="{{ $q }}"
+                       autocomplete="off" spellcheck="false" enterkeyhint="search"
+                       class="mt-1 block w-full min-w-0 rounded-lg border border-[#1F2636] bg-[#111622] px-3 py-2 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            </label>
+            <button type="submit"
+                    class="shrink-0 rounded-lg bg-white px-3 py-2 text-sm font-bold text-slate-900 hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                Найти
+            </button>
+        </form>
+
         @php $total = $courses->count() + $teachers->count() + $articles->count(); @endphp
         <p class="text-sm text-gray-400 mb-10">
             {{ $total === 0 ? 'Ничего не найдено' : 'Найдено: '.$total }}
