@@ -7,9 +7,11 @@ namespace App\Services\Access;
 use App\Enums\RecordingKind;
 use App\Http\Controllers\StudentController;
 use App\Models\Lesson;
+use App\Models\LessonAccessGrant;
 use App\Models\Schedule;
 use App\Models\ScheduleAccessGrant;
 use App\Models\User;
+use App\Services\Membership\RecordingAccessPolicy;
 use App\Support\KinescopePilot;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -26,18 +28,26 @@ final class GuestSeatRecordings
             return collect();
         }
 
-        $lessons = $this->recordings($user)
+        $lessons = $this->recordings($user, [ScheduleAccessGrant::SOURCE_SELF, ScheduleAccessGrant::SOURCE_ADMIN])
             ->orderByDesc('s.start')
             ->withCasts(['session_start' => 'datetime'])
             ->get([
                 'lessons.id', 'lessons.course_id', 'lessons.title', 's.start as session_start',
+                'seats.source as seat_source', 'lessons.group_id', 'lessons.block_number', 'lessons.block_half',
+                'lessons.is_free', 'lessons.is_preview', 'lessons.recording_kind',
                 'courses.slug as course_slug', 'courses.title as course_title',
                 'lessons.youtube_url', 'lessons.rutube_url', 'lessons.video_url',
             ]);
 
+        // Место от сотрудника само по себе открывает только эфир. В списке
+        // показываем его видео, если оно и без места доступно в обычном плеере.
+        $lessons->where('seat_source', ScheduleAccessGrant::SOURCE_ADMIN)->load('course');
+        $visible = $lessons->filter(fn (Lesson $lesson) => $lesson->seat_source === ScheduleAccessGrant::SOURCE_SELF
+            || $this->alreadyWatchable($user, $lesson));
+
         // В представление передаем только адреса ворот, не ссылки на закрытые видео.
         $cards = collect();
-        foreach ($lessons->unique('id') as $lesson) {
+        foreach ($visible->unique('id') as $lesson) {
             $players = $this->players($lesson);
             if ($players !== []) {
                 $cards->push((object) [
@@ -55,7 +65,21 @@ final class GuestSeatRecordings
     public function allows(User $user, Lesson $lesson): bool
     {
         return config('features.cross_course_guest_recordings')
-            && $this->recordings($user)->whereKey($lesson->id)->exists();
+            && $this->recordings($user, [ScheduleAccessGrant::SOURCE_SELF])->whereKey($lesson->id)->exists();
+    }
+
+    private function alreadyWatchable(User $user, Lesson $lesson): bool
+    {
+        if ($lesson->is_free || $lesson->is_preview) {
+            return true;
+        }
+
+        // Показ карточки не является попыткой просмотра для статистики членства.
+        return app(LessonGate::class)->canWatch($user, $lesson)
+            && app(RecordingAccessPolicy::class)->decide(
+                $user, $lesson->course, $lesson, LessonAccessGrant::userCanWatch($user, $lesson),
+                recordVerdict: false,
+            )->allowed;
     }
 
     /** @return array<string, string> Название плеера => адрес внутри кабинета. */
@@ -80,13 +104,16 @@ final class GuestSeatRecordings
         return $urls;
     }
 
-    /** @return Builder<Lesson> */
-    private function recordings(User $user): Builder
+    /**
+     * @param  list<string>  $sources
+     * @return Builder<Lesson>
+     */
+    private function recordings(User $user, array $sources): Builder
     {
         $seats = ScheduleAccessGrant::query()->active()
             ->where('user_id', $user->id)
-            ->where('source', ScheduleAccessGrant::SOURCE_SELF)
-            ->select('schedule_id', 'course_id');
+            ->whereIn('source', $sources)
+            ->select('schedule_id', 'course_id', 'source');
 
         // Ключ ZoomLessonStore: курс, день начала занятия и группа. Сравниваем
         // даты до перевода времени в часовой пояс студента.

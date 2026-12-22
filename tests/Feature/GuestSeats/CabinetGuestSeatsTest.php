@@ -8,10 +8,13 @@ use App\Enums\RecordingKind;
 use App\Models\Course;
 use App\Models\Group;
 use App\Models\Lesson;
+use App\Models\LessonAccessGrant;
+use App\Models\MembershipAccessVerdict;
 use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\ScheduleAccessGrant;
 use App\Models\User;
+use App\Services\Access\GuestSeatRecordings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\Test;
@@ -178,6 +181,71 @@ class CabinetGuestSeatsTest extends TestCase
         $seat->update(['source' => ScheduleAccessGrant::SOURCE_SELF, 'revoked_at' => now()]);
         $this->get($gate)->assertNotFound();
         $this->get(route('student.dashboard'))->assertOk()->assertDontSee($gate, false);
+    }
+
+    #[Test]
+    public function admin_guest_seat_lists_an_already_watchable_recording_without_granting_access(): void
+    {
+        $seat = $this->bookSeat();
+        $seat->update(['source' => ScheduleAccessGrant::SOURCE_ADMIN]);
+        Carbon::setTestNow('2026-12-10 12:00:00');
+        $lesson = $this->recording(['group_id' => null]);
+        $gate = $this->gate($lesson);
+        config()->set([
+            'features.cabinet_hybrid' => true,
+            'features.cross_course_guest_recordings' => true,
+            'features.membership_recording_shadow' => true,
+            'features.membership_recording_enforce' => false,
+            'features.membership_tiered' => true,
+            'features.membership_three_tier_offer' => false,
+            'features.membership_club_streams_only' => false,
+        ]);
+
+        $this->actingAs($this->student)->get($gate)->assertNotFound();
+        $this->get(route('student.dashboard'))->assertOk()->assertDontSee('Записи гостевых уроков');
+
+        Payment::create([
+            'user_id' => $this->student->id, 'course_id' => $this->guestCourse->id,
+            'amount' => 4800, 'tariff' => 'block_1', 'status' => 'paid',
+        ]);
+        $this->get($gate)->assertRedirect();
+        $views = MembershipAccessVerdict::count();
+        $this->get(route('student.dashboard'))->assertOk()->assertSee('Записи гостевых уроков')
+            ->assertSee($gate, false)->assertDontSee('GuestDemo01');
+        $this->assertSame($views, MembershipAccessVerdict::count());
+        $this->assertFalse(app(GuestSeatRecordings::class)->allows($this->student, $lesson));
+
+        // Если доступна только страница, не показываем в кабинете нерабочий плеер.
+        config()->set('features.membership_recording_enforce', true);
+        $this->get($gate)->assertNotFound();
+        $this->get(route('student.dashboard'))->assertOk()->assertDontSee('Записи гостевых уроков');
+    }
+
+    #[Test]
+    public function admin_guest_seat_and_lesson_access_can_expire_independently(): void
+    {
+        $seat = $this->bookSeat();
+        $seat->update(['source' => ScheduleAccessGrant::SOURCE_ADMIN]);
+        Carbon::setTestNow('2026-12-10 12:00:00');
+        config()->set('features.cross_course_guest_recordings', true);
+        config()->set('features.membership_recording_enforce', true);
+        $lesson = $this->recording();
+        $gate = $this->gate($lesson);
+        $access = LessonAccessGrant::create([
+            'user_id' => $this->student->id, 'lesson_id' => $lesson->id, 'course_id' => $lesson->course_id,
+            'reason' => 'Пробный урок', 'granted_at' => now(),
+        ]);
+        $replays = app(GuestSeatRecordings::class);
+        $this->actingAs($this->student)->get(route('student.open-lessons'))->assertOk()->assertSee($gate, false);
+        $this->get($gate)->assertRedirect();
+        $seat->update(['revoked_at' => now()]);
+        $this->assertEmpty($replays->forUser($this->student));
+        $this->get($gate)->assertRedirect();
+
+        $seat->update(['revoked_at' => null]);
+        $access->update(['expires_at' => now()->subMinute()]);
+        $this->assertEmpty($replays->forUser($this->student));
+        $this->get($gate)->assertNotFound();
     }
 
     #[Test]
