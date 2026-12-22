@@ -107,7 +107,7 @@
                             </div>
                             <div class="text-sm text-gray-500 mt-1">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-gray-50 font-medium">{{ $langLabel }}</span>
-                                <span class="ml-2">{{ $deck->cards_count }} карт.</span>
+                                <span class="ml-2">{{ $deck->cards_count }} {{ \App\Support\Plural::ru($deck->cards_count, 'карточка', 'карточки', 'карточек') }}</span>
                                 @if ($deck->topic || $deck->difficulty || $deck->size_tier)
                                     <span class="ml-2 inline-flex flex-wrap gap-1 align-middle">
                                         @if ($deck->topic)
