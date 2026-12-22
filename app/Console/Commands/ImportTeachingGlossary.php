@@ -116,7 +116,13 @@ final class ImportTeachingGlossary extends Command
                 return self::FAILURE;
             }
 
-            fgetcsv($courseHandle, 0, "\t"); // шапка
+            $courseHeader = fgetcsv($courseHandle, 0, "\t");
+            if ($courseHeader !== ['course', 'n_headwords', 'top_terms']) {
+                fclose($courseHandle);
+                $this->error('Неожиданная шапка TSV профиля: ожидалось course | n_headwords | top_terms');
+
+                return self::FAILURE;
+            }
 
             while (($row = fgetcsv($courseHandle, 0, "\t")) !== false) {
                 if (count($row) < 3 || trim($row[0]) === '') {
