@@ -59,6 +59,9 @@ class SrsReview extends Component
     /** MC: list of {text, correct} after shuffle. */
     public array $mcChoices = [];
 
+    #[Locked]
+    public ?int $mcCardId = null;
+
     public ?string $mcFeedback = null;
 
     public string $typedAnswer = '';
@@ -480,6 +483,7 @@ class SrsReview extends Component
         $this->preparedMcQueue = null;
         $this->revealed = false;
         $this->mcChoices = [];
+        $this->mcCardId = null;
         $this->mcFeedback = null;
         $this->typedAnswer = '';
         $this->typingFeedback = null;
@@ -511,6 +515,7 @@ class SrsReview extends Component
             $this->preparedMcUserId = (int) auth()->id();
             $card = $this->preparedMcQueue->first();
             if ($card !== null) {
+                $this->mcCardId = $card->id;
                 $this->mcChoices = app(DistractorSampler::class)->choices($deck, $card, 3);
             }
 
@@ -655,8 +660,12 @@ class SrsReview extends Component
             : [];
 
         // A prepared queue already sampled this card, even when no alternatives exist.
-        if ($prepared === null && $this->mode === 'mc' && $card !== null && $deck !== null && $this->mcChoices === []) {
-            $this->mcChoices = app(DistractorSampler::class)->choices($deck, $card, 3);
+        if ($prepared === null && $this->mode === 'mc' && ($this->mcCardId !== $card?->id || $this->mcChoices === [])) {
+            $this->mcCardId = $card?->id;
+            $this->mcFeedback = null;
+            $this->mcChoices = $card !== null && $deck !== null
+                ? app(DistractorSampler::class)->choices($deck, $card, 3)
+                : [];
         }
 
         return view('livewire.srs-review', [

@@ -360,6 +360,25 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_mc_refresh_replaces_choices_after_another_tab_advances(): void
+    {
+        $ids = $this->makeDeckWithCards(3)->cards()->orderBy('id')->pluck('id');
+        $user = User::factory()->create();
+        $tab = Livewire::actingAs($user)->withQueryParams(['mode' => 'mc'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $original = $tab->get('mcChoices');
+        $tab->call('$refresh')->assertSet('mcChoices', $original);
+        Livewire::actingAs($user)->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->call('grade', Rating::Good->value, $ids[0]);
+        $tab->call('$refresh')->assertViewHas('card', fn ($card) => $card?->id === $ids[1]);
+        $choices = $tab->get('mcChoices');
+        $index = array_search('истина', array_column($choices, 'text'), true);
+        $this->assertNotFalse($index);
+        $this->assertTrue($choices[$index]['correct']);
+        $tab->call('chooseMc', $index, $ids[1]);
+        $this->assertDatabaseHas('srs_review_logs', ['card_id' => $ids[1], 'rating' => Rating::Good->value]);
+    }
+
     public function test_empty_deck_does_not_claim_a_completed_review(): void
     {
         $deck = $this->makeDeckWithCards(0);
