@@ -35,6 +35,7 @@
     var directionSelect = document.getElementById("sw-filter-direction");
     var teacherSelect = document.getElementById("sw-filter-teacher");
     var items = [];
+    var feedLoaded = false;
 
     function esc(value) {
         return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
@@ -168,7 +169,7 @@
     }
 
     function render() {
-        if (!root) { return; }
+        if (!root || !feedLoaded) { return; }
         var visible = items.filter(matchesFilters);
 
         if (!visible.length) {
@@ -206,9 +207,11 @@
             .then(function (payload) {
                 items = (payload && payload.data) || [];
                 buildFilters();
+                feedLoaded = true;
                 render();
             })
             .catch(function () {
+                feedLoaded = false;
                 if (root) {
                     root.innerHTML = '<p class="sw-state">Не удалось загрузить расписание. Попробуйте обновить страницу.</p>';
                 }
