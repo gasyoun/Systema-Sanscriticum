@@ -11,6 +11,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Lexical stock CRUD for admins and teachers (H2050: Elena Trefilova main
@@ -117,6 +118,7 @@ class DictionaryWordResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('dictionary:id,name'))
             ->columns([
                 Tables\Columns\TextColumn::make('dictionary.name') // ИСПРАВЛЕНО: 'title' вместо 'name'
                     ->label('Словарь')

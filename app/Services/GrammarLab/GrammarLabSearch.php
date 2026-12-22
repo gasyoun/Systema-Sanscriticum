@@ -43,8 +43,8 @@ final class GrammarLabSearch
 
         $topics = GrammarTopic::query()
             ->where('status', 'published')
-            ->with('sources')
-            ->get();
+            ->with('sources:id,grammar_topic_id,family,anchor_type')
+            ->get(['id', 'topic_id', 'slug', 'title_ru', 'summary_ru', 'cluster', 'aliases']);
         if ($topics->isEmpty()) {
             return [];
         }
