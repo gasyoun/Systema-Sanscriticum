@@ -14,6 +14,7 @@ use App\Services\Calendar\IcsFeedBuilder;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
+use Sabre\VObject\Reader;
 use Tests\TestCase;
 
 class CalendarFeedTest extends TestCase
@@ -111,6 +112,29 @@ class CalendarFeedTest extends TestCase
         ]))->assertOk();
 
         $this->assertStringContainsString("DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102", $response->getContent());
+    }
+
+    public function test_calendar_reader_imports_a_new_year_lesson_and_its_reminder(): void
+    {
+        $this->travelTo(Carbon::parse('2030-12-31 15:00', 'Europe/Moscow'));
+        [$user, $group] = $this->studentInGroup();
+        $start = today()->setTime(23, 30);
+        $title = str_repeat('अЯ', 20).", урок; часть 1\\n\rРазбор";
+        Schedule::create(['title' => $title, 'group_id' => $group->id, 'start' => $start, 'end' => $start]);
+
+        $calendar = Reader::read(app(IcsFeedBuilder::class)->build($user));
+        $this->assertCount(1, $calendar->select('VEVENT'));
+        $event = $calendar->VEVENT;
+        $decoded = str_replace("\r", "\n", $title);
+        $this->assertSame($decoded, (string) $event->SUMMARY);
+        $this->assertSame('20301231T203000Z', (string) $event->DTSTART);
+        $this->assertSame('20301231T223000Z', (string) $event->DTEND);
+        $localEnd = $event->DTEND->getDateTime()->setTimezone(new \DateTimeZone('Europe/Moscow'));
+        $this->assertSame('2031-01-01 01:30', $localEnd->format('Y-m-d H:i'));
+        $this->assertCount(1, $event->select('VALARM'));
+        $this->assertSame('DISPLAY', (string) $event->VALARM->ACTION);
+        $this->assertSame('-PT10M', (string) $event->VALARM->TRIGGER);
+        $this->assertSame('Через 10 минут: '.$decoded, (string) $event->VALARM->DESCRIPTION);
     }
 
     public function test_multiline_titles_round_trip_through_utf8_folding(): void
