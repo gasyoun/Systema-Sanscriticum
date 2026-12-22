@@ -67,6 +67,8 @@
         @include('student.partials.guest-seats')
     @endunless
 
+    @include('student.partials.guest-recordings')
+
     @include('student.partials.hindi-programme-playlist-card', ['hindiPlaylist' => $hindiPlaylist ?? null])
 
     {{-- R29.2 recovery banner leads; offers suppressed --}}
