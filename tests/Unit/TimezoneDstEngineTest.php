@@ -158,8 +158,36 @@ class TimezoneDstEngineTest extends TestCase
         $shift = DstShiftAdvisor::localShiftFor($user, $session);
 
         $this->assertNotNull($shift);
-        $this->assertSame('10:00', $shift['before']);
-        $this->assertSame('09:00', $shift['after']);
+        $this->assertSame('09:00', $shift['before']);
+        $this->assertSame('10:00', $shift['after']);
+    }
+
+    public function test_session_before_the_transition_does_not_use_the_future_offset(): void
+    {
+        $user = new User(['timezone' => 'Europe/Madrid']);
+        $session = new Schedule(['start' => Carbon::parse('2026-03-29 03:59:59', 'Europe/Moscow')]);
+
+        $this->assertNull(DstShiftAdvisor::localShiftFor($user, $session));
+    }
+
+    public function test_shift_uses_chronological_offsets_at_the_transition_instant(): void
+    {
+        foreach ([
+            ['Europe/Madrid', '2026-03-29 04:00', '02:00', '03:00'],
+            ['Europe/Madrid', '2026-10-25 04:00', '03:00', '02:00'],
+            ['Australia/Lord_Howe', '2026-04-04 18:00', '02:00', '01:30'],
+        ] as [$zone, $start, $before, $after]) {
+            $user = new User(['timezone' => $zone]);
+            $session = new Schedule(['start' => Carbon::parse($start, 'Europe/Moscow')]);
+            $msk = $session->start->format('H:i');
+
+            $this->assertSame([
+                'before' => $before,
+                'after' => $after,
+                'mskBefore' => $msk,
+                'mskAfter' => $msk,
+            ], DstShiftAdvisor::localShiftFor($user, $session), $zone.' '.$start);
+        }
     }
 
     public function test_local_shift_null_for_delhi_user_with_no_dst(): void
