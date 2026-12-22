@@ -19,6 +19,17 @@ class TimezoneDstEngineTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_local_formatting_preserves_the_original_moscow_date_and_zone(): void
+    {
+        $start = Carbon::parse('2030-12-31 23:30', 'Europe/Moscow');
+        $original = $start->format('Y-m-d H:i e');
+
+        $this->assertSame('23:30 МСК · 02:00 ваше', Timezone::render($start, 'Asia/Kolkata'));
+        $this->assertSame($original, $start->format('Y-m-d H:i e'));
+        $this->assertSame('01.01.2031', Timezone::dayLabel($start, 'Asia/Kolkata'));
+        $this->assertSame($original, $start->format('Y-m-d H:i e'));
+    }
+
     protected function tearDown(): void
     {
         if (Carbon::hasTestNow()) {
