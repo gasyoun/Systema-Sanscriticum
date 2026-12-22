@@ -392,7 +392,13 @@ class SrsReview extends Component
         }
 
         $service = app(ReviewService::class);
+        // Another tab may already have reviewed some or all of this round.
+        $pending = $this->queue($service, $deck)->keyBy('id');
         foreach ($this->pairLeft as $item) {
+            if (! $pending->has($item['id'] ?? null)) {
+                continue;
+            }
+
             // H5087 (remediation of H5046): pairLeft — клиентское состояние
             // (восстанавливается из Livewire-снапшота), поэтому id карточки
             // перевязывается к access-checked колоде ДО грейда/начисления —
@@ -403,6 +409,7 @@ class SrsReview extends Component
                 ->find($item['id'] ?? null);
             if ($card !== null) {
                 $service->grade(auth()->user(), $card, $rating);
+                $pending->forget($card->id);
             }
         }
 
