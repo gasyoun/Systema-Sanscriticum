@@ -14,12 +14,43 @@ function $(id) {
   return document.getElementById(id);
 }
 
+function showUnsupported(input, letters) {
+  const id = 'hub-transliterate-error';
+  let status = $(id);
+  if (!letters.length && !status) return;
+  if (!status) {
+    status = document.createElement('p');
+    status.id = id;
+    status.className = 'mt-2 text-sm text-red-400';
+    status.setAttribute('role', 'alert');
+    input.insertAdjacentElement('afterend', status);
+  }
+  const ids = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(value => value && value !== id);
+  if (letters.length) {
+    status.textContent = 'Символы ' + letters.join(', ') + ' не входят в IAST. Уточните написание.';
+    status.hidden = false;
+    input.setAttribute('aria-invalid', 'true');
+    ids.push(id);
+  } else {
+    status.textContent = '';
+    status.hidden = true;
+    input.removeAttribute('aria-invalid');
+  }
+  if (ids.length) input.setAttribute('aria-describedby', ids.join(' '));
+  else input.removeAttribute('aria-describedby');
+}
+
 function update() {
   const input = $('hub-transliterate-input');
   const text = input ? input.value : '';
   // Input is IAST: uppercase SLP1 letters encode different sounds.
   // Curly and modifier apostrophes also represent avagraha in IAST input.
-  const slp1 = text ? to_slp1(text.toLowerCase().normalize('NFC').replace(/[’ʼ]/g, "'")) : '';
+  const normalized = text.toLowerCase().normalize('NFC').replace(/[’ʼ]/g, "'");
+  // These unsupported IAST letters are meaningful SLP1 tokens. Passing them
+  // through would silently invent Sanskrit sounds in otherwise Latin input.
+  const unsupported = [...new Set(normalized.match(/[fqwxz]/g) || [])];
+  if (input) showUnsupported(input, unsupported);
+  const slp1 = text && !unsupported.length ? to_slp1(normalized) : '';
   const devanagari = slp1 ? slp1_to_devanagari(slp1) : '';
 
   const elDeva = $('hub-result-deva');

@@ -19,7 +19,9 @@ namespace App\Support;
 final class FaqBodyHtml
 {
     /** Автоссылка: http/https до первого пробела/тега, без хвостовой пунктуации. */
-    private const URL_PATTERN = '/(https?:\/\/[^\s<>"\']+[^\s<>"\'.,;:!?)\]])/ui';
+    // SupportText has already escaped quote/angle delimiters. Stop at
+    // those entities as well as raw delimiters, but retain &amp; in queries.
+    private const URL_PATTERN = '/(https?:\/\/(?:(?!&(?:quot|#039|lt|gt);)[^\s<>"\'])+(?!&(?:quot|#039|lt|gt);)[^\s<>"\'.,;:!?)\]])/ui';
 
     public static function render(string $body): string
     {
