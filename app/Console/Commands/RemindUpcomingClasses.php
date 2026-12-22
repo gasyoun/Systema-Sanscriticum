@@ -9,7 +9,7 @@ use App\Models\MarketingSetting;
 use App\Models\Schedule;
 use App\Models\User;
 use App\Services\ClassRoster;
-use Carbon\CarbonInterface;
+use App\Support\Timezone;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -109,21 +109,12 @@ class RemindUpcomingClasses extends Command
         });
     }
 
-    private function dayLabel(CarbonInterface $start): string
-    {
-        return match (true) {
-            $start->isToday() => 'сегодня',
-            $start->isTomorrow() => 'завтра',
-            default => $start->format('d.m.Y'),
-        };
-    }
-
     private function buildText(Schedule $schedule, User $user): string
     {
         $title = filled($schedule->title) ? $schedule->title : 'Занятие';
         $start = $schedule->start;
         $time = $start->format('H:i');
-        $day = $this->dayLabel($start);
+        $day = Timezone::reminderDay($start);
 
         $text = "🔔 <b>Скоро занятие</b>\n\n";
         $text .= "Намасте! Занятие <b>«{$title}»</b> начнется {$day} в <b>{$time}</b> (МСК).";
@@ -136,7 +127,7 @@ class RemindUpcomingClasses extends Command
             $local = $localStart->format('H:i');
 
             if ($local !== $time) {
-                $text .= "\n\n⏰ По вашему времени (".e($zone).') — '.$this->dayLabel($localStart).' в <b>'.$local.'</b>.';
+                $text .= "\n\n⏰ По вашему времени (".e($zone).') — '.Timezone::reminderDay($localStart).' в <b>'.$local.'</b>.';
             }
         }
 

@@ -10,6 +10,7 @@ use App\Models\MarketingSetting;
 use App\Models\Schedule;
 use App\Models\TelegramChatPost;
 use App\Services\TeacherVacation;
+use App\Support\Timezone;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -180,11 +181,7 @@ class RemindZapisiClasses extends Command
     {
         return strtr($template, [
             '{title}' => $this->escape(filled($schedule->title) ? $schedule->title : 'Занятие'),
-            '{day}' => match (true) {
-                $schedule->start->isToday() => 'сегодня',
-                $schedule->start->isTomorrow() => 'завтра',
-                default => $schedule->start->format('d.m.Y'),
-            },
+            '{day}' => Timezone::reminderDay($schedule->start),
             '{time}' => $schedule->start->format('H:i'),
             '{group}' => $this->escape((string) ($group->name ?? '')),
             '{link}' => $this->escape($link),
