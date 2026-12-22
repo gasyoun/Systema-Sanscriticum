@@ -280,12 +280,12 @@ class AppServiceProvider extends ServiceProvider
                     ->where('is_visible', true)
                     ->where('format', 'recorded')
                     ->with([
-                        'tariffs' => fn ($q) => $q->where('is_active', true)->orderBy('price'),
+                        'tariffs' => fn ($q) => $q->select(['id', 'course_id', 'price', 'is_active'])->where('is_active', true)->orderBy('price'),
                         'categories:id,name,slug,color',
                     ])
                     ->latest('id')
                     ->limit(24)
-                    ->get();
+                    ->get(['id', 'title', 'slug']);
             });
 
             $view->with('recordedCoursesMini', $courses);
