@@ -655,19 +655,25 @@ function exQuiz(zone, b, exId) {
 
 function runChoiceQuiz(zone, questions, exId, cb) {
   var idx = 0, right = 0, answered = false;
-  function renderQ() {
+  zone.innerHTML = '';
+  var status = el('p', 'quiz-live');
+  status.setAttribute('role', 'status');
+  zone.appendChild(status);
+  var content = el('div', 'quiz-content');
+  zone.appendChild(content);
+  function renderQ(keyboard) {
     answered = false;
-    zone.innerHTML = '';
+    content.innerHTML = '';
     var q = questions[idx];
     var head = el('div', 'quizq');
     if (q.q === 'dev' || q.dev) head.innerHTML = 'Как читается знак? <span class="dev">' + (q.dev || q.q) + '</span>';
     else head.innerHTML = esc(q.q || q.text);
-    zone.appendChild(head);
+    content.appendChild(head);
     var opts = el('div', 'opts');
     q.opts.forEach(function (o, i) {
       var isDev = /^[\u0900-\u097F]/.test(o);
       var btn = el('button', 'opt' + (isDev ? '' : ' lat'), isDev ? o : esc(o));
-      btn.onclick = function () {
+      btn.onclick = function (ev) {
         if (answered) return;
         answered = true;
         var ok = i === q.a;
@@ -676,25 +682,33 @@ function runChoiceQuiz(zone, questions, exId, cb) {
           btn.classList.add('wrong');
           opts.children[q.a].classList.add('right');
         }
+        status.textContent = 'Вопрос ' + (idx + 1) + '. ' + (ok ? 'Верно.' : 'Неверно. Правильный ответ: ' + q.opts[q.a] + '.');
         Array.prototype.forEach.call(opts.children, function (x) { x.disabled = true; });
-        setTimeout(next, 700);
+        var keyboard = ev && ev.detail === 0;
+        setTimeout(function () {
+          var active = document.activeElement;
+          next(keyboard && zone.isConnected && (!active || active === btn || active === document.body));
+        }, 700);
       };
       opts.appendChild(btn);
     });
-    zone.appendChild(opts);
-    zone.appendChild(el('div', 'exscore', 'Вопрос ' + (idx + 1) + ' / ' + questions.length + ' · верно: ' + right));
+    content.appendChild(opts);
+    content.appendChild(el('div', 'exscore', 'Вопрос ' + (idx + 1) + ' / ' + questions.length + ' · верно: ' + right));
+    if (keyboard && opts.children[0]) opts.children[0].focus();
   }
-  function next() {
+  function next(keyboard) {
     idx++;
-    if (idx < questions.length) renderQ();
+    if (idx < questions.length) renderQ(keyboard);
     else {
       var pct = Math.round(100 * right / questions.length);
-      zone.innerHTML = '<div class="quizq">Готово: <b>' + right + ' / ' + questions.length + '</b> (' + pct + '%)</div>';
+      content.innerHTML = '<div class="quizq">Готово: <b>' + right + ' / ' + questions.length + '</b> (' + pct + '%)</div>';
+      status.textContent += ' Готово: ' + right + ' из ' + questions.length + ' (' + pct + '%).';
       var msg = pct >= 80 ? '«Сдал бы Марцис Юрьевич»' : pct >= 60 ? 'Уровень группы после проверки — повторите карточки' : '«Квадраты надо писать до потери пульса» — и вернуться к модулю';
-      zone.appendChild(el('p', null, msg));
+      content.appendChild(el('p', null, msg));
       var again = el('button', 'btn', 'Ещё раз');
-      again.onclick = function () { idx = 0; right = 0; renderQ(); };
-      zone.appendChild(again);
+      again.onclick = function (ev) { idx = 0; right = 0; status.textContent = ''; renderQ(ev && ev.detail === 0); };
+      content.appendChild(again);
+      if (keyboard) again.focus();
       saveScore(exId, pct);
       if (cb) cb(pct);
       /* обновить строку лучшего результата */
