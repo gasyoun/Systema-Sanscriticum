@@ -42,7 +42,7 @@ class RemindZapisiClasses extends Command
      * соседнего classes:post-group-link (см. PostClassLinkToGroupChat::buildText).
      */
     public const DEFAULT_TEMPLATE = "🔔 <b>Скоро занятие</b>\n\n"
-        ."Занятие <b>«{title}»</b> у группы {group} начнется сегодня в <b>{time}</b> (МСК).\n\n"
+        ."Занятие <b>«{title}»</b> у группы {group} начнется {day} в <b>{time}</b> (МСК).\n\n"
         .'{join}';
 
     public function handle(): int
@@ -139,7 +139,7 @@ class RemindZapisiClasses extends Command
                 report(new \RuntimeException(sprintf(
                     'zapisi:remind-classes: schedule #%d («%s», start %s) has no join link (zoom_join_url/link/course.zoom_link all empty) — reminder skipped without marking, will send once a link appears.',
                     $schedule->id,
-                    $schedule->title ?: 'Занятие',
+                    filled($schedule->title) ? $schedule->title : 'Занятие',
                     $schedule->start->format('Y-m-d H:i'),
                 )));
 
@@ -179,7 +179,12 @@ class RemindZapisiClasses extends Command
     private function renderText(Schedule $schedule, Group $group, string $template, string $link): string
     {
         return strtr($template, [
-            '{title}' => $this->escape($schedule->title ?: 'Занятие'),
+            '{title}' => $this->escape(filled($schedule->title) ? $schedule->title : 'Занятие'),
+            '{day}' => match (true) {
+                $schedule->start->isToday() => 'сегодня',
+                $schedule->start->isTomorrow() => 'завтра',
+                default => $schedule->start->format('d.m.Y'),
+            },
             '{time}' => $schedule->start->format('H:i'),
             '{group}' => $this->escape((string) ($group->name ?? '')),
             '{link}' => $this->escape($link),
