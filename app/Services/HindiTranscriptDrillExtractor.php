@@ -109,13 +109,19 @@ final class HindiTranscriptDrillExtractor
             $hindiPool[] = $target;
         }
 
-        $unique = array_values(array_unique($hindiPool));
+        // Preserve the first original spelling while deduplicating canonically
+        // identical tokens (including newly accepted decomposed Latin forms).
+        $unique = [];
+        foreach ($hindiPool as $word) {
+            $unique[self::canonicalNfc($word)] ??= $word;
+        }
+        $unique = array_values($unique);
         if (count($unique) >= 3 && count($items) < self::MAX_ITEMS) {
             $source = $items[0];
             $answer = $source['answer'];
             $distractors = array_values(array_filter(
                 $unique,
-                static fn (string $w): bool => mb_strtolower($w) !== mb_strtolower($answer),
+                static fn (string $w): bool => mb_strtolower(self::canonicalNfc($w)) !== mb_strtolower(self::canonicalNfc($answer)),
             ));
             $choices = array_slice(array_merge([$answer], array_slice($distractors, 0, 2)), 0, 3);
             $items[] = $this->makeItem(
@@ -244,6 +250,7 @@ final class HindiTranscriptDrillExtractor
 
     private function isLatinHindi(string $token): bool
     {
+        $token = self::canonicalNfc($token);
         if (mb_strlen($token) < 3) {
             return false;
         }
@@ -255,6 +262,13 @@ final class HindiTranscriptDrillExtractor
         }
 
         return ! in_array(mb_strtolower($token), self::LATIN_STOP, true);
+    }
+
+    private static function canonicalNfc(string $value): string
+    {
+        return class_exists(\Normalizer::class)
+            ? (\Normalizer::normalize($value, \Normalizer::FORM_C) ?: $value)
+            : $value;
     }
 
     /**

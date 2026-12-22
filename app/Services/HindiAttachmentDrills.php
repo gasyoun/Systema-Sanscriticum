@@ -69,7 +69,7 @@ final class HindiAttachmentDrills
                 : 0;
             $stamp[] = $path.':'.$mtime.':'.$sidecarMtime;
         }
-        $cacheKey = 'hindi_attachment_drills:v3:'.$lesson->id.':'.hash('sha256', implode('|', $stamp));
+        $cacheKey = 'hindi_attachment_drills:v4:'.$lesson->id.':'.hash('sha256', implode('|', $stamp));
 
         return Cache::rememberForever($cacheKey, function () use ($lesson): array {
             $sentences = $this->files->sentencesFrom($lesson);
