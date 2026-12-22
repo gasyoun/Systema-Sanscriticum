@@ -66,7 +66,8 @@ class LigatureTwinsPackTest extends TestCase
         // perRound сэмплировал бы ПАРЫ независимо и мог выкинуть одного из
         // близнецов — режим различения обязан держать оба на доске.
         $this->assertStringNotContainsString('perRound:', $html, 'perRound samples pairs independently and could drop a twin from the board');
-        $this->assertStringContainsString('TWINS_PAIRS.slice(0, TWINS_BOARD_GROUPS', $html);
+        $this->assertStringContainsString('var groups = window.TWINS_PAIRS;', $html);
+        $this->assertStringContainsString('groups = groups.slice(0, window.TWINS_BOARD_GROUPS || 10);', $html);
         $this->assertStringContainsString('pairs.push({ left: { text: g.a.devanagari }', $html);
         $this->assertStringContainsString('pairs.push({ left: { text: g.b.devanagari }', $html);
     }
