@@ -128,6 +128,17 @@ class StudentGroupResourceTest extends TestCase
         $this->actingAs($teacherUser);
         $url = StudentGroupResource::getUrl('index');
 
+        $component = Livewire::test(ListStudentGroups::class)->assertCanSeeTableRecords([$alpha, $beta]);
+        $records = $component->instance()->getTableRecords();
+        $this->assertSame(2, $records->firstWhere('id', $alpha->id)->courses->count());
+        foreach ($records as $record) {
+            foreach ($record->courses as $course) {
+                $this->assertEqualsCanonicalizing(['id', 'title'], array_keys($course->getAttributes()));
+            }
+        }
+        $resolved = $component->instance()->getTableRecord((string) $alpha->id);
+        $this->assertArrayHasKey('description', $resolved->courses->first()->getAttributes());
+
         foreach ([
             'фонетика' => ['Группа Альфа'],
             'Альфа' => ['Группа Альфа'],

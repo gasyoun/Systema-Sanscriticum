@@ -167,9 +167,9 @@ class MaterialUrl
             return 'page';
         }
 
-        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        [, $ext] = self::decodedFilenameParts($path);
 
-        return self::KIND_BY_EXT[$ext] ?? 'page';
+        return self::KIND_BY_EXT[strtolower($ext)] ?? 'page';
     }
 
     /**
@@ -188,7 +188,7 @@ class MaterialUrl
             return null;
         }
 
-        $name = rawurldecode(pathinfo($path, PATHINFO_FILENAME));
+        [$name] = self::decodedFilenameParts($path);
 
         if ($name === '') {
             return null;
@@ -200,6 +200,20 @@ class MaterialUrl
         $name = trim(preg_replace('/\s+/u', ' ', $name) ?? '');
 
         return $name === '' ? null : mb_substr($name, 0, 255);
+    }
+
+    /** @return array{string, string} Decoded filename and extension. */
+    private static function decodedFilenameParts(string $path): array
+    {
+        // Decode the final raw URL segment only. An encoded slash is part of
+        // that segment, not a new path delimiter, while an encoded dot may be
+        // the extension separator.
+        $filename = rawurldecode(pathinfo($path, PATHINFO_BASENAME));
+        $dot = strrpos($filename, '.');
+
+        return $dot === false
+            ? [$filename, '']
+            : [substr($filename, 0, $dot), substr($filename, $dot + 1)];
     }
 
     /**

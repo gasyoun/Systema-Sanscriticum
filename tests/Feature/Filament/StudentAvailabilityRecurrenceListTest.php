@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\Filament;
 
 use App\Filament\Resources\StudentAvailabilityWindowResource;
+use App\Filament\Resources\StudentAvailabilityWindowResource\Pages\ListStudentAvailabilityWindows;
 use App\Models\StudentAvailabilityWindow;
 use App\Models\User;
 use App\Support\Roles;
 use DOMDocument;
 use DOMXPath;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class StudentAvailabilityRecurrenceListTest extends TestCase
@@ -70,6 +73,18 @@ class StudentAvailabilityRecurrenceListTest extends TestCase
             $this->assertStringContainsString('Asia/Kolkata', $text);
             $this->assertStringContainsString('09:00', $text);
             $this->assertStringContainsString($label, $text);
+        }
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $component = Livewire::test(ListStudentAvailabilityWindows::class);
+        $records = $component->instance()->getTableRecords();
+        $this->assertCount(2, $records);
+        foreach ($records as $record) {
+            $this->assertEqualsCanonicalizing(['id', 'name'], array_keys($record->user->getAttributes()));
+            // Individual action resolution still reads the normal unprojected record.
+            $resolved = $component->instance()->getTableRecord((string) $record->id);
+            $this->assertSame($record->user->name, $resolved->user->name);
+            $this->assertArrayHasKey('email', $resolved->user->getAttributes());
+            $this->assertSame($record->getAttributes(), $resolved->getAttributes());
         }
         $this->assertDatabaseCount('student_availability_windows', 2);
         Mail::assertNothingSent();

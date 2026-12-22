@@ -177,6 +177,8 @@
     function clearMark(c) {
       c.classList.remove("correct", "wrong");
       c.querySelector(".mark").textContent = "";
+      delete c.dataset.resultLabel;
+      updateCardName(c);
     }
     function place(card, drop, fromKeyboard) {
       // H4840 — first placement of this card is its "time to answer".
@@ -206,6 +208,7 @@
     function updateCardName(card) {
       var label = card.dataset.baseLabel;
       if (card.dataset.hintLabel && container.classList.contains("show-hints")) label += " — " + card.dataset.hintLabel;
+      if (card.dataset.resultLabel) label += " — " + card.dataset.resultLabel;
       card.setAttribute("aria-label", label);
     }
 
@@ -290,17 +293,21 @@
           if (card.dataset.gi === gi) {
             card.classList.add("correct");
             card.querySelector(".mark").textContent = "✓";
+            card.dataset.resultLabel = "Ответ верный";
             correct++;
           } else {
             card.classList.add("wrong");
             card.querySelector(".mark").textContent = "✕";
+            card.dataset.resultLabel = "Ответ неверный";
             // H4840 — a check that scored this card wrong is a difficulty signal.
             var st = itemStats[card.dataset.qid];
             if (st) st.wrong++;
           }
+          updateCardName(card);
         });
       });
       score.textContent = "Верно " + correct + " / " + totalItems;
+      placementStatus.textContent = score.textContent + ".";
       var solved = allPlaced && correct === totalItems;
       feedback.classList.toggle("show", solved);
       if (solved) {
