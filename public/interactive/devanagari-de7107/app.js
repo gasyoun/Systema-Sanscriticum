@@ -1127,12 +1127,12 @@ function renderRef(id) {
     var head = el('tr'); head.innerHTML = '<th>Деванагари</th><th>IAST</th><th>Перевод</th><th>Модуль</th>';
     t.appendChild(head);
     function fill(f) {
+      f = f.toLowerCase().normalize('NFC');
       t.innerHTML = '';
       t.appendChild(head);
       VOCAB.filter(function (w) {
         if (!f) return true;
-        f = f.toLowerCase();
-        return (w.iast.toLowerCase().indexOf(f) >= 0) || (w.ru.toLowerCase().indexOf(f) >= 0) || w.dev.indexOf(f) >= 0;
+        return (w.iast.toLowerCase().normalize('NFC').indexOf(f) >= 0) || (w.ru.toLowerCase().normalize('NFC').indexOf(f) >= 0) || w.dev.normalize('NFC').indexOf(f) >= 0;
       }).forEach(function (w) {
         var tr = el('tr');
         tr.style.cursor = 'pointer';

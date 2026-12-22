@@ -478,7 +478,7 @@ class LessonResource extends Resource
                             $q->forTeacher($user->teacher_id);
                         }
 
-                        return $q->get()
+                        return $q->get(['id', 'title'])
                             ->mapWithKeys(fn (Course $c) => [$c->id => $c->title.' · #'.$c->id])
                             ->all();
                     })

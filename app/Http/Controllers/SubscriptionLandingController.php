@@ -23,19 +23,20 @@ class SubscriptionLandingController extends Controller
     {
         abort_unless((bool) config('features.recorded_subscription', false), 404);
 
-        $archive = Course::query()->subscriptionArchive()->get();
+        $archive = Course::query()
+            ->subscriptionArchive()
+            ->select(['id', 'title'])
+            ->withMin(['tariffs as archive_full_price' => fn ($query) => $query
+                ->where('is_active', true)
+                ->where('type', 'full')], 'price')
+            ->withCasts(['archive_full_price' => 'decimal:2'])
+            ->get();
 
         abort_if($archive->isEmpty(), 404);
 
         $anchorSum = 0;
         foreach ($archive as $course) {
-            $full = $course->tariffs()
-                ->where('is_active', true)
-                ->where('type', 'full')
-                ->orderBy('price')
-                ->value('price');
-
-            $anchorSum += (float) $full;
+            $anchorSum += (float) $course->archive_full_price;
         }
 
         $club = Course::query()

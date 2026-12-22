@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Membership;
 
 use App\Enums\MembershipTier;
+use App\Http\Controllers\SubscriptionLandingController;
 use App\Models\Course;
 use App\Models\Group;
 use App\Models\Payment;
@@ -14,6 +15,7 @@ use App\Models\Tariff;
 use App\Models\User;
 use App\Services\Membership\ClubMembershipService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -203,6 +205,90 @@ final class SubscriptionRecordedTest extends MembershipTestCase
     }
 
     // --- Лендинг ---
+
+    public function test_landing_archive_anchor_uses_one_archive_query_and_preserves_prices(): void
+    {
+        $this->artisan('membership:install-subscription-tariffs')->assertSuccessful();
+
+        $fixtures = [
+            $this->shelfCourse,
+            Course::factory()->create(['title' => 'Синтетический архив без тарифа', 'club_included' => true]),
+            Course::factory()->create(['title' => 'Синтетический бесплатный архив', 'club_included' => true]),
+            Course::factory()->create(['title' => 'Синтетический неактивный архив', 'club_included' => true, 'is_active' => false]),
+            Course::factory()->hidden()->create(['title' => 'Синтетический скрытый архив', 'club_included' => true]),
+            Course::factory()->live()->create(['title' => 'Синтетический живой курс', 'club_included' => true]),
+            Course::factory()->create(['title' => 'Синтетический вне архива', 'club_included' => false]),
+        ];
+
+        foreach ([
+            [$fixtures[0], 'full', true, '1234.56'],
+            [$fixtures[0], 'full', true, '9876.54'],
+            [$fixtures[0], 'full', false, '1.00'],
+            [$fixtures[0], 'block', true, '2.00'],
+            [$fixtures[1], 'full', false, '123.45'],
+            [$fixtures[1], 'block', true, '3.00'],
+            [$fixtures[2], 'full', true, '0.00'],
+            [$fixtures[2], 'full', true, '111.11'],
+            [$fixtures[3], 'full', true, '567.89'],
+            [$fixtures[4], 'full', true, '2222.22'],
+            [$fixtures[5], 'full', true, '3333.33'],
+            [$fixtures[6], 'full', true, '4444.44'],
+        ] as [$course, $type, $active, $price]) {
+            Tariff::factory()->create([
+                'course_id' => $course->id,
+                'type' => $type,
+                'is_active' => $active,
+                'price' => $price,
+            ]);
+        }
+
+        $oldArchive = Course::query()->subscriptionArchive()->get();
+        $expected = 0;
+        foreach ($oldArchive as $course) {
+            $expected += (float) $course->tariffs()
+                ->where('is_active', true)
+                ->where('type', 'full')
+                ->orderBy('price')
+                ->value('price');
+        }
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $data = app(SubscriptionLandingController::class)()->getData();
+            $queries = DB::getQueryLog();
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $this->assertCount(4, $oldArchive);
+        $this->assertEqualsWithDelta(1802.45, $expected, 0.000001);
+        $this->assertSame($expected, $data['anchorSum']);
+        $this->assertSame($oldArchive->pluck('id')->all(), $data['archive']->pluck('id')->all());
+        $this->assertSame($oldArchive->pluck('title')->all(), $data['archive']->pluck('title')->all());
+        DB::enableQueryLog();
+        try {
+            $response = $this->get('/podpiska-zapisi')->assertOk();
+            $landingQueries = collect(DB::getQueryLog())->pluck('query')->map(
+                fn (string $sql) => strtolower(str_replace(['"', '`'], '', $sql))
+            )->filter(fn (string $sql) => str_contains($sql, 'order by subscription_archive_joined_at')
+                || (str_starts_with($sql, 'select price from tariffs') && str_contains($sql, 'order by price')));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+        $response->assertSee(number_format($expected, 0, '.', ' ').' ₽');
+        $response->assertSee($fixtures[1]->title);
+        $response->assertSee($fixtures[2]->title);
+        $response->assertSee($fixtures[3]->title);
+        $response->assertDontSee($fixtures[4]->title);
+        $response->assertDontSee($fixtures[5]->title);
+        $response->assertDontSee($fixtures[6]->title);
+        $this->assertCount(3, (new Crawler($response->getContent()))->selectLink('Оформить'));
+        $this->assertCount(1, $landingQueries); // Archive and prices in one GET query.
+        $this->assertCount(3, $queries); // Archive+MIN; club; active club tariffs.
+    }
 
     public function test_landing_does_not_advertise_unavailable_tariffs_as_free(): void
     {

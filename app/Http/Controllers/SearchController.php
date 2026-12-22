@@ -24,7 +24,8 @@ class SearchController extends Controller
     public function form(Request $request)
     {
         // No-JS форма шлёт GET /poisk?q=… — отдаём канонический path-style.
-        $q = trim((string) $request->query('q', ''));
+        $query = $request->query('q', '');
+        $q = is_string($query) ? trim($query) : '';
 
         if ($q === '') {
             return view('search.form');
