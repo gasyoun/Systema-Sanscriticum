@@ -46,7 +46,7 @@ class MarathonQuizProgress extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(fn (): Builder => MarathonEnrollment::query()->with('lead'))
+            ->query(fn (): Builder => MarathonEnrollment::query()->with('lead:id,name,contact,magnet_token'))
             ->paginated([25, 50, 100])
             ->defaultPaginationPageOption(25)
             ->striped()

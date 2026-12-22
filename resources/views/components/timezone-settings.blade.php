@@ -6,6 +6,7 @@
     $effectiveTz = $authUser->effectiveTimezone();
     $isNonMsk = $authUser->isNonMskTimezone();
     $tzStatus = session('tz_status');
+    $dateError = isset($errors) && $errors->has('tz_override_until');
 @endphp
 <div class="bg-white rounded-2xl border border-gray-100 p-4 md:p-5 mb-6" data-tz-card
      data-current-tz="{{ $effectiveTz ?? 'Europe/Moscow' }}">
@@ -23,7 +24,9 @@
                 @endif
             </p>
         </div>
-        <button type="button" onclick="document.getElementById('tz-settings').classList.toggle('hidden')"
+        <button type="button" aria-controls="tz-settings"
+                aria-expanded="{{ $dateError ? 'true' : 'false' }}" aria-label="Изменить часовой пояс"
+                onclick="this.setAttribute('aria-expanded', String(!document.getElementById('tz-settings').classList.toggle('hidden')))"
                 class="text-xs font-bold text-gray-500 hover:text-brand shrink-0">
             Изменить
         </button>
@@ -46,7 +49,6 @@
     @endif
 
     @php
-        $dateError = isset($errors) && $errors->has('tz_override_until');
         $firstTravelEnd = today()->addDay();
     @endphp
     <div id="tz-settings" @class(['hidden' => !$dateError, 'mt-4 space-y-4'])>

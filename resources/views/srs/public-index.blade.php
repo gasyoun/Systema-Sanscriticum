@@ -107,7 +107,11 @@
 
     @if($decks->isEmpty())
         <div class="rounded-2xl border border-[#1F2636] bg-[#111622] p-10 text-center text-slate-400">
-            Колоды скоро появятся.
+            @if ($taxQuery !== [])
+                По выбранным фильтрам колоды не найдены. Измените или сбросьте фильтры.
+            @else
+                Колоды скоро появятся.
+            @endif
         </div>
     @else
         <ul class="space-y-3">
