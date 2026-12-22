@@ -37,7 +37,7 @@ final class GrammarLabNormalizer
             return [];
         }
 
-        preg_match_all('/[\p{L}\p{N}]+/u', $folded, $m);
+        preg_match_all('/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/u', $folded, $m);
         $out = [];
         foreach ($m[0] ?? [] as $token) {
             if (mb_strlen($token, 'UTF-8') < 1) {
