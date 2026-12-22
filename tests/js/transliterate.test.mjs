@@ -30,6 +30,7 @@ test('the playground converts IAST names regardless of case without rewriting th
             ['kṛṣṇa', 'kfzRa', 'कृष्ण'],
             ['oṃ', 'oM', 'ओं'],
             ['ā', 'A', 'आ'],
+            ['kḹ', 'kX', 'कॣ'],
         ]) {
             for (const input of [iast, iast.normalize('NFD')]) {
                 nodes['hub-transliterate-input'].value = input;
@@ -42,4 +43,18 @@ test('the playground converts IAST names regardless of case without rewriting th
     } finally {
         delete globalThis.document;
     }
+});
+
+
+test('dependent vocalic LL round trips for each supported consonant', async () => {
+    const { slp1_to_devanagari, deva_to_slp1, deva_to_iast } = await import('../../resources/js/vendor/sanskrit-util.js');
+    for (const consonant of 'kKgGNcCjJYwWqQRtTdDnpPbBmyrlvSzshL') {
+        const input = consonant + 'X';
+        const expected = slp1_to_devanagari(consonant + 'a') + 'ॣ';
+        assert.equal(slp1_to_devanagari(input), expected);
+        assert.equal(deva_to_slp1(expected), input);
+        assert.ok(deva_to_iast(expected).endsWith('ḹ'));
+    }
+    assert.equal(slp1_to_devanagari('X'), 'ॡ');
+    assert.equal(slp1_to_devanagari('kx'), 'कॢ');
 });
