@@ -230,9 +230,14 @@
                 body: body.toString(),
                 credentials: 'same-origin',
             }).then(function (res) {
-                // 2xx (в т.ч. JSON {saved:true}) — успех; 419/403/422/5xx —
-                // неуспех, текст остаётся dirty.
-                return { ok: res.ok, status: res.status };
+                // The note endpoint acknowledges autosave with JSON {saved:true}.
+                // A redirected login page or other 2xx response cannot confirm a write.
+                if (!res.ok || res.redirected) return { ok: false, status: res.status };
+                return res.json().then(function (data) {
+                    return { ok: !!(data && data.saved === true), status: res.status };
+                }, function () {
+                    return { ok: false, status: res.status };
+                });
             });
         }
 
