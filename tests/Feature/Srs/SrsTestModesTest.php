@@ -360,6 +360,17 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_pairs_offer_classic_without_grading_identical_prompts(): void
+    {
+        $cards = $this->makeDeckWithCards(2)->cards()->orderBy('id')->get();
+        $cards[1]->update(['fields' => ['devanagari' => 'देव', 'translation' => 'божество']]);
+        Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->assertSet('pairLeft', [])->assertSet('pairRight', [])
+            ->assertSee('Перейти в классику');
+        $this->assertDatabaseCount('srs_review_logs', 0);
+    }
+
     public function test_pairs_separate_identical_answers_across_rounds(): void
     {
         $cards = $this->makeDeckWithCards(4)->cards()->orderBy('id')->get();
