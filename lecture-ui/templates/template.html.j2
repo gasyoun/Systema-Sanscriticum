@@ -1206,6 +1206,13 @@
     if (!autoscrollActive) return;
     var scrollEl = getScrollEl();
     scrollEl.scrollTop += autoscrollSpeed;
+    if (scrollEl.scrollTop >= scrollEl.scrollHeight - scrollEl.clientHeight - 0.5) {
+      autoscrollActive = false;
+      autoscrollBtn.classList.remove('active');
+      autoscrollLbl.textContent = '⏩ Авто';
+      autoscrollRaf = null;
+      return;
+    }
     autoscrollRaf = requestAnimationFrame(autoscrollStep);
   }
 
