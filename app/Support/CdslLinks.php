@@ -76,12 +76,17 @@ final class CdslLinks
      */
     private static function headword(?string $iast): string
     {
-        $w = trim((string) $iast);
+        $w = self::trimBoundary((string) $iast);
         if (str_starts_with($w, '/') && str_ends_with($w, '/') && mb_strlen($w) >= 2) {
-            $w = trim(mb_substr($w, 1, mb_strlen($w) - 2));
+            $w = self::trimBoundary(mb_substr($w, 1, mb_strlen($w) - 2));
         }
-        $w = trim(preg_split('/[,\/;]/u', $w, 2)[0] ?? '');
+        $w = self::trimBoundary(preg_split('/[,\/;]/u', $w, 2)[0] ?? '');
 
         return str_replace('-', '', trim($w, '-'));
+    }
+
+    private static function trimBoundary(string $value): string
+    {
+        return preg_replace('/\A[\p{Z}\s\x00]+|[\p{Z}\s\x00]+\z/u', '', $value) ?? '';
     }
 }
