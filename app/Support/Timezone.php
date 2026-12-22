@@ -32,6 +32,7 @@ class Timezone
             return '';
         }
 
+        $at = $at->copy();
         $msk = $at->timezone(self::APP_TZ)->format($format);
 
         if ($userTz === null || $userTz === '' || $userTz === self::APP_TZ) {
@@ -59,7 +60,7 @@ class Timezone
     {
         $tz = ($userTz !== null && $userTz !== '') ? $userTz : self::APP_TZ;
 
-        return $at->timezone($tz)->format($format);
+        return $at->copy()->timezone($tz)->format($format);
     }
 
     /**
