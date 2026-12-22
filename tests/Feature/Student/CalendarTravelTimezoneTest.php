@@ -21,6 +21,19 @@ class CalendarTravelTimezoneTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_calendar_uses_moscow_without_a_local_time_hint_for_an_empty_timezone(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2031-02-27 21:00', 'Europe/Moscow'));
+        $student = User::factory()->create(['timezone' => '']);
+        $group = Group::create(['name' => 'Практика']);
+        $student->groups()->attach($group);
+        Schedule::create(['group_id' => $group->id, 'title' => 'Урок', 'start' => now()->addHours(4)]);
+
+        $page = $this->actingAs($student)->get(route('student.calendar'))->assertOk();
+        $page->assertDontSee('Показано ваше время')->assertSee('01:00');
+        $this->assertSame(['Завтра'], $page->viewData('groupedEvents')->keys()->all());
+    }
+
     public static function openLessonStarts(): array
     {
         return [
