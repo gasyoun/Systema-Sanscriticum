@@ -153,9 +153,9 @@ class NextIntroSession
                 $q->where('start', '>=', $now);
             })
             ->with(['trialSchedule' => function ($q) {
-                $q->orderBy('start');
+                $q->select(['id', 'start'])->orderBy('start');
             }])
-            ->get()
+            ->get(['id', 'title', 'slug', 'trial_schedule_id', 'trial_price'])
             ->filter(fn (Course $c) => $c->trialSchedule?->start !== null)
             ->sortBy(fn (Course $c) => $c->trialSchedule->start->timestamp)
             ->first();
@@ -188,7 +188,7 @@ class NextIntroSession
             ->whereNotNull('webinar_date')
             ->where('webinar_date', '>=', $now)
             ->orderBy('webinar_date')
-            ->first();
+            ->first(['id', 'slug', 'title', 'webinar_date', 'webinar_label']);
 
         if ($landing === null || $landing->webinar_date === null) {
             return null;

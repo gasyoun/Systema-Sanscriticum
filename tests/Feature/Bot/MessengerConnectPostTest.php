@@ -34,11 +34,14 @@ class MessengerConnectPostTest extends TestCase
 
         $this->actingAs($user)->get(route('telegram.connect'))
             ->assertOk()
-            ->assertSee('Открыть Telegram и привязать');
+            ->assertSee('Открыть Telegram и привязать')
+            ->assertSee('Нажмите «Запустить» (Start)')
+            ->assertSee('дождитесь сообщения об успешной привязке');
 
         $this->actingAs($user)->get(route('vk.connect'))
             ->assertOk()
-            ->assertSee('Открыть ВКонтакте и привязать');
+            ->assertSee('Открыть ВКонтакте и привязать')
+            ->assertDontSee('Нажмите «Запустить» (Start)');
 
         $user->refresh();
         $this->assertNull($user->telegram_auth_token);

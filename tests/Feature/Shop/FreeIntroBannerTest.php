@@ -10,6 +10,7 @@ use App\Models\Schedule;
 use App\Support\NextIntroSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class FreeIntroBannerTest extends TestCase
@@ -66,7 +67,12 @@ class FreeIntroBannerTest extends TestCase
             'trial_schedule_id' => $schedule->id,
         ]);
 
+        DB::enableQueryLog();
         $hit = NextIntroSession::resolve(useCache: false);
+        $queries = collect(DB::getQueryLog())->pluck('query')->map(fn ($sql) => strtolower(str_replace(['"', chr(96)], '', $sql)));
+        DB::disableQueryLog();
+        $this->assertTrue($queries->contains(fn ($sql) => str_starts_with($sql, 'select id, title, slug, trial_schedule_id, trial_price from courses')));
+        $this->assertTrue($queries->contains(fn ($sql) => str_starts_with($sql, 'select id, start from schedules')));
         $this->assertNotNull($hit);
         $this->assertSame('trial_schedule', $hit['source']);
         $this->assertTrue($hit['is_free']);
@@ -91,7 +97,11 @@ class FreeIntroBannerTest extends TestCase
             'webinar_date' => Carbon::parse('2026-09-01 18:30:00'),
         ]);
 
+        DB::enableQueryLog();
         $hit = NextIntroSession::resolve(useCache: false);
+        $queries = collect(DB::getQueryLog())->pluck('query')->map(fn ($sql) => strtolower(str_replace(['"', chr(96)], '', $sql)));
+        DB::disableQueryLog();
+        $this->assertTrue($queries->contains(fn ($sql) => str_starts_with($sql, 'select id, slug, title, webinar_date, webinar_label from landing_pages')));
         $this->assertNotNull($hit);
         $this->assertSame('landing_webinar', $hit['source']);
         $this->assertTrue($hit['is_free']);

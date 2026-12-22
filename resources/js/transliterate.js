@@ -18,7 +18,8 @@ function update() {
   const input = $('hub-transliterate-input');
   const text = input ? input.value : '';
   // Input is IAST: uppercase SLP1 letters encode different sounds.
-  const slp1 = text ? to_slp1(text.toLowerCase().normalize('NFC')) : '';
+  // Curly and modifier apostrophes also represent avagraha in IAST input.
+  const slp1 = text ? to_slp1(text.toLowerCase().normalize('NFC').replace(/[’ʼ]/g, "'")) : '';
   const devanagari = slp1 ? slp1_to_devanagari(slp1) : '';
 
   const elDeva = $('hub-result-deva');
