@@ -881,13 +881,22 @@ function exBuild(zone, b, exId) {
     var slots = w.parts.map(function () { return null; });
     var order = shuffle(w.parts.map(function (p, i) { return { p: p, i: i }; }));
     var placed = 0;
+    var wordSolved = false;
+    var checkedResult = null, checkedActions = null;
+    function clearCheck() {
+      if (checkedResult) checkedResult.remove();
+      if (checkedActions) checkedActions.remove();
+      checkedResult = null;
+      checkedActions = null;
+    }
     zone.innerHTML = '';
     zone.appendChild(el('div', 'quizq', 'Соберите слово по слогам:'));
     var slotsEl = el('div', 'build-slots');
     slots.forEach(function (_, i) {
       var s = el('div', 'slot'); s.dataset.i = i;
       s.onclick = function () {
-        if (slots[i]) { slots[i] = null; s.textContent = ''; s.classList.remove('filled'); placed--; syncPool(); }
+        if (wordSolved) return;
+        if (slots[i]) { clearCheck(); slots[i] = null; s.textContent = ''; s.classList.remove('filled'); placed--; syncPool(); }
       };
       slotsEl.appendChild(s);
     });
@@ -935,12 +944,15 @@ function exBuild(zone, b, exId) {
       });
     }
     function check() {
+      if (wordSolved) return;
+      clearCheck();
       var ok = slots.every(function (s, i) { return s === w.parts[i]; });
       var res = el('div', 'quizq', ok
         ? '<span style="color:var(--good)">✓ Верно!</span> <span class="dev">' + w.parts.join('') + '</span> — <b>' + esc(w.iast) + '</b>, ' + esc(w.ru)
         : '<span style="color:var(--bad)">Не тот порядок — щёлкните по слоту, чтобы убрать слог. Слово: <b>' + esc(w.iast) + '</b> (' + esc(w.ru) + ')</span>');
-      if (ok) { solved++; if (speakAvailable()) speak(w.parts.join('')); }
+      if (ok) { wordSolved = true; solved++; if (speakAvailable()) speak(w.parts.join('')); }
       zone.insertBefore(res, slotsEl);
+      checkedResult = res;
       var show = el('button', 'btn ghost', 'Показать слово');
       show.onclick = function () {
         res.innerHTML = 'Слово: <span class="dev">' + w.parts.join('') + '</span> — <b>' + esc(w.iast) + '</b>, ' + esc(w.ru);
@@ -952,6 +964,7 @@ function exBuild(zone, b, exId) {
       if (!ok) row.appendChild(show);
       row.appendChild(nb);
       zone.appendChild(row);
+      checkedActions = row;
     }
     zone.appendChild(slotsEl);
     zone.appendChild(pool);

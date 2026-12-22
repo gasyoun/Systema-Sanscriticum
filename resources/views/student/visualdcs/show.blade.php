@@ -46,7 +46,7 @@
                     <tbody>
                         @foreach(($item['cells'] ?? []) as $cell)
                             <tr class="border-t border-gray-100">
-                                <td class="py-2 pr-3 font-mono text-xs break-all">{{ $cell['cellId'] ?? ($cell['cell'] ?? '') }}</td>
+                                <th scope="row" class="py-2 pr-3 font-mono text-xs break-all text-left font-normal">{{ $cell['cellId'] ?? ($cell['cell'] ?? '') }}</th>
                                 <td class="py-2 break-words">
                                     @forelse(($cell['forms'] ?? []) as $form)
                                         <span class="mr-2">{{ is_array($form) ? ($form[1] ?? '') : $form }}</span>

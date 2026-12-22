@@ -106,6 +106,30 @@ class CourseCadenceTest extends TestCase
     }
 
     /** @test */
+    public function phase_counts_only_regular_sessions_at_the_starting_boundary(): void
+    {
+        $course = Course::factory()->create(['format' => 'live', 'is_visible' => true]);
+        for ($i = -4; $i < 12; $i++) {
+            Schedule::create([
+                'title' => 'Учебное занятие '.$i,
+                'course_id' => $course->id,
+                'start' => now()->addDays($i)->addHour(),
+            ]);
+        }
+        Schedule::create([
+            'title' => 'Обзорная встреча',
+            'course_id' => $course->id,
+            'start' => now()->subDays(5),
+            'is_overview' => true,
+        ]);
+        $cadence = CourseCadence::for($course);
+        $this->assertSame(4, $cadence->past());
+        $this->assertSame(12, $cadence->remaining());
+        $this->assertSame('starting', $cadence->phase());
+        $this->assertSame('Начало', $cadence->phaseLabel());
+    }
+
+    /** @test */
     public function progress_counts_what_is_left_not_what_was_promised(): void
     {
         $cadence = CourseCadence::for($this->gitaCourse());

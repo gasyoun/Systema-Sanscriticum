@@ -209,8 +209,8 @@ final class CourseCadence
             return null;
         }
 
-        $past = $this->past();
-        $remaining = $this->remaining();
+        $past = $this->pastIn($this->sessions);
+        $remaining = $this->sessions->count() - $past;
 
         // До старта «начало» ещё не наступило, после финала «конец» уже
         // случился (для него есть isFinished()). Плашка молчит в обоих краях.
