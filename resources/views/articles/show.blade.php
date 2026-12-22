@@ -238,7 +238,13 @@ document.addEventListener('click', function(e) {
     const items = [];
     headings.forEach(function(h, idx) {
         if (!h.id) {
-            h.id = 's' + (idx + 1);
+            const base = 's' + (idx + 1);
+            let id = base;
+            let suffix = 2;
+            while (document.getElementById(id)) {
+                id = base + '-' + suffix++;
+            }
+            h.id = id;
         }
         const li = document.createElement('li');
         const a = document.createElement('a');
