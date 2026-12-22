@@ -78,7 +78,7 @@ class RemindDstShifts extends Command
         }
 
         $transitionDate = $transition['date']->toDateString();
-        $title = filled($session->title) ? $session->title : 'занятие';
+        $title = e(filled($session->title) ? $session->title : 'занятие');
 
         // --- Stage 1: T−7 дней ---
         if ($now->gte($transition['date']->copy()->subDays(7)->timezone($tz)->startOfDay())
@@ -145,7 +145,8 @@ class RemindDstShifts extends Command
         if ($user->telegram_id) {
             $user->sendTelegramMessage($message);
         } elseif ($user->email) {
-            \Mail::to($user->email)->send(new DstShiftAlertMail($user, $message));
+            $plain = htmlspecialchars_decode(strip_tags($message), ENT_QUOTES);
+            \Mail::to($user->email)->send(new DstShiftAlertMail($user, $plain));
         }
 
         TzAlertSent::create([

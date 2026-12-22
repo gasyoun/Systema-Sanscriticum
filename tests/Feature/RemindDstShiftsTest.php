@@ -39,10 +39,13 @@ class RemindDstShiftsTest extends TestCase
 
         $this->artisan('tz:remind-dst-shifts')->assertSuccessful();
         Mail::assertNothingSent();
-        Schedule::create(['title' => 'Общий урок', 'start' => $transition->copy()->addHours(3), 'course_id' => $course->id]);
+        Schedule::create(['title' => 'Чтение & перевод <А>', 'start' => $transition->copy()->addHours(3), 'course_id' => $course->id]);
         $this->artisan('tz:remind-dst-shifts')->assertSuccessful();
-        Mail::assertSent(DstShiftAlertMail::class, fn ($mail) => $mail->hasTo($user->email)
-            && str_contains($mail->messageText, '«Общий урок»'));
+        $mail = Mail::sent(DstShiftAlertMail::class)->sole();
+        $mail->assertTo($user->email);
+        $mail->assertSeeInText('«Чтение & перевод <А>»');
+        $mail->assertSeeInText('06:00 вместо 05:00');
+        $mail->assertSeeInText('Общество ревнителей санскрита');
         Mail::assertSent(DstShiftAlertMail::class, 1);
         Http::assertNothingSent();
     }
@@ -67,9 +70,10 @@ class RemindDstShiftsTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-03-28 20:00', 'Europe/Madrid'));
         $this->artisan('tz:remind-dst-shifts')->assertSuccessful();
-        Mail::assertSent(DstShiftAlertMail::class, fn ($mail) => $mail->hasTo($user->email)
-            && str_contains($mail->messageText, '«0»')
-            && str_contains($mail->messageText, '<b>10:00</b> вместо 09:00'));
+        $mail = Mail::sent(DstShiftAlertMail::class)->sole();
+        $mail->assertTo($user->email);
+        $mail->assertSeeInText('«0»');
+        $mail->assertSeeInText('10:00 вместо 09:00');
         $this->assertDatabaseHas('tz_alerts_sent', [
             'user_id' => $user->id,
             'transition_date' => '2026-03-29',
