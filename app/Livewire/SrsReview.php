@@ -654,8 +654,8 @@ class SrsReview extends Component
             ? $service->previewIntervals(auth()->user(), $card)
             : [];
 
-        // Rebuild MC choices if empty (e.g. after Livewire dehydrate edge).
-        if ($this->mode === 'mc' && $card !== null && $deck !== null && $this->mcChoices === []) {
+        // A prepared queue already sampled this card, even when no alternatives exist.
+        if ($prepared === null && $this->mode === 'mc' && $card !== null && $deck !== null && $this->mcChoices === []) {
             $this->mcChoices = app(DistractorSampler::class)->choices($deck, $card, 3);
         }
 

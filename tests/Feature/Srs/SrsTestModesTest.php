@@ -360,6 +360,27 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_mc_samples_once_when_no_alternatives_exist_and_refresh_retries(): void
+    {
+        $deck = $this->makeDeckWithCards(2);
+        $second = $deck->cards()->latest('id')->firstOrFail();
+        $second->update(['fields' => ['iast' => 'sura', 'translation' => 'бог']]);
+        $user = User::factory()->create();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $round = Livewire::actingAs($user)->withQueryParams(['mode' => 'mc'])
+                ->test(SrsReview::class, ['slug' => 'test-deck'])->assertSet('mcChoices', []);
+            $samples = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'srs_cards')
+                && str_contains($query['query'], '"deck_id" = ? and "id" != ?'));
+        } finally {
+            DB::disableQueryLog();
+        }
+        $this->assertCount(1, $samples);
+        $second->update(['fields' => ['iast' => 'satya', 'translation' => 'истина']]);
+        $round->call('$refresh')->assertSee('Выберите перевод')->assertSee('истина');
+    }
+
     public function test_mc_offers_classic_when_only_the_correct_answer_remains(): void
     {
         $cards = $this->makeDeckWithCards(2)->cards()->orderBy('id')->get();
