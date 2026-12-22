@@ -368,6 +368,8 @@ class SrsTestModesTest extends TestCase
         Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'mc'])
             ->test(SrsReview::class, ['slug' => 'test-deck'])
             ->assertSet('mcChoices', [])->assertSee('Перейти в классику')
+            ->assertDontSee('Выберите перевод')->assertDontSeeHtml('wire:click="chooseMc(')
+            ->assertSee('Не удалось подобрать варианты ответа.')
             ->call('chooseMc', 0, $cards[0]->id)->call('setMode', 'classic')
             ->assertSet('mode', 'classic')->assertRedirect(url('/dvaram/koloda/test-deck'));
         $this->assertDatabaseCount('srs_review_logs', 0);
@@ -381,6 +383,7 @@ class SrsTestModesTest extends TestCase
         }
         $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'mc'])
             ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $round->assertSee('Выберите перевод')->assertDontSee('Не удалось подобрать варианты ответа.');
         $labels = array_column($round->get('mcChoices'), 'text');
         sort($labels, SORT_STRING);
         $this->assertSame(['0', '00', 'два слова', 'для всех'], $labels);
