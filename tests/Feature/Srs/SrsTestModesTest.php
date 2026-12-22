@@ -360,6 +360,19 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_guest_duplicate_grade_does_not_skip_the_next_card(): void
+    {
+        $ids = $this->makeDeckWithCards(2)->cards()->orderBy('id')->pluck('id');
+        Livewire::test(SrsReview::class, ['slug' => 'test-deck'])
+            ->assertSet('isGuest', true)
+            ->call('reveal')
+            ->call('grade', 3, $ids[0])
+            ->call('grade', 3, $ids[0])
+            ->assertSet('guestGraded', 1)
+            ->assertViewHas('card', fn ($card) => $card?->id === $ids[1]);
+        $this->assertDatabaseCount('srs_review_logs', 0);
+    }
+
     public function test_speed_timeout_grades_again(): void
     {
         $user = User::factory()->create();

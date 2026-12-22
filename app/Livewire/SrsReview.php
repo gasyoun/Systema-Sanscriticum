@@ -268,6 +268,9 @@ class SrsReview extends Component
         }
 
         if ($this->isGuest) {
+            if ($expectedCardId !== null && $this->guestQueue($deck)->first()?->id !== $expectedCardId) {
+                return;
+            }
             $this->guestGraded++;
             $this->resetCardUi();
 
