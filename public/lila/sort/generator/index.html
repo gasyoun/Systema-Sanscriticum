@@ -202,10 +202,36 @@
     statusEl.className = "status" + (kind ? " " + kind : "");
   }
 
+  var loadingEngine = false;
+  function retryEngine() {
+    if (loadingEngine) return;
+    loadingEngine = true;
+    setStatus("Загружаю движок упражнения…");
+    var script = document.createElement("script");
+    script.src = "../engine.js";
+    function finish() { loadingEngine = false; script.remove(); }
+    function failed() {
+      finish();
+      setStatus("Не удалось загрузить упражнение. Нажмите «Собрать и показать» ещё раз.", "err");
+    }
+    script.onload = function () {
+      if (!window.SortExercise || typeof window.SortExercise.mount !== "function") { failed(); return; }
+      finish();
+      build();
+    };
+    script.onerror = failed;
+    document.head.appendChild(script);
+  }
+
   function build() {
     var cfg = collect();
     var err = validate(cfg);
     if (err) { setStatus(err, "err"); dlBtn.disabled = jsonBtn.disabled = true; return; }
+    if (!window.SortExercise || typeof window.SortExercise.mount !== "function") {
+      dlBtn.disabled = jsonBtn.disabled = true;
+      retryEngine();
+      return;
+    }
     lastConfig = cfg;
     previewEl.innerHTML = "";
     var mountEl = document.createElement("div");
