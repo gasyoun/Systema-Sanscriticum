@@ -77,14 +77,20 @@ class SanskritGlossary
             return null;
         }
 
+        $glosses = array_values(array_filter((array) $entry['g'], 'is_string'));
+        if ($glosses === []) {
+            return null;
+        }
         $posRaw = $entry['pos'] ?? null;
+        $frequency = $entry['n'] ?? 0;
+        $slp1 = $entry['slp1'] ?? null;
 
         return [
-            'glosses' => array_values(array_filter((array) $entry['g'], 'is_string')),
-            'pos_raw' => $posRaw,
+            'glosses' => $glosses,
+            'pos_raw' => is_string($posRaw) ? $posRaw : null,
             'pos_label' => is_string($posRaw) ? (self::POS_RU[strtoupper($posRaw)] ?? null) : null,
-            'freq' => (int) ($entry['n'] ?? 0),
-            'slp1' => $entry['slp1'] ?? null,
+            'freq' => is_scalar($frequency) ? (int) $frequency : 0,
+            'slp1' => is_string($slp1) ? $slp1 : null,
         ];
     }
 
