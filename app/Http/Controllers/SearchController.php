@@ -46,9 +46,10 @@ class SearchController extends Controller
             return redirect()->route('search.form');
         }
 
-        $terms = preg_split('/[\s\p{Z}]+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $searchQuery = $this->normalizeSearchText($q);
+        $terms = preg_split('/[\s\p{Z}]+/u', $searchQuery, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $matched = collect(app(SearchIndexBuilder::class)->build())
-            ->filter(fn (array $item): bool => $this->matches($item, $q) || $this->matchesCourseTerms($item, $terms));
+            ->filter(fn (array $item): bool => $this->matches($item, $searchQuery) || $this->matchesCourseTerms($item, $terms));
 
         return view('search.results', [
             'q' => $q,
@@ -62,12 +63,21 @@ class SearchController extends Controller
     {
         foreach (['title', 'hint'] as $field) {
             $haystack = $item[$field] ?? null;
-            if (is_string($haystack) && $haystack !== '' && mb_stripos($haystack, $q) !== false) {
+            if (is_string($haystack) && $haystack !== '' && mb_stripos($this->normalizeSearchText($haystack), $q) !== false) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private function normalizeSearchText(string $text): string
+    {
+        if (class_exists(\Normalizer::class)) {
+            return \Normalizer::normalize($text, \Normalizer::FORM_C) ?: $text;
+        }
+
+        return $text;
     }
 
     /** @param  list<string>  $terms */
