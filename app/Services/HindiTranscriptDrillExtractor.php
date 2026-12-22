@@ -140,9 +140,12 @@ final class HindiTranscriptDrillExtractor
 
     public static function normalizeAnswer(string $value): string
     {
+        if (class_exists(\Normalizer::class)) {
+            $value = \Normalizer::normalize($value, \Normalizer::FORM_C) ?: $value;
+        }
         $value = trim(mb_strtolower($value));
         $value = str_replace('ё', 'е', $value);
-        $value = preg_replace('/[^\p{L}\p{N}\s]/u', '', $value) ?? $value;
+        $value = preg_replace('/[^\p{L}\p{M}\p{N}\s]/u', '', $value) ?? $value;
         $value = preg_replace('/\s+/u', ' ', $value) ?? $value;
 
         return trim($value);
