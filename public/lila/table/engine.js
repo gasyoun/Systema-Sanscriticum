@@ -253,8 +253,10 @@
         var tr = document.createElement("tr");
         for (var c = 0; c < nC; c++) {
           var val = String(cells[r][c] == null ? "" : cells[r][c]).trim();
-          var td = document.createElement("td");
-          if (isFixed(r, c)) {
+          var fixed = isFixed(r, c);
+          var td = document.createElement(fixed ? "th" : "td");
+          if (fixed) {
+            td.setAttribute("scope", r < fixedRows ? "col" : "row");
             td.className = "fixed" + (r < fixedRows ? " head-row" : "") + (c < fixedCols ? " head-col" : "");
             td.innerHTML = '<span class="fixed-text">' + esc(val) + "</span>";
           } else {
