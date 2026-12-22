@@ -20,11 +20,14 @@
         </p>
         <label for="faq-filter" class="sr-only">Поиск по вопросам</label>
         <input id="faq-filter"
-               type="search"
+               type="search" disabled
                autocomplete="off"
                placeholder="Начните печатать — например: запись, оплата, доступ…"
-               class="w-full rounded-2xl border border-gray-200 focus:border-brand focus:ring-brand px-4 py-3 text-sm text-gray-800 placeholder-gray-400"
+               class="w-full rounded-2xl border border-gray-200 focus:border-brand focus:ring-brand px-4 py-3 text-sm text-gray-800 placeholder-gray-400 disabled:opacity-60 disabled:cursor-not-allowed"
                oninput="window.__faqFilter(this.value)">
+        <noscript>
+            <p class="text-sm text-gray-500 mt-3">Для поиска по вопросам включите JavaScript. Все вопросы ниже доступны без поиска.</p>
+        </noscript>
         <p data-faq-empty hidden class="text-sm text-gray-500 mt-3">
             Ничего не нашлось по запросу. Напишите в чат поддержки — живой куратор поможет:
             <a class="text-brand font-bold underline" href="{{ route('student.dashboard') }}#chat">Поддержка</a>.
@@ -106,6 +109,9 @@
 
             if (empty) empty.hidden = q === '' || anyVisible;
         };
+
+        var filter = document.getElementById('faq-filter');
+        if (filter) filter.disabled = false;
     })();
 </script>
 @endpush
