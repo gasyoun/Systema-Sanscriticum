@@ -6,6 +6,7 @@ namespace Tests\Feature\Srs;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -35,7 +36,7 @@ class SkillDrillsCabinetFlagOnTest extends TestCase
         parent::tearDown();
     }
 
-    /** @test */
+    #[Test]
     public function route_is_reachable_when_flag_on_and_distinct_from_srs_review(): void
     {
         $this->assertTrue(config('features.games_skill_drills'));
@@ -49,7 +50,7 @@ class SkillDrillsCabinetFlagOnTest extends TestCase
         $this->assertNotSame('/dvaram/koloda', parse_url(route('student.skill-drills'), PHP_URL_PATH));
     }
 
-    /** @test */
+    #[Test]
     public function guest_is_redirected(): void
     {
         $this->get('/dvaram/skill-drills')->assertRedirect();

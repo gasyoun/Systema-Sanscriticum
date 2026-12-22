@@ -6,6 +6,7 @@ namespace Tests\Feature\Srs;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -20,7 +21,7 @@ class SkillDrillsCabinetTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+    #[Test]
     public function route_is_hidden_by_default(): void
     {
         $this->actingAs(User::factory()->create());
