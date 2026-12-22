@@ -30,6 +30,7 @@ class StorageUsageService
      *     total_bytes: int,
      *     total_limit_mb: int,
      *     total_level: string,
+     *     total_truncated: bool,
      *     free_disk_bytes: int|null,
      *     free_disk_level: string
      * }
@@ -111,6 +112,7 @@ class StorageUsageService
             'total_bytes' => $totalBytes,
             'total_limit_mb' => $totalLimitMb,
             'total_level' => $totalLevel,
+            'total_truncated' => $totalTruncated,
             'free_disk_bytes' => $freeBytes,
             'free_disk_level' => $freeLevel,
         ];
