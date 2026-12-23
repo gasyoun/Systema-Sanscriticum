@@ -335,6 +335,7 @@ class PaymentController extends Controller
                 $eligibleBeforeCapacity = $promo
                     && $promo->isCurrentlyActive()
                     && $promo->appliesToCourse($tariff->course->id ?? null, $tariff->block_number)
+                    && $promo->appliesToUser($user->id)
                     && ! $promo->redeemedByUser($user->id);
 
                 if (config('features.checkout_promo_reservations') && $eligibleBeforeCapacity) {
@@ -354,6 +355,7 @@ class PaymentController extends Controller
                 $applicable = $promo
                     && $promo->isValid()
                     && $promo->appliesToCourse($tariff->course->id ?? null, $tariff->block_number)
+                    && $promo->appliesToUser($user->id)
                     && ! $promo->redeemedByUser($user->id);
 
                 // Свежий pending с тем же кодом (гонка двух вкладок / возврат на
@@ -634,6 +636,10 @@ class PaymentController extends Controller
 
         if (! $promo->appliesToCourse($tariff->course->id ?? $tariff->course_id, $tariff->block_number)) {
             return 'промокод не действует для этого курса';
+        }
+
+        if (! $promo->appliesToUser($user?->id)) {
+            return 'промокод не найден или истек срок его действия';
         }
 
         if ($user !== null && $promo->redeemedByUser($user->id)) {

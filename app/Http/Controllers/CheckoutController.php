@@ -85,6 +85,7 @@ class CheckoutController extends Controller
             if ($promo
                 && $promo->isValid()
                 && $promo->appliesToCourse($tariff->course_id, $tariff->block_number)
+                && $promo->appliesToUser(Auth::id())
                 && ! $this->alreadyUsedByCurrentUser($promo)
             ) {
                 session()->put('promo_code', $promo->code);
@@ -153,7 +154,7 @@ class CheckoutController extends Controller
         $code = $this->normalizeCode($request->code);
         $promo = PromoCode::where('code', $code)->first();
 
-        if (! $promo || ! $promo->isValid()) {
+        if (! $promo || ! $promo->isValid() || ! $promo->appliesToUser(Auth::id())) {
             $message = 'Промокод не найден или истек срок его действия.';
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['ok' => false, 'message' => $message], 422);
@@ -316,7 +317,9 @@ class CheckoutController extends Controller
                 // Код валиден. Применяем, только если он подходит этому курсу
                 // И юзер его ещё не гасил (один человек — один раз). При несовпадении
                 // курса из сессии НЕ убираем — он может подойти на чекауте своего курса.
-                if ($promo->appliesToCourse($tariff->course_id, $tariff->block_number) && ! $this->alreadyUsedByCurrentUser($promo)) {
+                if ($promo->appliesToCourse($tariff->course_id, $tariff->block_number)
+                    && $promo->appliesToUser($user?->id)
+                    && ! $this->alreadyUsedByCurrentUser($promo)) {
                     $appliedPromo = $promo;
                     $priceWithPromo = $promo->calculateDiscountedPrice($finalPrice);
                     $discountAmount = $finalPrice - $priceWithPromo;
