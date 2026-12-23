@@ -19,6 +19,7 @@ use DOMDocument;
 use DOMXPath;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -112,10 +113,34 @@ class TeacherAnalyticsTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->actingAs(User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]));
 
-        $response = $this->get(TeacherAnalyticsPage::getUrl())->assertOk();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $response = $this->get(TeacherAnalyticsPage::getUrl())->assertOk();
+            $queries = DB::getQueryLog();
+        } finally {
+            DB::disableQueryLog();
+        }
+        $counts = array_filter($queries, static function (array $query): bool {
+            $sql = strtolower(str_replace(['"', chr(96)], '', $query['query']));
+
+            return str_starts_with($sql, 'select count(') && str_contains($sql, ' from lesson_views where ');
+        });
+        $this->assertCount(1, $counts, json_encode(array_column($counts, 'query')));
+
         $dom = new DOMDocument;
         $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new DOMXPath($dom);
+        foreach ([
+            'Студентов начали' => '2',
+            'Прошли ≥1 урок' => '2',
+            'Уроков в курсах' => '6',
+            'Прохождений уроков' => '3',
+        ] as $label => $value) {
+            $node = $xpath->query('//div[normalize-space(.)="'.$label.'"]/following-sibling::div[1]');
+            $this->assertCount(1, $node);
+            $this->assertSame($value, trim($node->item(0)->textContent));
+        }
         $rows = [];
         foreach ($xpath->query('//table[thead//th[normalize-space(.)="Прогресс"]]//tbody/tr') as $row) {
             $rows[] = array_map(

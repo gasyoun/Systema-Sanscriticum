@@ -159,14 +159,17 @@
     });
   }
 
-  function parseItems(text) {
-    return text.split("\n").map(function (line) {
+  function parseItems(text, invalidLines) {
+    return text.split("\n").map(function (line, i) {
       line = line.trim();
       if (!line) return null;
       var parts = line.split("|");
       var t = parts[0].trim();
       var h = parts.slice(1).join("|").trim();
-      if (!t) return null;
+      if (!t) {
+        if (invalidLines) invalidLines.push(i + 1);
+        return null;
+      }
       return h ? { text: t, hint: h } : { text: t };
     }).filter(Boolean);
   }
@@ -179,10 +182,14 @@
     };
     var pr = parseInt(document.getElementById("f-perround").value, 10);
     if (pr > 0) cfg.perRound = pr;
-    [].forEach.call(groupsEl.querySelectorAll(".group-card"), function (g) {
+    [].forEach.call(groupsEl.querySelectorAll(".group-card"), function (g, i) {
       var label = g.querySelector(".g-label").value.trim();
       var sub = g.querySelector(".g-sub").value.trim();
-      var items = parseItems(g.querySelector(".g-items").value);
+      var invalidLines = [];
+      var items = parseItems(g.querySelector(".g-items").value, invalidLines);
+      if (!cfg.validationError && invalidLines.length) {
+        cfg.validationError = "Группа " + (i + 1) + ": отсутствует текст карточки в строке " + invalidLines[0] + ".";
+      }
       if (label || items.length) {
         var grp = { label: label || "Без названия", items: items };
         if (sub) grp.sub = sub;
@@ -193,6 +200,7 @@
   }
 
   function validate(cfg) {
+    if (cfg.validationError) return cfg.validationError;
     var real = cfg.groups.filter(function (g) { return g.items.length; });
     if (real.length < 2) return "Нужны минимум две группы, в каждой хотя бы один элемент.";
     return null;
