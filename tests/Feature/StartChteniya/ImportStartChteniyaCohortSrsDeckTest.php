@@ -173,6 +173,7 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
             'Empty lemma_slp1 at line 3' => "pack\tlemma_slp1\na\tx\nb\n",
             'Empty pack at line 2' => "pack\tlemma_slp1\n  \tx\n",
             'Duplicate required column: pack' => "pack\tpack\tlemma_slp1\na\tb\tx\n",
+            'Duplicate optional column: gloss_ru' => "pack\tlemma_slp1\tgloss_ru\tgloss_ru\na\trAma\tРама\t\n",
         ];
         foreach ($cases as $error => $feed) {
             file_put_contents($this->fixturePath, $feed);

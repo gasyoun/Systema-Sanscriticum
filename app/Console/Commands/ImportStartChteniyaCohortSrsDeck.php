@@ -144,6 +144,11 @@ class ImportStartChteniyaCohortSrsDeck extends Command
                 throw new RuntimeException("Duplicate required column: {$column}");
             }
         }
+        foreach (array_diff(StartChteniyaSrsDeck::FIELDS, $required) as $column) {
+            if (count(array_keys($header, $column, true)) > 1) {
+                throw new RuntimeException("Duplicate optional column: {$column}");
+            }
+        }
 
         $rows = [];
         foreach ($lines as $index => $line) {
