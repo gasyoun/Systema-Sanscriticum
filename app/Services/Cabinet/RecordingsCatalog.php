@@ -141,8 +141,9 @@ final class RecordingsCatalog
         return Course::query()
             ->select('id', 'title', 'slug', 'format', 'is_completed')
             ->openInCabinet($user)
-            ->with(['lessons' => function ($q) {
-                $q->select('id', 'course_id', 'title', 'group_id', 'sort_order', 'created_at', 'homework_enabled', 'homework_prompt')
+            ->with(['lessons' => function ($q) use ($user) {
+                $q->releasedTo($user)
+                    ->select('id', 'course_id', 'title', 'group_id', 'sort_order', 'created_at', 'homework_enabled', 'homework_prompt')
                     ->orderBy('sort_order')
                     ->orderBy('created_at');
             }])
