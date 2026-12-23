@@ -41,6 +41,16 @@ class GiftCertificateController extends Controller
     {
         $this->abortUnlessEnabled();
 
+        // Форма уже отправляет гостя на вход. Прямой POST без сессии раньше
+        // доходил до redeem() с null и падал 500. Код при этом не гасился,
+        // но активация остаётся только для вошедшего получателя.
+        if (! Auth::check()) {
+            session()->put('url.intended', route('gift.activate'));
+
+            return redirect()->route('login')
+                ->with('success', 'Войдите или создайте аккаунт — и введите код из подарочного сертификата.');
+        }
+
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:64'],
         ]);
