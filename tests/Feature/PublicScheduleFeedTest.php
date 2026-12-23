@@ -282,6 +282,58 @@ class PublicScheduleFeedTest extends TestCase
         $this->assertSame('обычное', $rows->firstWhere('title', 'Поток Б #0')['kind']);
     }
 
+    public function test_cold_feed_skips_building_posts_for_archived_courses_without_changing_json(): void
+    {
+        $this->travelTo(now()->startOfHour());
+        config(['features.crm_trial_widget_public' => true]);
+
+        $teacher = Teacher::factory()->create();
+        $category = Category::factory()->create();
+        $regular = $this->makeSession('Текущий курс', $teacher, $category, minSize: 5);
+        // Keep a group-only upcoming session and a directly linked bookable overview.
+        $regular['schedule']->update(['course_id' => null]);
+        $trial = Schedule::create([
+            'title' => 'Пробное занятие',
+            'course_id' => $regular['course']->id,
+            'start' => now()->addDay(),
+            'is_overview' => true,
+        ]);
+        $regular['course']->update(['trial_schedule_id' => $trial->id]);
+
+        $coldRequest = function (): array {
+            Cache::flush();
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            try {
+                $json = $this->getJson(self::URL)->assertOk()->json();
+
+                return [$json, count(DB::getQueryLog())];
+            } finally {
+                DB::disableQueryLog();
+                DB::flushQueryLog();
+            }
+        };
+
+        [$before, $queriesBefore] = $coldRequest();
+        $this->assertSame(['обзорное', 'обычное'], array_column($before['data'], 'kind'));
+        $this->assertSame([true, false], array_column($before['data'], 'bookable'));
+
+        $archives = 8;
+        for ($i = 0; $i < $archives; $i++) {
+            $archived = $this->makeSession('Архивный курс '.$i, $teacher, $category);
+            $archived['schedule']->update(['start' => now()->subWeek(), 'end' => now()->subWeek()->addHours(2)]);
+        }
+
+        [$after, $queriesAfter] = $coldRequest();
+
+        $this->assertSame($before, $after);
+        $this->assertLessThanOrEqual(
+            $archives * 2,
+            $queriesAfter - $queriesBefore,
+            "Cold requests before/after adding archives: {$queriesBefore}/{$queriesAfter}"
+        );
+    }
+
     public function test_second_identical_request_is_served_from_cache(): void
     {
         $teacher = Teacher::factory()->create();
