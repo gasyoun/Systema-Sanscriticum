@@ -32,6 +32,18 @@ class DurationLabelTest extends TestCase
         $this->assertSame('1 год', DurationLabel::since($now->copy()->subDays(400), $now));
     }
 
+    public function test_month_and_year_units_change_only_at_complete_day_boundaries(): void
+    {
+        $now = Carbon::parse('2030-07-14 12:00:00', 'UTC');
+        $month = $now->copy()->subDays(30);
+        $year = $now->copy()->subDays(365);
+
+        $this->assertSame('4 недели', DurationLabel::since($month->copy()->addSecond(), $now));
+        $this->assertSame('1 месяц', DurationLabel::since($month, $now));
+        $this->assertSame('12 месяцев', DurationLabel::since($year->copy()->addSecond(), $now));
+        $this->assertSame('1 год', DurationLabel::since($year, $now));
+    }
+
     /** @test */
     public function never_emits_a_fractional_day_string(): void
     {
