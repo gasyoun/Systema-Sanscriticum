@@ -53,6 +53,7 @@ class SrsController extends Controller
         $lang = $word !== null ? self::PUBLIC_LANG_WORDS[$word] : 'sa';
 
         $decks = SrsDeck::query()
+            ->select(['id', 'slug', 'name', 'language', 'topic', 'size_tier', 'difficulty'])
             ->whereIn('visibility', ['system', 'public'])
             ->whereDoesntHave('children') // H7966: сегменты мега-деков вместо пустого родителя
             ->tap(fn ($q) => $this->applyLanguageFilter($q, $lang))
