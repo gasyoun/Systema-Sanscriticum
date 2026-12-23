@@ -11,15 +11,16 @@ use App\Models\User;
 use App\Services\DstShiftAdvisor;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * H4434 — DST-будильник (MG 09-09-2026).
  *
- * Ежедневный скан юзеров с эффективной зоной ≠ Europe/Moscow. Для каждого
- * находим следующий перевод часов (правила IANA его зоны), первое занятие
+ * Утром проверяем учеников с указанной зоной; вечером — только нужные зоны.
+ * Находим следующий перевод часов (правила IANA его зоны), первое занятие
  * после перехода и рассылаем 3 напоминания:
  *   - за 7 дней (в 10:00 МСК);
- *   - за день вечером (20:00 ЛОКАЛЬНОГО времени юзера);
+ *   - за день вечером (после 20:00 местного времени);
  *   - за час до занятия — как допстрока в существующем classes:remind-upcoming.
  *
  * Дедуп: tz_alerts_sent (user, transition_date, stage) — уникальный индекс.
@@ -27,7 +28,7 @@ use Illuminate\Support\Carbon;
  */
 class RemindDstShifts extends Command
 {
-    protected $signature = 'tz:remind-dst-shifts';
+    protected $signature = 'tz:remind-dst-shifts {--scheduled : Сохранить утренний скан и проверить только нужные вечерние зоны}';
 
     protected $description = 'Предупреждает нон-МСК учеников о переводе часов, задевающем их занятия (T−7д, T−1д вечером, T−1ч).';
 
@@ -39,15 +40,25 @@ class RemindDstShifts extends Command
             return self::SUCCESS;
         }
 
-        // Юзеры с явной нон-МСК зоной. Ни timezone, ни оверрайда — значит МСК
-        // или неизвестно; таких не тревожим (никаких догадок по IP).
-        $users = User::query()
-            ->where(function ($q) {
-                $q->whereNotNull('timezone')->orWhereNotNull('tz_override');
+        $now = Carbon::now('UTC');
+        $eveningZones = $this->option('scheduled') && $now->copy()->timezone('Europe/Moscow')->hour !== 10
+            ? $this->eveningZones($now)
+            : null;
+        if ($eveningZones === []) {
+            return self::SUCCESS;
+        }
+
+        User::query()
+            ->where(function ($q) use ($eveningZones) {
+                if ($eveningZones === null) {
+                    $q->whereNotNull('timezone')->orWhereNotNull('tz_override');
+                } else {
+                    $q->whereIn('timezone', $eveningZones)->orWhereIn('tz_override', $eveningZones);
+                }
             })
-            ->chunkById(200, function ($chunk, int $total): void {
+            ->chunkById(200, function ($chunk) use ($now, $eveningZones): void {
                 foreach ($chunk as $user) {
-                    $this->processUser($user);
+                    $this->processUser($user, $now, $eveningZones);
                 }
             });
 
@@ -56,15 +67,41 @@ class RemindDstShifts extends Command
         return self::SUCCESS;
     }
 
-    private function processUser(User $user): void
+    /** Зоны группируются по первому целому UTC-часу в местном окне 20:00–24:00. */
+    private function eveningZones(Carbon $now): array
+    {
+        $day = $now->copy()->startOfDay();
+        $byHour = Cache::remember('dst-alert:evening-zones:'.$day->toDateString(), $day->copy()->addDay(), static function () use ($day): array {
+            $hours = [];
+            foreach (\DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC) as $tz) {
+                $transition = DstShiftAdvisor::nextTransition($tz, $day);
+                if ($transition === null) {
+                    continue;
+                }
+
+                $tick = $transition['date']->copy()->subDay()->setTime(20, 0)->utc();
+                if ($tick->minute !== 0) {
+                    $tick->addHour()->startOfHour();
+                }
+                if ($tick->isSameDay($day)) {
+                    $hours[$tick->hour][] = $tz;
+                }
+            }
+
+            return $hours;
+        });
+
+        return $byHour[$now->hour] ?? [];
+    }
+
+    private function processUser(User $user, Carbon $now, ?array $eveningZones): void
     {
         $tz = $user->effectiveTimezone();
 
-        if ($tz === null || $tz === 'Europe/Moscow') {
+        if ($tz === null || $tz === 'Europe/Moscow' || ($eveningZones !== null && ! in_array($tz, $eveningZones, true))) {
             return;
         }
 
-        $now = Carbon::now('UTC');
         $transition = DstShiftAdvisor::nextTransition($tz, $now);
 
         if ($transition === null) {
@@ -87,7 +124,7 @@ class RemindDstShifts extends Command
         $title = e(filled($session->title) ? $session->title : 'занятие');
 
         // --- Stage 1: T−7 дней ---
-        if ($now->gte($transition['date']->copy()->subDays(7)->timezone($tz)->startOfDay())
+        if ($eveningZones === null && $now->gte($transition['date']->copy()->subDays(7)->timezone($tz)->startOfDay())
             && $now->lt($transition['date']->copy()->subDay())) {
             $this->sendOnce($user, $transitionDate, 'd7', function () use ($shift, $transition, $tz, $title): string {
                 return sprintf(
@@ -124,7 +161,7 @@ class RemindDstShifts extends Command
         // --- Stage 3: T−1 час — вшивается в 60-минутное напоминание (RemindUpcomingClasses).
         // Тут только маркер в БД для дедупа; текст допстроки шлет classes:remind-upcoming
         // через User::isNonMskTimezone() (см. buildText там же). Отдельного пинга нет.
-        if ($now->gte($session->start->copy()->subHour()) && $now->lt($session->start)) {
+        if ($eveningZones === null && $now->gte($session->start->copy()->subHour()) && $now->lt($session->start)) {
             TzAlertSent::firstOrCreate([
                 'user_id' => $user->id,
                 'transition_date' => $transitionDate,

@@ -42,9 +42,10 @@ trait SchedulesStudentsAndContent
             ->name('open-lesson-cards-zoom');
 
         // H4434 — DST-будильник нон-МСК ученикам (T−7д, T−1д вечером, T−1ч).
-        // Ежедневный скан: юзеров с явной зоной ~десятки, дедуп в tz_alerts_sent.
-        $schedule->command('tz:remind-dst-shifts')
-            ->dailyAt('10:00')
+        // Полный скан — в 10:00 МСК; остальные часы выбирают только местный вечер перед переходом.
+        $schedule->command('tz:remind-dst-shifts --scheduled')
+            ->hourly()
+            ->when(fn (): bool => (bool) config('features.dst_shift_alerts', false))
             ->withoutOverlapping(10)
             ->onOneServer()
             ->name('remind-dst-shifts');
