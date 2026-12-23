@@ -181,9 +181,17 @@ class ClassAttendanceService
      */
     public function dashboard(CarbonInterface $from, CarbonInterface $to, int $chronicThreshold, ?int $teacherId = null): array
     {
+        // Live classes still accept attendance; don't count them as completed misses.
+        $now = now();
         $schedules = Schedule::query()
             ->whereNotNull('start')
             ->whereBetween('start', [$from, $to])
+            ->where(function ($q) use ($now): void {
+                $q->where(fn ($dated) => $dated->whereColumn('end', '>', 'start')->where('end', '<', $now))
+                    ->orWhere(fn ($fallback) => $fallback
+                        ->where(fn ($end) => $end->whereNull('end')->orWhereColumn('end', '<=', 'start'))
+                        ->where('start', '<', $now->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS)));
+            })
             ->when($teacherId !== null, function ($query) use ($teacherId): void {
                 // H5087: преподаватель — только свои курсы/группы (основной или
                 // со-препод); teacher_id NULL у User -> пустой скоуп, не вся школа.
