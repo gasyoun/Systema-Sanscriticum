@@ -35,7 +35,9 @@ final class DictionaryLookupTool implements StudentAgentTool
             return ['ok' => false, 'reason' => 'empty_query'];
         }
 
-        $words = DictionaryWord::query()->with('dictionary');
+        $words = DictionaryWord::query()
+            ->with('dictionary')
+            ->whereHas('dictionary', fn ($query) => $query->where('is_active', true));
         $useFulltext = $words->getConnection()->getDriverName() === 'mysql'
             && mb_strlen($term) >= 3
             && strpbrk($term, '%_!') === false;
