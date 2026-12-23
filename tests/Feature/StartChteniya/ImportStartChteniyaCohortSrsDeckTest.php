@@ -152,6 +152,26 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
     }
 
     #[Test]
+    public function invalid_keys_fail_before_deck_creation(): void
+    {
+        config(['features.start_chteniya_cohort' => true]);
+        $this->entitleUser($this->cohortCourse());
+        $cases = [
+            'Missing required column: lemma_slp1' => "pack\tsurface\na\tx\n",
+            'Empty lemma_slp1 at line 3' => "pack\tlemma_slp1\na\tx\nb\n",
+            'Empty pack at line 2' => "pack\tlemma_slp1\n  \tx\n",
+            'Duplicate required column: pack' => "pack\tpack\tlemma_slp1\na\tb\tx\n",
+        ];
+        foreach ($cases as $error => $feed) {
+            file_put_contents($this->fixturePath, $feed);
+            $this->artisan('srs:import-start-chteniya-cohort', ['--path' => $this->fixturePath])
+                ->expectsOutputToContain($error)
+                ->assertFailed();
+            $this->assertSame(0, SrsDeck::query()->count());
+        }
+    }
+
+    #[Test]
     public function missing_pack_header_fails_before_deck_creation(): void
     {
         config(['features.start_chteniya_cohort' => true]);

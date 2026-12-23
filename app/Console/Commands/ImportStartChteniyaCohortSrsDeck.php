@@ -135,14 +135,18 @@ class ImportStartChteniyaCohortSrsDeck extends Command
         }
 
         $header = str_getcsv(array_shift($lines), "\t");
-        foreach (['pack', 'lemma_slp1'] as $column) {
+        $required = ['pack', 'lemma_slp1'];
+        foreach ($required as $column) {
             if (! in_array($column, $header, true)) {
                 throw new RuntimeException("Missing required column: {$column}");
+            }
+            if (count(array_keys($header, $column, true)) > 1) {
+                throw new RuntimeException("Duplicate required column: {$column}");
             }
         }
 
         $rows = [];
-        foreach ($lines as $line) {
+        foreach ($lines as $index => $line) {
             if ($line === '') {
                 continue;
             }
@@ -156,7 +160,13 @@ class ImportStartChteniyaCohortSrsDeck extends Command
             if (count($cells) !== count($header)) {
                 throw new RuntimeException("Column count mismatch in {$path}: ".$line);
             }
-            $rows[] = array_combine($header, $cells);
+            $row = array_combine($header, $cells);
+            foreach ($required as $column) {
+                if (blank($row[$column])) {
+                    throw new RuntimeException("Empty {$column} at line ".($index + 2));
+                }
+            }
+            $rows[] = $row;
         }
 
         return $rows;
