@@ -34,6 +34,11 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// An unavailable cache must not prevent a working network request.
+function matchShell(request) {
+  return caches.match(request, { cacheName: CACHE }).catch(() => undefined);
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') {
@@ -43,7 +48,10 @@ self.addEventListener('fetch', (event) => {
   // Navigations: network first, offline shell on failure.
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match('/offline.html', { cacheName: CACHE }))
+      fetch(req).catch(async () => (await matchShell('/offline.html')) ?? new Response(
+        'Нет подключения к интернету. Попробуйте ещё раз.',
+        { status: 503, headers: { 'Content-Type': 'text/plain; charset=UTF-8', 'Cache-Control': 'no-store' } }
+      ))
     );
     return;
   }
@@ -52,7 +60,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (SHELL.includes(url.pathname)) {
     event.respondWith(
-      caches.match(req, { cacheName: CACHE }).then((hit) => hit || fetch(req).then((res) => {
+      matchShell(req).then((hit) => hit || fetch(req).then((res) => {
         // A temporary 4xx/5xx must not poison future cache-first requests.
         if (!res.ok) return res;
         const copy = res.clone();
