@@ -61,11 +61,7 @@ final class TranscriptParser
      */
     private static function parseFromDisk(string $disk, string $path): array
     {
-        // Версия разбора, диск и mtime отделяют старую разбивку и перезалитые файлы.
-        $mtime = Storage::disk($disk)->lastModified($path);
-        $cacheKey = 'transcript_sentences:v3:'.$disk.':'.hash('sha256', $path).':'.$mtime;
-
-        return Cache::rememberForever($cacheKey, function () use ($disk, $path): array {
+        return Cache::rememberForever(self::cacheKey($disk, $path), function () use ($disk, $path): array {
             $data = json_decode(Storage::disk($disk)->get($path), true);
             $words = array_values(self::wordsFrom(is_array($data) ? $data : []));
 
@@ -96,6 +92,20 @@ final class TranscriptParser
 
             return $sentences;
         });
+    }
+
+    /** Forget the current parse after a successful overwrite, even if mtime did not change. */
+    public static function forgetCachedSentences(string $disk, string $path): void
+    {
+        Cache::forget(self::cacheKey($disk, $path));
+    }
+
+    private static function cacheKey(string $disk, string $path): string
+    {
+        // Версия разбора, диск и mtime отделяют старую разбивку и перезалитые файлы.
+        $mtime = Storage::disk($disk)->lastModified($path);
+
+        return 'transcript_sentences:v3:'.$disk.':'.hash('sha256', $path).':'.$mtime;
     }
 
     private static function wordText(mixed $word): string
