@@ -2,6 +2,8 @@
 
 @section('title', $title . ' — Общество ревнителей санскрита')
 @section('meta_description', $title)
+@section('og_title', $title . ' — Общество ревнителей санскрита')
+@section('og_description', $title)
 
 @push('head')
     <meta name="robots" content="index, follow">

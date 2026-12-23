@@ -24,7 +24,7 @@ final class VideoLinkNormalizer
 
         // Полные ссылки: youtube.com/watch?v=, youtu.be/, /embed/, /v/, /e/
         if (preg_match(
-            '#(?:youtube\.com/(?:[^/]+/.+/|(?:v|e(?:mbed)?)/|.*[?&]v=)|youtu\.be/)([A-Za-z0-9_-]{11})#i',
+            '~(?:youtube\.com/(?:[^/]+/.+/|(?:v|e(?:mbed)?)/|.*[?&]v=)|youtu\.be/)([A-Za-z0-9_-]{11})(?=["&?/\s#]|$)~i',
             $raw,
             $m
         )) {
