@@ -14,6 +14,7 @@ use App\Services\DebtPaymentResolver;
 use App\Services\StudentDebtsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -207,11 +208,91 @@ class StudentSelfDeferralTest extends TestCase
     }
 
     /** @test */
+    public function old_fulfilled_installment_group_does_not_make_new_flat_debt_an_installment(): void
+    {
+        config(['features.student_self_deferral' => true]);
+        $user = User::factory()->create();
+        $course = $this->plainDebt($user);
+        $group = (string) Str::uuid();
+
+        foreach ([3, 2] as $monthsAgo) {
+            PaymentPromise::create([
+                'user_id' => $user->id, 'course_id' => $course->id,
+                'promised_at' => now()->subMonths($monthsAgo)->toDateString(),
+                'amount' => 2400,
+                'status' => PaymentPromise::STATUS_FULFILLED,
+                'installment_group_id' => $group,
+            ]);
+        }
+
+        $before = app(StudentDebtsService::class)->forUser($user)->firstWhere('course_id', $course->id);
+        $this->assertFalse($before->has_arrangement);
+        $this->assertFalse($before->is_installment, 'Оплаченная старая группа — не рассрочка нового долга.');
+
+        $this->actingAs($user)
+            ->post($this->deferUrl($course), ['new_date' => '2026-12-30'])
+            ->assertSessionHas('success');
+
+        $after = app(StudentDebtsService::class)->forUser($user)->firstWhere('course_id', $course->id);
+        $this->assertTrue($after->has_arrangement);
+        $this->assertFalse($after->is_installment);
+
+        $html = $this->actingAs($user)->get(route('student.access'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="debt-promise-date"', $html);
+        $this->assertStringNotContainsString('data-testid="installment-schedule"', $html);
+        $this->assertStringContainsString('Оплата до 30.12.2026', $html);
+    }
+
+    /** @test */
     public function unreliable_student_cannot_self_defer(): void
     {
         config(['features.student_self_deferral' => true]);
         $user = User::factory()->create(['is_unreliable' => true]);
         $course = $this->plainDebt($user);
+
+        $this->actingAs($user)->get(route('student.access'))
+            ->assertOk()
+            ->assertDontSee('debt-self-defer', false);
+
+        $this->actingAs($user)
+            ->post($this->deferUrl($course), ['new_date' => '2026-12-30'])
+            ->assertRedirect(route('student.access').'#debt-course-'.$course->id)
+            ->assertSessionHas('error');
+
+        $this->assertSame(0, PaymentPromise::where('user_id', $user->id)->count());
+    }
+
+    /** @test */
+    public function multi_block_flat_debt_does_not_get_self_defer(): void
+    {
+        // Одиночное обещание платится как ОДИН блок (resolveKeyAndBlocks →
+        // blocksToOpen=1): многоблочный долг так отсрочить нельзя, иначе
+        // оплата полной суммы открыла бы только первый блок.
+        config(['features.student_self_deferral' => true]);
+        $user = User::factory()->create();
+
+        $course = Course::factory()->create(['is_active' => true, 'title' => 'Синтаксис санскрита']);
+        CourseBlock::factory()->for($course)->create(['number' => 1]);
+        CourseBlock::factory()->for($course)->create(['number' => 2]);
+        CourseBlock::factory()->for($course)->current()->create(['number' => 3]);
+
+        Payment::create([
+            'user_id' => $user->id, 'course_id' => $course->id,
+            'amount' => 4000, 'tariff' => 'block_1', 'status' => 'paid',
+            'start_block' => 1, 'end_block' => 1, 'is_conditional' => false,
+        ]);
+        Tariff::create([
+            'course_id' => $course->id, 'title' => 'Блок 2', 'type' => 'block',
+            'block_number' => 2, 'price' => 4000, 'is_active' => true,
+        ]);
+        Tariff::create([
+            'course_id' => $course->id, 'title' => 'Блок 3', 'type' => 'block',
+            'block_number' => 3, 'price' => 5000, 'is_active' => true,
+        ]);
+
+        $debt = app(StudentDebtsService::class)->forUser($user)->firstWhere('course_id', $course->id);
+        $this->assertSame([2, 3], $debt->debt_block_numbers);
+        $this->assertNull(app(DebtPaymentResolver::class)->optionsFor($debt, $user)['self_defer']);
 
         $this->actingAs($user)->get(route('student.access'))
             ->assertOk()
