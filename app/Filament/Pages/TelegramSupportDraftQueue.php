@@ -9,6 +9,7 @@ use App\Models\TelegramSupportMessage;
 use App\Services\Support\HumanSend\HumanSendAuthorization;
 use App\Services\Support\HumanSend\SupportHumanSendService;
 use App\Services\Support\SupportHintSendButton;
+use App\Support\RoleGate;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
@@ -64,7 +65,7 @@ class TelegramSupportDraftQueue extends Page
         // Тот же гейт, что у «Аналитики» (преподаватель не видит поддержку),
         // плюс собственный флаг: пока он выключен, пункта меню нет.
         return (bool) config('features.support_draft_queue', false)
-            && auth()->user()?->isTeacher() !== true;
+            && RoleGate::supportStaff();
     }
 
     public static function shouldRegisterNavigation(): bool

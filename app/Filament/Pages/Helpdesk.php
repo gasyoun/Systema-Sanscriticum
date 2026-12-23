@@ -22,6 +22,7 @@ use App\Services\Support\SupportConversationTopicService;
 use App\Services\Support\SupportFollowUpService;
 use App\Services\Support\SupportReplyService;
 use App\Services\Support\UnifiedInboxReader;
+use App\Support\RoleGate;
 use App\Support\Roles;
 use App\Support\TelegramTransport;
 use App\Support\UnifiedMessage;
@@ -51,7 +52,7 @@ class Helpdesk extends Page
     // Скрываем пункт меню и блокируем роут для преподавателей.
     public static function canAccess(): bool
     {
-        return auth()->user()?->isTeacher() !== true;
+        return RoleGate::supportStaff();
     }
 
     public $activeUserId = null;
