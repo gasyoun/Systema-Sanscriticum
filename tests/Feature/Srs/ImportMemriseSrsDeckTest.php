@@ -11,6 +11,7 @@ use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
@@ -98,9 +99,17 @@ class ImportMemriseSrsDeckTest extends TestCase
 
     public function test_missing_manifest_fails_cleanly(): void
     {
-        $exit = Artisan::call('srs:import-memrise', ['path' => sys_get_temp_dir()]);
+        $directory = sys_get_temp_dir().DIRECTORY_SEPARATOR.'memrise-empty-'.bin2hex(random_bytes(8));
+        $this->assertTrue(mkdir($directory, 0700));
 
-        $this->assertSame(1, $exit);
-        $this->assertSame(0, SrsDeck::count());
+        try {
+            $exit = Artisan::call('srs:import-memrise', ['path' => $directory]);
+
+            $this->assertSame(1, $exit);
+            $this->assertStringContainsString('manifest.json not found at '.$directory.DIRECTORY_SEPARATOR.'manifest.json', Artisan::output());
+            $this->assertSame(0, SrsDeck::count());
+        } finally {
+            File::deleteDirectory($directory);
+        }
     }
 }

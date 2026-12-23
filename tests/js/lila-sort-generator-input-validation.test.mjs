@@ -151,3 +151,44 @@ test('generator reports nonblank line without card text instead of silently omit
     assert.equal(Object.hasOwn(config,'validationError'),false);
     assert.deepEqual(config.groups[1].items.at(-1),{text:'देवी',hint:'goddess | feminine'});
 });
+
+test('generator disables outdated exports until the author rebuilds the edited exercise', () => {
+    const { ids } = fixture();
+    const available = (expected) => {
+        assert.equal(!ids.download.disabled, expected);
+        assert.equal(!ids['copy-json'].disabled, expected);
+        if (!expected) assert.match(ids.status.textContent, /Настройки изменились.*Собрать и показать/);
+    };
+
+    ids['load-example'].click();
+    available(true);
+    const previous = ids.preview.children[0];
+
+    ids['f-task'].value = 'Новое задание';
+    ids['f-task'].oninput?.();
+    available(false);
+    assert.equal(ids.preview.children[0], previous);
+    ids.build.click();
+    available(true);
+    assert.equal(ids.preview.querySelector('.task').textContent, 'Новое задание');
+
+    const items = ids.groups.querySelector('.g-items');
+    items.value += '\nदेवः';
+    ids.groups.oninput?.({ target: items });
+    available(false);
+    ids.build.click();
+    available(true);
+    assert.equal(ids.preview.querySelectorAll('.card').length, 10);
+
+    ids.groups.querySelectorAll('.group-card').at(-1).querySelector('.remove').click();
+    available(false);
+    ids.build.click();
+    available(true);
+    assert.equal(ids.preview.querySelectorAll('.card').length, 7);
+
+    ids['add-group'].click();
+    available(false);
+    ids.build.click();
+    available(true);
+    assert.equal(ids.preview.querySelectorAll('.card').length, 7);
+});
