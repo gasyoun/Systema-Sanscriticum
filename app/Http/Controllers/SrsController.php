@@ -215,7 +215,10 @@ class SrsController extends Controller
                     'deck' => $deck,
                     'total_cards' => $totalCards,
                     'reviewed_cards' => $reviewedCards,
-                    'progress_pct' => $totalCards > 0 ? (int) round($reviewedCards / $totalCards * 100) : 0,
+                    // Never display a full bar while any card remains unreviewed.
+                    'progress_pct' => $totalCards > 0
+                        ? min($reviewedCards < $totalCards ? 99 : 100, (int) round($reviewedCards / $totalCards * 100))
+                        : 0,
                     'total_reviews' => $totalReviews,
                     'correct' => $correct,
                     'incorrect' => $incorrect,

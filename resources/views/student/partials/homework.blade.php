@@ -311,11 +311,11 @@
                 @endif
 
                 <div class="mt-4">
-                    <label class="flex flex-col items-center justify-center gap-2 w-full rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50 hover:border-brand hover:bg-orange-50/30 transition-colors p-6 cursor-pointer">
+                    <label class="flex flex-col items-center justify-center gap-2 w-full rounded-2xl border-2 border-dashed border-gray-200 bg-gray-50/50 hover:border-brand hover:bg-orange-50/30 focus-within:ring-2 focus-within:ring-brand transition-colors p-6 cursor-pointer">
                         <i class="fas fa-cloud-arrow-up text-2xl text-gray-400"></i>
                         <span class="text-sm font-semibold text-gray-600">Прикрепить файлы (фото, видео, аудио, PDF, документы)</span>
                         <span class="text-xs text-gray-400">До {{ $hwMaxFiles }} файлов, каждый до {{ $hwMaxFileMb }} МБ, всего до {{ $hwTotalMaxMb }} МБ — можно добавлять по одному, разными форматами</span>
-                        <input type="file" name="files[]" multiple class="hidden" x-ref="picker"
+                        <input type="file" name="files[]" multiple class="sr-only" x-ref="picker"
                                accept="{{ $hwAccept }}"
                                x-on:change="add($event.target)">
                     </label>

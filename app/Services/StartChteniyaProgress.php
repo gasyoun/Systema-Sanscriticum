@@ -103,6 +103,7 @@ final class StartChteniyaProgress
 
         DB::table('activity_events')
             ->where('event_type', ActivityEvent::TYPE_READING_TOKEN_LOOKUP)
+            ->select('id', 'user_id', 'event_data')
             ->orderBy('id')
             ->each(function ($row) use (&$byLemma): void {
                 $data = json_decode((string) $row->event_data, true) ?: [];

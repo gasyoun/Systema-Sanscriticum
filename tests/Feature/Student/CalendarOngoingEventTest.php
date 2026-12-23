@@ -30,6 +30,19 @@ class CalendarOngoingEventTest extends TestCase
         return [$user, $group];
     }
 
+    public function test_calendar_renders_copy_control_and_a_status_for_its_result(): void
+    {
+        $response = $this->actingAs(User::factory()->create())->get(route('student.calendar'))->assertOk();
+        $page = new Crawler($response->getContent());
+        $button = $page->filter('button#student-calendar-copy-link');
+        $status = $page->filter('#student-calendar-copy-status[role="status"]');
+
+        $this->assertSame('Скопировать ссылку', $button->text());
+        $this->assertSame($response->viewData('feedUrl'), $button->attr('data-feed-url'));
+        $this->assertCount(1, $status);
+        $this->assertSame('', $status->text());
+    }
+
     public function test_dashboard_keeps_the_current_group_event_until_the_default_end(): void
     {
         config(['features.cabinet_hybrid' => true]);

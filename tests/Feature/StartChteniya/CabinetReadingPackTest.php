@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -110,6 +111,12 @@ class CabinetReadingPackTest extends TestCase
         $response->assertOk();
         $response->assertSee('Hitopadeśa — Prastāvikā (opening)');
         $response->assertSee('/dvaram/reading/hitopadesa-0');
+        $page = new Crawler($response->getContent());
+        $link = $page->filter('a[href="'.route('student.reading.pack', 'hitopadesa-0').'"]');
+        $this->assertCount(1, $link);
+        $metadata = $link->filter('span')->last();
+        $this->assertSame('125 предл. · 900 слов · разобрано 0%', $metadata->text());
+        $this->assertContains('text-gray-400', explode(' ', $metadata->attr('class')));
     }
 
     #[Test]

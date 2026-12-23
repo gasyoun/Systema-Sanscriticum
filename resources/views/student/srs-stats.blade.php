@@ -31,7 +31,10 @@
                     </div>
 
                     {{-- Прогресс-бар --}}
-                    <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden mb-6">
+                    <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden mb-6"
+                         role="progressbar" aria-label="Прогресс колоды {{ $s['deck']->name }}"
+                         aria-valuemin="0" aria-valuenow="{{ $s['reviewed_cards'] }}"
+                         aria-valuemax="{{ $s['total_cards'] }}">
                         <div class="h-full bg-brand rounded-full transition-all"
                              style="width: {{ $s['progress_pct'] }}%"></div>
                     </div>
