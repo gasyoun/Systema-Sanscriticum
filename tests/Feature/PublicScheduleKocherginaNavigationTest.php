@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\Group;
+use App\Models\Lesson;
 use App\Models\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -52,6 +53,48 @@ class PublicScheduleKocherginaNavigationTest extends TestCase
             ->getContent();
 
         $this->assertRecognisableReturnLink($html);
+    }
+
+    public function test_schedule_inflects_remaining_textbook_lessons(): void
+    {
+        config(['features.schedule_full_post' => true]);
+        $expectations = [
+            39 => '1 урок',
+            37 => '3 урока',
+            29 => '11 уроков',
+            19 => '21 урок',
+            40 => '0 уроков',
+            0 => null,
+        ];
+
+        foreach (array_keys($expectations) as $cursor) {
+            $course = Course::factory()->create([
+                'title' => 'Грамматика по Кочергиной '.(980 + $cursor),
+                'is_active' => true,
+                'is_visible' => true,
+            ]);
+            $group = Group::factory()->create(['name' => 'Синтетическая группа '.$cursor]);
+            $course->groups()->attach($group->id);
+            Lesson::create([
+                'title' => 'Синтетическое занятие',
+                'course_id' => $course->id,
+                'lesson_date' => now()->subDay(),
+                'textbook_lesson' => $cursor ?: null,
+            ]);
+        }
+
+        $html = $this->get('/raspisanie/kochergina')->assertOk()->getContent();
+        $page = new Crawler($html);
+        foreach ($expectations as $cursor => $expected) {
+            $canvas = $page->filter('[data-kg-group="Синтетическая группа '.$cursor.'"] .kg-canvas');
+            $this->assertCount(1, $canvas);
+            $this->assertSame($cursor > 0 ? 'Урок '.$cursor.' из 40' : 'Урок —', $canvas->filter('strong')->text());
+            if ($expected === null) {
+                $this->assertStringNotContainsString('до конца учебника', $canvas->text());
+            } else {
+                $this->assertStringContainsString('· '.$expected.' до конца учебника', $canvas->text());
+            }
+        }
     }
 
     private function assertRecognisableReturnLink(string $html): void
