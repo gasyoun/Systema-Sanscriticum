@@ -123,6 +123,7 @@ class GenerateCertificatesArchive implements ShouldBeUnique, ShouldQueue
         $temporaryZipPath = $zipPath.'.tmp';
 
         if (Storage::disk('local')->exists($relativePath)) {
+            Storage::disk('local')->put('archives/'.$fileName.'.owner', (string) $this->adminUserId);
             $this->notifyArchiveReady($group, $certificates->count(), $fileName);
 
             return;
@@ -172,6 +173,8 @@ class GenerateCertificatesArchive implements ShouldBeUnique, ShouldQueue
         if (! rename($temporaryZipPath, $zipPath)) {
             throw new \RuntimeException("Не удалось опубликовать ZIP-архив: {$zipPath}");
         }
+
+        Storage::disk('local')->put('archives/'.$fileName.'.owner', (string) $this->adminUserId);
 
         // 4. Отправляем уведомление админу
         $this->notifyArchiveReady($group, $certificates->count(), $fileName);
