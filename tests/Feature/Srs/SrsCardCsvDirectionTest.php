@@ -15,6 +15,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use League\Csv\Bom;
+use League\Csv\Reader;
+use League\Csv\Writer;
 use Tests\TestCase;
 
 class SrsCardCsvDirectionTest extends TestCase
@@ -29,19 +32,31 @@ class SrsCardCsvDirectionTest extends TestCase
         $source = new SrsCard;
         $source->deck_id = $deck->id;
         $source->direction = 'back_front';
-        $source->fields = ['translation' => 'наука'];
+        $source->fields = ['translation' => "учение,\n\"наука\"", 'iast' => 'śāstra'];
         $labels = [];
         foreach (SrsCardExporter::getColumns() as $column) {
             $labels[$column->getName()] = $column->getLabel();
         }
         $export = new SrsCardExporter(new Export, $labels, []);
-        $row = array_combine($labels, $export($source));
+        $writer = Writer::fromString();
+        $writer->setOutputBOM(Bom::Utf8);
+        $writer->insertOne(array_values($labels));
+        $writer->insertOne($export($source));
+        $csv = Reader::fromString($writer->toString());
+        $csv->setHeaderOffset(0);
+        $this->assertSame(Bom::Utf8->value, $csv->getInputBOM());
+        $this->assertSame(array_values($labels), $csv->getHeader());
+        $labels = $csv->getHeader();
+        $row = $csv->first();
         $map = [];
         foreach (SrsCardImporter::getColumns() as $column) {
             $map[$column->getName()] = collect($labels)->first(fn ($label) => in_array(Str::lower($label), $column->getGuesses(), true));
         }
         $import = new SrsCardImporter(new Import, $map, []);
         $import($row);
-        $this->assertSame('back_front', SrsCard::query()->sole()->direction);
+        $saved = SrsCard::query()->sole();
+        $this->assertSame('back_front', $saved->direction);
+        $this->assertSame($source->fields['translation'], $saved->fields['translation']);
+        $this->assertSame('śāstra', $saved->fields['iast']);
     }
 }
