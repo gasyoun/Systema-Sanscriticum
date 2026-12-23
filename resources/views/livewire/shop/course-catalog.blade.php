@@ -344,6 +344,8 @@
                 ];
                 // Группируем всю выдачу; порядок секций фиксирован
                 $grouped = $courses->groupBy(fn ($c) => $c->format ?: 'other');
+                // Общий бюджет на обложки по всему каталогу, включая разные секции.
+                $remainingEagerCovers = 4;
                 $orderedKeys = collect(['live', 'enrolling', 'recorded', 'other'])
                     ->merge($grouped->keys())
                     ->unique()
@@ -371,6 +373,13 @@
                          колонки дают ~490px на карточку. --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-7">
                         @foreach($grouped[$key] as $course)
+                            @php
+                                // Типографская заглушка не загружает изображение и не тратит бюджет.
+                                $eagerCover = $remainingEagerCovers > 0 && (bool) $course->catalogBadgeUrl();
+                                if ($eagerCover) {
+                                    $remainingEagerCovers--;
+                                }
+                            @endphp
                             <x-shop.course-card
                                 :course="$course"
                                 :purchasedByCourse="$purchasedByCourse"
@@ -379,7 +388,7 @@
                                 :nextStep="$nextStepByCourse[$course->id] ?? []"
                                 :cadence="$cadenceByCourse[$course->id] ?? null"
                                 :favoriteKeys="$favoriteKeys"
-                                :eager="$loop->index < 4"
+                                :eager="$eagerCover"
                                 :waitlist="$waitlistByCourse[$course->id] ?? null"
                                 :votedWaitlistIds="$votedWaitlistIds"
                                 :votedWaitlistPrefs="$votedWaitlistPrefs"

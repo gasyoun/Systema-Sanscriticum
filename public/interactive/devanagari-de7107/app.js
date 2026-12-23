@@ -536,29 +536,38 @@ function makeWriteCanvas(container, size, initialGlyph) {
   draw();
 
   /* рисование */
-  var drawing = false, last = null;
+  var activePointer = null, last = null;
   function pos(e) {
     var rect = cv.getBoundingClientRect();
-    var p = e.touches ? e.touches[0] : e;
-    return { x: (p.clientX - rect.left) * (size / rect.width), y: (p.clientY - rect.top) * (size / rect.height) };
+    return { x: (e.clientX - rect.left) * (size / rect.width), y: (e.clientY - rect.top) * (size / rect.height) };
   }
   function stroke(from, to) {
     var ctx = cv.getContext('2d');
     ctx.strokeStyle = '#2b2620'; ctx.lineWidth = thick; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke();
   }
-  function down(e) { drawing = true; last = pos(e); if (e.touches) e.preventDefault(); }
-  function move(e) {
-    if (!drawing) return;
-    var p = pos(e); stroke(last, p); last = p;
-    if (e.touches) e.preventDefault();
+  function down(e) {
+    if (activePointer !== null || e.isPrimary === false || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    activePointer = e.pointerId;
+    last = pos(e);
+    cv.setPointerCapture(activePointer);
+    e.preventDefault();
   }
-  function up() { drawing = false; }
-  cv.addEventListener('mousedown', down); cv.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', up);
-  cv.addEventListener('touchstart', down, { passive: false });
-  cv.addEventListener('touchmove', move, { passive: false });
-  cv.addEventListener('touchend', up);
+  function move(e) {
+    if (activePointer !== e.pointerId) return;
+    var p = pos(e); stroke(last, p); last = p;
+    e.preventDefault();
+  }
+  function up(e) {
+    if (activePointer !== e.pointerId) return;
+    activePointer = null; last = null;
+    if (cv.hasPointerCapture(e.pointerId)) cv.releasePointerCapture(e.pointerId);
+  }
+  cv.addEventListener('pointerdown', down);
+  cv.addEventListener('pointermove', move);
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  cv.addEventListener('lostpointercapture', up);
 
   /* элементы управления */
   var pickWrap = el('div', 'letterpick');

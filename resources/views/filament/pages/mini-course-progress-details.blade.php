@@ -7,7 +7,23 @@
     ];
 @endphp
 
-<div style="font-family:inherit;max-width:1100px">
+<style>
+    .mini-course-progress-details {
+        --mini-progress-strong: #111827;
+        --mini-progress-muted: #475569;
+        --mini-progress-success: #047857;
+        --mini-progress-warning: #92400e;
+        --mini-progress-divider: #e2e8f0;
+    }
+    .dark .mini-course-progress-details {
+        --mini-progress-strong: #e5e7eb;
+        --mini-progress-muted: #cbd5e1;
+        --mini-progress-success: #6ee7b7;
+        --mini-progress-warning: #fcd34d;
+        --mini-progress-divider: #3f3f46;
+    }
+</style>
+<div class="mini-course-progress-details" style="font-family:inherit;max-width:1100px">
 
     {{-- Шапка: кто и когда --}}
     <div style="display:flex;flex-wrap:wrap;gap:10px 26px;margin-bottom:18px;padding:14px 18px;background:#f8fafc;border-radius:12px;font-size:14px;color:#334155">
@@ -18,49 +34,49 @@
     </div>
 
     {{-- Уроки --}}
-    <h3 style="margin:0 0 10px;font-size:16px;font-weight:800;color:#111827">Уроки</h3>
+    <h3 style="margin:0 0 10px;font-size:16px;font-weight:800;color:var(--mini-progress-strong)">Уроки</h3>
     <div style="margin-bottom:20px">
         @foreach ($details['lessons'] as $lesson)
-            <div style="display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
-                <span style="color:{{ $lesson['completed'] ? '#059669' : '#cbd5e1' }};font-weight:800;width:18px">
+            <div style="display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--mini-progress-divider);font-size:14px">
+                <span style="color:{{ $lesson['completed'] ? 'var(--mini-progress-success)' : 'var(--mini-progress-muted)' }};font-weight:800;width:18px">
                     {{ $lesson['completed'] ? '✓' : '○' }}
                 </span>
-                <span style="flex:1;color:{{ $lesson['completed'] ? '#111827' : '#94a3b8' }}">{{ $lesson['title'] }}</span>
+                <span style="flex:1;color:{{ $lesson['completed'] ? 'var(--mini-progress-strong)' : 'var(--mini-progress-muted)' }}">{{ $lesson['title'] }}</span>
                 @if ($lesson['date'])
-                    <span style="color:#94a3b8;font-size:12px">{{ $lesson['date'] }}</span>
+                    <span style="color:var(--mini-progress-muted);font-size:12px">{{ $lesson['date'] }}</span>
                 @endif
             </div>
         @endforeach
     </div>
 
     {{-- Попытки квизов --}}
-    <h3 style="margin:22px 0 10px;font-size:16px;font-weight:800;color:#111827">Попытки квизов</h3>
+    <h3 style="margin:22px 0 10px;font-size:16px;font-weight:800;color:var(--mini-progress-strong)">Попытки квизов</h3>
     @if (count($details['attempts']) > 0)
         <div style="margin-bottom:20px">
             @foreach ($details['attempts'] as $a)
-                <div style="display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
-                    <span style="min-width:60px;color:{{ $a['passed'] ? '#059669' : '#d97706' }};font-weight:800">
+                <div style="display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--mini-progress-divider);font-size:14px">
+                    <span style="min-width:60px;color:{{ $a['passed'] ? 'var(--mini-progress-success)' : 'var(--mini-progress-warning)' }};font-weight:800">
                         {{ $a['score'] }}/{{ $a['total'] }}
                     </span>
-                    <span style="flex:1;color:#111827">{{ $a['title'] }}</span>
-                    <span style="color:#94a3b8;font-size:12px">{{ $a['date'] }}</span>
+                    <span style="flex:1;color:var(--mini-progress-strong)">{{ $a['title'] }}</span>
+                    <span style="color:var(--mini-progress-muted);font-size:12px">{{ $a['date'] }}</span>
                 </div>
             @endforeach
         </div>
     @else
-        <p style="margin:0 0 20px;font-size:14px;color:#94a3b8">Попыток пока не было.</p>
+        <p style="margin:0 0 20px;font-size:14px;color:var(--mini-progress-muted)">Попыток пока не было.</p>
     @endif
 
     {{-- Домашки --}}
     @if (count($details['homework']) > 0)
-        <h3 style="margin:22px 0 10px;font-size:16px;font-weight:800;color:#111827">Домашние задания</h3>
+        <h3 style="margin:22px 0 10px;font-size:16px;font-weight:800;color:var(--mini-progress-strong)">Домашние задания</h3>
         <div style="margin-bottom:20px">
             @foreach ($details['homework'] as $h)
                 @php($stRu = $STATUS_RU[$h['status']] ?? $h['status'])
-                <div style="display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:14px">
-                    <span style="flex:1;color:#111827">{{ $h['lesson'] }}</span>
-                    <span style="min-width:110px;font-weight:700;color:{{ $h['status'] === 'accepted' ? '#059669' : ($h['status'] === 'needs_revision' ? '#d97706' : '#334155') }}">{{ $stRu }}</span>
-                    <span style="color:#94a3b8;font-size:12px">{{ $h['date'] }}</span>
+                <div style="display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--mini-progress-divider);font-size:14px">
+                    <span style="flex:1;color:var(--mini-progress-strong)">{{ $h['lesson'] }}</span>
+                    <span style="min-width:110px;font-weight:700;color:{{ $h['status'] === 'accepted' ? 'var(--mini-progress-success)' : ($h['status'] === 'needs_revision' ? 'var(--mini-progress-warning)' : 'var(--mini-progress-muted)') }}">{{ $stRu }}</span>
+                    <span style="color:var(--mini-progress-muted);font-size:12px">{{ $h['date'] }}</span>
                 </div>
             @endforeach
         </div>

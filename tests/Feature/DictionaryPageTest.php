@@ -83,6 +83,37 @@ class DictionaryPageTest extends TestCase
             ->assertSee('law, duty, righteousness, virtue and merit');
     }
 
+    public function test_filtered_dictionary_link_targets_the_exact_entry_on_the_shared_headword_page(): void
+    {
+        $selected = $this->makeWord([
+            'dict' => 'Первый словарь',
+            'word' => ['iast' => 'dharma', 'translation' => 'закон'],
+        ]);
+        $other = $this->makeWord([
+            'dict' => 'Второй словарь',
+            'word' => ['iast' => 'dharma', 'translation' => 'долг, праведность, справедливость и порядок'],
+        ]);
+
+        $path = route('slovar.show', 'dharma');
+        $anchor = 'dictionary-entry-'.$selected->id;
+        $this->get(route('slovar.index', ['dict' => $selected->dictionary_id]))
+            ->assertOk()
+            ->assertSee('href="'.$path.'#'.$anchor.'"', false)
+            ->assertDontSee('href="'.$path.'#dictionary-entry-'.$other->id.'"', false);
+
+        $page = $this->get($path)->assertOk()
+            ->assertSee('<link rel="canonical" href="'.$path.'">', false)
+            ->assertViewHas('primary', fn (DictionaryWord $word): bool => $word->is($other));
+
+        $html = new \DOMDocument;
+        $html->loadHTML('<?xml encoding="UTF-8">'.$page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $target = (new \DOMXPath($html))->query('//article[@id="'.$anchor.'"]')->item(0);
+        $this->assertNotNull($target);
+        $this->assertStringContainsString('Первый словарь', $target->textContent);
+        $this->assertStringContainsString('закон', $target->textContent);
+        $this->assertStringNotContainsString('Второй словарь', $target->textContent);
+    }
+
     public function test_related_words_skip_random_query_when_warm_and_respect_deactivation(): void
     {
         $word = $this->makeWord();

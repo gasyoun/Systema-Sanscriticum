@@ -38,6 +38,10 @@ summary{cursor:pointer;font-weight:bold;color:#8b3b2f}
     @if($query !== '')<a class="back" href="{{ route('cabinet.teaching-glossary') }}">сброс</a>@endif
 </form>
 
+@if($hasMoreTerms)
+<p class="note">Показаны 1 500 самых частотных терминов. Уточните поиск, чтобы увидеть остальные.</p>
+@endif
+
 <table>
 <thead><tr><th>Форма</th><th>Словарная единица (SLP1)</th><th>Перевод / глосса</th><th>Частота</th><th>Курсы</th></tr></thead>
 <tbody>

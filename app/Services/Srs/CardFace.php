@@ -55,13 +55,12 @@ final class CardFace
             $out[] = $primary;
         }
 
-        $alts = (string) ($fields['alt_answers'] ?? $fields['alts'] ?? '');
-        if ($alts !== '') {
-            foreach (preg_split('/[,;|]/u', $alts) ?: [] as $part) {
-                $part = trim($part);
-                if ($part !== '') {
-                    $out[] = $part;
-                }
+        $alts = $fields['alt_answers'] ?? $fields['alts'] ?? '';
+        // Anki and Memrise store complete alternatives, including punctuation.
+        $parts = is_array($alts) ? $alts : (preg_split('/[,;|]/u', (string) $alts) ?: []);
+        foreach ($parts as $part) {
+            if (is_string($part) && trim($part) !== '') {
+                $out[] = trim($part);
             }
         }
 

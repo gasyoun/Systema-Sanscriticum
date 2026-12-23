@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
@@ -53,7 +54,7 @@ class StalledLemmasPageTest extends TestCase
         return $user->fresh();
     }
 
-    /** @test */
+    #[Test]
     public function admin_sees_the_page_with_stalled_lemma_data(): void
     {
         $admin = User::factory()->create(['is_admin' => true, 'role' => Roles::ADMIN]);
@@ -99,7 +100,7 @@ class StalledLemmasPageTest extends TestCase
         $this->assertSame(str_repeat('a', 80), $region->filter('tbody code')->text());
     }
 
-    /** @test */
+    #[Test]
     public function a_plain_student_cannot_access_the_page(): void
     {
         $student = User::factory()->create();

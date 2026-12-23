@@ -71,18 +71,18 @@ class TeacherAnalytics
     {
         $courseIds = $this->courseIds();
 
-        $opened = LessonView::query()->whereIn('course_id', $courseIds)->distinct()->count('user_id');
-        $completedAny = LessonView::query()->whereIn('course_id', $courseIds)
-            ->where('is_completed', true)->distinct()->count('user_id');
-        $viewsCompleted = LessonView::query()->whereIn('course_id', $courseIds)
-            ->where('is_completed', true)->count();
+        $counts = LessonView::query()->whereIn('course_id', $courseIds)
+            ->selectRaw('COUNT(DISTINCT user_id) as opened')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN is_completed = ? THEN user_id END) as completed_any', [true])
+            ->selectRaw('COUNT(CASE WHEN is_completed = ? THEN 1 END) as views_completed', [true])
+            ->first();
         $lessonsTotal = Lesson::query()->whereIn('course_id', $courseIds)->count();
 
         return [
-            'opened' => $opened,
-            'completed_any' => $completedAny,
+            'opened' => (int) $counts->opened,
+            'completed_any' => (int) $counts->completed_any,
             'lessons_total' => $lessonsTotal,
-            'views_completed' => $viewsCompleted,
+            'views_completed' => (int) $counts->views_completed,
         ];
     }
 

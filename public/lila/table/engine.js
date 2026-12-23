@@ -212,7 +212,11 @@
       card.addEventListener("keydown", function (ev) {
         if (ev.key === "Enter" || ev.key === " ") {
           ev.preventDefault();
+          // Activating a focused card in an occupied cell can replace it.
+          var target = card.classList.contains("placed") && selectedCard && selectedCard !== card
+            ? card.parentElement : null;
           card.click();
+          if (target && card.parentElement !== target) target.focus();
         }
       });
       card.addEventListener("dragstart", function (ev) {

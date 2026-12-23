@@ -24,6 +24,8 @@
     @php
         $lang = $lang ?? 'sa';
         $filters = $filters ?? ['topic' => null, 'size' => null, 'difficulty' => null];
+        $hasFilters = (bool) array_filter($filters);
+        $resetUrl = url('/dvaram/koloda').'?lang='.urlencode($lang);
         $tabs = [
             'sa' => 'Санскрит',
             'hi' => 'Хинди',
@@ -76,8 +78,8 @@
                 class="px-4 py-2 rounded-xl bg-brand text-white text-sm font-bold hover:opacity-90 transition">
             Применить
         </button>
-        @if (array_filter($filters))
-            <a href="{{ url('/dvaram/koloda').'?lang='.urlencode($lang) }}" class="px-3 py-2 rounded-xl text-sm font-bold text-gray-400 hover:text-gray-700 transition">
+        @if ($hasFilters && $decks->isNotEmpty())
+            <a href="{{ $resetUrl }}" class="px-3 py-2 rounded-xl text-sm font-bold text-gray-400 hover:text-gray-700 transition">
                 Сбросить
             </a>
         @endif
@@ -85,7 +87,14 @@
 
     @if($decks->isEmpty())
         <div class="text-center py-16 bg-white rounded-[2rem] border border-dashed border-gray-200">
-            <p class="text-gray-500">Пока нет доступных колод.</p>
+            @if ($hasFilters)
+                <p class="text-gray-500">По этим фильтрам колоды не найдены.</p>
+                <a href="{{ $resetUrl }}" class="inline-block mt-3 font-bold text-gray-700 underline underline-offset-2">
+                    Сбросить фильтры
+                </a>
+            @else
+                <p class="text-gray-500">Пока нет доступных колод.</p>
+            @endif
         </div>
     @else
         <ul class="space-y-3">

@@ -20,7 +20,7 @@
                 <a href="{{ route('student.reading.pack', $entry['slug']) }}"
                    class="flex items-baseline justify-between gap-4 px-4 py-3 rounded-xl bg-[#161b28] border border-gray-700/60 hover:border-brand/50 transition-colors">
                     <span class="text-gray-200">{{ $entry['title'] }}</span>
-                    <span class="text-gray-500 text-xs shrink-0">
+                    <span class="text-gray-400 text-xs shrink-0">
                         {{ $entry['stats']['sentences'] }} предл. · {{ $entry['stats']['tokens'] }} слов · разобрано {{ $entry['lookup_percent'] }}%
                     </span>
                 </a>
