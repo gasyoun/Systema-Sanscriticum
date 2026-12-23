@@ -91,8 +91,10 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
         config(['features.start_chteniya_cohort' => true]);
         $course = $this->cohortCourse();
         $this->entitleUser($course);
+        file_put_contents($this->fixturePath, "hitopadesa-0\tkatham\tkatham\tкак\thow\t3\n", FILE_APPEND);
 
         $this->artisan('srs:import-start-chteniya-cohort', ['--dry-run' => true, '--path' => $this->fixturePath])
+            ->expectsOutputToContain('2 unique pack/lemma pair(s)')
             ->assertSuccessful();
 
         $this->assertSame(0, SrsDeck::query()->count());
@@ -147,6 +149,16 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
             ->assertSuccessful();
 
         $this->assertSame(0, SrsDeck::query()->where('user_id', $user->id)->count());
+    }
+
+    #[Test]
+    public function missing_pack_header_fails_before_deck_creation(): void
+    {
+        config(['features.start_chteniya_cohort' => true]);
+        $this->entitleUser($this->cohortCourse());
+        file_put_contents($this->fixturePath, "lemma_slp1\tsurface\nkatham\tkatham\n");
+        $this->artisan('srs:import-start-chteniya-cohort', ['--path' => $this->fixturePath])->assertFailed();
+        $this->assertSame(0, SrsDeck::query()->count());
     }
 
     #[Test]

@@ -64,8 +64,8 @@ class ImportStartChteniyaCohortSrsDeck extends Command
         $dryRun = (bool) $this->option('dry-run');
         if ($dryRun) {
             $this->line('[dry-run] no writes will be made');
-            $this->info('[dry-run] would create/update 1 private deck per entitled user, '.
-                count($rows).' card(s) each.');
+            $keys = array_unique(array_map(StartChteniyaSrsDeck::cardKey(...), $rows));
+            $this->info('[dry-run] '.count($keys).' unique pack/lemma pair(s) in feed; existing cards are skipped per user.');
 
             return self::SUCCESS;
         }
@@ -135,6 +135,12 @@ class ImportStartChteniyaCohortSrsDeck extends Command
         }
 
         $header = str_getcsv(array_shift($lines), "\t");
+        foreach (['pack', 'lemma_slp1'] as $column) {
+            if (! in_array($column, $header, true)) {
+                throw new RuntimeException("Missing required column: {$column}");
+            }
+        }
+
         $rows = [];
         foreach ($lines as $line) {
             if ($line === '') {
