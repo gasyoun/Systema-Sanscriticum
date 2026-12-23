@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Widgets;
 
 use App\Models\Category;
+use App\Models\Course;
 use App\Models\Group;
 use App\Models\Teacher;
 use App\Support\RoleGate;
@@ -60,29 +61,39 @@ class TeacherLoadByDirectionChart extends ChartWidget
     /** @return array<int, array<int, int>> Число групп по направлению и преподавателю. */
     private function countsByDirection(): array
     {
-        $groups = Group::query()
-            ->with(['courses:id,teacher_id', 'courses.teachers:id', 'courses.categories:id'])
-            ->get(['id']);
+        $groupCourses = Course::query()
+            ->join('course_group', 'course_group.course_id', '=', 'courses.id');
+
+        $leadTeachers = (clone $groupCourses)
+            ->select('course_group.group_id', 'courses.teacher_id')
+            ->whereNotNull('courses.teacher_id')
+            ->toBase();
+
+        $coTeachers = (clone $groupCourses)
+            ->join('course_teacher', 'course_teacher.course_id', '=', 'courses.id')
+            ->select('course_group.group_id', 'course_teacher.teacher_id')
+            ->toBase();
+
+        $groupDirections = $groupCourses
+            ->join('category_course', 'category_course.course_id', '=', 'courses.id')
+            ->select('course_group.group_id', 'category_course.category_id')
+            ->distinct()
+            ->toBase();
+
+        // Shared groups contribute every distinct direction to each of their
+        // teachers, even when those directions come from different courses.
+        $rows = Group::query()
+            ->joinSub($leadTeachers->union($coTeachers), 'group_teachers', 'group_teachers.group_id', '=', 'groups.id')
+            ->joinSub($groupDirections, 'group_directions', 'group_directions.group_id', '=', 'groups.id')
+            ->select('group_directions.category_id', 'group_teachers.teacher_id')
+            ->selectRaw('count(*) as group_count')
+            ->groupBy('group_directions.category_id', 'group_teachers.teacher_id')
+            ->toBase()
+            ->get();
 
         $counts = [];
-        foreach ($groups as $group) {
-            // Вклад группы — один раз для каждого её преподавателя (включая
-            // со-преподавателей) и каждого направления, даже с разных курсов.
-            $teacherIds = [];
-            foreach ($group->courses as $course) {
-                if ($course->teacher_id !== null) {
-                    $teacherIds[$course->teacher_id] = true;
-                }
-                foreach ($course->teachers as $teacher) {
-                    $teacherIds[$teacher->id] = true;
-                }
-            }
-
-            foreach ($group->directions() as $direction) {
-                foreach ($teacherIds as $teacherId => $_) {
-                    $counts[$direction->id][$teacherId] = ($counts[$direction->id][$teacherId] ?? 0) + 1;
-                }
-            }
+        foreach ($rows as $row) {
+            $counts[$row->category_id][$row->teacher_id] = (int) $row->group_count;
         }
 
         return $counts;

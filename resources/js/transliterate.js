@@ -6,7 +6,13 @@
  *
  * Grok 4.5 (grok-4.5) via xAI — Claude/Opus verify transcoder path after.
  */
-import { to_slp1, slp1_to_devanagari } from './vendor/sanskrit-util.js';
+import { to_slp1 as convertToSlp1, slp1_to_devanagari } from './vendor/sanskrit-util.js';
+
+// The playground accepts IAST m + combining candrabindu as SLP1 nasalization.
+// Keep the shared vendor converter and the reverse direction unchanged.
+function to_slp1(iast) {
+  return convertToSlp1(iast.replace(/m\u0310/g, '~'));
+}
 
 const DIACRITICS = ['ā', 'ī', 'ū', 'ṛ', 'ṝ', 'ḷ', 'ḹ', 'ṃ', 'ḥ', 'ṅ', 'ñ', 'ṭ', 'ḍ', 'ṇ', 'ś', 'ṣ'];
 
@@ -98,5 +104,5 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Export for manual/DOM assertion smoke (optional window hook in tests).
 if (typeof window !== 'undefined') {
-  window.__hubTransliterate = { to_slp1, slp1_to_devanagari };
+  window.__hubTransliterate = { to_slp1: convertToSlp1, slp1_to_devanagari };
 }
