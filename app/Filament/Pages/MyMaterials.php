@@ -23,6 +23,8 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
+use League\Flysystem\UnableToWriteFile;
 
 /**
  * «Мои материалы» (H4325, H4310 3/3) — препод сдаёт видео-анонс, бейдж 4:3 и
@@ -165,14 +167,22 @@ class MyMaterials extends Page implements HasTable
                     ->default(fn (): ?string => $record->openMaterialSubmission()?->notes)
                     ->helperText('Свободный текст — после публикации куратором появится на странице курса.'),
             ])
-            ->action(function (Course $record, array $data, CourseMaterialSubmissionService $service): void {
-                $submission = $service->submit(
-                    $record,
-                    auth()->user(),
-                    filled($data['video_announce_url'] ?? null) ? (string) $data['video_announce_url'] : null,
-                    self::file($data['badge'] ?? null),
-                    filled($data['notes'] ?? null) ? (string) $data['notes'] : null,
-                );
+            ->action(function (Course $record, array $data, CourseMaterialSubmissionService $service, Forms\Form $form): void {
+                try {
+                    $submission = $service->submit(
+                        $record,
+                        auth()->user(),
+                        filled($data['video_announce_url'] ?? null) ? (string) $data['video_announce_url'] : null,
+                        self::file($data['badge'] ?? null),
+                        filled($data['notes'] ?? null) ? (string) $data['notes'] : null,
+                    );
+                } catch (UnableToWriteFile $e) {
+                    report($e);
+
+                    throw ValidationException::withMessages([
+                        $form->getStatePath().'.badge' => 'Не удалось сохранить бейдж. Ранее сохранённые материалы не изменены. Попробуйте ещё раз.',
+                    ]);
+                }
 
                 Notification::make()
                     ->title('Заявка отправлена куратору')
