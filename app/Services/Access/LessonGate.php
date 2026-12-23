@@ -40,6 +40,12 @@ final class LessonGate
             return false;
         }
 
+        // Выключенный курс архивирован: страница курса уже 404, прямые
+        // ссылки на урок и закрытые файлы не должны это обходить.
+        if (! $course->is_active) {
+            return false;
+        }
+
         // Черновик не отдаём студенту даже при оплате, гранте или is_free.
         if (! $lesson->isReleasedTo($user)) {
             return false;
