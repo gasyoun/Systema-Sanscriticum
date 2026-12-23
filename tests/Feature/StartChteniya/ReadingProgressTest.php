@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -64,7 +65,7 @@ class ReadingProgressTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function opening_a_word_logs_a_lookup_event_once_per_position(): void
     {
         $this->enableBothGates();
@@ -83,7 +84,7 @@ class ReadingProgressTest extends TestCase
             ->count());
     }
 
-    /** @test */
+    #[Test]
     public function lookup_requires_entitlement_and_positions(): void
     {
         $this->enableBothGates();
@@ -98,7 +99,7 @@ class ReadingProgressTest extends TestCase
             ->assertSessionHasErrors(['sentence', 'token']);
     }
 
-    /** @test */
+    #[Test]
     public function lookup_percent_reflects_distinct_lemmas_looked_up(): void
     {
         $this->enableBothGates();
@@ -209,7 +210,7 @@ class ReadingProgressTest extends TestCase
         $this->assertSame(100, StartChteniyaProgress::lookupPercentFor($user, $pack));
     }
 
-    /** @test */
+    #[Test]
     public function unique_lemma_count_reflects_the_cohort_srs_deck(): void
     {
         $this->enableBothGates();
@@ -228,7 +229,7 @@ class ReadingProgressTest extends TestCase
             ->assertSeeText('1 лемма');
     }
 
-    /** @test */
+    #[Test]
     public function top_stalled_lemmas_ranks_lookups_that_never_converted(): void
     {
         $this->enableBothGates();
@@ -255,7 +256,7 @@ class ReadingProgressTest extends TestCase
         $this->assertSame(3, $top['stalled_score']); // 4 lookups - 1 converted student
     }
 
-    /** @test */
+    #[Test]
     public function the_srs_deck_slug_matches_what_stalled_lemmas_queries(): void
     {
         // Guards the raw srs_decks subquery in StartChteniyaProgress::topStalledLemmas
