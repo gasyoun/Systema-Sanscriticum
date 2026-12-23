@@ -10,7 +10,9 @@ Does not re-derive frequency ranking or RU glosses -- those come from the
 fixture as-is (kosha roots_frequency.json x WhitneyRoots ru_root_glosses.tsv).
 Rows with an empty gloss_ru are skipped defensively, though the committed
 fixture already excludes them (the 60 unmatched rows live in the sibling
-roots_frequency_ru_unmatched.tsv, never in the main fixture).
+roots_frequency_ru_unmatched.tsv, never in the main fixture). Rows without
+a visible top_form are also unusable for the match-the-pairs drills. Take
+the first N usable rows in their original frequency-rank order.
 
 Run from the repo root:
     python scripts/build_root_drill_data.py
@@ -39,7 +41,10 @@ BANDS = {"top25": 25, "top50": 50, "top100": 100}
 
 def load_rows() -> list[dict]:
     with FIXTURE_TSV.open(encoding="utf-8") as f:
-        rows = [r for r in csv.DictReader(f, delimiter="\t") if r["gloss_ru"].strip()]
+        rows = [
+            r for r in csv.DictReader(f, delimiter="\t")
+            if r["gloss_ru"].strip() and r["top_form"].strip()
+        ]
     ranks = [int(r["rank"]) for r in rows]
     assert ranks == sorted(ranks), "fixture must already be rank-sorted"
     return rows
