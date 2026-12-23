@@ -97,13 +97,16 @@ class CourseMaterialResource extends Resource
         return $form->schema([
             Forms\Components\Select::make('course_id')
                 ->label('Курс')
-                ->relationship('course', 'title')
-                ->modifyQueryUsing(function (Builder $query) {
-                    $user = auth()->user();
-                    if ($user && $user->isTeacher()) {
-                        $query->forTeacher($user->teacher_id);
-                    }
-                })
+                ->relationship(
+                    name: 'course',
+                    titleAttribute: 'title',
+                    modifyQueryUsing: function (Builder $query) {
+                        $user = auth()->user();
+                        if ($user && $user->isTeacher()) {
+                            $query->forTeacher($user->teacher_id);
+                        }
+                    },
+                )
                 ->searchable()
                 ->preload()
                 ->required()
@@ -143,11 +146,14 @@ class CourseMaterialResource extends Resource
             Forms\Components\Select::make('lesson_id')
                 ->label('Урок')
                 ->helperText('Пусто — материал всего курса. Указан урок — материал наследует его замок.')
-                ->relationship('lesson', 'title')
-                ->modifyQueryUsing(function (Builder $query, Forms\Get $get) {
-                    $courseId = $get('course_id');
-                    $query->where('course_id', $courseId ?: 0)->orderBy('sort_order');
-                })
+                ->relationship(
+                    name: 'lesson',
+                    titleAttribute: 'title',
+                    modifyQueryUsing: function (Builder $query, Forms\Get $get) {
+                        $courseId = $get('course_id');
+                        $query->where('course_id', $courseId ?: 0)->orderBy('sort_order');
+                    },
+                )
                 ->searchable()
                 ->preload(),
 
