@@ -35,12 +35,20 @@ final class ExerciseRollback
 
     public function rollback(GrammarExercise $exercise, string $reason = 'reviewer_reject'): GrammarExercise
     {
-        $prior = GrammarExerciseVersion::query()
+        $priorVersions = GrammarExerciseVersion::query()
             ->where('grammar_exercise_id', $exercise->id)
             ->where('content_hash', '!=', $exercise->content_hash)
             ->where('version_n', '<', (int) $exercise->version_n)
-            ->orderByDesc('version_n')
-            ->first();
+            ->where('status', GrammarExercise::STATUS_PUBLISHED)
+            ->orderByDesc('version_n');
+
+        // An edit after a rollback may have older snapshots between its
+        // active predecessor and its new version number. Prefer the actual
+        // predecessor, and never promote an unpublished snapshot on rollback.
+        $prior = $exercise->previous_content_hash === null
+            ? null
+            : (clone $priorVersions)->where('content_hash', $exercise->previous_content_hash)->first();
+        $prior ??= $priorVersions->first();
 
         $attemptCountBefore = GrammarAttempt::query()
             ->where('exercise_id', $exercise->exercise_id)

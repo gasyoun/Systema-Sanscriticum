@@ -6,6 +6,7 @@ namespace Tests\Feature\GrammarLab;
 
 use App\Models\GrammarAttempt;
 use App\Models\GrammarExercise;
+use App\Models\GrammarExerciseVersion;
 use App\Models\GrammarLabEntitlement;
 use App\Models\GrammarMastery;
 use App\Models\SrsReviewState;
@@ -17,6 +18,8 @@ use App\Services\Srs\Rating;
 use App\Services\Srs\ReviewService;
 use App\Support\GrammarLabSrsDeck;
 use DateTimeImmutable;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 
 class GrammarLabLearningLoopTest extends GrammarLabTestCase
 {
@@ -74,6 +77,95 @@ class GrammarLabLearningLoopTest extends GrammarLabTestCase
         $this->assertSame('guṇa', $rolled->payload['answer']);
         $this->assertSame(1, GrammarAttempt::query()->count());
         $this->assertSame(1, GrammarAttempt::query()->where('content_hash', $first->content_hash)->count());
+    }
+
+    public function test_corrected_revision_after_rollback_gets_a_new_version_and_undo_returns_to_the_restored_revision(): void
+    {
+        Http::preventStrayRequests();
+        Notification::fake();
+        $this->enableLab();
+        $this->importFixture();
+        $publisher = app(ExercisePublisher::class);
+        $first = GrammarExercise::query()->where('exercise_id', 'ex:grammar-lab:ablaut-grades')->firstOrFail();
+        $user = $this->entitledStudent();
+        $practice = '/dvaram/grammar-lab/t/ablaut-grades/practice';
+        $this->actingAs($user)->post($practice, ['answer' => 'guṇa'])->assertOk()->assertSee('Верно');
+        $initialAttempt = GrammarAttempt::query()->sole()->getAttributes();
+        $initialMastery = GrammarMastery::query()->sole()->getAttributes();
+
+        $secondPayload = array_replace($first->payload, ['prompt_ru' => 'Учебное задание: редакция для проверки']);
+        $second = $publisher->ingest($secondPayload);
+        $this->assertSame(2, (int) $second->version_n);
+        $this->assertSame(GrammarExercise::STATUS_PUBLISHED, $second->status);
+        $this->artisan('grammar-lab:review', ['exercise_id' => $first->exercise_id, 'decision' => 'reject', '--note' => 'synthetic review'])
+            ->assertExitCode(0);
+        $this->assertSame($first->content_hash, $first->fresh()->content_hash);
+        $this->assertSame(1, (int) $first->fresh()->version_n);
+
+        $thirdPayload = array_replace($first->payload, ['prompt_ru' => 'Учебное задание: исправленная редакция']);
+        $third = $publisher->ingest($thirdPayload);
+        $this->assertSame(3, (int) $third->version_n);
+        $this->assertSame(GrammarExercise::STATUS_PUBLISHED, $third->status);
+        $this->assertSame($first->content_hash, $third->previous_content_hash);
+        $this->assertSame(3, (int) $publisher->ingest($thirdPayload)->version_n);
+        $versions = GrammarExerciseVersion::query()->where('grammar_exercise_id', $first->id)->orderBy('version_n')->get();
+        $this->assertSame([1, 2, 3], $versions->pluck('version_n')->map(fn ($n) => (int) $n)->all());
+        $this->assertSame([$first->content_hash, $second->content_hash, $third->content_hash], $versions->pluck('content_hash')->all());
+        $this->assertSame([$first->payload, $secondPayload, $thirdPayload], $versions->pluck('payload')->all());
+        $this->actingAs($user)->get($practice)->assertOk()->assertSee($thirdPayload['prompt_ru']);
+
+        // The rejected v2 still has its own historical snapshot. Undoing v3
+        // must return to the v1 which was actually active before the edit.
+        $this->artisan('grammar-lab:rollback', ['exercise_id' => $first->exercise_id])->assertExitCode(0);
+        $this->assertSame($first->content_hash, $first->fresh()->content_hash);
+        $this->actingAs($user)->get($practice)->assertOk()->assertSee($first->payload['prompt_ru'])->assertDontSee($secondPayload['prompt_ru']);
+        $this->assertSame($initialAttempt, GrammarAttempt::query()->sole()->getAttributes());
+        $this->assertSame($initialMastery, GrammarMastery::query()->sole()->getAttributes());
+        $this->assertCount(3, $first->versions()->get());
+    }
+
+    public function test_rollback_skips_a_revision_that_never_passed_publication(): void
+    {
+        Http::preventStrayRequests();
+        Notification::fake();
+        $this->enableLab();
+        $this->importFixture();
+        $publisher = app(ExercisePublisher::class);
+        $first = GrammarExercise::query()->where('exercise_id', 'ex:grammar-lab:ablaut-grades')->firstOrFail();
+        $invalid = array_replace($first->payload, [
+            'prompt_ru' => 'Учебное задание: незавершённая редакция',
+            'choices' => ['нулевая', 'vṛddhi'],
+        ]);
+        $second = $publisher->ingest($invalid);
+        $this->assertSame(GrammarExercise::STATUS_REJECTED, $second->status);
+        $this->assertContains('answer_not_in_choices', $second->validation_errors);
+        $this->assertSame(GrammarExercise::STATUS_IMPORTED, $second->versions()->where('version_n', 2)->sole()->status);
+
+        $third = $publisher->ingest(array_replace($first->payload, ['prompt_ru' => 'Учебное задание: проверенная редакция']));
+        $this->assertSame(GrammarExercise::STATUS_PUBLISHED, $third->status);
+        $this->artisan('grammar-lab:rollback', ['exercise_id' => $first->exercise_id])->assertExitCode(0);
+        $this->assertSame(GrammarExercise::STATUS_PUBLISHED, $first->fresh()->status);
+        $this->assertSame($first->content_hash, $first->fresh()->content_hash);
+        $this->actingAs($this->entitledStudent())->get('/dvaram/grammar-lab/t/ablaut-grades/practice')
+            ->assertOk()->assertSee($first->payload['prompt_ru'])->assertDontSee($invalid['prompt_ru']);
+        $this->assertCount(3, $first->versions()->get());
+    }
+
+    public function test_rollback_with_no_previously_published_revision_hides_the_exercise(): void
+    {
+        Http::preventStrayRequests();
+        Notification::fake();
+        $this->enableLab();
+        config(['grammar_lab.publication.auto_publish' => false]);
+        $this->importFixture();
+        $first = GrammarExercise::query()->where('exercise_id', 'ex:grammar-lab:ablaut-grades')->firstOrFail();
+        $this->assertSame(GrammarExercise::STATUS_IMPORTED, $first->status);
+        config(['grammar_lab.publication.auto_publish' => true]);
+        $second = app(ExercisePublisher::class)->ingest(array_replace($first->payload, ['prompt_ru' => 'Учебное задание: первая опубликованная редакция']));
+        $this->assertSame(GrammarExercise::STATUS_PUBLISHED, $second->status);
+        $this->artisan('grammar-lab:rollback', ['exercise_id' => $first->exercise_id])->assertExitCode(0);
+        $this->assertSame(GrammarExercise::STATUS_KILLED, $first->fresh()->status);
+        $this->assertCount(2, $first->versions()->get());
     }
 
     public function test_mastery_does_not_write_fsrs_state(): void
