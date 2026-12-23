@@ -17,15 +17,16 @@ use Illuminate\Validation\ValidationException;
 /**
  * 14-12-2026: блоки 13+ курса Бюлера не продаём никому из учеников потока,
  * пока не оплачена «Шикша» или «Арий» до 19.12.2026. Иначе блок уходит в минус.
- * 23-12-2026 (решение MG): активный промо-триал «Шикши» (source=promo_trial,
- * без payment_id) тоже открывает оплату блока 13+ — как и оплаченный вовремя
- * план. Триал действует по своим датам (ClubMembership::active()).
+ * 23-12-2026 (решение MG): вернули старое правило — промо-триал «Шикши» не
+ * считается оплатой. Вместо него у студента может быть персональное исключение
+ * users.buhler_block_club_gate_waiver; тумблер в его карточке в админке
+ * доступен только суперадмину.
  *
  * Правило привязано к slug курса и порогу блока, а НЕ к одному студенту.
  * Подарки не трогает: даритель доступ к блоку не получает.
  * Рубль/тир НЕ угадываем — ищем реально оплаченный платёж на клубном курсе
  * с ключом membership_club_Nm / membership_top_Nm / club_Nm и живой период
- * ClubMembership уровня Club или Top; либо активный промо-триал того же тира.
+ * ClubMembership уровня Club или Top.
  */
 final class BuhlerBlockClubGate
 {
@@ -62,11 +63,15 @@ final class BuhlerBlockClubGate
             return null;
         }
 
+        if ($user->hasBuhlerBlockClubGateWaiver()) {
+            return null;
+        }
+
         if ($this->hasTimelyPaidPlan($user)) {
             return null;
         }
 
-        return 'Сначала оплатите подписку «Шикша» или «Арий» до 19.12.2026 или активируйте промо-триал «Шикша» — только после этого открывается оплата блока 13 и следующих блоков Бюлера.';
+        return 'Сначала оплатите подписку «Шикша» или «Арий» до 19.12.2026 — только после этого открывается оплата блока 13 и следующих блоков Бюлера.';
     }
 
     private function unlocksFromMinBlock(Tariff $tariff): bool
@@ -86,10 +91,6 @@ final class BuhlerBlockClubGate
 
     private function hasTimelyPaidPlan(User $user): bool
     {
-        if ($this->hasActivePromoTrial($user)) {
-            return true;
-        }
-
         // created_at пишется Eloquent в app.timezone (Europe/Moscow). Дедлайн
         // тоже должен остаться в ней, без ->utc(): иначе срок сдвигается на 3 часа.
         $deadline = Carbon::parse(
@@ -125,23 +126,6 @@ final class BuhlerBlockClubGate
         return ClubMembership::query()
             ->where('user_id', $user->id)
             ->whereIn('payment_id', $paid->all())
-            ->active()
-            ->where(function ($query): void {
-                $query->whereIn('tier_code', [MembershipTier::Club->value, MembershipTier::Top->value])
-                    ->orWhereNull('tier_code');
-            })
-            ->exists();
-    }
-
-    /**
-     * Промо-триал «Шикши» даёт право на оплату блока 13+, хотя платежа и
-     * payment_id у него нет. Смотрим те же даты, что и ClubEntitlement::active().
-     */
-    private function hasActivePromoTrial(User $user): bool
-    {
-        return ClubMembership::query()
-            ->where('user_id', $user->id)
-            ->where('source', ClubMembership::SOURCE_PROMO_TRIAL)
             ->active()
             ->where(function ($query): void {
                 $query->whereIn('tier_code', [MembershipTier::Club->value, MembershipTier::Top->value])
