@@ -7,6 +7,7 @@ namespace Tests\Feature\Access;
 use App\Enums\MembershipTier;
 use App\Models\ClubMembership;
 use App\Models\Course;
+use App\Models\CourseMaterial;
 use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\Payment;
@@ -45,6 +46,7 @@ final class BuhlerMembersOnlyAssetGateTest extends TestCase
         config()->set('features.club_membership', true);
         config()->set('features.membership_tiered', true);
         config()->set('features.membership_three_tier_offer', true);
+        config()->set('features.course_library', true);
         Storage::fake('local');
         Storage::fake('public');
 
@@ -74,6 +76,21 @@ final class BuhlerMembersOnlyAssetGateTest extends TestCase
         $page = BuhlerLessonPages::pages()[0];
         $this->memberLesson = $this->lessonWithAssets($group->id, $page['title'], (int) $page['block'], 'member-notes.json', 'member-handout.pdf');
         $this->regularLesson = $this->lessonWithAssets($group->id, 'REGULAR_BUHLER_LESSON', 6, 'regular-notes.json', 'regular-handout.pdf');
+
+        CourseMaterial::create([
+            'course_id' => $this->course->id,
+            'lesson_id' => $this->memberLesson->id,
+            'title' => 'MEMBER_LIBRARY_LINK',
+            'source_url' => 'https://example.test/member-notes',
+            'is_visible' => true,
+        ]);
+        CourseMaterial::create([
+            'course_id' => $this->course->id,
+            'lesson_id' => $this->regularLesson->id,
+            'title' => 'REGULAR_LIBRARY_LINK',
+            'source_url' => 'https://example.test/regular-notes',
+            'is_visible' => true,
+        ]);
     }
 
     public function test_paid_student_without_membership_cannot_fetch_member_lesson_assets(): void
@@ -101,6 +118,12 @@ final class BuhlerMembersOnlyAssetGateTest extends TestCase
         $this->assertTrue($titles->contains('REGULAR_BUHLER_LESSON'));
 
         $this->assertArchiveOmitsMemberLesson();
+
+        $this->actingAs($this->student)
+            ->get(route('student.course.library', $this->course->slug))
+            ->assertOk()
+            ->assertDontSee('MEMBER_LIBRARY_LINK')
+            ->assertSee('REGULAR_LIBRARY_LINK');
     }
 
     public function test_paid_student_still_fetches_a_regular_paid_lesson_assets(): void
@@ -136,6 +159,11 @@ final class BuhlerMembersOnlyAssetGateTest extends TestCase
         $titles = collect($this->getJson('/api/v1/courses/'.$this->course->slug.'/lessons')->assertOk()->json('lessons'))
             ->pluck('title');
         $this->assertTrue($titles->contains($this->memberLesson->title));
+
+        $this->actingAs($this->student)
+            ->get(route('student.course.library', $this->course->slug))
+            ->assertOk()
+            ->assertSee('MEMBER_LIBRARY_LINK');
 
         $this->actingAs($this->student)
             ->get(route('student.lesson.material', [$this->course->slug, $this->memberLesson->id, 'member-handout.pdf']))

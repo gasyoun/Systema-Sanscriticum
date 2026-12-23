@@ -469,6 +469,11 @@ trait StudentCourseContentConcerns
                     return false;
                 }
 
+                $membersOnly = app(BuhlerMembersOnlyLessons::class);
+                if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
+                    return false;
+                }
+
                 return $lesson->is_free
                     || $lesson->is_preview
                     || in_array($lesson->id, $grantedLessonIds, true)
