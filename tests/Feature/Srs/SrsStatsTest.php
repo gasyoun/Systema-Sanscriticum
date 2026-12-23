@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Srs;
 
+use App\Livewire\SrsReview;
 use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
@@ -13,9 +14,15 @@ use App\Models\User;
 use App\Services\Srs\Fsrs;
 use App\Services\Srs\Rating;
 use App\Services\Srs\ReviewService;
+use App\Support\StartChteniyaSrsDeck;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
@@ -95,6 +102,66 @@ class SrsStatsTest extends TestCase
         $response->assertOk();
         $response->assertSee($deck->name);
         $response->assertSee('meaning 1'); // the wrong answer surfaces in the error list
+    }
+
+    public function test_error_journal_shows_the_same_faces_as_the_review_for_imported_cards(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        config(['srs.fuzz' => false, 'srs.new_per_day' => 20, 'srs.known_words.enabled' => false]);
+
+        $user = User::factory()->create();
+        $cohortDeck = StartChteniyaSrsDeck::deckFor($user);
+        $cohortCard = StartChteniyaSrsDeck::createCard($cohortDeck, [
+            'pack' => 'fixture', 'lemma_slp1' => 'gam', 'surface' => 'गच्छति', 'gloss_ru' => 'идёт',
+        ]);
+
+        $deck = $this->makeDeck(0);
+        $deck->update(['slug' => 'error-journal-fixture']);
+        $fixtures = [
+            [['iast' => 'rāma', 'translation_ru' => 'Рама'], 'rāma', 'Рама', Rating::Again],
+            [['devanagari' => '', 'iast' => 'vidyā', 'translation' => 'знание'], 'vidyā', 'знание', Rating::Again],
+            [['front' => 'पुस्तकम्', 'back' => 'книга'], 'पुस्तकम्', 'книга', Rating::Again],
+            [['devanagari' => '0', 'translation' => 'ноль'], '0', 'ноль', Rating::Again],
+            [['iast' => 'śūnya', 'translation' => '0'], 'śūnya', '0', Rating::Again],
+            [['devanagari' => 'धर्म', 'translation' => 'долг'], 'धर्म', 'долг', Rating::Again],
+            [['devanagari' => 'योग', 'translation' => 'йога'], 'योग', 'йога', Rating::Good],
+        ];
+        $cards = array_map(fn ($fixture) => [
+            $deck->cards()->create(['direction' => 'front_back', 'fields' => $fixture[0]]),
+            $fixture[1], $fixture[2], $fixture[3],
+        ], $fixtures);
+
+        $expected = [];
+        foreach ([[$cohortDeck, [[$cohortCard, 'गच्छति', 'идёт', Rating::Again]]], [$deck, $cards]] as [$reviewDeck, $round]) {
+            $slug = SrsReview::deckPathSegment($reviewDeck);
+            $this->actingAs($user)->get(route('student.srs.deck', $slug))->assertOk()->assertSeeLivewire(SrsReview::class);
+            $review = Livewire::actingAs($user)->test(SrsReview::class, ['slug' => $slug]);
+            foreach ($round as [$card, $prompt, $answer, $rating]) {
+                $review->assertViewHas('card', fn (SrsCard $visible) => $visible->id === $card->id)
+                    ->assertSee($prompt)
+                    ->call('reveal')
+                    ->assertSee($answer)
+                    ->call('grade', $rating->value, $card->id);
+                $this->assertDatabaseHas('srs_review_logs', [
+                    'user_id' => $user->id, 'card_id' => $card->id, 'rating' => $rating->value,
+                ]);
+                if ($rating === Rating::Again) {
+                    $expected[] = [$prompt, $answer];
+                }
+            }
+        }
+
+        $response = $this->actingAs($user)->get(route('student.srs.stats'))->assertOk();
+        $crawler = new Crawler($response->getContent());
+        $rows = $crawler->filterXPath('//h3[normalize-space(.)="Последние ошибки"]/following-sibling::ul/li')
+            ->each(fn (Crawler $row) => [$row->filter('span')->eq(0)->text(), $row->filter('span')->eq(1)->text()]);
+        // Compare whole pairs without sorting the two text columns inside any pair.
+        sort($expected);
+        sort($rows);
+        $this->assertSame($expected, $rows);
     }
 
     public function test_progress_does_not_show_a_full_bar_before_all_cards_are_reviewed(): void
