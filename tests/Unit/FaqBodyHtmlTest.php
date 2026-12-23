@@ -50,6 +50,7 @@ class FaqBodyHtmlTest extends TestCase
             ['"', '"', '&quot;', '&quot;'],
             ["'", "'", '&#039;', '&#039;'],
             ['<', '>', '&lt;', '&gt;'],
+            ['«', '»', '«', '»'],
         ] as [$open, $close, $escapedOpen, $escapedClose]) {
             $html = FaqBodyHtml::render($open.$url.$close.'.');
             $this->assertSame(
@@ -77,5 +78,23 @@ class FaqBodyHtmlTest extends TestCase
 
         $this->assertStringContainsString('<b>Жирный</b>', $html);
         $this->assertStringContainsString('<br', $html);
+    }
+
+    public function test_guillemet_boundaries_leave_following_text_and_encoded_characters_intact(): void
+    {
+        $url = 'https://example.test/guide?x=1&y=two';
+        $escapedUrl = 'https://example.test/guide?x=1&amp;y=two';
+        $anchor = '<a href="'.$escapedUrl.'" target="_blank" rel="noopener noreferrer">'.$escapedUrl.'</a>';
+
+        $this->assertSame(
+            '«'.$anchor.'»без пробела',
+            FaqBodyHtml::render('«'.$url.'»без пробела'),
+        );
+
+        $encoded = 'https://example.test/guide/%C2%ABexample%C2%BB';
+        $this->assertSame(
+            '<a href="'.$encoded.'" target="_blank" rel="noopener noreferrer">'.$encoded.'</a>',
+            FaqBodyHtml::render($encoded),
+        );
     }
 }
