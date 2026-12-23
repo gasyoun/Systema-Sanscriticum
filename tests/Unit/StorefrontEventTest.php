@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Models\LandingPage;
 use App\Support\StorefrontEvent;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class StorefrontEventTest extends TestCase
@@ -23,7 +24,7 @@ class StorefrontEventTest extends TestCase
         parent::tearDown();
     }
 
-    /** @test */
+    #[Test]
     public function parse_calendar_date_reads_day_month_and_optional_time(): void
     {
         $parsed = StorefrontEvent::parseCalendarDate('БЕСПЛАТНЫЙ ОНЛАЙН-ВЕБИНАР • 17 июня, 18:00 МСК');
@@ -32,7 +33,7 @@ class StorefrontEventTest extends TestCase
         $this->assertSame('2026-06-17 18:00:00', $parsed->format('Y-m-d H:i:s'));
     }
 
-    /** @test */
+    #[Test]
     public function past_dated_title_is_relabeled_as_recording(): void
     {
         $landing = new LandingPage([
@@ -49,7 +50,7 @@ class StorefrontEventTest extends TestCase
         $this->assertStringNotContainsString('17 июня', StorefrontEvent::storefrontTitle($landing));
     }
 
-    /** @test */
+    #[Test]
     public function future_webinar_keeps_title_and_date(): void
     {
         $landing = new LandingPage([
@@ -64,7 +65,7 @@ class StorefrontEventTest extends TestCase
         $this->assertSame('Записаться', StorefrontEvent::storefrontButtonText($landing));
     }
 
-    /** @test */
+    #[Test]
     public function title_without_a_date_is_kept_even_when_webinar_date_is_past(): void
     {
         $landing = new LandingPage([
@@ -77,7 +78,7 @@ class StorefrontEventTest extends TestCase
         $this->assertFalse(StorefrontEvent::isUpcoming($landing));
     }
 
-    /** @test */
+    #[Test]
     public function dated_title_without_webinar_date_column_is_still_treated_as_past(): void
     {
         $landing = new LandingPage([
