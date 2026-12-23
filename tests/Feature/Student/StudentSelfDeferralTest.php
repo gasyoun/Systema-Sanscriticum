@@ -1,0 +1,248 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Student;
+
+use App\Models\Course;
+use App\Models\CourseBlock;
+use App\Models\Payment;
+use App\Models\PaymentPromise;
+use App\Models\Tariff;
+use App\Models\User;
+use App\Services\DebtPaymentResolver;
+use App\Services\StudentDebtsService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\TestCase;
+
+/**
+ * Самостоятельная отсрочка плоского долга «не продлил» (без обещания).
+ *
+ * features.student_self_deferral: в карточке долга появляется «Отсрочить
+ * платёж»; студент выбирает дату в пределах 14 дней, контроллер создаёт
+ * одиночное активное PaymentPromise на сумму долга. Доступ не открывается.
+ * После создания «Перенести дату» уже не показывается: один бесплатный
+ * перенос на долг.
+ */
+class StudentSelfDeferralTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Детерминируем «сегодня» для границ окна: 23.12.2026, Москва.
+        Carbon::setTestNow(Carbon::create(2026, 12, 23, 12, 0, 0, config('app.timezone')));
+        config(['features.cabinet_hybrid' => true]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    /**
+     * Курс с блоками №1 (оплачен) и №2 (текущий, долг 4 800 ₽). При
+     * $withFulfilledHistory — два старых выполненных одиночных обещания, как
+     * у реального студента после нескольких «не продлил».
+     */
+    private function plainDebt(User $user, bool $withFulfilledHistory = false): Course
+    {
+        $course = Course::factory()->create(['is_active' => true, 'title' => 'Синтаксис санскрита']);
+        CourseBlock::factory()->for($course)->create(['number' => 1]);
+        CourseBlock::factory()->for($course)->current()->create(['number' => 2]);
+
+        Payment::create([
+            'user_id' => $user->id, 'course_id' => $course->id,
+            'amount' => 4800, 'tariff' => 'block_1', 'status' => 'paid',
+            'start_block' => 1, 'end_block' => 1, 'is_conditional' => false,
+        ]);
+
+        Tariff::create([
+            'course_id' => $course->id, 'title' => 'Блок 2', 'type' => 'block',
+            'block_number' => 2, 'price' => 4800, 'is_active' => true,
+        ]);
+
+        if ($withFulfilledHistory) {
+            foreach ([2, 1] as $monthsAgo) {
+                PaymentPromise::create([
+                    'user_id' => $user->id, 'course_id' => $course->id,
+                    'promised_at' => now()->subMonths($monthsAgo)->toDateString(),
+                    'amount' => 4800,
+                    'status' => PaymentPromise::STATUS_FULFILLED,
+                ]);
+            }
+        }
+
+        return $course;
+    }
+
+    private function deferUrl(Course $course): string
+    {
+        return route('student.debt.course.self-defer', $course);
+    }
+
+    /** @test */
+    public function flag_off_hides_control_and_post_returns_404(): void
+    {
+        config(['features.student_self_deferral' => false]);
+        $user = User::factory()->create();
+        $course = $this->plainDebt($user);
+
+        $this->actingAs($user)->get(route('student.access'))
+            ->assertOk()
+            ->assertDontSee('Отсрочить платёж')
+            ->assertDontSee('debt-self-defer', false);
+
+        $this->actingAs($user)
+            ->post($this->deferUrl($course), ['new_date' => '2026-12-30'])
+            ->assertNotFound();
+
+        $this->assertSame(0, PaymentPromise::where('user_id', $user->id)->count());
+    }
+
+    /** @test */
+    public function flag_on_renders_control_on_hybrid_access_and_classic_dashboard(): void
+    {
+        config(['features.student_self_deferral' => true]);
+        $user = User::factory()->create();
+        $course = $this->plainDebt($user);
+
+        $hybrid = $this->actingAs($user)->get(route('student.access'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="debt-self-defer"', $hybrid);
+        $this->assertStringContainsString('Отсрочить платёж', $hybrid);
+        $this->assertStringContainsString('action="'.$this->deferUrl($course).'"', $hybrid);
+        $this->assertStringContainsString('name="new_date"', $hybrid);
+        $this->assertStringContainsString('min="2026-12-24"', $hybrid);
+        $this->assertStringContainsString('max="2027-01-06"', $hybrid);
+        $this->assertStringContainsString('value="2026-12-30"', $hybrid);
+
+        config(['features.cabinet_hybrid' => false]);
+        $classic = $this->actingAs($user)->get(route('student.dashboard'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="debt-self-defer"', $classic);
+        $this->assertStringContainsString('action="'.$this->deferUrl($course).'"', $classic);
+        $this->assertStringContainsString('name="new_date"', $classic);
+    }
+
+    /** @test */
+    public function self_defer_creates_single_promise_for_full_debt_and_consumes_the_move(): void
+    {
+        config(['features.student_self_deferral' => true]);
+        $user = User::factory()->create();
+        $course = $this->plainDebt($user, withFulfilledHistory: true);
+
+        // Два старых fulfilled-одиночки — ещё не рассрочка; новый плоский долг
+        // должен остаться одиночным.
+        $before = app(StudentDebtsService::class)->forUser($user)->firstWhere('course_id', $course->id);
+        $this->assertFalse($before->has_arrangement);
+        $this->assertFalse($before->is_installment, 'Старые fulfilled-одиночки не делают новый долг рассрочкой.');
+        $this->assertFalse(app(DebtPaymentResolver::class)->optionsFor($before, $user)['self_defer'] === null);
+
+        $response = $this->actingAs($user)
+            ->from(route('student.access'))
+            ->post($this->deferUrl($course), ['new_date' => '2027-01-05']);
+
+        $response->assertRedirect(route('student.access').'#debt-course-'.$course->id);
+        $response->assertSessionHas('success');
+
+        $promise = PaymentPromise::where('user_id', $user->id)
+            ->where('course_id', $course->id)
+            ->where('status', PaymentPromise::STATUS_ACTIVE)
+            ->sole();
+
+        $this->assertSame('4800.00', $promise->amount);
+        $this->assertSame('2027-01-05', $promise->promised_at->toDateString());
+        $this->assertNotNull($promise->student_rescheduled_at);
+        $this->assertStringContainsString('самостоятельно', (string) $promise->note);
+        $this->assertSame(0, Payment::where('user_id', $user->id)->where('is_conditional', true)->count());
+
+        $after = app(StudentDebtsService::class)->forUser($user)->firstWhere('course_id', $course->id);
+        $this->assertTrue($after->has_arrangement);
+        $this->assertFalse($after->is_installment, 'Один активный взнос — не рассрочка, даже при старой истории.');
+
+        $html = $this->actingAs($user)->get(route('student.access'))->assertOk()->getContent();
+        $this->assertStringContainsString('Оплата до 05.01.2027', $html);
+        $this->assertStringContainsString('data-testid="debt-promise-date"', $html);
+        $this->assertStringNotContainsString('data-testid="debt-self-defer"', $html);
+        $this->assertStringNotContainsString('Перенести дату', $html);
+
+        // Повторная попытка (двойной клик/вторая вкладка) не создаёт второе обещание.
+        $this->actingAs($user)
+            ->post($this->deferUrl($course), ['new_date' => '2027-01-06'])
+            ->assertRedirect(route('student.access').'#debt-course-'.$course->id)
+            ->assertSessionHas('error');
+
+        $this->assertSame(1, PaymentPromise::where('user_id', $user->id)
+            ->where('course_id', $course->id)
+            ->where('status', PaymentPromise::STATUS_ACTIVE)
+            ->count());
+    }
+
+    /** @test */
+    public function dates_are_limited_to_tomorrow_through_14_days_ahead(): void
+    {
+        config(['features.student_self_deferral' => true]);
+        $user = User::factory()->create();
+        $course = $this->plainDebt($user);
+
+        foreach (['2026-12-22', '2026-12-23', '2027-01-07'] as $badDate) {
+            $this->actingAs($user)
+                ->post($this->deferUrl($course), ['new_date' => $badDate])
+                ->assertRedirect(route('student.access').'#debt-course-'.$course->id)
+                ->assertSessionHas('error');
+        }
+
+        $this->assertSame(0, PaymentPromise::where('user_id', $user->id)->count());
+
+        // Последняя разрешённая дата — ровно сегодня + 14.
+        $this->actingAs($user)
+            ->post($this->deferUrl($course), ['new_date' => '2027-01-06'])
+            ->assertSessionHas('success');
+
+        $promise = PaymentPromise::where('user_id', $user->id)->sole();
+        $this->assertSame('2027-01-06', $promise->promised_at->toDateString());
+    }
+
+    /** @test */
+    public function unreliable_student_cannot_self_defer(): void
+    {
+        config(['features.student_self_deferral' => true]);
+        $user = User::factory()->create(['is_unreliable' => true]);
+        $course = $this->plainDebt($user);
+
+        $this->actingAs($user)->get(route('student.access'))
+            ->assertOk()
+            ->assertDontSee('debt-self-defer', false);
+
+        $this->actingAs($user)
+            ->post($this->deferUrl($course), ['new_date' => '2026-12-30'])
+            ->assertRedirect(route('student.access').'#debt-course-'.$course->id)
+            ->assertSessionHas('error');
+
+        $this->assertSame(0, PaymentPromise::where('user_id', $user->id)->count());
+    }
+
+    /** @test */
+    public function flat_debt_without_exact_amount_gets_no_self_defer(): void
+    {
+        config(['features.student_self_deferral' => true]);
+        $user = User::factory()->create();
+        $course = $this->plainDebt($user);
+
+        Tariff::where('course_id', $course->id)->update(['is_active' => false]);
+
+        $debt = app(StudentDebtsService::class)->forUser($user)->firstWhere('course_id', $course->id);
+        $this->assertNotNull($debt);
+        $this->assertNull(app(DebtPaymentResolver::class)->optionsFor($debt, $user)['self_defer']);
+
+        $this->actingAs($user)
+            ->post($this->deferUrl($course), ['new_date' => '2026-12-30'])
+            ->assertRedirect(route('student.access').'#debt-course-'.$course->id)
+            ->assertSessionHas('error');
+
+        $this->assertSame(0, PaymentPromise::where('user_id', $user->id)->count());
+    }
+}

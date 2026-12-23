@@ -26,6 +26,12 @@ use Illuminate\Support\Collection;
  */
 class DebtPaymentResolver
 {
+    /** На сколько дней вперёд студент может сам отсрочить платёж по плоскому долгу. */
+    public const SELF_DEFER_MAX_DAYS = 14;
+
+    /** Дата по умолчанию в форме отсрочки (пользователь может её изменить). */
+    private const SELF_DEFER_DEFAULT_DAYS = 7;
+
     /**
      * @param  object  $debt  строка из StudentDebtsService::forUser()
      * @return array{
@@ -37,6 +43,7 @@ class DebtPaymentResolver
      *   blocks?: list<array{number: int, title: string, url: string, amount: float}>,
      *   unpriced_blocks?: list<int>,
      *   club_gate?: array{message: string, url: string, blocks: list<int>, whole: bool}|null,
+     *   self_defer?: array{url: string, amount: float, min_date: string, max_date: string, default_date: string}|null,
      * }
      */
     public function optionsFor(object $debt, ?User $user = null): array
@@ -253,6 +260,29 @@ class DebtPaymentResolver
             ];
         }
 
+        // Самостоятельная отсрочка плоского долга: только для тарифного
+        // долга, без активного обещания (сюда попадаем только тогда, когда
+        // has_arrangement=false), с известной точной суммой и не для
+        // «неблагонадёжных». Создаёт обещание контроллер — резолвер только
+        // показывает форму, ничего не пишет.
+        $selfDefer = null;
+        $debtAmount = $debt->debt_amount ?? null;
+        if (config('features.student_self_deferral')
+            && $type === 'tariff'
+            && ! ($user?->is_unreliable ?? false)
+            && $debtAmount !== null
+            && (float) $debtAmount > 0
+            && empty($debt->debt_amount_approximate)) {
+            $today = now()->startOfDay();
+            $selfDefer = [
+                'url' => route('student.debt.course.self-defer', $courseId),
+                'amount' => (float) $debtAmount,
+                'min_date' => $today->copy()->addDay()->toDateString(),
+                'max_date' => $today->copy()->addDays(self::SELF_DEFER_MAX_DAYS)->toDateString(),
+                'default_date' => $today->copy()->addDays(self::SELF_DEFER_DEFAULT_DAYS)->toDateString(),
+            ];
+        }
+
         return [
             'type' => $type,
             'full' => $full,
@@ -260,6 +290,7 @@ class DebtPaymentResolver
             'unpriced_blocks' => $unpriced,
             'bundle' => $bundle,
             'club_gate' => $clubGate,
+            'self_defer' => $selfDefer,
         ];
     }
 }

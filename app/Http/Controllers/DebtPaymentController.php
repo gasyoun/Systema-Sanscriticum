@@ -11,6 +11,7 @@ use App\Models\Tariff;
 use App\Models\User;
 use App\Services\Checkout\BuhlerBlockClubGate;
 use App\Services\CuratorNotifier;
+use App\Services\DebtPaymentResolver;
 use App\Services\Payments\TochkaPaymentService;
 use App\Services\Prana\PranaService;
 use App\Services\Prana\PranaSettings;
@@ -253,6 +254,95 @@ class DebtPaymentController extends Controller
         app(CuratorNotifier::class)->promiseRescheduledByStudent($promise);
 
         return $this->backToDebts('success', 'Дата оплаты перенесена на '.$newDate->format('d.m.Y').'. Куратор уведомлён.');
+    }
+
+    /**
+     * Самостоятельная отсрочка плоского долга «не продлил» (без договорённости).
+     *
+     * Создаёт одиночное активное PaymentPromise на сумму долга с выбранной
+     * студентом датой (≥ завтра, ≤ 14 дней от сегодня). Доступ это НЕ открывает.
+     * student_rescheduled_at ставим сразу: самостоятельная отсрочка расходует
+     * единственный бесплатный перенос по этому обещанию. Защита от дублей —
+     * блокировка строки пользователя и повторная проверка долга в транзакции.
+     */
+    public function selfDefer(Course $course, Request $request): RedirectResponse
+    {
+        abort_unless((bool) config('features.student_self_deferral'), 404);
+
+        $user = $request->user();
+        $validated = $request->validate([
+            'new_date' => ['required', 'date_format:Y-m-d'],
+        ]);
+        $newDate = Carbon::createFromFormat('Y-m-d', $validated['new_date'])->startOfDay();
+        $today = now()->startOfDay();
+
+        if ($newDate->lte($today)) {
+            return $this->backToDebtCard($course, 'error', 'Новая дата должна быть позже сегодняшней.');
+        }
+        if ($newDate->gt($today->copy()->addDays(DebtPaymentResolver::SELF_DEFER_MAX_DAYS))) {
+            return $this->backToDebtCard($course, 'error', 'Отсрочить можно не более чем на 14 дней вперёд.');
+        }
+
+        $error = null;
+        $promise = DB::transaction(function () use ($course, $user, $newDate, &$error) {
+            // Двойной клик/параллельные вкладки: сериализуем по пользователю и
+            // перечитываем долг уже под локом, чтобы не создать два обещания.
+            $locked = User::query()->lockForUpdate()->find($user->id);
+            if ($locked === null) {
+                $error = 'Не удалось определить студента.';
+
+                return null;
+            }
+
+            $debt = $this->debts->forUser($locked)->firstWhere('course_id', $course->id);
+            if ($debt === null) {
+                $error = 'По этому курсу нет долга — отсрочка не нужна.';
+
+                return null;
+            }
+
+            $option = app(DebtPaymentResolver::class)->optionsFor($debt, $locked)['self_defer'] ?? null;
+            if ($option === null) {
+                $error = ($debt->has_arrangement ?? false)
+                    ? 'По этому курсу уже есть договорённость. Перенести её дату можно в карточке долга.'
+                    : 'Оформить отсрочку онлайн по этому долгу нельзя — напишите куратору.';
+
+                return null;
+            }
+
+            return PaymentPromise::create([
+                'user_id' => $locked->id,
+                'course_id' => $course->id,
+                'promised_at' => $newDate->toDateString(),
+                'amount' => (float) $option['amount'],
+                'status' => PaymentPromise::STATUS_ACTIVE,
+                'note' => 'Студент самостоятельно оформил отсрочку в кабинете',
+                'student_rescheduled_at' => now(),
+            ]);
+        });
+
+        if (! $promise instanceof PaymentPromise) {
+            return $this->backToDebtCard($course, 'error', $error ?? 'Не удалось оформить отсрочку.');
+        }
+
+        return $this->backToDebtCard(
+            $course,
+            'success',
+            'Отсрочка оформлена: оплатить до '.$newDate->format('d.m.Y').'. Куратор уведомлён.',
+        );
+    }
+
+    /** Возврат в карточку долга: гибридный кабинет — на /access#debt-course-ID, классический — во вкладку долгов. */
+    private function backToDebtCard(Course $course, string $key, string $message): RedirectResponse
+    {
+        if (config('features.cabinet_hybrid')) {
+            return redirect()
+                ->route('student.access')
+                ->withFragment('debt-course-'.$course->id)
+                ->with($key, $message);
+        }
+
+        return $this->backToDebts($key, $message);
     }
 
     /**
