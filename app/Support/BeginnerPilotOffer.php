@@ -20,8 +20,10 @@ class BeginnerPilotOffer
                     && preg_match('~^/[A-Za-z0-9_-]{11}$~D', (string) parse_url((string) $candidate, PHP_URL_PATH));
                 if (parse_url((string) $candidate, PHP_URL_SCHEME) === 'https'
                     && (in_array($host, ['rutube.ru', 'www.youtube.com', 'youtube.com'], true) || $shortYoutube)) {
-                    $previewUrl = $candidate;
-                    break;
+                    if ($watchUrl = self::recordingWatchUrl($candidate)) {
+                        $previewUrl = $watchUrl;
+                        break;
+                    }
                 }
             }
         }
@@ -39,6 +41,7 @@ class BeginnerPilotOffer
 
         return [
             'previewUrl' => $previewUrl,
+            'previewPlatform' => $previewUrl ? (parse_url($previewUrl, PHP_URL_HOST) === 'rutube.ru' ? 'RuTube' : 'YouTube') : null,
             'clipUrl' => $clipUrl,
             'clipWatchUrl' => $clipUrl ? 'https://www.youtube.com/watch?v='.$videoId.'&t='.(int) config('beginner_pilot.preview_start_seconds').'s' : null,
             'previewTitle' => $previewUrl ? $lesson->title : null,
@@ -50,6 +53,54 @@ class BeginnerPilotOffer
                     .'–'.$schedule->end->timezone('Europe/Moscow')->format('H:i').' мск'
                 : null,
         ];
+    }
+
+    private static function recordingWatchUrl(?string $url): ?string
+    {
+        $parts = parse_url((string) $url);
+
+        // After the existing scheme/host check, identify the individual video.
+        // A homepage or a playlist
+        // is not a full recording of this lesson just because its host matches.
+        $embed = VideoEmbed::embed($url);
+        if ($embed === null) {
+            return null;
+        }
+        $videoId = basename((string) parse_url($embed, PHP_URL_PATH));
+        $host = $parts['host'] ?? '';
+        $path = $parts['path'] ?? '';
+        $embedHost = parse_url($embed, PHP_URL_HOST);
+
+        if ($host === 'rutube.ru' && $embedHost === 'rutube.ru') {
+            return in_array(rtrim($path, '/'), ['/video/'.$videoId, '/shorts/'.$videoId, '/play/embed/'.$videoId], true)
+                ? $url : null;
+        }
+        if ($embedHost !== 'www.youtube-nocookie.com') {
+            return null;
+        }
+        if ($host === 'youtu.be') {
+            return $path === '/'.$videoId ? $url : null;
+        }
+
+        parse_str($parts['query'] ?? '', $query);
+        if ($path === '/watch') {
+            return ($query['v'] ?? null) === $videoId ? $url : null;
+        }
+        if (in_array(rtrim($path, '/'), ['/live/'.$videoId, '/shorts/'.$videoId], true)) {
+            return $url;
+        }
+        if (! in_array(rtrim($path, '/'), ['/embed/'.$videoId, '/v/'.$videoId, '/e/'.$videoId], true)) {
+            return null;
+        }
+
+        // The full recording opens on its normal watch page, not another iframe.
+        $watchQuery = ['v' => $videoId];
+        $offset = $query['start'] ?? $query['t'] ?? null;
+        if (is_string($offset) && $offset !== '') {
+            $watchQuery['t'] = ctype_digit($offset) ? $offset.'s' : $offset;
+        }
+
+        return 'https://www.youtube.com/watch?'.http_build_query($watchQuery, '', '&', PHP_QUERY_RFC3986);
     }
 
     private static function matchesPinnedYoutube(?string $url, string $videoId): bool
