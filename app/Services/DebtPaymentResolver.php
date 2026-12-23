@@ -262,23 +262,25 @@ class DebtPaymentResolver
 
         // Самостоятельная отсрочка плоского долга: только для тарифного
         // долга за ОДИН блок (оплата одиночного обещания открывает ровно один
-        // блок; многоблочный долг — через бандл/куратора), без активного
-        // обещания (сюда попадаем только когда has_arrangement=false), с
-        // известной точной суммой и не для «неблагонадёжных». Создаёт
-        // обещание контроллер — резолвер только показывает форму.
+        // блок; многоблочный долг — через бандл/куратора), только когда есть
+        // реальный block-тариф (его цена — ровно то, что заплатит checkout:
+        // персональная скидка, докупка и депозит уже учтены в
+        // calculateFinalPriceForUser; debt_amount эти скидки не видит), без
+        // активного обещания и клубного гейта, не для «неблагонадёжных».
+        // Создаёт обещание контроллер — резолвер только показывает форму.
         $selfDefer = null;
-        $debtAmount = $debt->debt_amount ?? null;
+        $selfDeferAmount = count($blockOptions) === 1 ? (float) $blockOptions[0]['amount'] : 0.0;
         if (config('features.student_self_deferral')
             && $type === 'tariff'
             && count($debtBlocks) === 1
+            && count($blockOptions) === 1
+            && $clubGate === null
             && ! ($user?->is_unreliable ?? false)
-            && $debtAmount !== null
-            && (float) $debtAmount > 0
-            && empty($debt->debt_amount_approximate)) {
+            && $selfDeferAmount > 0) {
             $today = now()->startOfDay();
             $selfDefer = [
                 'url' => route('student.debt.course.self-defer', $courseId),
-                'amount' => (float) $debtAmount,
+                'amount' => $selfDeferAmount,
                 'min_date' => $today->copy()->addDay()->toDateString(),
                 'max_date' => $today->copy()->addDays(self::SELF_DEFER_MAX_DAYS)->toDateString(),
                 'default_date' => $today->copy()->addDays(self::SELF_DEFER_DEFAULT_DAYS)->toDateString(),

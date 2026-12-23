@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\Payment;
 use App\Models\PaymentPromise;
+use App\Models\PromoCode;
 use App\Models\Tariff;
 use App\Models\User;
 use App\Services\Checkout\BuhlerBlockClubGate;
@@ -310,12 +311,46 @@ class DebtPaymentController extends Controller
                 return null;
             }
 
+            // Если по этому блоку уже есть живой pending-заказ (обычный чекаут
+            // или прежняя попытка), не плодим параллельное обещание: после
+            // успешной оплаты того заказа активное обещание осталось бы
+            // «долгом» и дало бы заплатить второй раз. Окно «живости» — как у
+            // RecoveryStateResolver: timed-ссылка + webhook buffer, untimed —
+            // legacy_pending_days от создания.
+            $block = (int) (($debt->debt_block_numbers ?? [])[0] ?? 0);
+            $hasOpenPendingForBlock = $block > 0 && Payment::query()
+                ->where('user_id', $locked->id)
+                ->where('course_id', $course->id)
+                ->where('status', 'pending')
+                ->whereNotIn('tariff', ['deposit', 'trial'])
+                ->where(function ($query) use ($block) {
+                    $query->whereNull('start_block')
+                        ->orWhere(function ($q) use ($block) {
+                            $q->where('start_block', '<=', $block)
+                                ->where('end_block', '>=', $block);
+                        });
+                })
+                ->where(function ($query) {
+                    $query->where('payment_link_expires_at', '>=', now()->subMinutes(PromoCode::WEBHOOK_BUFFER_MINUTES))
+                        ->orWhere(function ($q) {
+                            $q->whereNull('payment_link_expires_at')
+                                ->where('created_at', '>=', now()->subDays((int) config('checkout.legacy_pending_days', 30)));
+                        });
+                })
+                ->exists();
+            if ($hasOpenPendingForBlock) {
+                $error = 'У вас уже есть незавершённая оплата этого блока. Завершите её или дождитесь результата — потом сможете оформить отсрочку.';
+
+                return null;
+            }
+
             return PaymentPromise::create([
                 'user_id' => $locked->id,
                 'course_id' => $course->id,
                 'promised_at' => $newDate->toDateString(),
                 'amount' => (float) $option['amount'],
                 'status' => PaymentPromise::STATUS_ACTIVE,
+                'source' => PaymentPromise::SOURCE_STUDENT_SELF_DEFERRAL,
                 'note' => 'Студент самостоятельно оформил отсрочку в кабинете',
                 'student_rescheduled_at' => now(),
             ]);
