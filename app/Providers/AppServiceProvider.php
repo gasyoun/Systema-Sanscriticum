@@ -190,6 +190,12 @@ class AppServiceProvider extends ServiceProvider
         // затрагиваются: р7 (MG 07-11) держит кабинет для админ-роли открытым.
         Livewire::addPersistentMiddleware(RequireTwoFactor::class);
 
+        // Пакет регистрирует curator-panel в своём boot. Подмена после всех
+        // провайдеров закрывает поиск и getFiles той же политикой, что список.
+        $this->app->booted(function (): void {
+            Livewire::component('curator-panel', \App\Livewire\AuthorizedCuratorPanel::class);
+        });
+
         // 2. Наблюдатель
         Schedule::observe(ScheduleObserver::class);
 

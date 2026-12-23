@@ -12,6 +12,7 @@ use App\Models\LectureDraft;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Support\Roles;
+use App\Livewire\AuthorizedCuratorPanel;
 use Awcodes\Curator\Models\Media;
 use Awcodes\Curator\Resources\MediaResource\ListMedia;
 use Filament\Facades\Filament;
@@ -57,12 +58,20 @@ class MediaLibraryAndLectureDraftAccessTest extends TestCase
 
     public function test_student_and_guest_cannot_open_the_media_library(): void
     {
+        $this->assertSame(
+            AuthorizedCuratorPanel::class,
+            app(\Livewire\Mechanisms\ComponentRegistry::class)->getClass('curator-panel')
+        );
+
         $this->actingAs(User::factory()->create(['role' => null, 'is_admin' => false]));
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         Livewire::test(ListMedia::class)->assertForbidden();
 
+        Livewire::test(AuthorizedCuratorPanel::class)->assertForbidden();
+
         auth()->logout();
         Livewire::test(ListMedia::class)->assertForbidden();
+        Livewire::test(AuthorizedCuratorPanel::class)->assertForbidden();
     }
 
     public function test_teacher_still_cannot_open_the_media_library(): void
@@ -78,6 +87,7 @@ class MediaLibraryAndLectureDraftAccessTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
 
         Livewire::test(ListMedia::class)->assertForbidden();
+        Livewire::test(AuthorizedCuratorPanel::class)->assertForbidden();
     }
 
     public function test_panel_staff_still_see_the_media_library(): void
@@ -93,6 +103,10 @@ class MediaLibraryAndLectureDraftAccessTest extends TestCase
             $this->actingAs($user);
             Livewire::test(ListMedia::class)->assertSee(self::MEDIA);
         }
+
+        $this->actingAs($this->admin);
+        $panel = Livewire::test(AuthorizedCuratorPanel::class)->set('search', 'secret-media');
+        $this->assertStringContainsString(self::MEDIA, (string) json_encode($panel->get('files')));
     }
 
     public function test_student_and_guest_cannot_open_lecture_drafts(): void
