@@ -148,6 +148,7 @@
       '<textarea id="' + id + '-items" class="g-items" placeholder="देवः | devaḥ · бог">' + esc(data.itemsText||"") + '</textarea>';
     wrap.querySelector(".remove").addEventListener("click", function () {
       wrap.remove(); renumber();
+      markPreviewStale();
     });
     groupsEl.appendChild(wrap);
     renumber();
@@ -209,6 +210,12 @@
   function setStatus(msg, kind) {
     statusEl.textContent = msg || "";
     statusEl.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function markPreviewStale() {
+    if (!lastConfig) return;
+    dlBtn.disabled = jsonBtn.disabled = true;
+    setStatus("Настройки изменились. Нажмите «Собрать и показать» перед экспортом.");
   }
 
   var loadingEngine = false;
@@ -305,7 +312,13 @@
     } else { console.log(text); setStatus("JSON выведен в консоль (F12).", "ok"); }
   }
 
-  document.getElementById("add-group").addEventListener("click", function () { groupBlock(); });
+  ["f-task", "f-feedback", "f-perround", "groups"].forEach(function (id) {
+    document.getElementById(id).oninput = markPreviewStale;
+  });
+  document.getElementById("add-group").addEventListener("click", function () {
+    groupBlock();
+    markPreviewStale();
+  });
   document.getElementById("build").addEventListener("click", build);
   dlBtn.addEventListener("click", download);
   jsonBtn.addEventListener("click", copyJson);
