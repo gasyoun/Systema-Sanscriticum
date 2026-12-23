@@ -34,7 +34,7 @@ final class GuestSeatRecordings
             ->get([
                 'lessons.id', 'lessons.course_id', 'lessons.title', 's.start as session_start',
                 'seats.source as seat_source', 'lessons.group_id', 'lessons.block_number', 'lessons.block_half',
-                'lessons.is_free', 'lessons.is_preview', 'lessons.recording_kind',
+                'lessons.is_free', 'lessons.is_preview', 'lessons.is_published', 'lessons.recording_kind',
                 'courses.slug as course_slug', 'courses.title as course_title',
                 'lessons.youtube_url', 'lessons.rutube_url', 'lessons.video_url',
             ]);
