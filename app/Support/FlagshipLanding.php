@@ -90,7 +90,7 @@ final class FlagshipLanding
 
         $teacher = $course->teacher;
         $teacherBio = null;
-        if ($teacher && ! filled($teacher->bio)) {
+        if ($teacher && (int) $teacher->getKey() === config('flagship_landing.teacher_bio_teacher_id') && blank($teacher->bio)) {
             $html = config('flagship_landing.teacher_bio_html');
             $teacherBio = is_string($html) && $html !== '' ? $html : null;
         }

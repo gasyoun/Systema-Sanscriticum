@@ -4,10 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Filament\Clusters\TelegramSupport;
 use App\Models\SupportQuestionClassification;
+use App\Models\SupportQuestionWeeklySnapshot;
 use App\Services\SupportQuestions\QuestionMessageClassifier;
 use App\Services\SupportQuestions\WeeklyQuestionAnalytics;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
+use Illuminate\Support\Collection;
 
 /**
  * H5709 — недельный дашборд студенческих вопросов Telegram.
@@ -35,21 +37,28 @@ class SupportQuestionsWeekly extends Page
 
     protected static string $view = 'filament.pages.support-questions-weekly';
 
+    /** @var Collection<int, SupportQuestionWeeklySnapshot>|null */
+    private ?Collection $snapshotsMemo = null;
+
     public static function canAccess(): bool
     {
         return auth()->user()?->isTeacher() !== true;
     }
 
+    /** @return Collection<int, SupportQuestionWeeklySnapshot> */
+    private function snapshots(): Collection
+    {
+        return $this->snapshotsMemo ??= app(WeeklyQuestionAnalytics::class)->recentSnapshots(6);
+    }
+
     /**
-     * Последний снапшот + 4 предыдущие недели той же версии классификатора.
+     * Последний снапшот для сводки.
      *
      * @return array<string, mixed>|null
      */
     public function getLatestProperty(): ?array
     {
-        $snapshot = app(WeeklyQuestionAnalytics::class)
-            ->recentSnapshots(5)
-            ->first();
+        $snapshot = $this->snapshots()->first();
 
         if ($snapshot === null) {
             return null;
@@ -70,8 +79,7 @@ class SupportQuestionsWeekly extends Page
      */
     public function getHistoryProperty(): array
     {
-        $snapshots = app(WeeklyQuestionAnalytics::class)
-            ->recentSnapshots(6)
+        $snapshots = $this->snapshots()
             ->reverse()
             ->values();
 
@@ -103,7 +111,7 @@ class SupportQuestionsWeekly extends Page
      */
     public function getComparisonProperty(): ?array
     {
-        $snapshots = app(WeeklyQuestionAnalytics::class)->recentSnapshots(6);
+        $snapshots = $this->snapshots();
         if ($snapshots->count() < 2) {
             return null;
         }
