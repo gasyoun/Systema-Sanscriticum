@@ -112,7 +112,7 @@
     </main>
 
     {{-- САЙДБАР С TOC — заполнится JS из заголовков h2 --}}
-    <aside class="article-sidebar" id="articleSidebar">
+    <aside class="article-sidebar" id="articleSidebar" hidden>
     <div class="toc-card">
         <div class="toc-card__title">Содержание</div>
         <ul class="toc-list" id="tocList">
@@ -231,7 +231,6 @@ document.addEventListener('click', function(e) {
     const headings = body.querySelectorAll('h2');
 
     if (headings.length < 2) {
-        tocAside.style.display = 'none';
         return;
     }
 
@@ -249,11 +248,16 @@ document.addEventListener('click', function(e) {
         const li = document.createElement('li');
         const a = document.createElement('a');
         a.href = '#' + h.id;
-        a.innerHTML = '<span class="toc-num">' + (idx + 1) + '</span>' + h.textContent.trim();
+        const number = document.createElement('span');
+        number.className = 'toc-num';
+        number.textContent = String(idx + 1);
+        a.appendChild(number);
+        a.appendChild(document.createTextNode(h.textContent.trim()));
         li.appendChild(a);
         tocList.appendChild(li);
         items.push({ id: h.id, link: a, el: h });
     });
+    tocAside.hidden = false;
 
     // Хелпер — абсолютная позиция элемента от верха документа.
 // offsetTop ломается, когда родитель имеет position:relative;
