@@ -152,6 +152,18 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
     }
 
     #[Test]
+    public function separators_in_pack_or_lemma_do_not_merge_cards_on_reimport(): void
+    {
+        config(['features.start_chteniya_cohort' => true]);
+        $this->entitleUser($this->cohortCourse());
+        file_put_contents($this->fixturePath, "pack\tlemma_slp1\na|b\tc\na\tb|c\n");
+        for ($run = 0; $run < 2; $run++) {
+            $this->artisan('srs:import-start-chteniya-cohort', ['--path' => $this->fixturePath])->assertSuccessful();
+            $this->assertSame(2, SrsCard::query()->count());
+        }
+    }
+
+    #[Test]
     public function invalid_keys_fail_before_deck_creation(): void
     {
         config(['features.start_chteniya_cohort' => true]);

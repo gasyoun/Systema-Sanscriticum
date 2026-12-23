@@ -112,7 +112,7 @@ final class StartChteniyaProgress
                 }
 
                 $pack = (string) ($data['pack'] ?? '');
-                $key = $pack.'|'.$lemma;
+                $key = StartChteniyaSrsDeck::cardKey(['pack' => $pack, 'lemma_slp1' => $lemma]);
 
                 $byLemma[$key] ??= [
                     'pack' => $pack,
@@ -171,7 +171,7 @@ final class StartChteniyaProgress
                         return;
                     }
 
-                    $key = $pack.'|'.$lemma;
+                    $key = StartChteniyaSrsDeck::cardKey(['pack' => $pack, 'lemma_slp1' => $lemma]);
                     $row = $byLemma[$key] ?? null;
                     if ($row !== null
                         && $row['pack'] === $pack
