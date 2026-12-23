@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\Helpdesk;
 use App\Filament\Resources\InboundEmailResource\Pages\ListInboundEmails;
+use App\Models\ChatMessage;
 use App\Models\InboundEmail;
 use App\Models\User;
 use Filament\Facades\Filament;
