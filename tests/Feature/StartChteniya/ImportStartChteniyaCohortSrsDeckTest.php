@@ -164,6 +164,22 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
     }
 
     #[Test]
+    public function utf8_bom_does_not_hide_the_pack_header(): void
+    {
+        config(['features.start_chteniya_cohort' => true]);
+        $user = $this->entitleUser($this->cohortCourse());
+        file_put_contents($this->fixturePath, "\xEF\xBB\xBF".file_get_contents($this->fixturePath)
+            ."hitopadesa-1\tkatham\tkatham\tкак\thow\t4\n");
+
+        $this->artisan('srs:import-start-chteniya-cohort', ['--path' => $this->fixturePath])->assertSuccessful();
+
+        $deck = SrsDeck::query()->where('user_id', $user->id)->sole();
+        $cards = SrsCard::query()->where('deck_id', $deck->id)->get();
+        $this->assertEqualsCanonicalizing(['hitopadesa-0', 'hitopadesa-1'],
+            $cards->where('fields.lemma_slp1', 'katham')->pluck('fields.pack')->all());
+    }
+
+    #[Test]
     public function rerun_is_idempotent(): void
     {
         config(['features.start_chteniya_cohort' => true]);

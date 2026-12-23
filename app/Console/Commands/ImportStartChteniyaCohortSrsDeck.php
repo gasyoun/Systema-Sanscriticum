@@ -125,6 +125,10 @@ class ImportStartChteniyaCohortSrsDeck extends Command
             throw new RuntimeException("Cannot read {$path}");
         }
 
+        if (str_starts_with($raw, "\xEF\xBB\xBF")) {
+            $raw = substr($raw, 3);
+        }
+
         $lines = preg_split('/\r\n|\n|\r/', rtrim($raw, "\r\n"));
         if ($lines === false || count($lines) < 2) {
             throw new RuntimeException("Empty or malformed feed at {$path}");
