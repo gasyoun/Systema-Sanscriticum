@@ -10,6 +10,7 @@ use App\Services\GoalCheckinService;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -78,6 +79,32 @@ class GoalCheckinServiceTest extends TestCase
 
         $this->assertSame('danger', $card['level']);
         $this->assertFalse($snap['ok']);
+    }
+
+    /** @return array<string, array{float, string}> */
+    public static function decreasingGoalExamples(): array
+    {
+        return [
+            'target reached' => [0.0, 'success'],
+            'on pace' => [50.0, 'success'],
+            '15 percent behind' => [65.0, 'warning'],
+            'no progress' => [100.0, 'danger'],
+        ];
+    }
+
+    #[DataProvider('decreasingGoalExamples')]
+    public function test_decreasing_goal_uses_the_direction_of_the_target(float $value, string $level): void
+    {
+        $this->travelTo(Carbon::parse('2026-01-16 00:00:00'));
+        $goal = $this->makeGoal(100, 0);
+        $service = app(GoalCheckinService::class);
+
+        $checkin = $service->recordCheckin($goal, $value);
+        $this->assertSame($level, $checkin->fresh()->level);
+
+        $this->artisan('goals:record-checkins', ['--dry' => true])
+            ->expectsOutputToContain('['.$level.']')
+            ->assertSuccessful();
     }
 
     public function test_latest_value_falls_back_to_starting_value_without_checkins(): void
