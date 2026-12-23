@@ -754,6 +754,12 @@ class PaymentController extends Controller
         // H1285: рендерим страницу вместо редиректа. Только чтение — статус
         // платежа меняет исключительно вебхук Точки (см. комментарий в fail()).
         $payment = $this->resolveReturnPayment($request);
+        // Подписанный возврат опознаёт заказ гостю, у которого сессия не
+        // пережила редирект банка. Чужой вошедший аккаунт этот заказ не видит:
+        // иначе ссылка возврата показывает сумму и курс другого студента.
+        if ($payment && auth()->check() && (int) $payment->user_id !== (int) auth()->id()) {
+            $payment = null;
+        }
 
         $confirmed = $payment && in_array($payment->status, Payment::PAID_STATUSES, true);
 
@@ -784,7 +790,7 @@ class PaymentController extends Controller
         $course = null;
 
         $signed = $this->signedReturnPayment($request);
-        if ($signed !== null) {
+        if ($signed !== null && (! auth()->check() || (int) $signed->user_id === (int) auth()->id())) {
             $course = $signed->course;
         } elseif (auth()->check()) {
             $course = Payment::query()
