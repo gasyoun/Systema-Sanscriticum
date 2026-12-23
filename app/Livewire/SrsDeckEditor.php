@@ -257,9 +257,10 @@ class SrsDeckEditor extends Component
         }
 
         $created = 0;
+        $rejected = [];
         $lines = preg_split('/\r\n|\r|\n/', $this->pasteBulk) ?: [];
 
-        DB::transaction(function () use ($lines, $deck, &$created): void {
+        DB::transaction(function () use ($lines, $deck, &$created, &$rejected): void {
             foreach ($lines as $line) {
                 $content = ltrim($line);
                 if ($content === '' || str_starts_with($content, '#')) {
@@ -274,6 +275,8 @@ class SrsDeckEditor extends Component
                 };
                 $parts = array_map('trim', explode($delimiter, $line));
                 if (count($parts) < 2) {
+                    $rejected[] = $line;
+
                     continue;
                 }
 
@@ -300,6 +303,8 @@ class SrsDeckEditor extends Component
 
                 $hasFront = $fields['devanagari'] !== '' || $fields['iast'] !== '' || $fields['cyrillic'] !== '';
                 if (! $hasFront || $fields['translation'] === '') {
+                    $rejected[] = $line;
+
                     continue;
                 }
 
@@ -312,11 +317,14 @@ class SrsDeckEditor extends Component
             }
         });
 
-        $this->pasteBulk = '';
+        $this->pasteBulk = implode("\n", $rejected);
         if ($created > 0) {
             $this->resetPage(self::CARDS_PAGE);
         }
         $this->message = "Вставлено карточек: {$created}.";
+        if ($rejected !== []) {
+            $this->error = 'Не импортировано строк: '.count($rejected).'. Исправьте строки и повторите.';
+        }
     }
 
     public function deleteCard(int $cardId): void
