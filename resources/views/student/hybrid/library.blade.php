@@ -82,6 +82,7 @@
                                                class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-extrabold border
                                                     {{ $done ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-white text-gray-500 border-gray-200 hover:border-brand hover:text-brand' }}"
                                                title="{{ $lesson->title }}"
+                                               aria-label="Урок {{ $loop->iteration }}: {{ $lesson->title }} — {{ $done ? 'пройден' : 'не пройден' }}"
                                                data-track-event="library.rail.jump"
                                                data-track-course_id="{{ $card->course->id }}"
                                                data-track-lesson_id="{{ $lesson->id }}">
