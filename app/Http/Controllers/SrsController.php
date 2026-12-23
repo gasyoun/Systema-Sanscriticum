@@ -40,7 +40,8 @@ class SrsController extends Controller
         abort_unless((bool) config('srs.enabled'), 404);
 
         if ($request->filled('lang')) {
-            $legacyLang = strtolower((string) $request->query('lang'));
+            $rawLang = $request->query('lang');
+            $legacyLang = is_string($rawLang) ? strtolower($rawLang) : 'sa';
             $legacyWord = $legacyLang === 'sa' ? null : array_search($legacyLang, self::PUBLIC_LANG_WORDS, true);
 
             $filters = array_filter($this->activeTaxonomy($request));
