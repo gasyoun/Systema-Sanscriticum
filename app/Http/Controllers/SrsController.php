@@ -102,6 +102,7 @@ class SrsController extends Controller
         $lang = $this->resolveLanguageFilter($request);
 
         $decks = SrsDeck::query()
+            ->select(['id', 'slug', 'name', 'language', 'topic', 'size_tier', 'difficulty'])
             ->where(function ($q) use ($userId) {
                 $q->whereIn('visibility', ['system', 'public'])
                     ->orWhere('user_id', $userId);
