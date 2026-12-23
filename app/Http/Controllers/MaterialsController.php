@@ -106,7 +106,9 @@ class MaterialsController extends Controller
                     'title' => $lesson->title,
                     'subtitle' => $lesson->course?->title,
                     'excerpt' => null,
-                    'cover' => VideoEmbed::poster($lesson->youtube_url ?: $lesson->video_url ?: $lesson->rutube_url),
+                    'cover' => VideoEmbed::poster($lesson->youtube_url)
+                        ?? VideoEmbed::poster($lesson->video_url)
+                        ?? VideoEmbed::poster($lesson->rutube_url),
                     'meta' => self::formatDuration($lesson->duration_seconds),
                     'url' => self::externalWatchUrl($watchUrl),
                     'external' => true,
