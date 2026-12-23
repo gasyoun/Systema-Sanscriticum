@@ -106,7 +106,7 @@
             <a href="https://gasyoun.github.io/Systema-Sanscriticum/uptime/">зеркало на GitHub</a>
         </p>
         <div id="auto-check" class="muted" style="margin-top:0.75rem">
-            Автопроверка этой страницы: <span id="self-status" class="pill wait">…</span>
+            <span id="self-status" class="pill ok">Эта страница открылась</span>
         </div>
     </div>
 
@@ -169,11 +169,6 @@ VPN: вкл / выкл
 </div>
 <script>
 (function () {
-    var el = document.getElementById('self-status');
-    if (el) {
-        el.textContent = 'эта страница открылась — сервер школы отвечает';
-        el.className = 'pill ok';
-    }
     var btn = document.getElementById('copy-btn');
     var tpl = document.getElementById('tpl');
     var status = document.getElementById('copy-status');
