@@ -121,7 +121,7 @@ class EditSrsDeck extends EditRecord
                     ],
                 );
                 if ($card === null) {
-                    return;
+                    continue;
                 }
 
                 if ($card->wasRecentlyCreated) {
