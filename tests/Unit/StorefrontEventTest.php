@@ -88,4 +88,25 @@ class StorefrontEventTest extends TestCase
         $this->assertTrue(StorefrontEvent::isPast($landing));
         $this->assertSame(StorefrontEvent::PAST_WEBINAR_LABEL, StorefrontEvent::storefrontTitle($landing));
     }
+
+    public function test_rescheduled_webinar_start_takes_precedence_over_the_old_label(): void
+    {
+        $now = Carbon::parse('2030-06-15 12:00:00', 'Europe/Moscow');
+        $landing = new LandingPage([
+            'title' => 'Открытый урок',
+            'webinar_label' => '8 июня, 18:00 МСК',
+            'webinar_date' => Carbon::parse('2030-06-22 18:00:00', 'Europe/Moscow'),
+            'button_text' => 'Записаться',
+        ]);
+
+        $this->assertSame('2030-06-22T18:00:00+03:00', StorefrontEvent::eventAt($landing, $now)?->toIso8601String());
+        $this->assertTrue(StorefrontEvent::isUpcoming($landing, $now));
+        $this->assertSame('Записаться', StorefrontEvent::storefrontButtonText($landing, $now));
+
+        $landing->webinar_date = null;
+
+        $this->assertSame('2030-06-08T18:00:00+03:00', StorefrontEvent::eventAt($landing, $now)?->toIso8601String());
+        $this->assertTrue(StorefrontEvent::isPast($landing, $now));
+        $this->assertSame('Подробнее', StorefrontEvent::storefrontButtonText($landing, $now));
+    }
 }
