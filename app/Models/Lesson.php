@@ -598,6 +598,15 @@ class Lesson extends Model
      */
     public function isReleasedTo(mixed $user): bool
     {
+        // Частичный select (гостевые записи) может не загрузить is_published.
+        // Отсутствующий атрибут — не черновик: читаем флаг из базы.
+        if (! array_key_exists('is_published', $this->getAttributes())) {
+            $published = $this->getKey() === null
+                ? false
+                : $this->newQueryWithoutScopes()->whereKey($this->getKey())->value('is_published');
+            $this->setAttribute('is_published', (bool) $published);
+        }
+
         if ($this->is_published) {
             return true;
         }

@@ -134,4 +134,18 @@ class UnpublishedLessonAccessTest extends TestCase
             ->assertOk()
             ->assertSee('Черновик для админа');
     }
+
+    public function test_partial_lesson_row_still_reads_publication_from_the_database(): void
+    {
+        $student = User::factory()->create();
+        $course = Course::factory()->create(['is_active' => true]);
+        $published = Lesson::factory()->for($course)->create(['is_published' => true]);
+        $draft = Lesson::factory()->for($course)->create(['is_published' => false]);
+
+        $publishedRow = Lesson::query()->select(['id', 'course_id'])->findOrFail($published->id);
+        $draftRow = Lesson::query()->select(['id', 'course_id'])->findOrFail($draft->id);
+
+        $this->assertTrue($publishedRow->isReleasedTo($student));
+        $this->assertFalse($draftRow->isReleasedTo($student));
+    }
 }
