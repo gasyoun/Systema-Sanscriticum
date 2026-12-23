@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\TwoFactorService;
 use App\Support\LoginThrottle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class AuthController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'device_name' => ['nullable', 'string', 'max:255'],
+            'code' => ['nullable', 'string', 'max:32'],
         ]);
 
         $email = User::normalizeEmail($data['email']);
@@ -52,6 +54,26 @@ class AuthController extends Controller
             throw ValidationException::withMessages([
                 'email' => ['Неверный email или пароль.'],
             ]);
+        }
+
+        $twoFactor = app(TwoFactorService::class);
+        if ($twoFactor->requiredFor($user)) {
+            if (! $twoFactor->enabledFor($user)) {
+                return response()->json([
+                    'message' => 'Для этой роли нужно подключить второй фактор в кабинете.',
+                    'two_factor' => 'enrollment_required',
+                ], 403);
+            }
+
+            $code = trim((string) ($data['code'] ?? ''));
+            if ($code === '' || ! $twoFactor->verify($user, $code)) {
+                LoginThrottle::hit($email, $ip);
+
+                return response()->json([
+                    'message' => 'Нужен код второго фактора.',
+                    'two_factor' => 'required',
+                ], 403);
+            }
         }
 
         LoginThrottle::clear($email, $ip);
