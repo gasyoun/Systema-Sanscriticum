@@ -18,7 +18,6 @@ use App\Services\GrammarLab\GrammarLabEntitlementService;
 use App\Services\Membership\ClubMembershipService;
 use App\Services\Membership\ThreeTierOffer;
 use App\Services\Messaging\DeliveryChannelManager;
-use App\Models\PranaTransaction;
 use App\Services\Prana\PranaService;
 use App\Services\PromiseAutoFulfiller;
 use App\Services\Reconciliation\RefundAccessPolicy;
@@ -2023,7 +2022,7 @@ class Payment extends Model
         $this->updateQuietly(['claim_meta' => $meta === [] ? null : $meta]);
     }
 
-    /** @return \Illuminate\Database\Eloquent\Builder<PranaTransaction> */
+    /** @return Builder<PranaTransaction> */
     private function pranaCheckoutMovements()
     {
         return PranaTransaction::query()
