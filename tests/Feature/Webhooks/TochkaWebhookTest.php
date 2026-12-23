@@ -588,6 +588,39 @@ PEM;
         $this->assertFalse($user->fresh()->groups->contains($group->id));
     }
 
+    /**
+     * Возврат денег Точка этим вебхуком не сообщает. Статус отказа после
+     * уже проведённой оплаты не должен снимать доступ и возвращать прану.
+     *
+     * @test
+     */
+    public function failure_webhook_does_not_reverse_an_already_paid_order(): void
+    {
+        $this->useTestKey();
+        [$payment, $user, $group] = $this->makePendingPayment();
+
+        $this->postJwt($this->sign([
+            'purpose' => "Заказ №{$payment->id}",
+            'status' => 'APPROVED',
+        ]))->assertOk();
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertTrue($user->fresh()->groups->contains($group->id));
+
+        $this->postJwt($this->sign([
+            'purpose' => "Заказ №{$payment->id}",
+            'status' => 'REJECTED',
+            'paymentType' => 'card',
+        ]))->assertOk();
+
+        $this->assertSame('paid', $payment->fresh()->status);
+        $this->assertTrue($user->fresh()->groups->contains($group->id));
+        $this->assertDatabaseHas('payment_webhook_events', [
+            'payment_id' => $payment->id,
+            'decision' => PaymentWebhookEvent::DECISION_REJECTED_PAID_REVERSAL,
+        ]);
+    }
+
     /** @return array<string, array{0: string}> */
     public static function failureStatusProvider(): array
     {
