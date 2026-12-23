@@ -105,6 +105,7 @@ final class WeeklyFinishReport
     private static function heldCount(Course $course, Group $group, $pastSchedules): int
     {
         $lessons = Lesson::where('course_id', $course->id)
+            ->where(fn ($query) => $query->where('group_id', $group->id)->orWhereNull('group_id'))
             ->whereNotNull('lesson_date')->where('lesson_date', '<=', now())
             ->orderBy('lesson_date')
             ->get();
