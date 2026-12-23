@@ -68,15 +68,21 @@ class LessonImporter extends Importer
         // ВАЖНО: дедуплицировать по title нельзя — в одном блоке легко встречаются
         // несколько уроков с одинаковым названием (напр. два «Кочергина 10 (проверка)»).
         // Поиск по title тихо перезаписывал бы соседний урок, и часть занятий «пропадала».
-        // Естественный уникальный ключ урока — ссылка на видео.
+        // Сопоставляем курс по тому же title, который использует колонка импорта.
+        // Одна видеозапись может использоваться в нескольких курсах: импорт
+        // строки курса не должен переносить урок из другого курса.
+        $courseId = Course::query()->where('title', $this->data['course'] ?? null)->value('id');
+        // Без сопоставленного курса сохраняем прежний поиск существующего урока по ссылке.
+        $courseScope = $courseId === null || blank($this->columnMap['course'] ?? null)
+            ? []
+            : ['course_id' => $courseId];
+
         if (! empty($youtube)) {
-            $lesson = Lesson::firstOrNew(['youtube_url' => $youtube]);
+            $lesson = Lesson::firstOrNew($courseScope + ['youtube_url' => $youtube]);
         } elseif (! empty($rutube)) {
-            $lesson = Lesson::firstOrNew(['rutube_url' => $rutube]);
+            $lesson = Lesson::firstOrNew($courseScope + ['rutube_url' => $rutube]);
         } else {
             // Видео нет — заголовок, блок и дата уникальны только в пределах курса.
-            // Сопоставляем курс по тому же title, который использует колонка импорта.
-            $courseId = Course::query()->where('title', $this->data['course'] ?? null)->value('id');
             $attributes = [
                 'title' => $title,
                 'block_number' => $this->data['block_number'] ?? null,
