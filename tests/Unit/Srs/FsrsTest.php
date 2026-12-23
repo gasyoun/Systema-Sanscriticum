@@ -92,6 +92,39 @@ class FsrsTest extends TestCase
         $this->assertSame(600, $seconds); // второй learning step = 10 минут
     }
 
+    public function test_hard_keeps_the_current_learning_step(): void
+    {
+        $fsrs = new Fsrs(enableFuzzing: false);
+        $now = $this->utc('2026-07-07 10:00:00');
+        $fresh = FsrsCard::fresh($now);
+
+        $hard = $fsrs->reviewCard($fresh, Rating::Hard, $now);
+
+        $this->assertSame(State::Learning, $hard->state);
+        $this->assertSame(0, $hard->step);
+        $this->assertSame(330, $hard->due->getTimestamp() - $now->getTimestamp());
+
+        $laterStep = $fsrs->reviewCard($fresh, Rating::Good, $now);
+        $hardLater = $fsrs->reviewCard($laterStep, Rating::Hard, $laterStep->due);
+
+        $this->assertSame(State::Learning, $hardLater->state);
+        $this->assertSame(1, $hardLater->step);
+        $this->assertSame(600, $hardLater->due->getTimestamp() - $laterStep->due->getTimestamp());
+    }
+
+    public function test_hard_on_the_only_relearning_step_does_not_graduate(): void
+    {
+        $fsrs = new Fsrs(enableFuzzing: false);
+        $now = $this->utc('2026-07-07 10:00:00');
+        $review = $fsrs->reviewCard(FsrsCard::fresh($now), Rating::Easy, $now);
+        $relearning = $fsrs->reviewCard($review, Rating::Again, $review->due);
+        $hard = $fsrs->reviewCard($relearning, Rating::Hard, $relearning->due);
+
+        $this->assertSame(State::Relearning, $hard->state);
+        $this->assertSame(0, $hard->step);
+        $this->assertSame(900, $hard->due->getTimestamp() - $relearning->due->getTimestamp());
+    }
+
     public function test_retrievability_decays_from_one(): void
     {
         $fsrs = new Fsrs(enableFuzzing: false);
