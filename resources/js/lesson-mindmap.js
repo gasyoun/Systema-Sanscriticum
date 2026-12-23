@@ -1,3 +1,5 @@
+const MERMAID_LOAD_TIMEOUT_MS = 30_000;
+
 let enginePromise;
 
 function loadMermaid(src) {
@@ -5,18 +7,34 @@ function loadMermaid(src) {
 
     const script = document.createElement('script');
     enginePromise = new Promise((resolve, reject) => {
-        script.src = src;
-        script.onload = () => {
-            try {
-                const engine = window.mermaid;
-                engine.initialize({ startOnLoad: false, theme: 'neutral' });
-                resolve(engine);
-            } catch (error) {
-                reject(error);
-            }
+        let finished = false;
+        const finish = (settle, value) => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(timeout);
+            script.onload = null;
+            script.onerror = null;
+            settle(value);
         };
-        script.onerror = reject;
-        document.head.append(script);
+        const timeout = setTimeout(() => finish(reject, new Error('Mermaid load timed out')), MERMAID_LOAD_TIMEOUT_MS);
+
+        try {
+            script.src = src;
+            script.onload = () => {
+                if (finished) return;
+                try {
+                    const engine = window.mermaid;
+                    engine.initialize({ startOnLoad: false, theme: 'neutral' });
+                    finish(resolve, engine);
+                } catch (error) {
+                    finish(reject, error);
+                }
+            };
+            script.onerror = (error) => finish(reject, error);
+            document.head.append(script);
+        } catch (error) {
+            finish(reject, error);
+        }
     }).catch((error) => {
         script.remove();
         enginePromise = undefined;
