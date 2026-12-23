@@ -112,12 +112,13 @@ class AdminDocument extends Model
         });
 
         static::updating(function (self $document): void {
-            // Пересчитываем только когда изменился сам URL: иначе ручная правка
-            // kind («это не таблица, а форма») затиралась бы при каждом save().
             // При смене URL kind форсируется — иначе новый файл наследовал бы
-            // тип старого до тех пор, пока куратор не поставит его вручную.
+            // тип старого. При неизменном URL сохраняем ручной выбор, кроме
+            // явного сброса типа через «Определить по ссылке».
             if ($document->isDirty('source_url')) {
                 $document->applyUrlDerivations(forceKind: true);
+            } elseif ($document->isDirty('kind') && blank($document->kind)) {
+                $document->kind = self::guessKind($document->source_url);
             }
         });
     }
