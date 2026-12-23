@@ -6,7 +6,6 @@ use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Component;
 use Filament\Notifications\Notification;
-use Filament\Pages\Auth\Login;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
@@ -14,11 +13,12 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Guest-facing Filament login (H3674 / #2176). Stock panel used APP_LOCALE=en
- * chrome («Laravel» / «Sign in»). Auth itself is unchanged. Field labels
+ * chrome («Laravel» / «Sign in»). Remember is refused for is_admin
+ * accounts (H1949), same as password /login. Field labels
  * are RU too (H3674 follow-up). Failed-login copy and «Forgot password?»
  * too: APP_LOCALE stays en.
  */
-class AdminLogin extends Login
+class AdminLogin extends PanelLogin
 {
     public function getTitle(): string|Htmlable
     {

@@ -91,7 +91,7 @@ class AuthController extends Controller
         // SESSION_LIFETIME was capped at 1 day for that reason (28-07-2026) —
         // a weeks-long recaller would re-auth admin after idle expiry.
         $remember = $request->boolean('remember')
-            && ! (bool) ($knownUser->is_admin ?? false);
+            && ($knownUser?->allowsRememberLogin() ?? true);
 
         if (Auth::attempt($credentials, $remember)) {
             LoginThrottle::clear($email, $ip);
@@ -162,7 +162,7 @@ class AuthController extends Controller
         // Same admin guard as login(): shop is student-facing, but still refuse
         // a long-lived cookie if an admin account is used here by mistake.
         $remember = $request->boolean('remember')
-            && ! (bool) ($knownUser->is_admin ?? false);
+            && ($knownUser?->allowsRememberLogin() ?? true);
 
         if (! Auth::attempt($credentials, $remember)) {
             LoginThrottle::hit($email, $ip);
