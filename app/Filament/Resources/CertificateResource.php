@@ -132,6 +132,7 @@ class CertificateResource extends Resource
                     // Подставляем название курса в редактируемое поле сертификата.
                     ->afterStateUpdated(function ($state, Forms\Set $set) {
                         $set('course_title', Course::find($state)?->title);
+                        $set('certificate_milestone_id', null);
                     }),
 
                 // 2a. Веха (опционально): привязка к автовыдаче. При выборе
@@ -143,6 +144,13 @@ class CertificateResource extends Resource
                         ->orderBy('start_block')
                         ->pluck('title', 'id')
                         ->all())
+                    ->in(fn (Forms\Get $get): array => CertificateMilestone::query()
+                        ->where('course_id', $get('course_id'))
+                        ->pluck('id')
+                        ->all())
+                    ->validationMessages(['in' => 'Выберите веху текущего курса.'])
+                    // Clearing the previous selection must also persist if the new course has no milestones.
+                    ->dehydratedWhenHidden()
                     ->visible(fn (Forms\Get $get) => $get('course_id')
                         && CertificateMilestone::where('course_id', $get('course_id'))->exists())
                     ->live()
