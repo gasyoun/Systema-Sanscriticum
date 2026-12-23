@@ -7,7 +7,6 @@ namespace App\Services;
 use App\Models\Course;
 use App\Models\User;
 use App\Services\Access\LessonGate;
-use App\Services\Membership\BuhlerMembersOnlyLessons;
 use App\Services\Membership\BuhlerPupilSupplements;
 use App\Support\PublicDiskPath;
 use Illuminate\Support\Collection;
@@ -37,13 +36,26 @@ class CourseMaterialsArchiver
         $course->load(['lessons' => function ($q): void {
             $q->orderBy('block_number')->orderBy('id');
         }]);
-        $lessons = $course->lessons->filter(fn ($lesson) => $this->isLessonUnlocked($lesson, $unlockedTariffs, $user));
+        $gate = app(LessonGate::class);
+        $lessons = $course->lessons->filter(function ($lesson) use ($gate, $user, $course, $unlockedTariffs) {
+            if (! $this->isLessonUnlocked($lesson, $unlockedTariffs)) {
+                return false;
+            }
+            $lesson->setRelation('course', $course);
+
+            return $gate->canWatch($user, $lesson);
+        });
         $privatePaths = $this->authorizedPrivateMaterialPaths($course, $user, $lessons);
 
-        // Only reuse an archive with the same authorized private attachments.
-        $scope = hash('sha256', serialize([$this->normalizeTariffs($unlockedTariffs), $privatePaths]));
+        // Cache scope includes watchable lesson ids: public leftovers and video
+        // links now follow the same group gate as private attachments.
+        $scope = hash('sha256', serialize([
+            $this->normalizeTariffs($unlockedTariffs),
+            $privatePaths,
+            $lessons->pluck('id')->all(),
+        ]));
         // Never serve a pre-fence cached ZIP; ordinary contents are rebuilt unchanged.
-        $cacheKey = sprintf('course_materials:v3:%d:%s', $course->id, $scope);
+        $cacheKey = sprintf('course_materials:v4:%d:%s', $course->id, $scope);
 
         $cachedPath = Cache::get($cacheKey);
 
@@ -302,17 +314,9 @@ class CourseMaterialsArchiver
     /**
      * Доступен ли урок при данном наборе тарифов.
      */
-    private function isLessonUnlocked($lesson, array $unlockedTariffs, User $user): bool
+    private function isLessonUnlocked($lesson, array $unlockedTariffs): bool
     {
-        if (! $lesson->isUnlockedBy($unlockedTariffs)) {
-            return false;
-        }
-
-        // ZIP кладёт и публичные файлы, и прямые ссылки на видео. Купленный
-        // блок сам по себе не открывает members-only конспект.
-        $membersOnly = app(BuhlerMembersOnlyLessons::class);
-
-        return ! $membersOnly->contains($lesson) || $membersOnly->allowed($user);
+        return $lesson->isUnlockedBy($unlockedTariffs);
     }
 
     /**
