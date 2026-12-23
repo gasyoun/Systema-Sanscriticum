@@ -238,6 +238,9 @@
                     // Браузер заменяет FileList целиком при каждом выборе, поэтому копим сами
                     // и переписываем input.files через DataTransfer — иначе на сервер уходит
                     // только последняя пачка (фото пропадают, когда следом выбирают аудио).
+                    fileKey(file) {
+                        return JSON.stringify([file.name, file.size, file.lastModified, file.type]);
+                    },
                     add(input) {
                         const incoming = Array.from(input.files);
                         // H4294: тяжелый файл (длинное видео с телефона) не должен
@@ -247,8 +250,14 @@
                         // Режем до отправки: каждый файл против max_file_kb, сумма
                         // против total_max_kb (те же числа, что у серверной валидации).
                         const heavy = incoming.filter(f => f.size > this.maxFileBytes);
+                        const seen = new Set();
                         const merged = [...this.files, ...incoming.filter(f => f.size <= this.maxFileBytes)]
-                            .filter((f, i, all) => all.findIndex(g => g.name === f.name && g.size === f.size) === i);
+                            .filter(f => {
+                                const key = this.fileKey(f);
+                                if (seen.has(key)) return false;
+                                seen.add(key);
+                                return true;
+                            });
                         this.overflow = merged.length > this.limit;
                         this.oversize = [...heavy];
                         const kept = [];
@@ -327,7 +336,7 @@
                     </template>
                     <template x-if="files.length">
                         <ul class="mt-2 space-y-1">
-                            <template x-for="(file, index) in files" :key="file.name + file.size">
+                            <template x-for="(file, index) in files" :key="fileKey(file)">
                                 <li class="text-xs text-gray-600 flex items-center gap-1.5">
                                     <i class="fas fa-file text-gray-400"></i>
                                     <span x-text="file.name"></span>
