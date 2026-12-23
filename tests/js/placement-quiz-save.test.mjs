@@ -64,3 +64,45 @@ test('restart and overlapping saves cannot change the pending result', async () 
     client.restart();
     assert.equal(client.result, null);
 });
+
+function activateCatalogLinks(client) {
+    const links = [...blade.matchAll(/<a href="\{\{ route\('shop\.index'\) \}\}"[\s\S]*?>/g)];
+    assert.equal(links.length, 2);
+    return links.map(([link]) => {
+        const expression = link.match(/@click="([^"]+)"/)?.[1];
+        const event = new Event('click', { cancelable: true });
+        if (expression) {
+            assert.match(link, /:aria-disabled="saving \? 'true' : null"/);
+            runInNewContext(expression, {
+                guardNavigation: client.guardNavigation.bind(client),
+                $event: event,
+            });
+        }
+        return event.defaultPrevented;
+    });
+}
+
+test('both result links wait for the pending save acknowledgement', async () => {
+    let finish;
+    const client = state(() => new Promise(resolve => { finish = resolve; }));
+    client.result = quiz.results.A0;
+    const pending = client.save('A0');
+    const before = activateCatalogLinks(client);
+
+    finish({ ok: true, json: async () => ({ ok: true }) });
+    await pending;
+
+    assert.deepEqual(before, [true, true]);
+    assert.deepEqual(activateCatalogLinks(client), [false, false]);
+    assert.equal(client.saved, true);
+});
+
+test('both result links remain available after a failed save', async () => {
+    const client = state(async () => { throw Error('offline'); });
+    client.result = quiz.results.A0;
+
+    await client.save('A0');
+
+    assert.equal(client.saveFailed, true);
+    assert.deepEqual(activateCatalogLinks(client), [false, false]);
+});
