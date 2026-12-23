@@ -26,16 +26,22 @@
             videoTrigger: null,
             cookieName: 'preferredVideoPlatform',
             getPref() {
-                const prefix = this.cookieName + '=';
-                const pair = document.cookie.split(';').map(s => s.trim()).find(s => s.startsWith(prefix));
-                if (!pair) return null;
-                try { return decodeURIComponent(pair.substring(prefix.length)); }
-                catch (e) { return null; }
+                try {
+                    const prefix = this.cookieName + '=';
+                    const pair = document.cookie.split(';').map(s => s.trim()).find(s => s.startsWith(prefix));
+                    return pair ? decodeURIComponent(pair.substring(prefix.length)) : null;
+                } catch (e) {
+                    return null;
+                }
             },
             savePref(platform) {
                 const d = new Date();
                 d.setTime(d.getTime() + 365 * 24 * 60 * 60 * 1000);
-                document.cookie = this.cookieName + '=' + encodeURIComponent(platform) + ';expires=' + d.toUTCString() + ';path=/;SameSite=Lax';
+                try {
+                    document.cookie = this.cookieName + '=' + encodeURIComponent(platform) + ';expires=' + d.toUTCString() + ';path=/;SameSite=Lax';
+                } catch (e) {
+                    // Настройка необязательна: запрет cookie не должен прерывать просмотр.
+                }
             },
             open(options, trigger = null) {
                 if (!options || options.length === 0) return;
