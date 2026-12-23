@@ -526,8 +526,8 @@ class VitrinaWaitlistPageTest extends TestCase
     }
 
     /**
-     * H5475 (MG 24-09-2026): шапка ждуна — итоги «под вопросом» и «уже идут
-     * осенью 2026» с точными ссылками на идущие курсы. «Уже идут» — только
+     * H5475 (MG 24-09-2026): шапка ждуна — итоги «под вопросом» и «уже идут»
+     * с точными ссылками на идущие курсы. «Уже идут» — только
      * живые live-курсы с расписанием underway (группа началась и не кончилась);
      * будущий набор и запись («в записи») в итог не попадают.
      * MG 24-09-2026 (numbered lists): обе колонки шапки — нумерованные <ol>.
@@ -535,6 +535,7 @@ class VitrinaWaitlistPageTest extends TestCase
     public function test_zhdun_header_shows_waitlist_totals_and_running_course_links(): void
     {
         config(['features.waitlist_voting' => true]);
+        $this->travelTo(now()->setDate(2030, 2, 6)->setTime(12, 0));
 
         // Ждун: 3 строки, 2 уникальных преподавателя (Гасунс назван дважды).
         foreach ([
@@ -593,7 +594,8 @@ class VitrinaWaitlistPageTest extends TestCase
         $resp = $this->get(route('shop.waitlist'))
             ->assertOk()
             ->assertSee('Под вопросом (ждун)')
-            ->assertSee('Уже идут осенью 2026')
+            ->assertSee('>Уже идут</p>', false)
+            ->assertDontSee('Уже идут осенью 2026')
             // Итоги ждуна: 3 строки, 2 преподавателя.
             ->assertSee('3 курса · 2 преподавателя')
             // Итоги «уже идут»: 2 курса у 1 преподавателя.
@@ -614,6 +616,8 @@ class VitrinaWaitlistPageTest extends TestCase
             'шапка: обе колонки (ждун и уже идут) — нумерованные списки'
         );
         $this->assertStringContainsString('<li>', $html, 'нумерованный список рендерит <li>');
+
+        $this->travelBack();
     }
 
     /**

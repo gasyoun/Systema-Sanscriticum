@@ -72,7 +72,7 @@
                         </p>
                     </div>
                     <div>
-                        <p class="text-[11px] font-black uppercase tracking-widest text-emerald-400 mb-2">Уже идут осенью 2026</p>
+                        <p class="text-[11px] font-black uppercase tracking-widest text-emerald-400 mb-2">Уже идут</p>
                         @if($runningCount === 0)
                             <p class="text-sm text-slate-300 leading-relaxed">
                                 Сейчас по расписанию ничего не идёт — голосуйте за будущие группы ниже.
