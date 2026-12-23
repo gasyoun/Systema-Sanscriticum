@@ -150,6 +150,20 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
     }
 
     #[Test]
+    public function duplicate_lemma_in_one_feed_is_imported_once_per_pack(): void
+    {
+        config(['features.start_chteniya_cohort' => true]);
+        $user = $this->entitleUser($this->cohortCourse());
+        file_put_contents($this->fixturePath, "hitopadesa-0\tkatham\tkatham\tкак\thow\t3\n"
+            ."hitopadesa-1\tkatham\tkatham\tкак\thow\t4\n", FILE_APPEND);
+
+        $this->artisan('srs:import-start-chteniya-cohort', ['--path' => $this->fixturePath])->assertSuccessful();
+
+        $deck = SrsDeck::query()->where('user_id', $user->id)->sole();
+        $this->assertSame(3, SrsCard::query()->where('deck_id', $deck->id)->count());
+    }
+
+    #[Test]
     public function rerun_is_idempotent(): void
     {
         config(['features.start_chteniya_cohort' => true]);

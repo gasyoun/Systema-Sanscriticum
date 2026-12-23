@@ -90,13 +90,15 @@ class ImportStartChteniyaCohortSrsDeck extends Command
             $existingLemmas = StartChteniyaSrsDeck::existingKeys($deck);
 
             foreach ($rows as $row) {
-                if (isset($existingLemmas[StartChteniyaSrsDeck::cardKey($row)])) {
+                $key = StartChteniyaSrsDeck::cardKey($row);
+                if (isset($existingLemmas[$key])) {
                     $cardsExisting++;
 
                     continue;
                 }
 
                 StartChteniyaSrsDeck::createCard($deck, $row);
+                $existingLemmas[$key] = true;
                 $cardsImported++;
             }
         }
