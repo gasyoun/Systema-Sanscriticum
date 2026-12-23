@@ -76,6 +76,48 @@ final class BuhlerBlockClubGateTest extends TestCase
         $this->gate()->guard($this->student, $this->blockTariff(13));
     }
 
+    public function test_it_allows_block_13_with_an_active_promo_trial(): void
+    {
+        $this->promoTrial();
+
+        $this->gate()->guard($this->student, $this->blockTariff(13));
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_it_allows_block_13_with_an_active_top_promo_trial(): void
+    {
+        $this->promoTrial(MembershipTier::Top);
+
+        $this->gate()->guard($this->student, $this->blockTariff(13));
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_it_refuses_an_expired_promo_trial(): void
+    {
+        $this->promoTrial(expired: true);
+
+        $this->expectException(ValidationException::class);
+
+        $this->gate()->guard($this->student, $this->blockTariff(13));
+    }
+
+    public function test_it_does_not_count_a_free_tier_promo_trial(): void
+    {
+        $this->promoTrial(MembershipTier::Free);
+
+        $this->expectException(ValidationException::class);
+
+        $this->gate()->guard($this->student, $this->blockTariff(13));
+    }
+
+    public function test_it_allows_block_13_for_a_payment_created_late_on_the_deadline_day(): void
+    {
+        $this->payPlan('2026-12-19 23:00:00');
+
+        $this->gate()->guard($this->student, $this->blockTariff(13));
+        $this->addToAssertionCount(1);
+    }
+
     public function test_it_refuses_a_bundle_that_covers_block_13(): void
     {
         $tariff = new Tariff(['type' => 'bundle', 'start_block' => 10, 'end_block' => 21]);
@@ -196,6 +238,23 @@ final class BuhlerBlockClubGateTest extends TestCase
             'ends_at' => now()->addMonth(),
             'grace_until' => now()->addMonth()->addDays(3),
             'source' => ClubMembership::SOURCE_OFFER_PAYMENT,
+        ]);
+    }
+
+    private function promoTrial(MembershipTier $tier = MembershipTier::Club, bool $expired = false): void
+    {
+        $endsAt = $expired ? now()->subDay() : now()->addDays(7);
+
+        ClubMembership::create([
+            'user_id' => $this->student->id,
+            'payment_id' => null,
+            'tier_code' => $tier,
+            'term_months' => 1,
+            'starts_at' => now()->subDays(8),
+            'ends_at' => $endsAt,
+            'grace_until' => $endsAt,
+            'grace_days' => 0,
+            'source' => ClubMembership::SOURCE_PROMO_TRIAL,
         ]);
     }
 }
