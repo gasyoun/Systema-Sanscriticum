@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class SrsDeckEditorPaginationTest extends TestCase
@@ -78,6 +79,17 @@ class SrsDeckEditorPaginationTest extends TestCase
             ->assertSee('Карточка из списка')
             ->assertDontSee('Перевод строки 001');
         $this->assertSame(1, $editor->viewData('cards')->currentPage());
+    }
+
+    public function test_personal_deck_picker_has_a_label_and_keeps_its_livewire_binding(): void
+    {
+        $page = new Crawler($this->editor()->html());
+        $picker = $page->filter('select')->reduce(fn (Crawler $select) => $select->attr('wire:model.live') === 'deckId');
+
+        $this->assertCount(1, $picker);
+        $this->assertSame('srs-editor-deck', $picker->attr('id'));
+        $this->assertSame('Колода', $page->filter('label[for="srs-editor-deck"]')->text());
+        $this->assertStringContainsString('Моя колода', $picker->text());
     }
 
     public function test_switching_owned_decks_does_not_keep_the_page_number_of_the_previous_deck(): void

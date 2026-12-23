@@ -150,6 +150,11 @@ class StoryPostResource extends Resource
                 Tables\Columns\TextColumn::make('lane')
                     ->label('Полоса')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        StoryPost::LANE_CHANNEL => 'Канал (пост)',
+                        StoryPost::LANE_PERSONA => 'Сториз персоны',
+                        default => $state,
+                    })
                     ->colors([
                         'gray' => StoryPost::LANE_CHANNEL,
                         'info' => StoryPost::LANE_PERSONA,

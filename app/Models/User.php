@@ -62,6 +62,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         'teacher_id',
         'is_lecture_editor',
         'lesson_ai_tester',      // тестировщик ИИ-помощника занятия (ставит суперадмин)
+        'buhler_block_club_gate_waiver', // личное исключение из гейта блоков 13+ Бюлера
         'telegram_id',           // <-- Добавили для Telegram
         'telegram_username',     // @username TG (без @); ловим при привязке/сообщении
         'telegram_auth_token',   // <-- Добавили для Telegram
@@ -145,6 +146,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
         'newsletter_subscribed_at' => 'datetime',
         'is_lecture_editor' => 'boolean',
         'lesson_ai_tester' => 'boolean',
+        'buhler_block_club_gate_waiver' => 'boolean',
         'lesson_ai_trial_used' => 'integer',
         'last_login_at' => 'datetime',
         'cabinet_invite_sent_at' => 'datetime',
@@ -496,6 +498,15 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     public function isSuperAdmin(): bool
     {
         return $this->role === Roles::SUPER_ADMIN;
+    }
+
+    /**
+     * Персональное исключение из гейта оплаты блоков 13+ Бюлера.
+     * Включает только суперадмин — тумблер в карточке студента в админке.
+     */
+    public function hasBuhlerBlockClubGateWaiver(): bool
+    {
+        return (bool) $this->buhler_block_club_gate_waiver;
     }
 
     public function isAdmin(): bool
