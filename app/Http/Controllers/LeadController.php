@@ -28,7 +28,9 @@ class LeadController extends Controller
         }
         RateLimiter::hit($rlKey, 5);
 
-        $validated = $request->validate([
+        // This form has its own drawer; leave other lead forms and newsletter errors in the default bag.
+        $errorBag = $request->input('lead_form_context') === 'promo_hero' ? 'promo_hero_lead' : 'default';
+        $validated = $request->validateWithBag($errorBag, [
             // name/email необязательны: упрощённая форма (один контакт, без имени)
             // шлёт только contact. Полная форма по-прежнему отправляет все три
             // (обязательность на ней держит HTML required).
