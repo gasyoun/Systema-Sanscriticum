@@ -11,8 +11,7 @@
             Короткие тренажеры
         </h2>
         <p class="text-gray-500 text-lg max-w-3xl">
-            Быстрая практика по конкретному навыку — не карточки на повторение
-            (для этого есть <a href="{{ config('srs.enabled') ? route('student.srs') : '#' }}" class="text-brand font-bold hover:underline">Карточки</a>),
+            Быстрая практика по конкретному навыку — не карточки на повторение@if(config('srs.enabled')) (для этого есть <a href="{{ route('student.srs') }}" class="text-brand font-bold hover:underline">Карточки</a>)@endif,
             а короткие раунды: соотнести, отсортировать, вставить пропуск.
         </p>
     </div>

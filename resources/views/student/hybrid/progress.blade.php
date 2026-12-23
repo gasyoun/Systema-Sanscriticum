@@ -115,12 +115,12 @@
         </section>
     @endif
 
-    <div class="mb-3 text-[10px] font-bold uppercase tracking-widest text-gray-400">Сертификаты</div>
+    <div class="mb-3 text-[10px] font-bold uppercase tracking-widest text-gray-400">Сертификаты и справки</div>
     <div class="space-y-3">
         @forelse ($certificates as $cert)
             <article class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h3 class="font-extrabold text-[#101010]">{{ $cert->course->title ?? 'Курс' }}</h3>
+                    <h3 class="font-extrabold text-[#101010]">{{ $cert->documentLabel() }} · {{ $cert->displayCourseTitle() ?: 'Курс' }}</h3>
                     <p class="text-xs text-gray-500 mt-1">выдан {{ $cert->created_at?->format('d.m.Y') }}</p>
                 </div>
                 <a href="{{ route('student.certificate.download', $cert->id) }}"
@@ -129,7 +129,7 @@
                 </a>
             </article>
         @empty
-            <p class="text-sm text-gray-500">Сертификатов пока нет — они появятся после завершения курса.</p>
+            <p class="text-sm text-gray-500">Пока нет выданных документов.</p>
         @endforelse
     </div>
 </div>

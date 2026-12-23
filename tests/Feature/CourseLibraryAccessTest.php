@@ -184,6 +184,8 @@ class CourseLibraryAccessTest extends TestCase
             ->get(route('student.course.library', $course->slug))
             ->assertOk()
             ->assertSee('Хрестоматия открытого урока')
+            ->assertSee('К уроку: '.$freeLesson->title)
+            ->assertSee('href="'.route('student.lesson', ['slug' => $course->slug, 'lessonId' => $freeLesson->id]).'"', false)
             ->assertDontSee('Хрестоматия закрытого урока');
     }
 
