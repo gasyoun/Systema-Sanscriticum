@@ -56,6 +56,30 @@ class ScheduleLabelTest extends TestCase
         );
     }
 
+    public function test_wednesday_is_only_abbreviated_in_a_timed_schedule_suffix(): void
+    {
+        $this->assertSame(
+            'Городская среда',
+            ScheduleLabel::displayTitle('Городская среда', 2026),
+        );
+        $this->assertSame(
+            'Курс «среда обитания»',
+            ScheduleLabel::displayTitle('Курс «среда обитания»', 2026),
+        );
+        $this->assertSame(
+            'Среда обитания: вводный курс, ср в 8:00',
+            ScheduleLabel::displayTitle('Среда обитания: вводный курс, среда в 8:00', 2026),
+        );
+        $this->assertSame(
+            'Городская среда 18:00',
+            ScheduleLabel::displayTitle('Городская среда 18:00', 2026),
+        );
+        $this->assertSame(
+            'Курс (ср, 08:00)',
+            ScheduleLabel::displayTitle('Курс (СРЕДА, 08:00)', 2026),
+        );
+    }
+
     /** @test */
     public function reorders_teacher_name(): void
     {
