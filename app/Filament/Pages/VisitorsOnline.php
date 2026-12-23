@@ -71,7 +71,15 @@ class VisitorsOnline extends Page
             ->online()
             ->with('user:id,name')
             ->orderByDesc('last_seen_at')
-            ->get()
+            ->get([
+                'id',
+                'user_id',
+                'visitor_city',
+                'visitor_country',
+                'current_url',
+                'first_seen_at',
+                'last_seen_at',
+            ])
             ->map(fn (SupportVisitorPresence $p): array => [
                 'id' => $p->id,
                 'name' => $p->displayName(),
