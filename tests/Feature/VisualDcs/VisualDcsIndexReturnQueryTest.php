@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\VisualDcs;
 
+use App\Models\Course;
 use App\Models\ExternalLearningProgress;
+use App\Models\Payment;
 use App\Models\User;
 use App\Models\VisualDcsRelease;
 use App\Models\VisualDcsUnit;
@@ -94,6 +96,78 @@ final class VisualDcsIndexReturnQueryTest extends TestCase
         $this->assertSame(route('student.visualdcs.index', 'verb'), $directBack->attr('href'));
 
         $this->assertDatabaseCount((new ExternalLearningProgress)->getTable(), 0);
+        Mail::assertNothingSent();
+        Queue::assertNothingPushed();
+    }
+
+    public function test_saving_progress_preserves_filtered_page_and_distinct_root_id(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Queue::fake();
+        Redis::shouldReceive('set')->andReturn(false);
+        config([
+            'features.visualdcs_verb' => true,
+            'visualdcs.page_size' => 1,
+            'visualdcs.entitlement_course_slugs' => [],
+            'features.cabinet_hybrid' => false,
+        ]);
+
+        $release = VisualDcsRelease::create([
+            'release_id' => 'visualdcs-progress-navigation-fixture',
+            'contract_version' => '1.0.0',
+            'manifest_hash' => str_repeat('b', 64),
+            'status' => VisualDcsRelease::STATUS_PROMOTED,
+            'storage_path' => 'fixture/no-files-read',
+            'promoted_at' => now(),
+        ]);
+        foreach ([['bhū', 'fixture-bhu'], ['abhikramay', 'first'], ['abhikrāmay', 'second']] as $sort => [$root, $form]) {
+            VisualDcsUnit::create([
+                'visualdcs_release_id' => $release->id, 'surface' => 'verb',
+                'unit_id' => 'vdcs:v1:verb:'.$root, 'tier' => 'full',
+                'title' => $root, 'title_lower' => mb_strtolower($root), 'sort_order' => $sort,
+                'summary' => [], 'detail' => ['cells' => [['cellId' => 'fixture-cell', 'forms' => [$form]]]],
+            ]);
+        }
+
+        $user = User::factory()->create();
+        Payment::withoutEvents(fn () => Payment::create([
+            'user_id' => $user->id, 'course_id' => Course::factory()->create()->id,
+            'amount' => 1000, 'tariff' => 'full', 'status' => 'paid',
+        ]));
+        ExternalLearningProgress::create([
+            'user_id' => $user->id, 'provider' => 'visualdcs', 'surface' => 'verb',
+            'object_id' => 'vdcs:v1:verb:abhikramay', 'status' => 'completed', 'score' => 30, 'attempts' => 1,
+        ]);
+
+        $this->actingAs($user->fresh());
+        $original = route('student.visualdcs.index', ['surface' => 'verb', 'q' => 'abhikr', 'page' => 2]);
+        $list = new Crawler($this->get($original)->assertOk()->getContent());
+        $detail = $list->selectLink('abhikrāmay full')->link()->getUri();
+        $response = $this->get($detail)->assertOk()->assertSeeText('second')->assertSeeText('Отметить прогресс');
+        $dom = new Crawler($response->getContent());
+
+        $save = $dom->filter('form[action*="/progress"]')->attr('action');
+        $this->from($detail)->post($save, ['status' => 'completed', 'score' => 80])->assertRedirect($detail);
+        $saved = $this->get($detail)->assertOk()->assertSeeText('Прогресс сохранён.');
+        $back = (new Crawler($saved->getContent()))->selectLink('← к списку')->link()->getUri();
+        $this->assertSame($original, $back);
+
+        $returned = $this->get($back)->assertOk()->assertSeeText('abhikrāmay')->assertDontSeeText('abhikramay');
+        $this->assertSame('abhikr', (new Crawler($returned->getContent()))->filter('main input[name="q"]')->attr('value'));
+        $this->assertDatabaseHas('external_learning_progress', [
+            'user_id' => $user->id, 'object_id' => 'vdcs:v1:verb:abhikrāmay', 'status' => 'completed', 'score' => 80,
+        ]);
+        $this->assertDatabaseHas('external_learning_progress', [
+            'user_id' => $user->id, 'object_id' => 'vdcs:v1:verb:abhikramay', 'status' => 'completed', 'score' => 30, 'attempts' => 1,
+        ]);
+
+        // Opening a detail without a list context must not acquire query parameters.
+        $direct = route('student.visualdcs.show', ['surface' => 'verb', 'id' => rawurlencode('vdcs:v1:verb:bhū')]);
+        $directPage = new Crawler($this->get($direct)->assertOk()->getContent());
+        $directSave = $directPage->filter('form[action*="/progress"]')->attr('action');
+        $this->assertNull(parse_url($directSave, PHP_URL_QUERY));
+        $this->post($directSave, ['status' => 'completed'])->assertRedirect($direct);
         Mail::assertNothingSent();
         Queue::assertNothingPushed();
     }

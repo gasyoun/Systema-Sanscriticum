@@ -4,16 +4,11 @@
 @section('header', $item['title'])
 
 @section('content')
-@php
-    $query = request()->query('q');
-    $returnSearch = is_string($query) ? trim($query) : '';
-    $returnPage = filter_var(request()->query('page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]);
-@endphp
 <div class="max-w-3xl mx-auto px-4 sm:px-6 pb-12 overflow-x-hidden">
     <p class="text-sm text-gray-500 mb-4">
         {{-- H2869: оранжевый текст на кремовом фоне — 3.3:1 < AA; темный текст
              с фирменным подчеркиванием сохраняет акцент и проходит аудит. --}}
-        <a href="{{ route('student.visualdcs.index', ['surface' => $surface, 'q' => $returnSearch !== '' ? $returnSearch : null, 'page' => $returnPage !== false ? $returnPage : null]) }}" class="font-bold text-gray-900 underline decoration-brand decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">← к списку</a>
+        <a href="{{ route('student.visualdcs.index', ['surface' => $surface, ...$returnQuery]) }}" class="font-bold text-gray-900 underline decoration-brand decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">← к списку</a>
     </p>
 
     @if (session('success'))
@@ -68,7 +63,7 @@
     </article>
 
     @if($canWrite)
-        <form method="POST" action="{{ route('student.visualdcs.progress', [$surface, rawurlencode($item['id'])]) }}" class="mt-6 bg-white border border-gray-200 rounded-2xl p-5 space-y-3">
+        <form method="POST" action="{{ route('student.visualdcs.progress', ['surface' => $surface, 'id' => rawurlencode($item['id']), ...$returnQuery]) }}" class="mt-6 bg-white border border-gray-200 rounded-2xl p-5 space-y-3">
             @csrf
             @php
                 $statusValue = old('status', $progress?->status ?? 'started');
