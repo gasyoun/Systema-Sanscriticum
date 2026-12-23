@@ -45,7 +45,10 @@ function update() {
   const text = input ? input.value : '';
   // Input is IAST: uppercase SLP1 letters encode different sounds.
   // Curly and modifier apostrophes also represent avagraha in IAST input.
-  const normalized = text.toLowerCase().normalize('NFC').replace(/[’ʼ]/g, "'");
+  // IAST m + combining candrabindu is the nasalization mark ~ in SLP1.
+  const normalized = text.toLowerCase().normalize('NFC')
+    .replace(/[’ʼ]/g, "'")
+    .replace(/m\u0310/g, '~');
   // These unsupported IAST letters are meaningful SLP1 tokens. Passing them
   // through would silently invent Sanskrit sounds in otherwise Latin input.
   const unsupported = [...new Set(normalized.match(/[fqwxz]/g) || [])];
