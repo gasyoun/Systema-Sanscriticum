@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Http\Middleware\RequireTwoFactor;
+use App\Livewire\AuthorizedCuratorCuration;
+use App\Livewire\AuthorizedCuratorPanel;
 use App\Models\Article;
 use App\Models\ArticleView;
 use App\Models\ContentCandidate;
@@ -190,10 +192,12 @@ class AppServiceProvider extends ServiceProvider
         // затрагиваются: р7 (MG 07-11) держит кабинет для админ-роли открытым.
         Livewire::addPersistentMiddleware(RequireTwoFactor::class);
 
-        // Пакет регистрирует curator-panel в своём boot. Подмена после всех
-        // провайдеров закрывает поиск и getFiles той же политикой, что список.
+        // Пакет регистрирует curator-panel и curator-curation в своём boot.
+        // Подмена после всех провайдеров закрывает поиск, getFiles и кроп
+        // той же политикой, что список.
         $this->app->booted(function (): void {
-            Livewire::component('curator-panel', \App\Livewire\AuthorizedCuratorPanel::class);
+            Livewire::component('curator-panel', AuthorizedCuratorPanel::class);
+            Livewire::component('curator-curation', AuthorizedCuratorCuration::class);
         });
 
         // 2. Наблюдатель

@@ -8,17 +8,19 @@ use App\Filament\Editor\Resources\LectureDraftResource\Pages\CreateLectureDraft;
 use App\Filament\Editor\Resources\LectureDraftResource\Pages\EditLectureDraft;
 use App\Filament\Editor\Resources\LectureDraftResource\Pages\ListLectureDrafts;
 use App\Filament\Editor\Widgets\LectureProcessingWidget;
+use App\Livewire\AuthorizedCuratorCuration;
+use App\Livewire\AuthorizedCuratorPanel;
 use App\Models\LectureDraft;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Support\Roles;
-use App\Livewire\AuthorizedCuratorPanel;
 use Awcodes\Curator\Models\Media;
 use Awcodes\Curator\Resources\MediaResource\ListMedia;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Livewire\Mechanisms\ComponentRegistry;
 use Tests\TestCase;
 
 class MediaLibraryAndLectureDraftAccessTest extends TestCase
@@ -60,7 +62,11 @@ class MediaLibraryAndLectureDraftAccessTest extends TestCase
     {
         $this->assertSame(
             AuthorizedCuratorPanel::class,
-            app(\Livewire\Mechanisms\ComponentRegistry::class)->getClass('curator-panel')
+            app(ComponentRegistry::class)->getClass('curator-panel')
+        );
+        $this->assertSame(
+            AuthorizedCuratorCuration::class,
+            app(ComponentRegistry::class)->getClass('curator-curation')
         );
 
         $this->actingAs(User::factory()->create(['role' => null, 'is_admin' => false]));
@@ -68,10 +74,12 @@ class MediaLibraryAndLectureDraftAccessTest extends TestCase
         Livewire::test(ListMedia::class)->assertForbidden();
 
         Livewire::test(AuthorizedCuratorPanel::class)->assertForbidden();
+        Livewire::test(AuthorizedCuratorCuration::class, $this->curationMount())->assertForbidden();
 
         auth()->logout();
         Livewire::test(ListMedia::class)->assertForbidden();
         Livewire::test(AuthorizedCuratorPanel::class)->assertForbidden();
+        Livewire::test(AuthorizedCuratorCuration::class, $this->curationMount())->assertForbidden();
     }
 
     public function test_teacher_still_cannot_open_the_media_library(): void
@@ -88,6 +96,7 @@ class MediaLibraryAndLectureDraftAccessTest extends TestCase
 
         Livewire::test(ListMedia::class)->assertForbidden();
         Livewire::test(AuthorizedCuratorPanel::class)->assertForbidden();
+        Livewire::test(AuthorizedCuratorCuration::class, $this->curationMount())->assertForbidden();
     }
 
     public function test_panel_staff_still_see_the_media_library(): void
@@ -107,6 +116,21 @@ class MediaLibraryAndLectureDraftAccessTest extends TestCase
         $this->actingAs($this->admin);
         $panel = Livewire::test(AuthorizedCuratorPanel::class)->set('search', 'secret-media');
         $this->assertStringContainsString(self::MEDIA, (string) json_encode($panel->get('files')));
+        Livewire::test(AuthorizedCuratorCuration::class, $this->curationMount())->assertSee(self::MEDIA);
+    }
+
+    /**
+     * @return array{media: Media, modalId: string, presets: array<int, mixed>, formats: array<int, mixed>, statePath: string}
+     */
+    private function curationMount(): array
+    {
+        return [
+            'media' => Media::query()->where('name', self::MEDIA)->firstOrFail(),
+            'modalId' => 'probe',
+            'presets' => [],
+            'formats' => [],
+            'statePath' => 'data.image',
+        ];
     }
 
     public function test_student_and_guest_cannot_open_lecture_drafts(): void
