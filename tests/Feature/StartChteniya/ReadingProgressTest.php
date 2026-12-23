@@ -8,6 +8,7 @@ use App\Filament\Pages\StartChteniyaStalledLemmas;
 use App\Models\ActivityEvent;
 use App\Models\Course;
 use App\Models\Payment;
+use App\Models\SrsCard;
 use App\Models\User;
 use App\Services\StartChteniyaProgress;
 use App\Support\Roles;
@@ -243,14 +244,21 @@ class ReadingProgressTest extends TestCase
             StartChteniyaSrsDeck::createCard($deck, ['pack' => $pack, 'lemma_slp1' => $lemma]);
         }
 
+        // Legacy/manual cards may have JSON null or no lemma key at all. The
+        // MySQL JSON selector otherwise turns JSON null into the text "null".
+        foreach ([['lemma_slp1' => null], ['pack' => 'first']] as $fields) {
+            SrsCard::create(['deck_id' => $deck->id, 'direction' => 'front_back', 'fields' => $fields]);
+        }
+        StartChteniyaSrsDeck::createCard($deck, ['pack' => 'third', 'lemma_slp1' => '0']);
+
         $otherDeck = StartChteniyaSrsDeck::deckFor(User::factory()->create());
         StartChteniyaSrsDeck::createCard($otherDeck, ['pack' => 'first', 'lemma_slp1' => 'vana']);
 
         $this->actingAs($user)->get('/dvaram/reading')->assertOk()
-            ->assertViewHas('uniqueLemmas', 2)
-            ->assertSeeText('2 леммы.');
+            ->assertViewHas('uniqueLemmas', 3)
+            ->assertSeeText('3 леммы.');
         $this->get('/dvaram/reading/hitopadesa-0')->assertOk()
-            ->assertViewHas('unique_lemmas', 2);
+            ->assertViewHas('unique_lemmas', 3);
     }
 
     #[Test]

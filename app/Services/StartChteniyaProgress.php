@@ -89,6 +89,7 @@ final class StartChteniyaProgress
         $field = 'fields->lemma_slp1';
         $cards = SrsCard::query()
             ->where('deck_id', $deck->id)
+            ->whereNotNull($field)
             ->where($field, '<>', '');
 
         // Cards are per pack; vocabulary is per lemma. SLP1 case distinguishes sounds.
