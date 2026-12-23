@@ -87,9 +87,9 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `BOT_OWNER_ONLY` | optional | `false` | config/features.php:471 |
 | `BOT_OWNER_TELEGRAM_ID` | optional | `''` | config/services.php:181 |
 | `BROADCAST_DRIVER` | optional | `'null'` | config/broadcasting.php:18 |
-| `BUHLER_BLOCK_CLUB_GATE` | optional | `true` | config/features.php:2483 |
-| `BUHLER_BLOCK_GATE_DEADLINE` | optional | `'2026-12-19 23:59:59'` | config/membership.php:375 |
-| `BUHLER_BLOCK_GATE_MIN_BLOCK` | optional | `13` | config/membership.php:374 |
+| `BUHLER_BLOCK_CLUB_GATE` | optional | `true` | config/features.php:2484 |
+| `BUHLER_BLOCK_GATE_DEADLINE` | optional | `'2026-12-19 23:59:59'` | config/membership.php:377 |
+| `BUHLER_BLOCK_GATE_MIN_BLOCK` | optional | `13` | config/membership.php:376 |
 | `BUHLER_PUPIL_SUPPLEMENTS_ENABLED` | feature-flag | `false` | config/buhler_pupil_supplements.php:7 |
 | `BUHLER_XXXII_CONDITIONS_ADMIN_PREPARE` | optional | `false` | config/buhler_conditions_admin.php:10 |
 | `BUHLER_XXXII_CONDITIONS_ADMIN_STAGING` | optional | `false` | config/buhler_conditions_admin.php:8 |
@@ -236,7 +236,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `CRM_TRIAL_WIDGET_PUBLIC` | optional | `false` | config/features.php:1257 |
 | `CROSS_COURSE_CATALOGUE_DAYS` | optional | `21` | config/cross_course_access.php:28 |
 | `CROSS_COURSE_CATALOGUE_LIMIT` | optional | `12` | config/cross_course_access.php:31 |
-| `CROSS_COURSE_GUEST_RECORDINGS` | optional | `false` | config/features.php:2489 |
+| `CROSS_COURSE_GUEST_RECORDINGS` | optional | `false` | config/features.php:2490 |
 | `CROSS_COURSE_GUEST_SEATS` | optional | `false` | config/features.php:2436 |
 | `CROSS_COURSE_MAX_GUESTS` | optional | `3` | config/cross_course_access.php:25 |
 | `CROSS_COURSE_PER_COURSE_LIMIT` | optional | `1` | config/cross_course_access.php:21 |
@@ -289,7 +289,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `DOZHIM_OPERATOR_TG_CHAT_ID` | required | `—` | config/services.php:187 |
 | `DOZHIM_QUEUE` | optional | `false` | config/features.php:1381 |
 | `DOZHIM_UNPAID_DEAL_HOURS` | optional | `24` | config/dozhim.php:17 |
-| `DST_SHIFT_ALERTS_ENABLED` | feature-flag | `false` | config/features.php:2486 |
+| `DST_SHIFT_ALERTS_ENABLED` | feature-flag | `false` | config/features.php:2487 |
 | `DUNNING_APPROACHING_DAYS` | optional | `3` | config/dunning.php:21 |
 | `DUNNING_SUSPENDED_AFTER_DAYS` | optional | `14` | config/dunning.php:22 |
 | `DYNAMODB_CACHE_TABLE` | optional | `'cache'` | config/cache.php:88 |
@@ -572,7 +572,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `MEMBERSHIP_THREE_TIER_SURFACES` | optional | `false` | config/features.php:1699 |
 | `MEMBERSHIP_TIERED` | optional | `false` | config/features.php:1737 |
 | `MEMBERSHIP_TOP` | optional | `false` | config/features.php:1740 |
-| `MEMBERSHIP_TOP_ARCHIVE_SLUGS` | optional | `'osnovy-aiurvedy-ocno,grammatika-po-biulleru-gr27,grammatika-po-koc…` | config/membership.php:387 |
+| `MEMBERSHIP_TOP_ARCHIVE_SLUGS` | optional | `'osnovy-aiurvedy-ocno,grammatika-po-biulleru-gr27,grammatika-po-koc…` | config/membership.php:389 |
 | `MEMCACHED_HOST` | optional | `'127.0.0.1'` | config/cache.php:70 |
 | `MEMCACHED_PASSWORD` | secret | `—` | config/cache.php:63 |
 | `MEMCACHED_PERSISTENT_ID` | required | `—` | config/cache.php:60 |
