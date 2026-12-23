@@ -130,7 +130,8 @@
                                 // баннер 4:3 → фолбэк image_path
                                 // (Course::catalogBadgeUrl()). Нет курса или обложки —
                                 // баннера нет, строка узнаваема названием.
-                                $itemCoverUrl = $item->course?->catalogBadgeUrl();
+                                // Скрытый курс не отдаёт обложку: строка ждуна остаётся публичной, карточка курса — нет.
+                                $itemCoverUrl = $item->course?->is_visible ? $item->course->catalogBadgeUrl() : null;
                                 $fullCoursePriceLabel = $item->confirmedFullCoursePriceLabel();
                             @endphp
                             <div id="wl-{{ $item->slug }}" tabindex="-1" class="group flex flex-col rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 transition-all scroll-mt-24 overflow-hidden"
@@ -207,7 +208,7 @@
                                     'item' => $item,
                                     'voted' => $already,
                                     'myPref' => $myPref,
-                                    'favorited' => in_array($item->course_id ? 'c:'.$item->course_id : 'w:'.$item->slug, $favoriteKeys, true),
+                                    'favorited' => in_array(($item->course_id && $item->course?->is_visible) ? 'c:'.$item->course_id : 'w:'.$item->slug, $favoriteKeys, true),
                                 ])
                                 </div>
                                 </div>
