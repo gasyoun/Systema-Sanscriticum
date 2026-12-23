@@ -9,6 +9,7 @@ use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
 use App\Services\Access\GuestSeatRecordings;
 use App\Services\Access\StaffArchiveAccess;
+use App\Services\Membership\BuhlerMembersOnlyLessons;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\RecordingAccessPolicy;
 use App\Support\KinescopePilot;
@@ -56,6 +57,14 @@ class RecordingGateController extends Controller
         // Публичный preview совпадает с ShopController::preview: курс видим,
         // урок опубликован. is_free остаётся доступен гостю только у активного курса.
         if (! $lesson->isReleasedTo($user)) {
+            abort(404);
+        }
+
+        // Та же граница, что у страницы урока: members-only конспект не
+        // отдаёт видео гостю и студенту без подписки, даже если урок
+        // помечен is_free или is_preview.
+        $membersOnly = app(BuhlerMembersOnlyLessons::class);
+        if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
             abort(404);
         }
 

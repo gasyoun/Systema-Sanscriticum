@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Course;
 use App\Models\User;
 use App\Services\Access\LessonGate;
+use App\Services\Membership\BuhlerMembersOnlyLessons;
 use App\Services\Membership\BuhlerPupilSupplements;
 use App\Support\PublicDiskPath;
 use Illuminate\Support\Collection;
@@ -36,7 +37,7 @@ class CourseMaterialsArchiver
         $course->load(['lessons' => function ($q): void {
             $q->orderBy('block_number')->orderBy('id');
         }]);
-        $lessons = $course->lessons->filter(fn ($lesson) => $this->isLessonUnlocked($lesson, $unlockedTariffs));
+        $lessons = $course->lessons->filter(fn ($lesson) => $this->isLessonUnlocked($lesson, $unlockedTariffs, $user));
         $privatePaths = $this->authorizedPrivateMaterialPaths($course, $user, $lessons);
 
         // Only reuse an archive with the same authorized private attachments.
@@ -301,9 +302,17 @@ class CourseMaterialsArchiver
     /**
      * Доступен ли урок при данном наборе тарифов.
      */
-    private function isLessonUnlocked($lesson, array $unlockedTariffs): bool
+    private function isLessonUnlocked($lesson, array $unlockedTariffs, User $user): bool
     {
-        return $lesson->isUnlockedBy($unlockedTariffs);
+        if (! $lesson->isUnlockedBy($unlockedTariffs)) {
+            return false;
+        }
+
+        // ZIP кладёт и публичные файлы, и прямые ссылки на видео. Купленный
+        // блок сам по себе не открывает members-only конспект.
+        $membersOnly = app(BuhlerMembersOnlyLessons::class);
+
+        return ! $membersOnly->contains($lesson) || $membersOnly->allowed($user);
     }
 
     /**
