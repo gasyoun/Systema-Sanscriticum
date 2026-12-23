@@ -80,7 +80,7 @@ class HindiDictionaryDrillsController extends Controller
         $item = $drills->findItem($module, $validated['item_id']);
         abort_unless($item !== null, 404);
 
-        $ok = HindiDictionaryDrills::answersMatch($item['answer'], $validated['answer']);
+        $ok = HindiDictionaryDrills::itemAnswerMatches($item, $validated['answer']);
 
         return response()->json([
             'ok' => $ok,
