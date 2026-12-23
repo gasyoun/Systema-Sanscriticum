@@ -66,7 +66,7 @@ trait StudentCourseContentConcerns
         // Групповой фильтр уроков (курс, разнесённый на два потока) для клубного
         // члена неприменим: он не в потоке, а смотрит запись — иначе список
         // оказался бы пустым при открытом курсе.
-        $lessonsQuery = $course->lessons();
+        $lessonsQuery = $course->lessons()->releasedTo($user);
         if (! $clubCovers) {
             $lessonsQuery->forUserGroups($user);
         }
@@ -164,6 +164,7 @@ trait StudentCourseContentConcerns
         $user = auth()->user();
         $course = Course::resolveBySlugOrFail($courseSlug);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
+        abort_unless($lesson->isReleasedTo($user), 404);
 
         // Дрип мини-курса: урок ещё не открыт для этого студента — показываем
         // карточку с датой открытия вместо контента.
@@ -298,7 +299,7 @@ trait StudentCourseContentConcerns
             if ($userInCourseGroups) {
                 // Считаем только уроки, видимые этому студенту по его группе
                 // (для курсов из 2 потоков total у каждой группы свой).
-                $totalLessons = $course->lessons()->forUserGroups($user)->count();
+                $totalLessons = $course->lessons()->releasedTo($user)->forUserGroups($user)->count();
                 $completedLessons = $user->completedLessons()
                     ->where('lessons.course_id', $course->id)
                     ->count();
@@ -358,6 +359,7 @@ trait StudentCourseContentConcerns
     {
         $course = Course::resolveBySlugOrFail($courseSlug);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
+        abort_unless($lesson->isReleasedTo($user), 404);
 
         $membersOnly = app(BuhlerMembersOnlyLessons::class);
         if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
@@ -456,14 +458,14 @@ trait StudentCourseContentConcerns
             ->visible()
             ->shelfOrder()
             ->get()
-            ->filter(function (CourseMaterial $material) use ($unlockedTariffs, $grantedLessonIds): bool {
+            ->filter(function (CourseMaterial $material) use ($user, $unlockedTariffs, $grantedLessonIds): bool {
                 // Материал курса (без урока) виден всем, у кого есть курс.
                 if ($material->lesson_id === null) {
                     return true;
                 }
                 $lesson = $material->lesson;
                 // Урок удалён/недоступен — материал не показываем.
-                if ($lesson === null) {
+                if ($lesson === null || ! $lesson->isReleasedTo($user)) {
                     return false;
                 }
 
@@ -534,7 +536,7 @@ trait StudentCourseContentConcerns
     private function buildLessonNavigationAndNote($user, Course $course, Lesson $lesson): array
     {
         $lessons = app(BuhlerMembersOnlyLessons::class)->filter(
-            $course->lessons()->forUserGroups($user)->orderBy('sort_order')->orderBy('created_at')->get(),
+            $course->lessons()->releasedTo($user)->forUserGroups($user)->orderBy('sort_order')->orderBy('created_at')->get(),
             $user,
         );
 

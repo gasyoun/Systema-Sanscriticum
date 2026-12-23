@@ -50,6 +50,7 @@ class LessonPackController extends Controller
         $lesson = Lesson::query()
             ->where('course_id', $course->id)
             ->findOrFail($lessonId);
+        abort_unless($lesson->isReleasedTo($user), 404);
 
         $zan = (int) config('lyw.default_zan', 1);
 
