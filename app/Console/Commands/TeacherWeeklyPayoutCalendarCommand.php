@@ -20,7 +20,7 @@ class TeacherWeeklyPayoutCalendarCommand extends Command
 
     public function handle(TeacherWeeklyPayoutCalendarService $svc): int
     {
-        $year = (int) ($this->option('year') ?: now()->year);
+        $year = (int) ($this->option('year') ?: now()->isoWeekYear);
         $beforeP = TeacherPayout::query()->count();
         $beforePay = Payment::query()->count();
 
