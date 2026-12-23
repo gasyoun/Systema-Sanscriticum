@@ -253,7 +253,8 @@ class ImportMemriseSrsDeck extends Command
         // Alt answers feed the P2 typing-mode fuzzy match; stored pipe-separated
         // in the export, exploded here into a plain list.
         if (($row['alt_answers'] ?? '') !== '') {
-            $fields['alt_answers'] = array_values(array_filter(array_map('trim', explode('|', $row['alt_answers']))));
+            $answers = array_map('trim', explode('|', $row['alt_answers']));
+            $fields['alt_answers'] = array_values(array_filter($answers, static fn (string $answer): bool => $answer !== ''));
         }
 
         return $fields;
