@@ -109,7 +109,8 @@ class StudentAvailabilityWindow extends Model
     public function coversDayAndTime(string $weekday, int $minutes, ?string $date = null): bool
     {
         $weekday = strtoupper($weekday);
-        if (! in_array($weekday, $this->weekdays(), true)) {
+        // У датированного цикла день задаёт якорь, а не строка недельной сетки.
+        if (($date === null || ! $this->isCycle()) && ! in_array($weekday, $this->weekdays(), true)) {
             return false;
         }
         $tz = $this->tzid ?: 'Europe/Moscow';
