@@ -9,6 +9,7 @@
    where config = {
      task:     "Выберите нужный глагол.",       // optional instruction line
      feedback: "Отлично, верное решение!",       // shown when every blank is correct
+     locale:   "en",                           // optional controls language (default ru)
      shuffle:  true,        // optional (default true) — shuffle each blank's options
      segments: [
        "गजः ",                                   // string = literal text
@@ -28,6 +29,22 @@
   "use strict";
 
   var resultDescriptionSeq = 0;
+  var UI = {
+    ru: {
+      showHints: "Показать подсказки", hideHints: "Скрыть подсказки",
+      check: "Проверить", reset: "Заново", timer: "Время раунда",
+      blank: "Пропуск ", filled: "Заполнено ", correct: "Верно ", of: " из ",
+      correctAnswer: "Ответ верный.", wrongAnswer: "Ответ неверный.",
+      success: "Задание выполнено верно."
+    },
+    en: {
+      showHints: "Show hints", hideHints: "Hide hints",
+      check: "Check", reset: "Start over", timer: "Round timer",
+      blank: "Blank ", filled: "Filled: ", correct: "Correct: ", of: " of ",
+      correctAnswer: "Correct answer.", wrongAnswer: "Incorrect answer.",
+      success: "Exercise completed correctly."
+    }
+  };
 
   function el(tag, cls, html) {
     var e = document.createElement(tag);
@@ -67,25 +84,31 @@
         'Нужен хотя бы один пропуск с вариантами ответа.</p>';
       return null;
     }
+    var lang = cfg.locale === "en" ? "en" : "ru";
+    var ui = UI[lang];
+    function withUILanguage(element) {
+      if (lang === "en") element.lang = lang;
+      return element;
+    }
     var doShuffle = cfg.shuffle !== false;
     var hasGloss = blanks.some(function (b) { return b.gloss; });
 
     container.classList.add("clozex");
     container.innerHTML = "";
 
-    if (cfg.task) container.appendChild(el("p", "task", esc(cfg.task)));
+    if (cfg.task) container.appendChild(withUILanguage(el("p", "task", esc(cfg.task))));
 
     // toolbar
-    var toolbar = el("div", "toolbar");
-    var hintBtn  = el("button", "ghost", "Показать подсказки");
+    var toolbar = withUILanguage(el("div", "toolbar"));
+    var hintBtn  = el("button", "ghost", ui.showHints);
     hintBtn.setAttribute("aria-pressed", "false");
-    var checkBtn = el("button", "primary", "Проверить");
-    var resetBtn = el("button", "ghost", "Заново");
+    var checkBtn = el("button", "primary", ui.check);
+    var resetBtn = el("button", "ghost", ui.reset);
     var spacer   = el("span", "spacer");
     // H4840 — visible round stopwatch (MG 14-09-2026).
     var timerEl  = el("span", "timer", "0:00");
     timerEl.setAttribute("role", "timer");
-    timerEl.setAttribute("aria-label", "Время раунда");
+    timerEl.setAttribute("aria-label", ui.timer);
     var score    = el("span", "score");
     var checkStatus = el("span", "check-status");
     checkStatus.setAttribute("role", "status");
@@ -101,23 +124,23 @@
     // These descriptions are referenced only for checked fields.
     var resultPrefix = "lila-cloze-result-" + (++resultDescriptionSeq);
     function addDescription(kind, text) {
-      var desc = el("span", "", text);
+      var desc = withUILanguage(el("span", "", text));
       desc.id = resultPrefix + "-" + kind;
       desc.hidden = true;
       container.appendChild(desc);
       return desc.id;
     }
-    var correctDescription = addDescription("correct", "Ответ верный.");
-    var wrongDescription = addDescription("wrong", "Ответ неверный.");
+    var correctDescription = addDescription("correct", ui.correctAnswer);
+    var wrongDescription = addDescription("wrong", ui.wrongAnswer);
 
     // passage
     var passage = el("div", "passage");
     container.appendChild(passage);
 
     // feedback
-    var feedback = el("div", "feedback",
+    var feedback = withUILanguage(el("div", "feedback",
       '<span class="om">🕉</span><span>' +
-      esc(cfg.feedback || "Задание выполнено верно.") + '</span>');
+      esc(cfg.feedback || ui.success) + '</span>'));
     container.appendChild(feedback);
 
     // one control record per blank
@@ -167,16 +190,16 @@
       }, 0);
     }
     function updateScore() {
-      score.textContent = "Заполнено " + answeredCount() + " / " + controls.length;
+      score.textContent = ui.filled + answeredCount() + " / " + controls.length;
     }
 
     function blankLabel(num, gloss) {
-      return "Пропуск " + num + (gloss && container.classList.contains("show-hints") ? (" — " + gloss) : "");
+      return ui.blank + num + (gloss && container.classList.contains("show-hints") ? (" — " + gloss) : "");
     }
 
     function makeBlank(blank, num) {
       var wrap = el("span", "blank");
-      var select = document.createElement("select");
+      var select = withUILanguage(document.createElement("select"));
       select.className = "cloze-select";
       select.setAttribute("aria-label", blankLabel(num, blank.gloss));
 
@@ -274,8 +297,8 @@
           ct.wrong++;   // H4840 — difficulty signal
         }
       });
-      score.textContent = "Верно " + correct + " / " + controls.length;
-      checkStatus.textContent = "Верно " + correct + " из " + controls.length + ".";
+      score.textContent = ui.correct + correct + " / " + controls.length;
+      checkStatus.textContent = ui.correct + correct + ui.of + controls.length + ".";
       var solved = allFilled && correct === controls.length;
       feedback.classList.toggle("show", solved);
       if (solved) {
@@ -305,7 +328,7 @@
     hintBtn.addEventListener("click", function () {
       var on = container.classList.toggle("show-hints");
       hintBtn.setAttribute("aria-pressed", String(on));
-      hintBtn.textContent = on ? "Скрыть подсказки" : "Показать подсказки";
+      hintBtn.textContent = on ? ui.hideHints : ui.showHints;
       controls.forEach(function (ct) {
         ct.select.setAttribute("aria-label", blankLabel(ct.num, ct.gloss));
       });

@@ -92,12 +92,16 @@
 
   // The exercise still works in Russian without the optional language switch.
   var locale = window.SgxLocale;
+  var lang = locale ? locale.get() : "ru";
   function localized(key) {
     return locale ? locale.pick(I18N, key) : I18N.ru[key];
   }
 
-  document.getElementById("pg-h1").textContent = localized("h1");
-  document.getElementById("pg-footer").textContent = localized("footer");
+  var heading = document.getElementById("pg-h1");
+  var footer = document.getElementById("pg-footer");
+  heading.lang = footer.lang = lang;
+  heading.textContent = localized("h1");
+  footer.textContent = localized("footer");
   if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
 
   var app = document.getElementById("app");
@@ -105,7 +109,7 @@
   if (!Array.isArray(band) || !band.length || !window.ClozeExercise || typeof window.ClozeExercise.mount !== "function") {
     var status = document.getElementById("root-rank-load-status");
     var retry = document.getElementById("root-rank-retry");
-    status.lang = retry.lang = locale ? locale.get() : "ru";
+    status.lang = retry.lang = lang;
     status.textContent = localized("loadError");
     retry.textContent = localized("retry");
     status.hidden = retry.hidden = false;
@@ -131,6 +135,7 @@
   });
 
   ClozeExercise.mount(app, {
+    locale: lang,
     task: localized("task"),
     feedback: localized("feedback"),
     shuffle: false,
