@@ -155,8 +155,10 @@ class IcsFeedBuilder
     {
         $start = $block->starts_at->copy()->startOfDay();
         // DTEND для all-day событий в RFC 5545 эксклюзивен — берём день ПОСЛЕ
-        // последнего дня блока (ends_at, если задан, иначе тот же день, что start).
-        $end = ($block->ends_at ?? $block->starts_at)->copy()->startOfDay()->addDay();
+        // последнего дня блока. Если окончание отсутствует или раньше начала,
+        // оставляем однодневное событие, как и для блока без окончания.
+        $lastDay = ($block->ends_at ?? $block->starts_at)->copy()->startOfDay();
+        $end = ($lastDay->lt($start) ? $start->copy() : $lastDay)->addDay();
         $title = ($block->course->title ?? 'Курс').' — '.(filled($block->title) ? $block->title : 'блок '.$block->number);
 
         return [
