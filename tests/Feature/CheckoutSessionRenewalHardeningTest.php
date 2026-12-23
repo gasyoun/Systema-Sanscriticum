@@ -242,6 +242,29 @@ class CheckoutSessionRenewalHardeningTest extends TestCase
         $this->assertNull($response->viewData('payment'), 'an unsigned payment param must not resolve an order');
     }
 
+    /**
+     * @test
+     */
+    public function expired_signed_return_url_does_not_identify_the_order(): void
+    {
+        config(['features.checkout_signed_return_url' => true]);
+        $user = User::factory()->create();
+        $course = Course::factory()->create();
+        $payment = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'amount' => 5000,
+            'status' => 'paid',
+            'tariff' => 'full',
+        ]);
+
+        $url = URL::temporarySignedRoute('payment.success', now()->subMinute(), ['payment' => $payment->id]);
+
+        $response = $this->get($url);
+        $response->assertOk();
+        $this->assertNull($response->viewData('payment'));
+    }
+
     // ─────────────────────────────── §4 ───────────────────────────────
 
     /**
