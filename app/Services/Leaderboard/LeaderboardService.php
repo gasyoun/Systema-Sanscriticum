@@ -231,9 +231,9 @@ class LeaderboardService
     }
 
     /**
-     * Memrise import is a static all-time snapshot; week/month show the same
-     * ranking until a fresh CSV is imported. Shows unlinked Memrise usernames
-     * (so the transfer board is visible before claim) and linked Systema users.
+     * Imported periods are separate snapshots, not additive totals. A board
+     * with only all-time snapshots repeats them for week/month; otherwise each
+     * tab shows only its imported period. Both linked and unlinked users appear.
      *
      * @return Collection<int, array{position: int, display: string, score: int, lifetime: int, rank: string, is_me: bool, period: string, board: string}>
      */
@@ -249,8 +249,15 @@ class LeaderboardService
             $q->where('course_id', $courseId);
         }
 
-        // One row per (course, username, period) already unique; sum points across courses if filter null.
+        $snapshotPeriod = $period;
+        if ($period !== PranaLeaderboard::PERIOD_ALL
+            && ! (clone $q)->whereIn('period', [PranaLeaderboard::PERIOD_WEEK, PranaLeaderboard::PERIOD_MONTH])->exists()) {
+            $snapshotPeriod = PranaLeaderboard::PERIOD_ALL;
+        }
+
+        // Sum different courses, never overlapping periods of the same course.
         $rows = $q
+            ->where('period', $snapshotPeriod)
             ->orderByDesc('points')
             ->get(['id', 'course_id', 'username', 'points', 'user_id', 'rank']);
 
@@ -342,6 +349,7 @@ class LeaderboardService
     {
         $q = DB::table('memrise_leaderboard_imports')
             ->whereNotNull('user_id')
+            ->where('memrise_leaderboard_imports.period', PranaLeaderboard::PERIOD_ALL)
             ->join('users', 'users.id', '=', 'memrise_leaderboard_imports.user_id')
             ->where('users.is_admin', false);
 
