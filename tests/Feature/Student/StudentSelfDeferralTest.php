@@ -350,6 +350,7 @@ class StudentSelfDeferralTest extends TestCase
         config([
             'features.student_self_deferral' => true,
             'features.buhler_block_club_gate' => true,
+            'features.debt_pay_per_block' => true,
             'membership.buhler_block_gate.min_block' => 13,
             'membership.buhler_block_gate.deadline' => '2026-12-19 23:59:59',
         ]);
