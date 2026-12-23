@@ -9,6 +9,8 @@ use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\User;
+use App\Support\Roles;
+use App\Support\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
@@ -46,6 +48,35 @@ class MobileApiTest extends TestCase
             ->assertJsonPath('user.id', $user->id);
 
         $this->assertDatabaseHas('personal_access_tokens', ['tokenable_id' => $user->id, 'name' => 'iPhone']);
+    }
+
+    /** @test */
+    public function staff_login_without_second_factor_does_not_mint_a_token(): void
+    {
+        config(['security.two_factor_enforced' => true]);
+        $admin = User::factory()->create([
+            'email' => 'admin@example.test',
+            'password' => Hash::make('secret123'),
+            'role' => Roles::ADMIN,
+        ]);
+        $secret = Totp::randomSecret();
+        $admin->forceFill([
+            'two_factor_secret' => $secret,
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'admin@example.test',
+            'password' => 'secret123',
+        ])->assertForbidden()->assertJsonPath('two_factor', 'required');
+
+        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $admin->id]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'admin@example.test',
+            'password' => 'secret123',
+            'code' => Totp::code($secret),
+        ])->assertOk()->assertJsonStructure(['token']);
     }
 
     /** @test */

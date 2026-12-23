@@ -39,6 +39,9 @@ class PaymentController extends Controller
     // DebtPaymentController::PENDING_HOLD_MINUTES / PromoCode).
     private const PENDING_HOLD_MINUTES = 30;
 
+    /** Срок подписанного возврата с банка: дальше ссылка больше не открывает заказ. */
+    private const SIGNED_RETURN_TTL_DAYS = 7;
+
     public function createPayment(Request $request, PranaService $prana, TochkaPaymentService $tochka)
     {
         // H1396 §2 — a logged-in student whose session lapsed between page load and
@@ -546,8 +549,9 @@ class PaymentController extends Controller
         $signedRedirectUrl = null;
         $signedFailRedirectUrl = null;
         if (config('features.checkout_signed_return_url')) {
-            $signedRedirectUrl = URL::signedRoute('payment.success', ['payment' => $payment->id]);
-            $signedFailRedirectUrl = URL::signedRoute('payment.fail', ['payment' => $payment->id]);
+            $returnExpiresAt = now()->addDays(self::SIGNED_RETURN_TTL_DAYS);
+            $signedRedirectUrl = URL::temporarySignedRoute('payment.success', $returnExpiresAt, ['payment' => $payment->id]);
+            $signedFailRedirectUrl = URL::temporarySignedRoute('payment.fail', $returnExpiresAt, ['payment' => $payment->id]);
         }
 
         try {
@@ -833,7 +837,8 @@ class PaymentController extends Controller
      * The payment named by a *valid* signed return URL, or null. The signature is an
      * HMAC over the full URL, so a present, valid signature proves the id was minted by
      * us (in createPayment) and not tampered — the link is unguessable and reached the
-     * student only via their own bank redirect. Gated by a default-OFF flag; with it
+     * student only via their own bank redirect. New links expire after
+     * SIGNED_RETURN_TTL_DAYS. Gated by checkout_signed_return_url; with it
      * off, signed ids are ignored and the session-based path is used.
      */
     private function signedReturnPayment(Request $request): ?Payment
