@@ -38,9 +38,16 @@ class OpenLessonOccasions
     /** Занятие с галочкой, которое ещё не закончилось (для deep-link и кнопок). */
     public function find(int $scheduleId): ?Schedule
     {
+        $now = now();
+        $fallbackStart = $now->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS);
+
         return $this->query()
             ->whereKey($scheduleId)
-            ->where('start', '>=', now()->subHours(Schedule::DEFAULT_DURATION_HOURS))
+            ->where(function ($query) use ($now, $fallbackStart): void {
+                $query->where(fn ($q) => $q->where('end', '>=', $now)->whereColumn('end', '>', 'start'))
+                    ->orWhere(fn ($q) => $q->where('start', '>=', $fallbackStart)
+                        ->where(fn ($end) => $end->whereNull('end')->orWhereColumn('end', '<=', 'start')));
+            })
             ->first();
     }
 
