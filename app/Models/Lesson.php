@@ -591,6 +591,30 @@ class Lesson extends Model
         return $user !== null && $user->groups->pluck('id')->contains($this->group_id);
     }
 
+    /**
+     * Черновик урока (is_published = false) открыт только admin-like.
+     * Студент, преподаватель и гость черновик не видят — даже если урок
+     * помечен is_free / is_preview или уже оплачен.
+     */
+    public function isReleasedTo(mixed $user): bool
+    {
+        if ($this->is_published) {
+            return true;
+        }
+
+        return $user instanceof User && $user->isAdminLike();
+    }
+
+    /** Список уроков кабинета: студенту только опубликованные, admin-like — и черновики. */
+    public function scopeReleasedTo(Builder $query, mixed $user): Builder
+    {
+        if ($user instanceof User && $user->isAdminLike()) {
+            return $query;
+        }
+
+        return $query->where('is_published', true);
+    }
+
     public function scopeShownOnMain(Builder $query): Builder
     {
         return $query->where('show_on_main', true)

@@ -331,6 +331,8 @@ class HomeworkController extends Controller
         // плеера (StudentController::ensureLessonAccessible). Без него студент
         // параллельного потока с оплаченным block-ключом сдавал ДЗ в чужой
         // поток — сабмишен попадал в чужую очередь проверки и в уведомления.
+        abort_unless($lesson->isReleasedTo($user), 404);
+
         if (! $lesson->isVisibleToGroupsOf($user)) {
             abort(403, 'Этот урок относится к другой группе курса.');
         }
