@@ -130,6 +130,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     protected $hidden = [
         'password',
         'remember_token',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'telegram_auth_token',
+        'vk_auth_token',
     ];
 
     // ВАЖНО: это ДОЛЖНО быть свойство `$casts`, а не метод `casts()`.
