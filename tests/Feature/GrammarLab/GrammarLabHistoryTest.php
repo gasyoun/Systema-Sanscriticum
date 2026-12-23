@@ -60,6 +60,10 @@ class GrammarLabHistoryTest extends GrammarLabTestCase
             $this->assertSame($active->title_ru, $links->text());
             $this->assertSame(route('student.grammar-lab.show', $active->slug), $links->attr('href'));
 
+            foreach (['text-[#A94D1F]', 'hover:text-[#8B3E19]', 'focus-visible:ring-2', 'focus-visible:ring-[#A94D1F]'] as $class) {
+                $this->assertContains($class, explode(' ', $links->attr('class')));
+            }
+
             $retiredRows = $list->filter('li')->reduce(
                 fn (Crawler $row): bool => str_contains($row->text(), $retired->title_ru)
             );

@@ -6,6 +6,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Widgets\TeacherLoadByDirectionChart;
 use App\Models\Category;
+use App\Models\Group;
 use App\Models\Teacher;
 use App\Support\RoleGate;
 use App\Support\Roles;
@@ -15,6 +16,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 /**
  * Отчёт «Нагрузка преподавателей» (H1426, wave 1a): сколько групп ведёт каждый
@@ -57,6 +59,15 @@ class TeacherLoad extends Page implements HasTable
         return [TeacherLoadByDirectionChart::class];
     }
 
+    /** @var array<int, Collection<int, Group>> */
+    private array $groupsByTeacher = [];
+
+    /** @return Collection<int, Group> */
+    private function groupsForRow(Teacher $teacher): Collection
+    {
+        return $this->groupsByTeacher[$teacher->id] ??= $teacher->groupsLed();
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -68,13 +79,13 @@ class TeacherLoad extends Page implements HasTable
 
                 Tables\Columns\TextColumn::make('groups_led_count')
                     ->label('Всего групп')
-                    ->getStateUsing(fn (Teacher $record) => $record->groupsLed()->count()),
+                    ->getStateUsing(fn (Teacher $record) => $this->groupsForRow($record)->count()),
 
                 Tables\Columns\TextColumn::make('directions')
                     ->label('Направления')
                     ->badge()
                     ->getStateUsing(
-                        fn (Teacher $record) => $record->groupsLed()
+                        fn (Teacher $record) => $this->groupsForRow($record)
                             ->flatMap(fn ($group) => $group->directions())
                             ->unique('id')
                             ->pluck('name')

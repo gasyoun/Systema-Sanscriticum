@@ -40,6 +40,9 @@
 
     <div class="max-w-3xl mx-auto space-y-6">
         <section class="bg-[#161b28] border border-gray-700/60 rounded-2xl p-6">
+            <noscript>
+                <p class="mb-3 text-sm text-gray-200">Для транслитерации включите JavaScript в браузере.</p>
+            </noscript>
             <label for="hub-transliterate-input" class="block text-sm font-semibold text-gray-300 mb-2">
                 Введите слово или имя (IAST)
             </label>

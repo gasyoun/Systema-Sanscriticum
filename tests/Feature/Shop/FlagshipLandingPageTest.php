@@ -181,6 +181,35 @@ class FlagshipLandingPageTest extends TestCase
         $response->assertDontSee('Чему вы научитесь', false);
     }
 
+    public function test_biography_fallback_belongs_only_to_the_configured_primary_teacher(): void
+    {
+        $course = $this->makeFlagship('kochergina');
+        $primary = $course->teacher;
+        $coTeacher = Teacher::factory()->create(['name' => 'Синтетический сопреподаватель', 'bio' => null]);
+        $course->teachers()->attach($coTeacher->id);
+        config([
+            'flagship_landing.teacher_bio_teacher_id' => $primary->id,
+            'flagship_landing.teacher_bio_html' => '<p>Синтетический резервный текст</p><a href="/fixture-biography">Профиль автора</a>',
+        ]);
+        $path = route('shop.course.show', $course->slug);
+
+        $read = fn () => (new Crawler($this->get($path)->assertOk()->getContent()))->filter('#teachers');
+        $cards = $read();
+        $this->assertSame([$primary->name, $coTeacher->name], $cards->filter('h3')->each(fn (Crawler $heading) => $heading->text()));
+        $this->assertCount(1, $cards->filter('a[href="/fixture-biography"]'));
+
+        $primary->update(['bio' => '<p>Биография из админки.</p>']);
+        $cards = $read();
+        $this->assertStringContainsString('Биография из админки.', $cards->text());
+        $this->assertCount(0, $cards->filter('a[href="/fixture-biography"]'));
+
+        $other = Teacher::factory()->create(['name' => 'Другой преподаватель', 'bio' => null]);
+        $course->update(['teacher_id' => $other->id]);
+        $cards = $read();
+        $this->assertSame([$other->name, $coTeacher->name], $cards->filter('h3')->each(fn (Crawler $heading) => $heading->text()));
+        $this->assertCount(0, $cards->filter('a[href="/fixture-biography"]'));
+    }
+
     private function makeFlagship(string $key): Course
     {
         $teacher = Teacher::factory()->create([

@@ -37,8 +37,8 @@
     @else
         {{-- Deck picker --}}
         <div class="mb-4">
-            <label class="block text-sm font-bold text-gray-500 mb-2">Колода</label>
-            <select wire:model.live="deckId"
+            <label for="srs-editor-deck" class="block text-sm font-bold text-gray-500 mb-2">Колода</label>
+            <select id="srs-editor-deck" wire:model.live="deckId"
                     class="w-full px-4 py-3 bg-gray-50 border-transparent rounded-xl text-gray-700 focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all font-medium">
                 @foreach($decks as $d)
                     <option value="{{ $d->id }}">{{ $d->name }} ({{ $d->cards_count }})</option>

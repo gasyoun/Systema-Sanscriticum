@@ -82,7 +82,7 @@ final class CdslLinks
         }
         $w = self::trimBoundary(preg_split('/[,\/;]/u', $w, 2)[0] ?? '');
 
-        return str_replace('-', '', trim($w, '-'));
+        return str_replace(['-', "\u{2010}", "\u{2011}"], '', $w);
     }
 
     private static function trimBoundary(string $value): string
