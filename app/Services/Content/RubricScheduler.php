@@ -29,8 +29,14 @@ class RubricScheduler
      */
     public function occurrences(ContentCalendarRubric $rubric, CarbonInterface $from, int $limit): array
     {
-        $entries = $rubric->scheduleEntries();
-        $perWeek = array_sum(array_map(static fn (array $e): int => count($e['days']), $entries));
+        $timesByDay = [];
+        foreach ($rubric->scheduleEntries() as $entry) {
+            foreach ($entry['days'] as $weekday) {
+                $timesByDay[$weekday][$entry['time']] = true;
+            }
+        }
+        // Overlapping rules reserve one real run, not two, for the weekly horizon.
+        $perWeek = array_sum(array_map('count', $timesByDay));
         if ($perWeek === 0 || $limit <= 0) {
             return [];
         }
@@ -40,11 +46,8 @@ class RubricScheduler
         $out = [];
         for ($i = 0; $i < $days; $i++) {
             $day = $from->copy()->startOfDay()->addDays($i);
-            foreach ($entries as $entry) {
-                if (! in_array($day->dayOfWeekIso, $entry['days'], true)) {
-                    continue;
-                }
-                [$h, $m] = array_map('intval', explode(':', $entry['time']));
+            foreach (array_keys($timesByDay[$day->dayOfWeekIso] ?? []) as $time) {
+                [$h, $m] = array_map('intval', explode(':', $time));
                 $at = $day->copy()->setTime($h, $m);
                 if ($at->gt($from)) {
                     $out[$at->format('Y-m-d H:i')] = $at;
