@@ -864,8 +864,8 @@
   <!-- Upload section -->
   <div class="upload-section">
     <div class="upload-tabs">
-      <button class="upload-tab active" data-tab="text">📝 Текстом</button>
-      <button class="upload-tab" data-tab="file">📁 Файлом</button>
+      <button class="upload-tab active" data-tab="text" aria-pressed="true">📝 Текстом</button>
+      <button class="upload-tab" data-tab="file" aria-pressed="false">📁 Файлом</button>
     </div>
 
     <!-- Text input -->
@@ -963,7 +963,10 @@ let currentPlatformDefault = 'mixed';
 // ======== TABS ========
 document.querySelectorAll('.upload-tab').forEach(tab => {
   tab.addEventListener('click', () => {
-    document.querySelectorAll('.upload-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.upload-tab').forEach(t => {
+      t.classList.remove('active');
+      t.setAttribute('aria-pressed', String(t === tab));
+    });
     document.querySelectorAll('.upload-content').forEach(c => c.classList.remove('active'));
     tab.classList.add('active');
     document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
