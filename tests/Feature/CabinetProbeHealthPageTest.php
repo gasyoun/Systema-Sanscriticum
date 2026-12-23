@@ -11,7 +11,12 @@ use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class CabinetProbeHealthPageTest extends TestCase
@@ -66,5 +71,67 @@ class CabinetProbeHealthPageTest extends TestCase
         }
         $response->assertSeeInOrder(['Синтетический проблемный прогон', 'Синтетический успешный прогон'])
             ->assertSee('731')->assertSee('130')->assertDontSee('synthetic-failure-');
+    }
+
+    public function test_admin_history_honors_both_date_sort_directions_and_pagination(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        $this->freezeTime();
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+
+        $runs = [];
+        for ($i = 1; $i <= 27; $i++) {
+            $run = new CabinetProbeRun([
+                'ran_at' => now()->subMinutes($i),
+                'healthy' => true,
+                'critical' => false,
+                'duration_ms' => 130,
+                'summary' => sprintf('Fixture probe %02d', $i),
+                'failures' => [],
+            ]);
+            $run->forceFill(['failure_count' => 0])->save();
+            $runs[] = $run;
+        }
+        $ids = collect($runs)->pluck('id')->all();
+
+        $this->get(CabinetProbeHealth::getUrl())->assertOk()
+            ->assertSeeInOrder(['Fixture probe 01', 'Fixture probe 02', 'Fixture probe 25'])
+            ->assertDontSeeText('Fixture probe 27');
+
+        $table = Livewire::test(CabinetProbeHealth::class)->assertOk();
+        $records = $table->instance()->getTableRecords();
+        $this->assertSame(25, $records->perPage());
+        $this->assertTrue($records->hasMorePages());
+        $this->assertSame(array_slice($ids, 0, 25), $records->getCollection()->modelKeys());
+
+        $table->sortTable('ran_at', 'asc');
+        $records = $table->instance()->getTableRecords();
+        $this->assertSame(25, $records->perPage());
+        $this->assertTrue($records->hasMorePages());
+        $this->assertSame(array_slice(array_reverse($ids), 0, 25), $records->getCollection()->modelKeys());
+        foreach ($records as $record) {
+            $this->assertArrayNotHasKey('failures', $record->getAttributes());
+        }
+
+        $table->sortTable('ran_at', 'desc');
+        $records = $table->instance()->getTableRecords();
+        $this->assertSame(25, $records->perPage());
+        $this->assertTrue($records->hasMorePages());
+        $this->assertSame(array_slice($ids, 0, 25), $records->getCollection()->modelKeys());
+
+        $table->set('tableRecordsPerPage', 50);
+        $records = $table->instance()->getTableRecords();
+        $this->assertSame(50, $records->perPage());
+        $this->assertFalse($records->hasMorePages());
+        $this->assertSame($ids, $records->getCollection()->modelKeys());
+        $this->assertSame(27, CabinetProbeRun::count());
+
+        Mail::assertNothingSent();
+        Notification::assertNothingSent();
+        Queue::assertNothingPushed();
     }
 }

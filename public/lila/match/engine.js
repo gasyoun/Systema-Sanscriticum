@@ -86,6 +86,7 @@
     timerEl.setAttribute("role", "timer");
     timerEl.setAttribute("aria-label", "Время раунда");
     var score    = el("span", "score");
+    score.setAttribute("role", "status");
     var hasHints = allPairs.some(function (p) {
       return (p.left && p.left.hint) || (p.right && p.right.hint);
     });
@@ -379,6 +380,14 @@
       (doShuffle ? shuffleArr(rights) : rights).forEach(function (d) { dropR.appendChild(makeCard(d.item, d.pid, "r")); });
       updateScore();
     }
+
+    board.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !selected || !e.target.closest(".card")) return;
+      e.preventDefault();
+      var card = selected;
+      clearSelection();
+      card.focus();
+    });
 
     // clicking empty column space clears the current selection
     board.addEventListener("click", function (e) {

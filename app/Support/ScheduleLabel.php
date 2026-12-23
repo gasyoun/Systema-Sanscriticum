@@ -82,9 +82,11 @@ final class ScheduleLabel
      */
     public static function teacherDisplay(string $name): string
     {
-        $parts = preg_split('/\s+/u', trim($name)) ?: [];
+        // A Unicode whitespace separator at either edge is not a name part.
+        $name = preg_replace('/\A[\s\x00]+|[\s\x00]+\z/u', '', $name) ?? trim($name);
+        $parts = preg_split('/\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         if (count($parts) < 3) {
-            return trim($name);
+            return $name;
         }
         $parts[] = array_shift($parts);
 

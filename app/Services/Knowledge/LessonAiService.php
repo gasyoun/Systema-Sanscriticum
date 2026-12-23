@@ -504,7 +504,12 @@ final class LessonAiService
         static $stop = null;
         $stop ??= array_flip(explode(' ', 'что как где когда почему зачем какой какая какие каких это эта этот эти для при или про над под без его она они оно был была были было есть тот там тут все мне меня нас вас ли же уже еще так также чем кто чтобы если такое значит говорил говорили'));
 
-        $parts = preg_split('/[^\p{L}\p{N}]+/u', str_replace('ё', 'е', mb_strtolower($s))) ?: [];
+        if (class_exists(\Normalizer::class)) {
+            $s = \Normalizer::normalize($s, \Normalizer::FORM_C) ?: $s;
+        }
+        // Keep Sanskrit combining marks attached to their letters.
+        preg_match_all('/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/u', str_replace('ё', 'е', mb_strtolower($s)), $matches);
+        $parts = $matches[0] ?? [];
 
         return array_values(array_filter($parts, static fn (string $w): bool => mb_strlen($w) >= 3 && ! isset($stop[$w])));
     }

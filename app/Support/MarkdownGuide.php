@@ -44,25 +44,36 @@ final class MarkdownGuide
         }
 
         return self::resolveScreenshots(
-            Str::markdown($markdown, [
-                'heading_permalink' => [
-                    'apply_id_to_heading' => true,
-                    'id_prefix' => '',
-                    'insert' => 'none',
-                ],
-                'slug_normalizer' => [
-                    'instance' => new class implements TextNormalizerInterface
-                    {
-                        public function normalize(string $text, array $context = []): string
-                        {
-                            return MarkdownGuide::headingSlug($text, $context);
-                        }
-                    },
-                ],
-            ], [new HeadingPermalinkExtension]),
+            Str::markdown($markdown, self::headingOptions(), [new HeadingPermalinkExtension]),
             $screenshotBase,
             $screenshotPrefix,
         );
+    }
+
+    /** @return array<string, mixed> */
+    public static function headingOptions(bool $defaultSlugNormalizer = false): array
+    {
+        $options = [
+            'heading_permalink' => [
+                'apply_id_to_heading' => true,
+                'id_prefix' => '',
+                'insert' => 'none',
+            ],
+        ];
+
+        if (! $defaultSlugNormalizer) {
+            $options['slug_normalizer'] = [
+                'instance' => new class implements TextNormalizerInterface
+                {
+                    public function normalize(string $text, array $context = []): string
+                    {
+                        return MarkdownGuide::headingSlug($text, $context);
+                    }
+                },
+            ];
+        }
+
+        return $options;
     }
 
     public static function headingSlug(string $text, array $context = []): string

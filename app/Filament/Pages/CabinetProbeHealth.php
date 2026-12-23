@@ -54,8 +54,8 @@ class CabinetProbeHealth extends Page implements HasTable
 
         return $table
             ->query(CabinetProbeRun::query()
-                ->select('id', 'ran_at', 'healthy', 'critical', 'duration_ms', 'failure_count', 'summary')
-                ->orderByDesc('ran_at'))
+                ->select('id', 'ran_at', 'healthy', 'critical', 'duration_ms', 'failure_count', 'summary'))
+            ->defaultSort('ran_at', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('ran_at')
                     ->label('Когда')

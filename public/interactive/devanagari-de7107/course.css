@@ -197,9 +197,11 @@ table.matrix td .cell:hover { color: var(--accent); }
 .flashzone { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .flashcard {
   width: 300px; height: 210px; perspective: 900px; cursor: pointer;
+  display: block; padding: 0; border: 0; background: none; font: inherit; color: inherit;
 }
+.flashcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 14px; }
 .flashcard .inner {
-  position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+  display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
   transition: transform .45s; border-radius: 14px;
 }
 .flashcard.flip .inner { transform: rotateY(180deg); }
@@ -229,6 +231,10 @@ table.matrix td .cell:hover { color: var(--accent); }
 .opt:disabled { cursor: default; }
 .exscore { font-size: 14px; color: var(--muted); }
 .exscore b { color: var(--ink); }
+.quiz-live {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 
 /* конструктор слов */
 .build-slots, .build-pool { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
@@ -236,7 +242,9 @@ table.matrix td .cell:hover { color: var(--accent); }
   min-width: 64px; height: 64px; border: 2px dashed var(--line); border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
   font-family: var(--devfont); font-size: 30px; background: var(--paper);
+  padding: 0; color: inherit;
 }
+.slot:focus-visible, .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .slot.filled { border-style: solid; border-color: var(--accent); cursor: pointer; }
 .tile {
   min-width: 64px; height: 64px; border: 1.5px solid var(--line); border-radius: 10px;

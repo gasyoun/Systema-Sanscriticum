@@ -655,19 +655,25 @@ function exQuiz(zone, b, exId) {
 
 function runChoiceQuiz(zone, questions, exId, cb) {
   var idx = 0, right = 0, answered = false;
-  function renderQ() {
+  zone.innerHTML = '';
+  var status = el('p', 'quiz-live');
+  status.setAttribute('role', 'status');
+  zone.appendChild(status);
+  var content = el('div', 'quiz-content');
+  zone.appendChild(content);
+  function renderQ(keyboard) {
     answered = false;
-    zone.innerHTML = '';
+    content.innerHTML = '';
     var q = questions[idx];
     var head = el('div', 'quizq');
     if (q.q === 'dev' || q.dev) head.innerHTML = 'Как читается знак? <span class="dev">' + (q.dev || q.q) + '</span>';
     else head.innerHTML = esc(q.q || q.text);
-    zone.appendChild(head);
+    content.appendChild(head);
     var opts = el('div', 'opts');
     q.opts.forEach(function (o, i) {
       var isDev = /^[\u0900-\u097F]/.test(o);
       var btn = el('button', 'opt' + (isDev ? '' : ' lat'), isDev ? o : esc(o));
-      btn.onclick = function () {
+      btn.onclick = function (ev) {
         if (answered) return;
         answered = true;
         var ok = i === q.a;
@@ -676,25 +682,33 @@ function runChoiceQuiz(zone, questions, exId, cb) {
           btn.classList.add('wrong');
           opts.children[q.a].classList.add('right');
         }
+        status.textContent = 'Вопрос ' + (idx + 1) + '. ' + (ok ? 'Верно.' : 'Неверно. Правильный ответ: ' + q.opts[q.a] + '.');
         Array.prototype.forEach.call(opts.children, function (x) { x.disabled = true; });
-        setTimeout(next, 700);
+        var keyboard = ev && ev.detail === 0;
+        setTimeout(function () {
+          var active = document.activeElement;
+          next(keyboard && zone.isConnected && (!active || active === btn || active === document.body));
+        }, 700);
       };
       opts.appendChild(btn);
     });
-    zone.appendChild(opts);
-    zone.appendChild(el('div', 'exscore', 'Вопрос ' + (idx + 1) + ' / ' + questions.length + ' · верно: ' + right));
+    content.appendChild(opts);
+    content.appendChild(el('div', 'exscore', 'Вопрос ' + (idx + 1) + ' / ' + questions.length + ' · верно: ' + right));
+    if (keyboard && opts.children[0]) opts.children[0].focus();
   }
-  function next() {
+  function next(keyboard) {
     idx++;
-    if (idx < questions.length) renderQ();
+    if (idx < questions.length) renderQ(keyboard);
     else {
       var pct = Math.round(100 * right / questions.length);
-      zone.innerHTML = '<div class="quizq">Готово: <b>' + right + ' / ' + questions.length + '</b> (' + pct + '%)</div>';
+      content.innerHTML = '<div class="quizq">Готово: <b>' + right + ' / ' + questions.length + '</b> (' + pct + '%)</div>';
+      status.textContent += ' Готово: ' + right + ' из ' + questions.length + ' (' + pct + '%).';
       var msg = pct >= 80 ? '«Сдал бы Марцис Юрьевич»' : pct >= 60 ? 'Уровень группы после проверки — повторите карточки' : '«Квадраты надо писать до потери пульса» — и вернуться к модулю';
-      zone.appendChild(el('p', null, msg));
+      content.appendChild(el('p', null, msg));
       var again = el('button', 'btn', 'Ещё раз');
-      again.onclick = function () { idx = 0; right = 0; renderQ(); };
-      zone.appendChild(again);
+      again.onclick = function (ev) { idx = 0; right = 0; status.textContent = ''; renderQ(ev && ev.detail === 0); };
+      content.appendChild(again);
+      if (keyboard) again.focus();
       saveScore(exId, pct);
       if (cb) cb(pct);
       /* обновить строку лучшего результата */
@@ -727,14 +741,19 @@ function exFlash(zone, b, exId) {
     var r = deck[i];
     zone.innerHTML = '';
     var fz = el('div', 'flashzone');
-    var card = el('div', 'flashcard');
+    var card = el('button', 'flashcard');
+    card.type = 'button';
     var back = r.type === 'cons' || r.type === 'vow' ? (r.ru || '') : '';
     var backNote = r.obj && r.obj.mnemo ? r.obj.mnemo : (r.note || '');
-    card.innerHTML = '<div class="inner">' +
-      '<div class="face"><span class="dev">' + r.dev + '</span><span class="hint">кликните, чтобы перевернуть</span></div>' +
-      '<div class="face back"><span class="ia">' + esc(r.iast) + '</span><span class="hint">' + esc(back) + '</span>' +
-      (backNote ? '<span class="hint" style="max-width:260px">' + esc(backNote) + '</span>' : '') + '</div></div>';
-    card.onclick = function () { card.classList.add('flip'); };
+    card.innerHTML = '<span class="inner">' +
+      '<span class="face"><span class="dev">' + r.dev + '</span><span class="hint">кликните, чтобы перевернуть</span></span>' +
+      '<span class="face back" aria-hidden="true"><span class="ia">' + esc(r.iast) + '</span><span class="hint">' + esc(back) + '</span>' +
+      (backNote ? '<span class="hint" style="max-width:260px">' + esc(backNote) + '</span>' : '') + '</span></span>';
+    card.onclick = function () {
+      card.classList.add('flip');
+      card.querySelector('.face').setAttribute('aria-hidden', 'true');
+      card.querySelector('.face.back').removeAttribute('aria-hidden');
+    };
     fz.appendChild(card);
     var row = el('div', 'btnrow');
     var no = el('button', 'btn ghost', 'Повторить ещё');
@@ -756,13 +775,21 @@ function exDrill(zone, b, exId) {
     cvall: { cons: CONSONANTS.map(function (c) { return c.id; }), vow: ['a', 'aa', 'i', 'ii', 'u', 'uu', 'e', 'ai', 'o', 'au', 'r'] }
   };
   var total = b.n || 12, done = 0, right = 0;
-  function render() {
+  zone.innerHTML = '';
+  var status = el('p', 'quiz-live');
+  status.setAttribute('role', 'status');
+  zone.appendChild(status);
+  var content = el('div', 'quiz-content');
+  zone.appendChild(content);
+  function render(keyboard) {
     if (done >= total) {
       var pct = Math.round(100 * right / total);
-      zone.innerHTML = '<div class="quizq">Тренажёр: <b>' + right + ' / ' + total + '</b> (' + pct + '%)</div>';
+      content.innerHTML = '<div class="quizq">Тренажёр: <b>' + right + ' / ' + total + '</b> (' + pct + '%)</div>';
+      status.textContent += ' Готово: ' + right + ' из ' + total + ' (' + pct + '%).';
       var again = el('button', 'btn', 'Ещё подход');
-      again.onclick = function () { done = 0; right = 0; render(); };
-      zone.appendChild(again);
+      again.onclick = function (ev) { done = 0; right = 0; status.textContent = ''; render(ev && ev.detail === 0); };
+      content.appendChild(again);
+      if (keyboard) again.focus();
       saveScore(exId, pct);
       return;
     }
@@ -783,13 +810,13 @@ function exDrill(zone, b, exId) {
     }
     pool = shuffle(pool);
     var correctIast = target.iast;
-    zone.innerHTML = '';
-    zone.appendChild(el('div', 'quizq', 'Читайте вслух, затем проверьте: <span class="dev">' + target.dev + '</span>'));
+    content.innerHTML = '';
+    content.appendChild(el('div', 'quizq', 'Читайте вслух, затем проверьте: <span class="dev">' + target.dev + '</span>'));
     var opts = el('div', 'opts');
     var answered = false;
     pool.forEach(function (p) {
       var btn = el('button', 'opt lat', esc(p.iast));
-      btn.onclick = function () {
+      btn.onclick = function (ev) {
         if (answered) return; answered = true;
         var ok = p.iast === correctIast;
         if (ok) { right++; btn.classList.add('right'); } else btn.classList.add('wrong');
@@ -797,13 +824,19 @@ function exDrill(zone, b, exId) {
           x.disabled = true;
           if (x.textContent === correctIast) x.classList.add('right');
         });
+        status.textContent = 'Слог ' + (done + 1) + ' из ' + total + ': ' + (ok ? 'Верно.' : 'Неверно. Правильный ответ: ' + correctIast + '.');
         done++;
-        setTimeout(render, 600);
+        var keyboard = ev && ev.detail === 0;
+        setTimeout(function () {
+          var active = document.activeElement;
+          render(keyboard && zone.isConnected && (!active || active === btn || active === document.body));
+        }, 600);
       };
       opts.appendChild(btn);
     });
-    zone.appendChild(opts);
-    zone.appendChild(el('div', 'exscore', 'Слог ' + (done + 1) + ' / ' + total));
+    content.appendChild(opts);
+    content.appendChild(el('div', 'exscore', 'Слог ' + (done + 1) + ' / ' + total));
+    if (keyboard && opts.children[0]) opts.children[0].focus();
   }
   render();
 }
@@ -814,13 +847,22 @@ var MINPAIRS = [
   { pairs: ['श', 'ष'] }, { pairs: ['ब', 'व'] }, { pairs: ['क', 'ख'] },
   { pairs: ['ग', 'घ'] }, { pairs: ['द', 'ध'] }, { pairs: ['स', 'श'] }
 ];
-function exListen(zone, b, exId) {
+function exListen(zone, b, exId, keyboard, retryStart) {
   if (!speakAvailable()) {
-    zone.innerHTML = '<p class="lede">🔊 В системе нет голоса хинди — упражнение недоступно. Установите голос хинди (Windows: Параметры → Время и язык → Речь) или пропустите: главное различие — церебральные «языком назад» и придыхание «единым порывом».</p>';
+    zone.innerHTML = '<p class="lede">🔊 ' + (speechOK ? 'Голос хинди пока недоступен.' : 'В системе нет голоса хинди — упражнение недоступно.') + ' Установите голос хинди (Windows: Параметры → Время и язык → Речь) или пропустите: главное различие — церебральные «языком назад» и придыхание «единым порывом».</p>';
+    if (speechOK) {
+      var retry = el('button', 'btn ghost', 'Проверить голос ещё раз');
+      retry.onclick = function (ev) {
+        detectVoice();
+        exListen(zone, b, exId, ev && ev.detail === 0, true);
+      };
+      zone.appendChild(retry);
+      if (keyboard) retry.focus();
+    }
     return;
   }
   var total = 8, done = 0, right = 0;
-  function render() {
+  function render(focusPlay, skipAutoSpeech) {
     if (done >= total) {
       var pct = Math.round(100 * right / total);
       zone.innerHTML = '<div class="quizq">На слух: <b>' + right + ' / ' + total + '</b> (' + pct + '%)</div>';
@@ -840,10 +882,10 @@ function exListen(zone, b, exId) {
     play.onclick = function () { speak(target); };
     row.appendChild(play);
     zone.appendChild(row);
+    if (focusPlay) play.focus();
     var opts = el('div', 'opts');
     opts.style.marginTop = '10px';
     var answered = false;
-    shuffle(mp.pairs.concat(pick(shuffle(MINPAIRS.filter(function (m) { return m !== mp; })).pairs))).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 3).concat([target]);
     var uniq = [];
     [target].concat(mp.pairs).forEach(function (x) { if (!uniq.includes(x)) uniq.push(x); });
     uniq = shuffle(uniq);
@@ -861,23 +903,24 @@ function exListen(zone, b, exId) {
     });
     zone.appendChild(opts);
     zone.appendChild(el('div', 'exscore', 'Звук ' + (done + 1) + ' / ' + total));
-    setTimeout(function () { speak(target); }, 300);
+    if (!skipAutoSpeech) setTimeout(function () { speak(target); }, 300);
   }
-  render();
+  render(keyboard, retryStart);
 }
 
 /* --- конструктор слов --- */
 function exBuild(zone, b, exId) {
   var words = b.words.filter(function (w) { return BUILD_WORDS[w]; });
   var wi = -1, solved = 0;
-  function next() {
+  function next(ev) {
     wi++;
     if (wi >= words.length) {
       var pct = Math.round(100 * solved / words.length);
       zone.innerHTML = '<div class="quizq">Собрано слов: <b>' + solved + ' / ' + words.length + '</b></div>';
       var again = el('button', 'btn', 'Сначала');
-      again.onclick = function () { wi = -1; solved = 0; next(); };
+      again.onclick = function (event) { wi = -1; solved = 0; next(event); };
       zone.appendChild(again);
+      if (ev && ev.detail === 0) again.focus();
       saveScore(exId, pct);
       return;
     }
@@ -897,14 +940,24 @@ function exBuild(zone, b, exId) {
     zone.appendChild(el('div', 'quizq', 'Соберите слово по слогам:'));
     var slotsEl = el('div', 'build-slots');
     slots.forEach(function (_, i) {
-      var s = el('div', 'slot'); s.dataset.i = i;
-      s.onclick = function () {
+      var s = el('button', 'slot'); s.dataset.i = i;
+      s.type = 'button'; s.disabled = true;
+      s.onclick = function (event) {
         if (wordSolved) return;
-        if (slots[i]) { clearCheck(); slots[i] = null; s.textContent = ''; s.classList.remove('filled'); placed--; syncPool(); }
+        if (slots[i]) {
+          clearCheck(); slots[i] = null; s.textContent = ''; s.classList.remove('filled');
+          s.disabled = true; s.title = ''; placed--; syncPool();
+          if (event && event.detail === 0) focusAvailable();
+        }
       };
       slotsEl.appendChild(s);
     });
     var pool = el('div', 'build-pool');
+    function focusAvailable() {
+      var target = Array.prototype.find.call(pool.children, function (t) { return !t.disabled; }) ||
+        Array.prototype.find.call(slotsEl.children, function (s) { return !s.disabled; });
+      if (target) target.focus();
+    }
     function syncPool() {
       pool.innerHTML = '';
       var usedCount = {};
@@ -913,18 +966,25 @@ function exBuild(zone, b, exId) {
         var cnt = (usedCount[o.p] || 0);
         var tile = el('button', 'tile' + (cnt > 0 ? ' used' : ''), o.p);
         tile.dataset.p = o.p;
-        tile.onclick = function () {
-          if (tile.classList.contains('used')) return;
+        tile.type = 'button';
+        tile.onclick = function (event) {
+          if (wordSolved || tile.classList.contains('used')) return;
           for (var k = 0; k < slots.length; k++) {
             if (slots[k] === null) {
               slots[k] = o.p; placed++;
               slotsEl.children[k].textContent = o.p;
               slotsEl.children[k].classList.add('filled');
+              slotsEl.children[k].disabled = false;
+              slotsEl.children[k].title = 'Удалить слог';
               break;
             }
           }
           syncPool();
-          if (placed === slots.length) check();
+          var nextButton = placed === slots.length ? check() : null;
+          if (event && event.detail === 0) {
+            if (wordSolved && nextButton) nextButton.focus();
+            else focusAvailable();
+          }
         };
         pool.appendChild(tile);
       });
@@ -945,6 +1005,7 @@ function exBuild(zone, b, exId) {
             }
           });
         } else t.classList.remove('used');
+        t.disabled = t.classList.contains('used');
       });
     }
     function check() {
@@ -954,7 +1015,11 @@ function exBuild(zone, b, exId) {
       var res = el('div', 'quizq', ok
         ? '<span style="color:var(--good)">✓ Верно!</span> <span class="dev">' + w.parts.join('') + '</span> — <b>' + esc(w.iast) + '</b>, ' + esc(w.ru)
         : '<span style="color:var(--bad)">Не тот порядок — щёлкните по слоту, чтобы убрать слог. Слово: <b>' + esc(w.iast) + '</b> (' + esc(w.ru) + ')</span>');
-      if (ok) { wordSolved = true; solved++; if (speakAvailable()) speak(w.parts.join('')); }
+      if (ok) {
+        wordSolved = true; solved++;
+        Array.prototype.forEach.call(slotsEl.children, function (s) { s.disabled = true; s.title = ''; });
+        if (speakAvailable()) speak(w.parts.join(''));
+      }
       zone.insertBefore(res, slotsEl);
       checkedResult = res;
       var show = el('button', 'btn ghost', 'Показать слово');
@@ -969,10 +1034,12 @@ function exBuild(zone, b, exId) {
       row.appendChild(nb);
       zone.appendChild(row);
       checkedActions = row;
+      return nb;
     }
     zone.appendChild(slotsEl);
     zone.appendChild(pool);
     syncPool();
+    if (ev && ev.detail === 0) focusAvailable();
   }
   next();
 }
@@ -981,18 +1048,28 @@ function exBuild(zone, b, exId) {
 function exOrder(zone, b, exId) {
   var seq = SETS.varnamala.map(resolve);
   var pos = 0;
-  function render() {
-    zone.innerHTML = '';
-    zone.appendChild(el('p', 'lede', 'Сдавайте алфавит, как у доски: ' +
-      (pos >= seq.length ? 'пройден полностью!' : 'следующий знак — №' + (pos + 1) + ' из ' + seq.length)));
+  zone.innerHTML = '';
+  var progress = el('p', 'lede');
+  progress.setAttribute('role', 'status');
+  zone.appendChild(progress);
+  var content = el('div', 'order-content');
+  zone.appendChild(content);
+  function progressText() {
+    return 'Сдавайте алфавит, как у доски: ' +
+      (pos >= seq.length ? 'пройден полностью!' : 'следующий знак — №' + (pos + 1) + ' из ' + seq.length);
+  }
+  function render(event, wasCorrect) {
+    content.innerHTML = '';
+    progress.textContent = (wasCorrect ? 'Верно. ' : '') + progressText();
     var seqEl = el('div', 'seq');
     seq.slice(0, pos).forEach(function (r) { seqEl.appendChild(el('span', 'chip', r.dev)); });
-    zone.appendChild(seqEl);
+    content.appendChild(seqEl);
     if (pos >= seq.length) {
-      zone.appendChild(el('div', 'quizq', '<b>Варнамала сдана!</b> «Индусы мыслят акшарами» — теперь и вы.'));
+      content.appendChild(el('div', 'quizq', '<b>Варнамала сдана!</b> «Индусы мыслят акшарами» — теперь и вы.'));
       var again = el('button', 'btn', 'Заново');
-      again.onclick = function () { pos = 0; render(); };
-      zone.appendChild(again);
+      again.onclick = function (ev) { pos = 0; render(ev); };
+      content.appendChild(again);
+      if (event && event.detail === 0) again.focus();
       saveScore(exId, 100);
       return;
     }
@@ -1004,23 +1081,25 @@ function exOrder(zone, b, exId) {
     var wrongFlash = 0;
     poolItems.forEach(function (r) {
       var ch = el('button', 'chip', r.dev);
-      ch.onclick = function () {
-        if (r === nextItem) { pos++; render(); }
+      ch.onclick = function (ev) {
+        if (r === nextItem) { pos++; render(ev, true); }
         else {
           wrongFlash++;
+          progress.textContent = 'Неверно. ' + progressText();
           ch.style.borderColor = 'var(--bad)';
           ch.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 200 });
         }
       };
       pool.appendChild(ch);
     });
-    zone.appendChild(pool);
+    content.appendChild(pool);
     /* подсказка последовательности */
     var hintRow = el('div', 'btnrow');
     var hint = el('button', 'btn ghost', 'Подсказать (IAST)');
     hint.onclick = function () { hint.textContent = '№' + (pos + 1) + ': ' + nextItem.iast; hint.disabled = true; };
     hintRow.appendChild(hint);
-    zone.appendChild(hintRow);
+    content.appendChild(hintRow);
+    if (event && event.detail === 0 && pool.children[0]) pool.children[0].focus();
   }
   render();
 }

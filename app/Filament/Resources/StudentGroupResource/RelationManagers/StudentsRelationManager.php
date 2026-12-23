@@ -5,6 +5,9 @@ namespace App\Filament\Resources\StudentGroupResource\RelationManagers;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Database\Eloquent\Builder;
 
 class StudentsRelationManager extends RelationManager
 {
@@ -20,6 +23,22 @@ class StudentsRelationManager extends RelationManager
     public function isReadOnly(): bool
     {
         return true;
+    }
+
+    protected function paginateTableQuery(Builder $query): Paginator|CursorPaginator
+    {
+        // Preserve the pivot columns selected by Filament, but load only the
+        // user fields the read-only roster displays (not credentials).
+        $columns = $query->getQuery()->columns ?? [];
+        $index = array_search('users.*', $columns, true);
+        if ($index !== false) {
+            array_splice($columns, $index, 1, [
+                'users.id', 'users.name', 'users.email', 'users.last_activity_at',
+            ]);
+            $query->select($columns);
+        }
+
+        return parent::paginateTableQuery($query);
     }
 
     public function table(Table $table): Table

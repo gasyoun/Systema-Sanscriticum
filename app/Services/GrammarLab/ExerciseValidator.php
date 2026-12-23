@@ -52,7 +52,18 @@ final class ExerciseValidator
             $errors[] = 'answer_equivalence';
         }
 
-        $choices = $this->stringList($exercise['choices'] ?? null);
+        $rawChoices = $exercise['choices'] ?? null;
+        if (is_array($rawChoices)) {
+            foreach ($rawChoices as $choice) {
+                // The published payload is rendered verbatim, not the
+                // filtered list below. An array or blank choice is invalid.
+                if (! is_string($choice) || $this->normalize($choice) === '') {
+                    $errors[] = 'choices_invalid';
+                    break;
+                }
+            }
+        }
+        $choices = $this->stringList($rawChoices);
         if ($choices !== []) {
             if (count($choices) < 2) {
                 $errors[] = 'choices_min';

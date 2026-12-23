@@ -167,16 +167,27 @@
     }
 
     function clearSelection() {
-      if (selected) selected.classList.remove("selected");
+      if (selected) {
+        selected.classList.remove("selected");
+        selected.setAttribute("aria-pressed", "false");
+      }
       selected = null;
     }
     function selectCard(c) {
-      if (selected === c) { clearSelection(); return; }
+      if (selected === c) {
+        clearSelection();
+        placementStatus.textContent = "Выбор снят.";
+        return;
+      }
       clearSelection(); selected = c; c.classList.add("selected");
+      c.setAttribute("aria-pressed", "true");
+      placementStatus.textContent = "Карточка «" + c.querySelector(".word").textContent + "» выбрана. Выберите группу.";
     }
     function clearMark(c) {
       c.classList.remove("correct", "wrong");
       c.querySelector(".mark").textContent = "";
+      delete c.dataset.resultLabel;
+      updateCardName(c);
     }
     function place(card, drop, fromKeyboard) {
       // H4840 — first placement of this card is its "time to answer".
@@ -206,6 +217,7 @@
     function updateCardName(card) {
       var label = card.dataset.baseLabel;
       if (card.dataset.hintLabel && container.classList.contains("show-hints")) label += " — " + card.dataset.hintLabel;
+      if (card.dataset.resultLabel) label += " — " + card.dataset.resultLabel;
       card.setAttribute("aria-label", label);
     }
 
@@ -214,6 +226,7 @@
       c.setAttribute("draggable", "true");
       c.setAttribute("tabindex", "0");
       c.setAttribute("role", "button");
+      c.setAttribute("aria-pressed", "false");
       c.dataset.gi = correctGi;
       c.dataset.qid = qid;
       c.dataset.baseLabel = item.text || "";
@@ -269,6 +282,7 @@
       e.preventDefault();
       var card = selected;
       clearSelection();
+      placementStatus.textContent = "Выбор снят.";
       card.focus();
     }
     board.addEventListener("keydown", cancelSelection);
@@ -290,17 +304,21 @@
           if (card.dataset.gi === gi) {
             card.classList.add("correct");
             card.querySelector(".mark").textContent = "✓";
+            card.dataset.resultLabel = "Ответ верный";
             correct++;
           } else {
             card.classList.add("wrong");
             card.querySelector(".mark").textContent = "✕";
+            card.dataset.resultLabel = "Ответ неверный";
             // H4840 — a check that scored this card wrong is a difficulty signal.
             var st = itemStats[card.dataset.qid];
             if (st) st.wrong++;
           }
+          updateCardName(card);
         });
       });
       score.textContent = "Верно " + correct + " / " + totalItems;
+      placementStatus.textContent = score.textContent + ".";
       var solved = allPlaced && correct === totalItems;
       feedback.classList.toggle("show", solved);
       if (solved) {
