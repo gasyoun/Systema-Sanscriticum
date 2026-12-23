@@ -86,7 +86,18 @@ final class StartChteniyaProgress
     {
         $deck = StartChteniyaSrsDeck::deckFor($user);
 
-        return SrsCard::query()->where('deck_id', $deck->id)->count();
+        $field = 'fields->lemma_slp1';
+        $cards = SrsCard::query()
+            ->where('deck_id', $deck->id)
+            ->where($field, '<>', '');
+
+        // Cards are per pack; vocabulary is per lemma. SLP1 case distinguishes sounds.
+        $connection = $cards->getConnection();
+        $key = in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)
+            ? $connection->raw('CAST('.$connection->getQueryGrammar()->wrap($field).' AS BINARY)')
+            : $field;
+
+        return $cards->distinct()->count($key);
     }
 
     /**

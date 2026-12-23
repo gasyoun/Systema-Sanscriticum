@@ -233,6 +233,26 @@ class ReadingProgressTest extends TestCase
             ->assertSeeText('1 лемма');
     }
 
+    public function test_cohort_progress_counts_distinct_case_sensitive_lemmas_across_packs(): void
+    {
+        $this->enableBothGates();
+        $user = $this->entitledUser();
+        $deck = StartChteniyaSrsDeck::deckFor($user);
+
+        foreach ([['first', 'bala'], ['second', 'bala'], ['second', 'bAla'], ['second', '']] as [$pack, $lemma]) {
+            StartChteniyaSrsDeck::createCard($deck, ['pack' => $pack, 'lemma_slp1' => $lemma]);
+        }
+
+        $otherDeck = StartChteniyaSrsDeck::deckFor(User::factory()->create());
+        StartChteniyaSrsDeck::createCard($otherDeck, ['pack' => 'first', 'lemma_slp1' => 'vana']);
+
+        $this->actingAs($user)->get('/dvaram/reading')->assertOk()
+            ->assertViewHas('uniqueLemmas', 2)
+            ->assertSeeText('2 леммы.');
+        $this->get('/dvaram/reading/hitopadesa-0')->assertOk()
+            ->assertViewHas('unique_lemmas', 2);
+    }
+
     #[Test]
     public function top_stalled_lemmas_ranks_lookups_that_never_converted(): void
     {
