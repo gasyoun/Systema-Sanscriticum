@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Imports;
 
 use App\Models\SrsCard;
+use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
@@ -70,6 +71,18 @@ class SrsCardImporter extends Importer
                 ->numeric()
                 ->rules(['nullable', 'integer', 'exists:dictionary_words,id'])
                 ->label('ID слова словаря'),
+
+            ImportColumn::make('alt_answers_json')
+                ->label('Варианты ответа (JSON)')
+                ->ignoreBlankState()
+                ->rules(['nullable', 'json'])
+                ->fillRecordUsing(function (SrsCard $record, mixed $state): void {
+                    $answers = json_decode($state, false, 512, JSON_THROW_ON_ERROR);
+                    if (! is_string($answers) && (! is_array($answers) || array_filter($answers, 'is_string') !== $answers)) {
+                        throw new RowImportFailedException('Укажите строку или список строк в формате JSON.');
+                    }
+                    $record->fields = [...$record->fields, 'alt_answers' => $answers];
+                }),
         ];
     }
 
