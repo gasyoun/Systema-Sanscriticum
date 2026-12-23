@@ -40,6 +40,16 @@ function showUnsupported(input, letters) {
   else input.removeAttribute('aria-describedby');
 }
 
+function forwardSlp1(text, normalized, unsupported) {
+  // The playground accepts IAST m + combining candrabindu as SLP1 nasalization.
+  // Keep the normal IAST path and shared vendor converter unchanged.
+  if (text && !unsupported.length && /m\u0310/.test(normalized)) {
+    return to_slp1(normalized.replace(/m\u0310/g, '~'));
+  }
+  const slp1 = text && !unsupported.length ? to_slp1(normalized) : '';
+  return slp1;
+}
+
 function update() {
   const input = $('hub-transliterate-input');
   const text = input ? input.value : '';
@@ -50,7 +60,7 @@ function update() {
   // through would silently invent Sanskrit sounds in otherwise Latin input.
   const unsupported = [...new Set(normalized.match(/[fqwxz]/g) || [])];
   if (input) showUnsupported(input, unsupported);
-  const slp1 = text && !unsupported.length ? to_slp1(normalized) : '';
+  const slp1 = forwardSlp1(text, normalized, unsupported);
   const devanagari = slp1 ? slp1_to_devanagari(slp1) : '';
 
   const elDeva = $('hub-result-deva');

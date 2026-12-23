@@ -27,7 +27,16 @@
     @if($hasFilters)
         {{-- H6313: активный фильтр направление/преподаватель; сброс — ссылка без параметров. --}}
         <p class="sch-filter">
-            Фильтр:@if($filterDirection !== null) направление «{{ $filterDirectionName }}»@endif@if($filterDirection !== null && $filterTeacher !== null) ·@endif@if($filterTeacher !== null) преподаватель «{{ $filterTeacher }}»@endif
+            Фильтр:
+            @if($filterDirection !== null)
+                направление «{{ $filterDirectionName }}»
+            @endif
+            @if($filterDirection !== null && $filterTeacher !== null)
+                ·
+            @endif
+            @if($filterTeacher !== null)
+                преподаватель «{{ $filterTeacher }}»
+            @endif
             — <a href="/raspisanie">показать всё</a>.
         </p>
     @endif
@@ -127,13 +136,21 @@
         <nav class="p-5 mb-8 rounded-2xl bg-[#111622] border border-[#1F2636]" aria-label="Оглавление расписания">
             <p class="sch-index-line">
                 Курсов: {{ $courses->count() }}@if($teachers->isNotEmpty()) · Ведут:
-                @foreach($teachers as $t)<a href="{{ $t['url'] }}" class="sch-index-teacher">{{ $t['name'] }}</a>@if(!$loop->last), @endif@endforeach
+                @foreach($teachers as $t)
+                    <a href="{{ $t['url'] }}" class="sch-index-teacher">{{ $t['name'] }}</a>@if(!$loop->last), @endif
+                @endforeach
                 @endif
             </p>
             <ol class="sch-toc">
                 @foreach($courses as $row)
                     <li>
-                        <a href="#sch-{{ $row['no'] }}" class="sch-toc-link">{{ $row['no'] }}. {{ $row['displayTitle'] }}</a><span class="sch-kind sch-kind-toc{{ $row['kind'] === 'разовое' ? ' sch-kind-open' : '' }}">{{ $row['kind'] === 'разовое' ? 'Разовое' : 'Обычное' }}</span>@if($row['nextLabel']) — {{ $row['nextLabel'] }}@endif@if($row['course']->teacher) — <a href="/online/prepodavatel/{{ \App\Support\ShopCatalogUrl::encodeWords($row['course']->teacher->name) }}" class="sch-toc-teacher">{{ $row['teacherDisplay'] }}</a>@endif
+                        <a href="#sch-{{ $row['no'] }}" class="sch-toc-link">{{ $row['no'] }}. {{ $row['displayTitle'] }}</a><span class="sch-kind sch-kind-toc{{ $row['kind'] === 'разовое' ? ' sch-kind-open' : '' }}">{{ $row['kind'] === 'разовое' ? 'Разовое' : 'Обычное' }}</span>
+                        @if($row['nextLabel'])
+                            — {{ $row['nextLabel'] }}
+                        @endif
+                        @if($row['course']->teacher)
+                            — <a href="/online/prepodavatel/{{ \App\Support\ShopCatalogUrl::encodeWords($row['course']->teacher->name) }}" class="sch-toc-teacher">{{ $row['teacherDisplay'] }}</a>
+                        @endif
                     </li>
                 @endforeach
             </ol>
