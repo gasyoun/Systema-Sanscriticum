@@ -131,7 +131,8 @@ class ScheduleResource extends Resource
                                 ->label('Начало')
                                 ->required(),
                             Forms\Components\DateTimePicker::make('end')
-                                ->label('Окончание (необязательно)'),
+                                ->label('Окончание (необязательно)')
+                                ->after('start'),
                         ]),
 
                     // H4328: обзорное занятие — не участвует в нумерации 1–N
