@@ -45,10 +45,14 @@ class ArticleCategoryResource extends Resource
                     ->required()
                     ->maxLength(255)
                     ->live(onBlur: true) // при потере фокуса — обновит поле slug
-                    ->afterStateUpdated(function (string $operation, ?string $state, Forms\Set $set): void {
-                        // Автогенерация slug только при создании, чтобы не ломать уже работающие URL
-                        if ($operation === 'create' && ! empty($state)) {
-                            $set('slug', Str::slug($state));
+                    ->afterStateUpdated(function (string $operation, ?string $state, ?string $old, Forms\Get $get, Forms\Set $set): void {
+                        // Автогенерация только при создании и пока URL не выбран вручную.
+                        if ($operation !== 'create') {
+                            return;
+                        }
+
+                        if (blank($get('slug')) || $get('slug') === Str::slug((string) $old)) {
+                            $set('slug', Str::slug((string) $state));
                         }
                     }),
 
