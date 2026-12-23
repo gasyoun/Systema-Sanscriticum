@@ -110,18 +110,23 @@
     }
   };
 
-  document.getElementById("pg-h1").textContent = SgxLocale.pick(I18N, "h1");
-  document.getElementById("pg-about").textContent = SgxLocale.pick(I18N, "about");
-  SgxLocale.renderToggle(document.getElementById("locale-toggle"));
+  // The exercise still works in Russian without the optional language switch.
+  var locale = window.SgxLocale;
+  function localized(key) {
+    return locale ? locale.pick(I18N, key) : I18N.ru[key];
+  }
+  document.getElementById("pg-h1").textContent = localized("h1");
+  document.getElementById("pg-about").textContent = localized("about");
+  if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
 
   var app = document.getElementById("app");
   var band = window.LIGATURE_BANDS && window.LIGATURE_BANDS.top10;
   if (!Array.isArray(band) || !band.length || !window.MatchExercise) {
     var status = document.getElementById("ligatures-load-status");
     var retry = document.getElementById("ligatures-retry");
-    status.lang = retry.lang = SgxLocale.get();
-    status.textContent = SgxLocale.pick(I18N, "loadError");
-    retry.textContent = SgxLocale.pick(I18N, "retry");
+    status.lang = retry.lang = locale ? locale.get() : "ru";
+    status.textContent = localized("loadError");
+    retry.textContent = localized("retry");
     retry.hidden = false;
     retry.addEventListener("click", function () { window.location.reload(); });
     return;
@@ -136,10 +141,10 @@
     };
   });
   MatchExercise.mount(app, {
-    task: SgxLocale.pick(I18N, "task"),
-    feedback: SgxLocale.pick(I18N, "feedback"),
-    leftTitle: SgxLocale.pick(I18N, "leftTitle"),
-    rightTitle: SgxLocale.pick(I18N, "rightTitle"),
+    task: localized("task"),
+    feedback: localized("feedback"),
+    leftTitle: localized("leftTitle"),
+    rightTitle: localized("rightTitle"),
     shuffle: true,
     pairs: pairs
   });
