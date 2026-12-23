@@ -111,4 +111,46 @@ class FsrsTest extends TestCase
         $this->assertGreaterThan(0.0, $r);
         $this->assertLessThanOrEqual(1.0, $r);
     }
+
+    public function test_fuzz_stays_within_inclusive_bounds_and_preserves_short_and_capped_intervals(): void
+    {
+        $now = $this->utc('2026-07-07 10:00:00');
+        $fresh = FsrsCard::fresh($now);
+        $unfuzzed = (new Fsrs(enableFuzzing: false))->reviewCard($fresh, Rating::Easy, $now);
+        $this->assertSame(8 * 86400, $unfuzzed->due->getTimestamp() - $now->getTimestamp());
+
+        try {
+            foreach ([
+                [36500, [6, 7, 8, 9, 10]],
+                [10, [6, 7, 8, 9, 10]],
+                [8, [6, 7, 8]],
+                [2, [2]],
+                [1, [1]],
+            ] as [$maximum, $expected]) {
+                $fsrs = new Fsrs(maximumInterval: $maximum);
+                $seen = [];
+                for ($seed = 0; $seed < 128; $seed++) {
+                    mt_srand($seed);
+                    $card = $fsrs->reviewCard($fresh, Rating::Easy, $now);
+                    $seconds = $card->due->getTimestamp() - $now->getTimestamp();
+                    $days = intdiv($seconds, 86400);
+                    $this->assertSame($days * 86400, $seconds);
+                    $this->assertContains($days, $expected);
+                    $this->assertSame(State::Review, $card->state);
+                    $this->assertNull($card->step);
+                    $this->assertSame($now, $card->lastReview);
+                    $seen[$days] = $days;
+                }
+                sort($seen);
+                $this->assertSame($expected, $seen);
+            }
+        } finally {
+            mt_srand();
+        }
+
+        $this->assertSame(State::Learning, $fresh->state);
+        $this->assertSame(0, $fresh->step);
+        $this->assertSame($now, $fresh->due);
+        $this->assertNull($fresh->lastReview);
+    }
 }
