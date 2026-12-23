@@ -95,8 +95,9 @@ class TeacherAnalyticsScopeSnapshotTest extends TestCase
             'first_opened_at' => now()->subDay(),
             'last_opened_at' => now(),
             'open_count' => 1,
-            'is_completed' => true,
+            'is_completed' => false,
         ]);
+        $student->completedLessons()->attach($lesson->id, ['is_completed' => true]);
         $schedule = Schedule::withoutEvents(fn (): Schedule => Schedule::create([
             'title' => 'Фикстура вебинара '.$suffix,
             'course_id' => $course->id,
