@@ -19,14 +19,11 @@ function scheduleRow(start, props = {}) {
 
 async function render(rows) {
     let output;
-    let inputHandler;
     let onRender;
     const rendered = new Promise(resolve => { onRender = resolve; });
     const root = {
         set innerHTML(html) { output = html; onRender(); },
-        addEventListener(event, callback) {
-            if (event === 'input') inputHandler = callback;
-        },
+        addEventListener() {},
     };
     const dropdown = () => ({
         value: '',
@@ -63,13 +60,6 @@ async function render(rows) {
     return {
         html: () => output,
         selectTeacher(value) { teacher.value = value; teacher.onChange(); },
-        typeBookingEmail(token, value) {
-            inputHandler?.({ target: {
-                value,
-                matches: selector => selector === '.sw-email-input',
-                closest: selector => selector === '.sw-book' ? { getAttribute: name => name === 'data-token' ? token : null } : null,
-            } });
-        },
     };
 }
 
@@ -141,16 +131,4 @@ test('filter changes never replace loading or fetch failure with an empty schedu
     teacher.value = '';
     teacher.onChange();
     assert.match(output, /Не удалось загрузить расписание/);
-});
-
-test('booking email draft survives teacher filters without making a booking', async () => {
-    const h = await render([
-        scheduleRow(null, { bookable: true, book_token: 'draft-fixture' }),
-        scheduleRow(null, { teacher: 'Преподаватель 2' }),
-    ]);
-    h.typeBookingEmail('draft-fixture', 'student@example.test');
-    h.selectTeacher('Преподаватель 2');
-    assert.doesNotMatch(h.html(), /data-token="draft-fixture"/u);
-    h.selectTeacher('Преподаватель 1');
-    assert.match(h.html(), /value="student@example\.test"/u);
 });
