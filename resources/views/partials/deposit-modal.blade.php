@@ -10,7 +10,7 @@
             courseTitle: '',
             amount: 0,
             get amountFormatted() {
-                return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(this.amount);
+                return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(this.amount);
             }
          }"
          x-show="open"
