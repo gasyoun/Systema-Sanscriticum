@@ -32,16 +32,33 @@ class StudentPanelMountProbeTest extends TestCase
             'received_at' => now(),
         ]);
 
+        $peer = User::factory()->create(['name' => 'Secret Helpdesk Student', 'role' => null]);
+        ChatMessage::query()->create([
+            'user_id' => $peer->id,
+            'role' => 'user',
+            'text' => 'Secret helpdesk body',
+            'is_read' => false,
+            'source' => 'web',
+        ]);
+
         $student = User::factory()->create(['role' => null, 'is_admin' => false]);
         $this->actingAs($student);
 
         foreach ([ListInboundEmails::class, Helpdesk::class] as $component) {
             try {
                 $html = Livewire::test($component)->html();
-                fwrite(STDERR, $component.' RENDERED len='.strlen($html).' email='.(str_contains($html, 'secret-sender@example.test') ? '1' : '0').' help='.(str_contains($html, 'Helpdesk') || str_contains($html, 'Поддержка') ? '1' : '0')."\n");
+                fwrite(STDERR, $component.' RENDERED len='.strlen($html).' email='.(str_contains($html, 'secret-sender@example.test') ? '1' : '0').' peer='.(str_contains($html, 'Secret Helpdesk Student') ? '1' : '0').' body='.(str_contains($html, 'Secret helpdesk body') ? '1' : '0')."\n");
             } catch (\Throwable $e) {
                 fwrite(STDERR, $component.' BLOCKED '.get_class($e).' '.$e->getMessage()."\n");
             }
+        }
+
+        auth()->logout();
+        try {
+            $html = Livewire::test(ListInboundEmails::class)->html();
+            fwrite(STDERR, 'GUEST RENDERED len='.strlen($html).' email='.(str_contains($html, 'secret-sender@example.test') ? '1' : '0')."\n");
+        } catch (\Throwable $e) {
+            fwrite(STDERR, 'GUEST BLOCKED '.get_class($e).' '.$e->getMessage()."\n");
         }
 
         $this->get('/admin/inbound-emails')->assertStatus(403);
