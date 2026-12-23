@@ -43,7 +43,10 @@
   <h1>Топ-25 корней</h1>
   <p class="about">25 самых частых санскритских глагольных корней по всему корпусу Digital Corpus of Sanskrit
     (Oliver Hellwig, CC BY&nbsp;4.0). Соедините каждый корень с его самой частой словоформой в корпусе.</p>
-  <div id="app"></div>
+  <div id="app">
+    <p class="about" id="roots-load-status" role="status">Загружаем карточки…</p>
+    <button type="button" id="roots-retry" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     Источник частотности: Digital Corpus of Sanskrit, пересчитано в
     <a href="https://github.com/gasyoun/kosha" target="_blank" rel="noopener">kosha</a> ×
@@ -57,7 +60,19 @@
 <script src="../data.js"></script>
 <script src="../../match/engine.js"></script>
 <script>
-  var pairs = ROOT_BANDS.top25.map(function (row) {
+(function () {
+  var app = document.getElementById("app");
+  var band = window.ROOT_BANDS && window.ROOT_BANDS.top25;
+  if (!Array.isArray(band) || !band.length || !window.MatchExercise || typeof window.MatchExercise.mount !== "function") {
+    document.getElementById("roots-load-status").textContent =
+      "Не удалось загрузить карточки. Попробуйте ещё раз.";
+    var retry = document.getElementById("roots-retry");
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
+
+  var pairs = band.map(function (row) {
     return {
       left: { text: row.devanagari, hint: row.iast },
       right: { text: row.top_form, hint: row.gloss_ru }
@@ -66,10 +81,10 @@
   // H1680 — opt-in for telemetry.js's item_seen (onboarding-from-games SRS
   // seed). Must be set before telemetry.js's deferred script runs; this
   // inline script executes during parsing, ahead of any `defer` script.
-  window.SGX_SEEN_ITEMS = ROOT_BANDS.top25.map(function (row) {
+  window.SGX_SEEN_ITEMS = band.map(function (row) {
     return { iast: row.iast, ru: row.gloss_ru };
   });
-  MatchExercise.mount(document.getElementById("app"), {
+  MatchExercise.mount(app, {
     task: "Соедините каждый корень слева с его словоформой справа.",
     feedback: "Верно! Это 25 самых частых глагольных корней санскритского корпуса.",
     leftTitle: "Корни (देवनागरी)",
@@ -77,6 +92,7 @@
     shuffle: true,
     pairs: pairs
   });
+})();
 </script>
 </body>
 </html>

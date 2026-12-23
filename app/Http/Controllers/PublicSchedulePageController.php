@@ -192,13 +192,15 @@ class PublicSchedulePageController extends Controller
         $myFamilyCourseIds = $this->studentKocherginaCourseIds();
 
         $rows = collect();
+        $lessonsByCourse = $courses->isEmpty() ? collect() : Lesson::query()
+            ->whereIn('course_id', $courses->pluck('id'))
+            ->whereNotNull('lesson_date')
+            ->orderBy('lesson_date')
+            ->get(['course_id', 'title', 'textbook_lesson', 'lesson_date'])
+            ->groupBy('course_id');
 
         foreach ($courses as $course) {
-            $lessons = Lesson::query()
-                ->where('course_id', $course->id)
-                ->whereNotNull('lesson_date')
-                ->orderBy('lesson_date')
-                ->get();
+            $lessons = $lessonsByCourse->get($course->id, collect());
             $cursor = TextbookScale::cursor($lessons, 'kochergina');
             $total = (int) TextbookScale::families()['kochergina']['total'];
 

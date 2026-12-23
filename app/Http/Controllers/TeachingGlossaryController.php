@@ -51,8 +51,13 @@ final class TeachingGlossaryController extends Controller
                 });
             })
             ->orderByDesc('corpus_freq')
-            ->limit(self::TERM_LIMIT)
+            ->limit(self::TERM_LIMIT + 1)
             ->get();
+
+        $hasMoreTerms = $terms->count() > self::TERM_LIMIT;
+        if ($hasMoreTerms) {
+            $terms->pop();
+        }
 
         $courses = TeachingGlossaryCourse::query()->orderByDesc('n_headwords')->get();
 
@@ -63,6 +68,7 @@ final class TeachingGlossaryController extends Controller
 
         return view('teaching-glossary.index', [
             'terms' => $terms,
+            'hasMoreTerms' => $hasMoreTerms,
             'courses' => $courses,
             'query' => $query,
             'activeCourse' => $inCourses,

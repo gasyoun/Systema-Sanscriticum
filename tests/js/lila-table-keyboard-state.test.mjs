@@ -6,8 +6,9 @@ const engine = readFileSync(new URL('../../public/lila/table/engine.js', import.
 const page = readFileSync(new URL('../../public/lila/table/masc-i-nominative/index.html', import.meta.url), 'utf8');
 const inline = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 class Element {
-    constructor(tag) {
+    constructor(tag, document) {
         this.tagName = tag;
+        this.document = document;
         this.children = [];
         this.attributes = new Map();
         this.events = new Map();
@@ -25,7 +26,17 @@ class Element {
     setAttribute(name, value) { this.attributes.set(name, String(value)); }
     getAttribute(name) { return this.attributes.get(name) ?? null; }
     addEventListener(type, handler) { this.events.set(type, handler); }
-    appendChild(child) { if(child.parent) child.parent.children.splice(child.parent.children.indexOf(child),1); this.children.push(child); child.parent=this; }
+    get parentElement() { return this.parent ?? null; }
+    focus() { this.document.activeElement = this; }
+    appendChild(child) {
+        if (child.parent) {
+            // Moving a focused node with appendChild removes focus first.
+            if (this.document.activeElement === child) this.document.activeElement = this.document.body;
+            child.parent.children.splice(child.parent.children.indexOf(child), 1);
+        }
+        this.children.push(child);
+        child.parent = this;
+    }
     querySelector(selector) { return this.children.find(child=>child.classList.contains(selector.slice(1)))??null; }
     click() { let stopped=false; this.events.get('click')?.({target:this,stopPropagation(){stopped=true;}}); if(!stopped) this.parent?.click(); }
     key(key) { this.events.get('keydown')?.({target:this,key,preventDefault(){}}); }
@@ -34,9 +45,12 @@ class Element {
 }
 
 function fixture(){
-    const root=new Element('div');
+    const document = { createElement: (tag) => new Element(tag, document), getElementById: () => root };
+    const root = new Element('div', document);
+    document.body = new Element('body', document);
+    document.body.appendChild(root);
+    document.activeElement = document.body;
     const window={};
-    const document={createElement:tag=>new Element(tag),getElementById:()=>root};
     const sandbox={document,window,setInterval:()=>1};
     runInNewContext(engine,sandbox);
     sandbox.TableExercise=window.TableExercise;
@@ -44,7 +58,7 @@ function fixture(){
     const table=root.children.find(c=>c.classList.contains('board-wrap')).children[0];
     const pool=root.children.find(c=>c.classList.contains('pool'));
     const toolbar=root.children.find(c=>c.classList.contains('toolbar'));
-    return {table,pool,toolbar,window};
+    return {table,pool,toolbar,window,document};
 }
 test('table keyboard exposes selection, filled-cell values and checked feedback; reset clears state',()=>{
     const {table,pool,toolbar,window}=fixture();
@@ -93,4 +107,39 @@ test('table keyboard exposes selection, filled-cell values and checked feedback;
     assert.ok(pool.children.every(c=>c.getAttribute('aria-pressed')==='false'));
     assert.equal(score.textContent,'Заполнено 0 / 9');
     assert.equal(window.SGX_ROUND_RESULT,undefined);
+});
+
+test('keyboard replacement keeps focus on the occupied cell rather than the page', () => {
+    for (const key of ['Enter', ' ']) {
+        const { table, pool, toolbar, document } = fixture();
+        const cell = table.children[1].children[2];
+        const placed = pool.children.find((card) => card.getAttribute('data-value') === 'सारथिः');
+        const replacement = pool.children.find((card) => card.getAttribute('data-value') === 'नृपतिः');
+        const score = toolbar.children.find((child) => child.classList.contains('score'));
+        const check = toolbar.children.find((child) => child.classList.contains('primary'));
+
+        placed.focus();
+        placed.key('Enter');
+        cell.focus();
+        cell.key('Enter');
+        assert.equal(document.activeElement, cell);
+
+        replacement.focus();
+        replacement.key('Enter');
+        placed.focus();
+        placed.key(key);
+        assert.equal(placed.parentElement, pool);
+        assert.equal(replacement.parentElement, cell);
+        assert.equal(cell.getAttribute('aria-label'), 'Ячейка 2,3 — नृपतिः');
+        assert.equal(score.textContent, 'Заполнено 1 / 9');
+        assert.equal(document.activeElement.tagName, 'td');
+        assert.equal(document.activeElement, cell);
+
+        // Pointer activation keeps the existing focus-change behavior.
+        check.focus();
+        placed.click();
+        replacement.click();
+        assert.equal(placed.parentElement, cell);
+        assert.equal(document.activeElement, check);
+    }
 });
