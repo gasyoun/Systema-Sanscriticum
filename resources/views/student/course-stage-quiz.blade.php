@@ -4,8 +4,21 @@
 @section('header', 'Квиз этапа')
 
 @section('content')
+@php
+    $sourceAnswers = $result ? $answers : old('answers', $answers);
+    $selectedAnswers = [];
+    if (is_array($sourceAnswers)) {
+        foreach ($questions as $question) {
+            $qid = $question['id'];
+            $choice = $sourceAnswers[$qid] ?? null;
+            if ((is_string($choice) || is_int($choice)) && array_key_exists($choice, $question['options'])) {
+                $selectedAnswers[$qid] = (string) $choice;
+            }
+        }
+    }
+@endphp
 <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 font-nunito"
-     x-data="{ answered: {}, get count() { return Object.values(this.answered).filter(Boolean).length } }">
+     x-data="{ answered: @js((object) $selectedAnswers), get count() { return Object.values(this.answered).filter(Boolean).length } }">
 
     <a href="{{ route('student.course', $course->slug) }}"
        class="inline-flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-brand transition-colors mb-6">
@@ -120,7 +133,7 @@
                                 <input type="radio" name="answers[{{ $qid }}]" value="{{ $key }}"
                                        class="mt-1 accent-[color:var(--brand, #f97316)]"
                                        x-model="answered[{{ $qid }}]"
-                                       @checked(($answers[$qid] ?? '') === (string) $key)>
+                                       @checked(($selectedAnswers[$qid] ?? '') === (string) $key)>
                                 <span>{{ $label }}</span>
                             </label>
                         @endforeach
