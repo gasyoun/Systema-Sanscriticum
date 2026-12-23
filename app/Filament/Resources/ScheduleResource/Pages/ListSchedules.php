@@ -366,8 +366,9 @@ class ListSchedules extends ListRecords
             startLessonIndex: (int) $data['start_lesson_index'],
             weekdays: $weekdays,
             template: (string) $data['template'],
-            skipDates: collect($data['skip_dates'] ?? [])->pluck('date')->filter()->values()->all(),
-            addDates: collect($data['add_dates'] ?? [])->pluck('date')->filter()->values()->all(),
+            // Simple repeaters already dehydrate to flat lists of dates.
+            skipDates: $data['skip_dates'] ?? [],
+            addDates: $data['add_dates'] ?? [],
             link: ! empty($data['link']) ? (string) $data['link'] : null,
             preserve: (bool) ($data['preserve'] ?? true),
             overviewDate: ! empty($data['overview_date']) ? Carbon::parse($data['overview_date']) : null,
