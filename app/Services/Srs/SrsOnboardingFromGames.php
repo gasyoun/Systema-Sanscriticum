@@ -115,13 +115,13 @@ class SrsOnboardingFromGames
                     // формульные/разметочные символы вырезаются и из
                     // legacy-payload, записанного до фенса приёма.
                     $iast = GameLemmaFence::clean((string) ($item['iast'] ?? ''));
-                    if ($iast === '' || isset($seen[$iast])) {
+                    $ru = GameLemmaFence::clean((string) ($item['ru'] ?? ''));
+                    // An observed lemma without a translation is telemetry, not a usable
+                    // review card. Do not consume a slot or shadow a later complete pair.
+                    if ($iast === '' || $ru === '' || isset($seen[$iast])) {
                         continue;
                     }
-                    $seen[$iast] = [
-                        'iast' => $iast,
-                        'ru' => GameLemmaFence::clean((string) ($item['ru'] ?? '')),
-                    ];
+                    $seen[$iast] = ['iast' => $iast, 'ru' => $ru];
                 }
             });
 
