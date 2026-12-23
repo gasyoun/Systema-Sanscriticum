@@ -293,7 +293,7 @@ class LessonResource extends Resource
                     ->disk('local')
                     ->directory('transcripts')
                     ->maxSize(20480) // 20 MB, чтобы точно влезли большие лекции
-                    ->preserveFilenames()
+                    ->getUploadedFileNameForStorageUsing(fn (BaseFileUpload $component, TemporaryUploadedFile $file) => self::safeStoredName($file))
                     ->columnSpanFull()
                     ->helperText('Загрузите JSON-файл расшифровки лекции (например, из Nova-3), чтобы студенты могли читать текст и перематывать видео по клику.'),
 
