@@ -138,4 +138,15 @@ class CourseFamilyMatcherTest extends TestCase
         $this->assertSame(0, $n0);
         $this->assertLessThan($k0, $k1, 'пронумерованный поток должен идти раньше ненумерованного');
     }
+
+    public function test_unnumbered_streams_use_chronological_keys_with_undated_last(): void
+    {
+        $title = 'Синтетический поток в записи';
+        [, $earlier] = $this->matcher->ordinalFor($title, Carbon::parse('2030-12-31', 'UTC'));
+        [, $later] = $this->matcher->ordinalFor($title, Carbon::parse('2031-01-01', 'UTC'));
+        [, $undated] = $this->matcher->ordinalFor($title, null);
+
+        $this->assertLessThan($later, $earlier);
+        $this->assertLessThan($undated, $later);
+    }
 }
