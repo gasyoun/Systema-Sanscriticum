@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Services\Access\LessonGate;
 use App\Services\LessonPackRepository;
 use App\Support\LywProfiles;
 use Illuminate\Http\Request;
@@ -51,7 +52,8 @@ class LessonPackController extends Controller
         $lesson = Lesson::query()
             ->where('course_id', $course->id)
             ->findOrFail($lessonId);
-        abort_unless($lesson->isReleasedTo($user), 404);
+        $lesson->setRelation('course', $course);
+        abort_unless(app(LessonGate::class)->canWatch($user, $lesson), 404);
 
         $zan = (int) config('lyw.default_zan', 1);
 

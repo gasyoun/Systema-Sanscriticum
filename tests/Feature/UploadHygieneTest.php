@@ -10,6 +10,7 @@ use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\CourseDesignAsset;
 use App\Models\Group;
+use App\Models\Teacher;
 use App\Models\User;
 use App\Services\CertificateService;
 use App\Services\Design\CourseDesignAssetService;
@@ -165,6 +166,13 @@ class UploadHygieneTest extends TestCase
             ->assertDownload($fileName);
 
         $this->actingAs($student)
+            ->get('/force-download/'.$fileName)
+            ->assertForbidden();
+
+        $otherTeacher = User::factory()->create([
+            'teacher_id' => Teacher::factory()->create()->id,
+        ]);
+        $this->actingAs($otherTeacher)
             ->get('/force-download/'.$fileName)
             ->assertForbidden();
 
