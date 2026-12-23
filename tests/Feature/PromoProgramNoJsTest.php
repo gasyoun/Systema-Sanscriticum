@@ -14,6 +14,44 @@ final class PromoProgramNoJsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_program_without_modules_does_not_render_empty_section(): void
+    {
+        Http::preventStrayRequests();
+
+        foreach ([['modules' => []], []] as $index => $program) {
+            $page = LandingPage::create([
+                'title' => 'Синтетический лендинг',
+                'slug' => 'program-empty-fixture-'.$index,
+                'is_active' => true,
+                'is_listed' => false,
+                'content' => [
+                    [
+                        'type' => 'program_block',
+                        'data' => ['title' => 'Пустая программа'] + $program,
+                    ],
+                    [
+                        'type' => 'format_block',
+                        'data' => [
+                            'title' => 'Синтетический формат',
+                            'items' => [['label' => 'Язык', 'value' => 'Русский']],
+                        ],
+                    ],
+                ],
+            ]);
+
+            $response = $this->get(route('promo.show', $page->slug))
+                ->assertOk()
+                ->assertViewIs('promo.show')
+                ->assertDontSee('Пустая программа')
+                ->assertSee('Синтетический формат')
+                ->assertSee('Русский');
+            $html = new Crawler($response->getContent());
+
+            $this->assertCount(1, $html->filter('.builder-sections section'));
+            $this->assertCount(0, $html->filterXPath('//section[@x-data="{ activeModule: 0 }"]'));
+        }
+    }
+
     public function test_all_program_modules_are_available_in_initial_html(): void
     {
         Http::preventStrayRequests();

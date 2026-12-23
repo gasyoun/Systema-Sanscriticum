@@ -6,14 +6,40 @@ namespace Tests\Feature\VisualDcs;
 
 use App\Models\VisualDcsRelease;
 use App\Services\Learning\VisualDcsReleaseImporter;
+use App\Support\ParallelSafePath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class VisualDcsImporterTest extends TestCase
 {
     use RefreshDatabase;
+
+    private ?string $fixtureRoot = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $storageRoot = 'visualdcs-importer-test-'.Str::uuid();
+        $path = ParallelSafePath::storage('app/'.$storageRoot);
+        $this->assertTrue(File::makeDirectory($path, 0700, true));
+        $this->fixtureRoot = $path;
+
+        config(['visualdcs.storage_root' => $storageRoot]);
+    }
+
+    protected function tearDown(): void
+    {
+        try {
+            if ($this->fixtureRoot !== null) {
+                File::deleteDirectory($this->fixtureRoot);
+            }
+        } finally {
+            parent::tearDown();
+        }
+    }
 
     private function completePath(): string
     {
@@ -52,34 +78,32 @@ class VisualDcsImporterTest extends TestCase
         app(VisualDcsReleaseImporter::class)->import($this->completePath());
         $before = VisualDcsRelease::query()->promoted()->first();
 
-        $tmp = storage_path('app/visualdcs-tmp-corrupt');
-        File::deleteDirectory($tmp);
-        File::copyDirectory($this->sparsePath(), $tmp);
+        $tmp = $this->fixtureRoot.DIRECTORY_SEPARATOR.'visualdcs-tmp-corrupt';
+        $this->assertTrue(File::copyDirectory($this->sparsePath(), $tmp));
         $manifestPath = $tmp.DIRECTORY_SEPARATOR.'manifest.json';
-        $manifest = json_decode(File::get($manifestPath), true);
+        $manifest = json_decode(File::get($manifestPath), true, flags: JSON_THROW_ON_ERROR);
         $manifest['sha256']['verb-trainer.json'] = str_repeat('0', 64);
-        File::put($manifestPath, json_encode($manifest));
+        $this->assertNotFalse(File::put($manifestPath, json_encode($manifest, JSON_THROW_ON_ERROR)));
 
-        $code = Artisan::call('visualdcs:import', ['path' => $tmp]);
-        $this->assertSame(1, $code);
+        $this->artisan('visualdcs:import', ['path' => $tmp])
+            ->expectsOutputToContain('SHA-256 mismatch for verb-trainer.json.')
+            ->assertExitCode(1);
         $this->assertSame($before->id, VisualDcsRelease::query()->promoted()->value('id'));
-
-        File::deleteDirectory($tmp);
     }
 
     public function test_wrong_version_is_rejected(): void
     {
-        $tmp = storage_path('app/visualdcs-tmp-version');
-        File::deleteDirectory($tmp);
-        File::copyDirectory($this->completePath(), $tmp);
+        $tmp = $this->fixtureRoot.DIRECTORY_SEPARATOR.'visualdcs-tmp-version';
+        $this->assertTrue(File::copyDirectory($this->completePath(), $tmp));
         $manifestPath = $tmp.DIRECTORY_SEPARATOR.'manifest.json';
-        $manifest = json_decode(File::get($manifestPath), true);
+        $manifest = json_decode(File::get($manifestPath), true, flags: JSON_THROW_ON_ERROR);
         $manifest['contractVersion'] = '2.0.0';
-        File::put($manifestPath, json_encode($manifest));
+        $this->assertNotFalse(File::put($manifestPath, json_encode($manifest, JSON_THROW_ON_ERROR)));
 
-        $this->artisan('visualdcs:import', ['path' => $tmp])->assertFailed();
+        $this->artisan('visualdcs:import', ['path' => $tmp])
+            ->expectsOutputToContain('Unsupported contractVersion 2.0.0')
+            ->assertExitCode(1);
         $this->assertSame(0, VisualDcsRelease::query()->count());
-        File::deleteDirectory($tmp);
     }
 
     public function test_rollback_restores_previous_release(): void
