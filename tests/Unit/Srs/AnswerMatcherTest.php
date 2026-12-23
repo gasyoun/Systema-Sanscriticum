@@ -52,6 +52,14 @@ class AnswerMatcherTest extends TestCase
         }
     }
 
+    public function test_terminal_danda_is_not_a_letter_or_internal_word_separator(): void
+    {
+        $matcher = new AnswerMatcher;
+        $this->assertSame('रामः।वनम्', $matcher->normalize('रामः।वनम्॥'));
+        $this->assertSame('।॥', $matcher->normalize('।॥'));
+        $this->assertSame('знак ।', $matcher->normalize('знак ।'));
+    }
+
     public static function answers(): array
     {
         return [
@@ -62,6 +70,17 @@ class AnswerMatcherTest extends TestCase
             ['бог', 'бох', AnswerMatcher::SOFT],
             ['бог', 'собака', AnswerMatcher::MISS],
             ['guṇa', "gun\u{0323}a", AnswerMatcher::EXACT],
+            ['रामः', 'रामः।', AnswerMatcher::EXACT],
+            ['रामः॥', 'रामः', AnswerMatcher::EXACT],
+            ['rāmaḥ', "ra\u{0304}maḥ\u{00A0}।", AnswerMatcher::EXACT],
+            ['रामः वनम्', 'रामः।वनम्', AnswerMatcher::SOFT],
+            ['रामः', 'राम', AnswerMatcher::SOFT],
+            ['rāmaḥ', 'ramaḥ', AnswerMatcher::SOFT],
+            ['अं', 'अ', AnswerMatcher::SOFT],
+            ['सोऽहम्', 'सोहम्', AnswerMatcher::SOFT],
+            ['।', '।', AnswerMatcher::EXACT],
+            ['॥', '।', AnswerMatcher::SOFT],
+            ['रामः', '।', AnswerMatcher::MISS],
         ];
     }
 }
