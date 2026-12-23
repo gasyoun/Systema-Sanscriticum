@@ -8,7 +8,7 @@
 @endpush
 
 @section('content')
-    <div class="container mx-auto px-4 max-w-5xl py-10 md:py-14">
+    <main class="container mx-auto px-4 max-w-5xl py-10 md:py-14">
 
         {{-- Хлебная крошка --}}
         <nav class="mb-6 text-sm text-gray-500">
@@ -88,5 +88,5 @@
             <a href="{{ asset("docs/{$slug}.pdf") }}" target="_blank" rel="noopener"
                class="text-brand underline hover:no-underline">откройте PDF в новой вкладке</a>.
         </p>
-    </div>
+    </main>
 @endsection
