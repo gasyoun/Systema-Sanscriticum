@@ -10,24 +10,34 @@ function hindiTranscriptDrills() {
         checkUrl: @js(route('student.lesson.drills.check', [$course->slug, $lesson->id])),
         csrf: @js(csrf_token()),
         results: {},
+        requestSeqByItem: {},
         async submitItem(itemId, answer) {
-            const body = new FormData();
-            body.append('_token', this.csrf);
-            body.append('item_id', itemId);
-            body.append('answer', answer);
-            const res = await fetch(this.checkUrl, {
-                method: 'POST',
-                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf },
-                body,
-            });
-            if (!res.ok) {
-                this.results[itemId] = { status: 'err', message: 'Не удалось проверить. Попробуйте еще раз.' };
-                return;
+            const requestSeq = (this.requestSeqByItem[itemId] ?? 0) + 1;
+            this.requestSeqByItem[itemId] = requestSeq;
+            delete this.results[itemId];
+
+            try {
+                const body = new FormData();
+                body.append('_token', this.csrf);
+                body.append('item_id', itemId);
+                body.append('answer', answer);
+                const res = await fetch(this.checkUrl, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body,
+                });
+                if (!res.ok) throw new Error('Answer check failed');
+
+                const data = await res.json();
+                if (this.requestSeqByItem[itemId] !== requestSeq) return;
+                this.results[itemId] = data.ok
+                    ? { status: 'ok', message: 'Верно' }
+                    : { status: 'err', message: data.correct_answer ? ('Неверно. Правильно: ' + data.correct_answer) : 'Неверно' };
+            } catch {
+                if (this.requestSeqByItem[itemId] === requestSeq) {
+                    this.results[itemId] = { status: 'err', message: 'Не удалось проверить. Попробуйте еще раз.' };
+                }
             }
-            const data = await res.json();
-            this.results[itemId] = data.ok
-                ? { status: 'ok', message: 'Верно' }
-                : { status: 'err', message: data.correct_answer ? ('Неверно. Правильно: ' + data.correct_answer) : 'Неверно' };
         },
     };
 }
