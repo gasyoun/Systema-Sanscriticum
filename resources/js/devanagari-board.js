@@ -40,46 +40,61 @@ if (mount) {
             let saving = false;
             let dirty = false;
 
-            const doSave = () => {
-                if (!window.__excalidrawApi) {
-                    return;
-                }
-                const api = window.__excalidrawApi;
-                // Ручной JSON вместо serializeAsJSON: элементы как есть,
-                // appState — только фон (без личных настроек — 152-ФЗ).
-                const data = {
-                    type: 'excalidraw',
-                    version: 2,
-                    source: 'https://samskrte.ru',
-                    elements: api.getSceneElements(),
-                    appState: { viewBackgroundColor: api.getAppState().viewBackgroundColor },
-                };
+            const doSave = async () => {
+                if (!dirty || saving || !window.__excalidrawApi) return;
+
+                clearTimeout(saveTimer);
                 dirty = false;
                 saving = true;
-                fetch(saveUrl, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                        Accept: 'application/json',
-                    },
-                    body: JSON.stringify({ scene: data }),
-                })
-                    .then((r) => {
-                        if (!r.ok) throw new Error('save failed: ' + r.status);
-                        const status = document.getElementById('board-save-status');
-                        if (status) {
-                            status.textContent = 'Сохранено ' + new Date().toLocaleTimeString('ru-RU');
-                        }
-                    })
-                    .catch(() => {
-                        const status = document.getElementById('board-save-status');
-                        if (status) status.textContent = 'Не удалось сохранить — доска живёт в браузере, попробуйте ещё раз';
-                    })
-                    .finally(() => {
-                        saving = false;
-                        if (dirty) doSave();
+                const status = document.getElementById('board-save-status');
+                if (status) status.textContent = 'Сохранение…';
+                try {
+                    const api = window.__excalidrawApi;
+                    // Отправляем элементы и цвет фона, но не личные настройки.
+                    const scene = {
+                        type: 'excalidraw',
+                        version: 2,
+                        source: 'https://samskrte.ru',
+                        elements: api.getSceneElements(),
+                        appState: { viewBackgroundColor: api.getAppState().viewBackgroundColor },
+                    };
+                    const response = await fetch(saveUrl, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                            Accept: 'application/json',
+                        },
+                        body: JSON.stringify({ scene }),
                     });
+                    if (!response.ok || response.redirected || (await response.json())?.saved !== true) {
+                        throw new Error('Board save was not acknowledged');
+                    }
+                    if (status && !dirty) status.textContent = 'Сохранено ' + new Date().toLocaleTimeString('ru-RU');
+                } catch {
+                    dirty = true;
+                    if (status) {
+                        status.textContent = 'Не удалось сохранить доску. ';
+                        const retry = document.createElement('button');
+                        retry.type = 'button';
+                        retry.className = 'underline';
+                        retry.textContent = 'Повторить сохранение';
+                        retry.addEventListener('click', doSave);
+                        status.append(retry);
+                    }
+                    return; // Keep the drawing; retry on demand, not in a failure loop.
+                } finally {
+                    saving = false;
+                }
+
+                if (dirty) doSave(); // A newer change arrived while this write was in flight.
+            };
+
+            const guardUnsaved = (event) => {
+                if (!dirty && !saving) return;
+                event.preventDefault();
+                event.returnValue = '';
+                doSave();
             };
 
             const scheduleSave = () => {
@@ -115,9 +130,7 @@ if (mount) {
                     },
                     excalidrawAPI: (api) => {
                         window.__excalidrawApi = api;
-                        window.addEventListener('beforeunload', () => {
-                            if (dirty) doSave();
-                        });
+                        window.addEventListener('beforeunload', guardUnsaved);
                     },
                 }),
             );
