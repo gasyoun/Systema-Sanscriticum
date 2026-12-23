@@ -39,7 +39,7 @@ final class HindiAgentDrillReview
                 ->where('course_id', $course->id)
                 ->orderBy('sort_order')
                 ->orderBy('id')
-                ->get();
+                ->get(['id', 'course_id', 'title', 'sort_order', 'transcript_file', 'attachments', 'homework_attachments']);
             foreach ($lessons as $lesson) {
                 $transcript = $this->transcript->itemsWithSourceFor($lesson, true);
                 $tItems = $transcript['items'];

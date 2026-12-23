@@ -35,6 +35,8 @@
                     @if($chip['count'] > 0)
                         <button type="button"
                                 @click="filter = '{{ $key }}'"
+                                aria-pressed="{{ $key === 'all' ? 'true' : 'false' }}"
+                                :aria-pressed="filter === '{{ $key }}' ? 'true' : 'false'"
                                 class="px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer"
                                 :class="filter === '{{ $key }}'
                                     ? 'bg-brand border-brand text-white shadow-[0_0_15px_rgba(232,92,36,0.3)]'

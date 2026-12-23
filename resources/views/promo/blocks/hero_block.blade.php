@@ -6,9 +6,10 @@
     $registeredNote = null;
     if (! empty($data['registered_dynamic']) && isset($page)) {
         $regN = (int) ($data['registered_base'] ?? 0) + $page->leads()->count();
-        $spotsLeft = (intdiv($regN, 10) + 1) * 10 - $regN; // до ближайшей десятки
-        $registeredNote = 'Уже зарегистрировались '.$regN.' '.\App\Support\Plural::ru($regN, 'человек', 'человека', 'человек')
-            .'. Еще '.$spotsLeft.' '.\App\Support\Plural::ru($spotsLeft, 'место', 'места', 'мест').' доступно';
+        // Без подтверждённой вместимости нельзя вычислять оставшиеся места.
+        if ($regN > 0) {
+            $registeredNote = 'Уже зарегистрировались '.$regN.' '.\App\Support\Plural::ru($regN, 'человек', 'человека', 'человек');
+        }
     } elseif (! empty($data['registered_note'])) {
         $registeredNote = $data['registered_note'];
     }
@@ -95,7 +96,7 @@
                         @php
                             $badges = !empty($data['badges'])
                                 ? collect($data['badges'])->pluck('text')->filter()->values()->all()
-                                : ['Старт потока скоро', 'Места ограничены', 'Онлайн формат'];
+                                : ['Старт потока скоро', 'Онлайн формат'];
                         @endphp
                         @foreach($badges as $badge)
                             <div class="flex items-center gap-2 group cursor-default transition-colors hover:text-gray-600">

@@ -12,6 +12,7 @@ use App\Models\Schedule;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
@@ -145,6 +146,48 @@ class PublicScheduleKocherginaTest extends TestCase
         $this->get('/raspisanie')
             ->assertOk()
             ->assertSee('/raspisanie/kochergina', false);
+    }
+
+    public function test_live_group_cards_batch_only_dated_lessons(): void
+    {
+        $expected = [];
+        foreach (range(1, 8) as $i) {
+            [$course, $group] = $this->kocherginaCourse(
+                title: 'Грамматика по Кочергиной фикстура '.$i,
+                slug: 'fixture-koch-'.$i,
+                groupSuffix: 'fixture-'.$i,
+                lessonTitles: ['Кочергина 2 (читка)', 'Кочергина '.($i + 2).' (читка)'],
+            );
+            if ($i % 2 === 0) {
+                Lesson::query()->where('course_id', $course->id)->whereNotNull('lesson_date')
+                    ->orderBy('lesson_date')->first()->update(['textbook_lesson' => $i + 12]);
+            }
+            $expected[$course->id] = $i % 2 === 0 ? $i + 12 : $i + 2;
+            if (! in_array($i, [2, 8], true)) {
+                continue;
+            }
+
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            try {
+                $response = $this->get('/raspisanie/kochergina')->assertOk();
+                $queries = DB::getQueryLog();
+            } finally {
+                DB::disableQueryLog();
+            }
+            $reads = array_filter($queries, fn (array $query): bool => str_contains($query['query'], 'lessons') && str_contains($query['query'], 'lesson_date'));
+            $this->assertCount(1, $reads);
+            $sql = strtolower(str_replace(['"', chr(96)], '', array_values($reads)[0]['query']));
+            $this->assertStringStartsWith('select course_id, title, textbook_lesson, lesson_date from lessons', $sql);
+
+            $rows = $response->viewData('rows');
+            $this->assertCount($i, $rows);
+            foreach ($rows as $row) {
+                $this->assertSame($expected[$row['course']->id], $row['canvasCursor']);
+                $this->assertSame(now()->subDay()->toDateString(), $row['canvasAsOf']->toDateString());
+                $this->assertSame('join', $row['joinIntent']);
+            }
+        }
     }
 
     /**

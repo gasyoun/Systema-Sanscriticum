@@ -269,7 +269,7 @@ table.matrix td .cell:hover { color: var(--accent); }
 
 /* пропись-канвас */
 .writewrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
-canvas#writepad { border: 1px solid var(--line); border-radius: 10px; background: #fff; touch-action: none; cursor: crosshair; }
+.writewrap canvas { border: 1px solid var(--line); border-radius: 10px; background: #fff; touch-action: none; cursor: crosshair; }
 .writectl { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
 .writectl input[type=range] { width: 160px; }
 .letterpick { display: flex; flex-wrap: wrap; gap: 6px; max-width: 260px; }
