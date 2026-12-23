@@ -61,6 +61,7 @@ final class MembershipUpgradeController extends Controller
             // «Шикша» и здесь; при выключенном массив прежний байт-в-байт.
             'labels' => $offer->labelsOver($ladderLabels),
             'threeTier' => $offer->enabled(),
+            'clubSalesEnabled' => ! $offer->enabled() || $offer->salesEnabled(),
             'basicTariff' => $basicTariff,
             'clubTariff' => $clubTariff,
             'basicPrice' => $basicTariff?->price ?? MembershipTier::Basic->monthlyPrice(),
