@@ -8,6 +8,7 @@ use App\Filament\Editor\Resources\LectureDraftResource\Pages\CreateLectureDraft;
 use App\Filament\Editor\Resources\LectureDraftResource\Pages\EditLectureDraft;
 use App\Filament\Editor\Resources\LectureDraftResource\Pages\ListLectureDrafts;
 use App\Filament\Editor\Widgets\LectureProcessingWidget;
+use App\Filament\Pages\TeacherGuide;
 use App\Livewire\AuthorizedCuratorCuration;
 use App\Livewire\AuthorizedCuratorPanel;
 use App\Models\LectureDraft;
@@ -97,6 +98,17 @@ class MediaLibraryAndLectureDraftAccessTest extends TestCase
         Livewire::test(ListMedia::class)->assertForbidden();
         Livewire::test(AuthorizedCuratorPanel::class)->assertForbidden();
         Livewire::test(AuthorizedCuratorCuration::class, $this->curationMount())->assertForbidden();
+
+        $this->get(TeacherGuide::getUrl())->assertOk()->assertDontSee(self::MEDIA);
+    }
+
+    public function test_guest_login_page_still_opens_when_the_picker_is_embedded(): void
+    {
+        auth()->logout();
+
+        $this->get('/admin/login')
+            ->assertOk()
+            ->assertDontSee(self::MEDIA);
     }
 
     public function test_panel_staff_still_see_the_media_library(): void
