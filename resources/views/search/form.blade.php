@@ -63,7 +63,10 @@
     </main>
 
     <footer class="bg-[#060810] border-t border-[#1F2636] py-8 text-center">
-        <p class="text-xs text-gray-600">&copy; {{ date('Y') }} Общество ревнителей санскрита</p>
+        <div class="container mx-auto px-4 flex flex-wrap justify-center items-center gap-x-4 gap-y-2 text-[13px] md:text-sm font-medium">
+            @include('partials.footer-docs', ['linkClass' => 'text-gray-400 hover:text-brand transition-colors'])
+        </div>
+        <p class="mt-4 text-xs text-gray-400">&copy; {{ date('Y') }} Общество ревнителей санскрита</p>
     </footer>
 
     @include('partials.cookie-consent')
