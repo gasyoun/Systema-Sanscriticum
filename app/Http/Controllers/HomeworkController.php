@@ -296,7 +296,24 @@ class HomeworkController extends Controller
             'lesson_id' => ['required', 'integer', 'exists:lessons,id'],
         ]);
 
-        $targetLesson = Lesson::findOrFail($validated['lesson_id']);
+        $targetLesson = Lesson::query()->with('course')->findOrFail($validated['lesson_id']);
+        $file->loadMissing('comment.submission');
+        $submission = $file->comment?->submission;
+        abort_if(! $submission, 404);
+
+        // Студент не переносит файл на урок, куда сдача ДЗ ему закрыта:
+        // чужой поток, неоплаченный урок или закрытый приём. Штат по-прежнему
+        // переносит внутри курса — это восстановление после ошибки загрузки.
+        if (! $this->service->actorIsStaffFor($request->user(), $submission)) {
+            $course = $targetLesson->course;
+            abort_unless($course instanceof Course, 404);
+            $this->ensureLessonAccessible($request->user(), $course, $targetLesson);
+            // Выключенное ДЗ по-прежнему отвечает 422 из сервиса. Закрытый приём — 404, как у сдачи.
+            if ($targetLesson->homework_enabled && ! $targetLesson->homeworkOpenFor($request->user())) {
+                abort(404, 'Приём домашних работ по этому уроку закрыт.');
+            }
+        }
+
         $target = $this->service->moveFileToLesson($file, $targetLesson, $request->user());
 
         if ($request->boolean('go_to_target') && $target->course) {
