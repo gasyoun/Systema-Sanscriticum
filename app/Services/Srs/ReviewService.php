@@ -14,6 +14,7 @@ use App\Services\Prana\PranaService;
 use DateTimeImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Мост между Eloquent-слоем SRS и чистым движком {@see Fsrs}. Строит очередь на
@@ -178,11 +179,9 @@ class ReviewService
         if ($rating === Rating::Again && $wasReviewState) {
             $state->lapses = ((int) ($state->lapses ?? 0)) + 1;
         }
-        $state->save();
-
         $scheduledDays = intdiv($updated->due->getTimestamp() - $reviewedAt->getTimestamp(), 86400);
 
-        $log = SrsReviewLog::create([
+        $log = new SrsReviewLog([
             'user_id' => $user->id,
             'card_id' => $card->id,
             'deck_id' => $card->deck_id,
@@ -194,6 +193,12 @@ class ReviewService
             'difficulty_after' => $updated->difficulty,
             'reviewed_at' => $reviewedAt,
         ]);
+
+        // A failed history write must not move this card out of the student's queue.
+        DB::transaction(static function () use ($state, $log): void {
+            $state->save();
+            $log->save();
+        });
 
         // H447 — flat XP on every graded review, wrong answers included
         // (deliberate, see config/prana.php 'srs_review'). Idempotent by
