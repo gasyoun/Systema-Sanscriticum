@@ -56,3 +56,35 @@ test('favorite removal is scoped and leaves focus on a surviving target', () => 
     assert.equal(removed, true);
     assert.equal(document.activeElement, main);
 });
+
+test('removing a favorite preserves focus that has already left the row', () => {
+    for (const hasRemaining of [true, false]) {
+        const outside = { id: 'outside' };
+        const document = { activeElement: outside };
+        let rowRemoved = false;
+        let cardRemoved = false;
+        const fallback = {
+            hasAttribute: () => true,
+            focus() { document.activeElement = fallback; },
+        };
+        const row = {
+            contains: item => item === target,
+            remove() { rowRemoved = true; },
+        };
+        const target = { closest: () => row };
+        const root = {
+            contains: entry => entry === row,
+            querySelector: () => hasRemaining ? { querySelector: () => fallback } : null,
+            closest: () => fallback,
+            remove() { cardRemoved = true; },
+        };
+        const handler = runInNewContext('(' + data[1] + ')', { document });
+        handler.$root = root;
+
+        handler.remove({ target });
+
+        assert.equal(rowRemoved, true);
+        assert.equal(cardRemoved, !hasRemaining);
+        assert.equal(document.activeElement, outside, hasRemaining ? 'surviving row cannot steal focus' : 'main cannot steal focus');
+    }
+});
