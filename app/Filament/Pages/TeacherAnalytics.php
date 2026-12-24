@@ -25,6 +25,8 @@ class TeacherAnalytics extends Page
 
     protected static string $view = 'filament.pages.teacher-analytics';
 
+    private ?TeacherAnalyticsService $analyticsSnapshot = null;
+
     /** Преподаватель видит свою аналитику; админ-подобные — общую (все курсы). */
     public static function canAccess(): bool
     {
@@ -57,9 +59,17 @@ class TeacherAnalytics extends Page
         return null;
     }
 
+    protected function getViewData(): array
+    {
+        // Filament calls this for each render. The snapshot is never Livewire state.
+        $this->analyticsSnapshot = TeacherAnalyticsService::snapshotFor($this->scopeTeacherId());
+
+        return parent::getViewData();
+    }
+
     private function analytics(): TeacherAnalyticsService
     {
-        return TeacherAnalyticsService::for($this->scopeTeacherId());
+        return $this->analyticsSnapshot ?? TeacherAnalyticsService::for($this->scopeTeacherId());
     }
 
     /** @return array{opened: int, completed_any: int, lessons_total: int, views_completed: int} */
