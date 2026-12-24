@@ -32,16 +32,14 @@
             'all' => 'Все',
         ];
     @endphp
-    <div class="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Язык колод">
+    <nav class="mb-6 flex flex-wrap gap-2" aria-label="Язык колод">
         @foreach($tabs as $code => $label)
             @php
                 $active = $lang === $code;
                 $tabQuery = array_filter(array_merge($filters, ['lang' => $code === 'sa' ? null : $code]));
                 $tabQs = $tabQuery !== [] ? '?'.http_build_query($tabQuery) : '';
             @endphp
-            <a href="{{ url('/dvaram/koloda').$tabQs }}"
-               role="tab"
-               aria-selected="{{ $active ? 'true' : 'false' }}"
+            <a href="{{ url('/dvaram/koloda').$tabQs }}" @if($active) aria-current="page" @endif
                class="inline-flex items-center px-4 py-2 rounded-xl text-sm font-bold transition-colors
                       {{ $active
                           ? 'bg-brand text-white'
@@ -49,7 +47,7 @@
                 {{ $label }}
             </a>
         @endforeach
-    </div>
+    </nav>
 
     {{-- H7966 (трек А) — discovery-фильтры таксономии в кабинетном хабе. --}}
     <form method="GET" action="{{ url('/dvaram/koloda') }}" class="mb-6 flex flex-wrap items-end gap-3"

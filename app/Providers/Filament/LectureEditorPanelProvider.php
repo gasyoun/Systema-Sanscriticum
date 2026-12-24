@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\GuardedPanelLogin;
 use App\Http\Middleware\RequireTwoFactor;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -32,7 +33,7 @@ class LectureEditorPanelProvider extends PanelProvider
             ->id('editor')
             ->path('editor')
             ->sidebarCollapsibleOnDesktop()
-            ->login()
+            ->login(GuardedPanelLogin::class)
             ->brandName('Конструктор лекций')
             ->colors([
                 'primary' => Color::Indigo,
