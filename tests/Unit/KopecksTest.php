@@ -76,6 +76,12 @@ class KopecksTest extends TestCase
         }
     }
 
+    public function test_split_puts_the_entire_signed_remainder_in_the_last_share(): void
+    {
+        $this->assertSame([2, 2, 2, 5], Kopecks::split(11, 4));
+        $this->assertSame([-2, -2, -2, -5], Kopecks::split(-11, 4));
+    }
+
     public function test_split_needs_at_least_one_part(): void
     {
         $this->expectException(InvalidArgumentException::class);

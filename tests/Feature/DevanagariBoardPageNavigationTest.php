@@ -82,6 +82,13 @@ final class DevanagariBoardPageNavigationTest extends TestCase
         $root = (new Crawler($response->getContent()))->filter('#devanagari-board-root');
         self::assertCount(1, $root);
 
+        $fallback = $root->children('p');
+        self::assertCount(1, $fallback);
+        self::assertSame(
+            'Если инструменты доски не появились, проверьте, включён ли JavaScript, и обновите страницу.',
+            $fallback->text(),
+        );
+
         return $root;
     }
 
