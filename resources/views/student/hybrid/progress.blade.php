@@ -82,11 +82,13 @@
                     </div>
                     @if ($station->course && $station->has_access)
                         <a href="{{ route('student.course', $station->course->slug) }}"
+                           aria-label="Открыть: {{ $station->course->title }}"
                            class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-bold hover:border-brand hover:text-brand">
                             Открыть
                         </a>
                     @elseif ($station->course)
                         <a href="{{ route('shop.course.show', $station->course->slug) }}"
+                           aria-label="На витрине: {{ $station->course->title }}"
                            class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-bold hover:border-brand hover:text-brand">
                             На витрине
                         </a>
