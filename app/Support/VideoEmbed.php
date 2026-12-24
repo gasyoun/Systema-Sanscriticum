@@ -118,6 +118,11 @@ final class VideoEmbed
         // - https://rutube.ru/video/{id}/
         // - https://rutube.ru/shorts/{id}/
         // - https://rutube.ru/play/embed/{id}/?p=...
+        // A private watch URL uses a reserved segment before the actual video hash.
+        if (preg_match('~rutube\.ru/(?:video|play/embed)/private(?:[/?#]|$)~i', $url)) {
+            return preg_match('~rutube\.ru/(?:video|play/embed)/private/([a-f0-9]{32})(?=[/?#]|$)~i', $url, $m) ? $m[1] : null;
+        }
+
         if (preg_match('/rutube\.ru\/(?:video|shorts|play\/embed)\/([a-zA-Z0-9_-]+)/i', $url, $m)) {
             return $m[1];
         }
