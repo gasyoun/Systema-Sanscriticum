@@ -807,6 +807,9 @@ document.addEventListener('DOMContentLoaded', function () {
                                         $isTrialSession = $course->trial_schedule_id
                                             && (int) $course->trial_schedule_id === (int) $session->id;
                                         $enrolled = ! empty($purchasedKeys);
+                                        // Архивный курс закрывает кабинет. Оплата не должна
+                                        // оставлять прямую ссылку входа на публичной странице.
+                                        $courseOpen = (bool) $course->is_active;
                                     @endphp
                                     @if($isTrialSession && ! empty($showTrialCta))
                                         <button type="button"
@@ -815,7 +818,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             <i class="fas fa-graduation-cap text-[11px]"></i>
                                             Купить пробное
                                         </button>
-                                    @elseif($enrolled && $session->link)
+                                    @elseif($enrolled && $courseOpen && $session->link)
                                         <a href="{{ $session->link }}" target="_blank" rel="noopener"
                                            class="shrink-0 inline-flex items-center gap-1.5 py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold transition-all whitespace-nowrap">
                                             <i class="fas fa-video text-[11px]"></i>
