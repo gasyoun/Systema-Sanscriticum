@@ -13,6 +13,10 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 font-nunito">
 
     <div class="mb-8 mt-6">
+        <a href="{{ route('student.course', $course->slug) }}"
+           class="inline-flex items-center gap-2 mb-4 rounded text-sm font-bold text-gray-700 hover:text-gray-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-700">
+            <i class="fas fa-arrow-left text-xs" aria-hidden="true"></i> К курсу
+        </a>
         <h2 class="text-3xl md:text-4xl font-extrabold text-[#101010] tracking-tight mb-2">
             Библиотека курса
         </h2>
