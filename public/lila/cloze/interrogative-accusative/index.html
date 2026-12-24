@@ -38,7 +38,12 @@
   <a class="catalog-back" href="../">← К упражнениям с пропусками</a>
   <p class="eyebrow">संस्कृतम् · किम्</p>
   <h1>Аккузатив вопросительных местоимений</h1>
-  <div id="app"></div>
+  <div id="app">
+    <div class="clozex">
+      <p class="task" id="cloze-load-status" role="status" hidden>Не удалось загрузить задание. Попробуйте ещё раз.</p>
+      <button id="cloze-retry" type="button" hidden>Повторить загрузку</button>
+    </div>
+  </div>
   <footer>
     Замените существительные соответствующими вопросительными местоимениями в аккузативе.
     <!-- LearningApps source: https://learningapps.org/display?v=pbyg2mx7n25 -->
@@ -50,7 +55,16 @@
 <script src="/lila/telemetry.js" data-drill="cloze" data-band="interrogative-accusative" defer></script>
 <script src="../engine.js"></script>
 <script>
-  ClozeExercise.mount(document.getElementById("app"), {
+(function () {
+  var app = document.getElementById("app");
+  if (!window.ClozeExercise || typeof window.ClozeExercise.mount !== "function") {
+    document.getElementById("cloze-load-status").hidden = false;
+    var retry = document.getElementById("cloze-retry");
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
+  ClozeExercise.mount(app, {
     task: "Замените существительные соответствующими вопросительными местоимениями.",
     feedback: "Отлично, верное решение!",
     segments: [
@@ -89,6 +103,7 @@
       " करोति॥\n"
     ]
   });
+})();
 </script>
 </body>
 </html>

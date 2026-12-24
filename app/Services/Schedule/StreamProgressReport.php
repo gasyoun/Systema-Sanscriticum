@@ -144,6 +144,7 @@ final class StreamProgressReport
     {
         return Schedule::query()
             ->where('is_overview', 0)
+            ->where(fn (Builder $q) => $q->whereNotNull('group_id')->orWhereNotNull('course_id'))
             ->whereNotNull('start');
     }
 

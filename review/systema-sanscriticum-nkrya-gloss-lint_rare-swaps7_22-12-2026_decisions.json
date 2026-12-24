@@ -1,0 +1,10 @@
+{
+  "sheet_id": "systema-sanscriticum-nkrya-gloss-lint_rare-swaps7_22-12-2026",
+  "decisions": [
+    {"id": "roots-463", "decision": "approve"},
+    {"id": "roots-380", "decision": "reject"},
+    {"id": "roots-114", "decision": "approve"}
+  ],
+  "voted": "2026-12-22",
+  "vote_channel": "interactive chat (Orca), tally 2/1/0"
+}

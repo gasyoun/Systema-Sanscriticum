@@ -81,7 +81,13 @@ class LessonMaterials extends Page implements HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(Lesson::query()->with('course'))
+            ->query(Lesson::query()
+                ->select([
+                    'id', 'course_id', 'title', 'block_number', 'lesson_date',
+                    'youtube_url', 'rutube_url', 'video_url', 'attachments', 'transcript_file',
+                    'homework_enabled', 'homework_prompt', 'flash_cards', 'is_published',
+                ])
+                ->with('course:id,title'))
             ->groups([
                 Group::make('course_id')
                     ->label('Курс')

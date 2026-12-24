@@ -17,6 +17,7 @@ use App\Models\ScheduleAccessGrant;
 use App\Models\SubscriberMagnet;
 use App\Models\WaitlistVote;
 use App\Services\Access\GuestSeatEligibility;
+use App\Services\Access\GuestSeatRecordings;
 use App\Services\AccessDiagnosticsService;
 use App\Services\Activity\CabinetTelemetry;
 use App\Services\Activity\FunnelTelemetry;
@@ -40,6 +41,7 @@ use App\Support\Badges;
 use App\Support\OnboardingChecklist;
 use App\Support\PranaLeaderboard;
 use App\Support\StudentAvailability;
+use App\Support\Timezone;
 use App\Support\VisualDcsEntitlement;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -74,6 +76,7 @@ trait StudentDashboardConcerns
         // При выключенном флаге отдаём пустой каталог — партиал не рисуется.
         ['guestSeatCatalogue' => $guestSeatCatalogue, 'guestSeatsEnabled' => $guestSeatsEnabled]
             = $this->loadDashboardGuestSeats($user, $courses);
+        $guestRecordings = app(GuestSeatRecordings::class)->forUser($user);
 
         ['onboarding' => $onboarding, 'homeworkAlerts' => $homeworkAlerts]
             = $this->loadDashboardOnboardingAndHomeworkAlerts($user);
@@ -130,6 +133,7 @@ trait StudentDashboardConcerns
             'trialLessons',
             'guestSeatCatalogue',
             'guestSeatsEnabled',
+            'guestRecordings',
             'onboarding',
             'homeworkAlerts',
             'subscriberMagnets',
@@ -251,6 +255,7 @@ trait StudentDashboardConcerns
             'recovery' => $recovery,
             'suppressOffers' => $suppressOffers,
             'shelves' => $catalog['shelves'],
+            'guestRecordings' => app(GuestSeatRecordings::class)->forUser($user),
             'ownershipOffer' => $ownershipOffer,
             'lapses' => $catalog['lapses'],
             'membership' => $membership,
@@ -419,7 +424,7 @@ trait StudentDashboardConcerns
             ->where(function ($query) {
                 $query->where('end', '>=', now())
                     ->orWhere(function ($q) {
-                        $q->whereNull('end')
+                        $q->where(fn ($end) => $end->whereNull('end')->orWhereColumn('end', '<=', 'start'))
                             ->where('start', '>=', now()->subHours(Schedule::DEFAULT_DURATION_HOURS));
                     });
             })
@@ -430,12 +435,13 @@ trait StudentDashboardConcerns
             return null;
         }
 
-        $when = $event->start->isToday()
-            ? 'Сегодня, '.$event->start->format('H:i')
-            : $event->start->translatedFormat('d F, H:i');
+        $tz = $user->effectiveTimezone() ?? config('app.timezone');
+        $localStart = $event->start->copy()->timezone($tz);
+        $day = $localStart->isToday() ? 'Сегодня' : $localStart->translatedFormat('d F');
+        $when = $day.', '.Timezone::render($event->start->copy(), $tz);
 
         return [
-            'title' => $event->title ?: ($event->course->title ?? 'Живое занятие'),
+            'title' => filled($event->title) ? $event->title : ($event->course->title ?? 'Живое занятие'),
             'meta' => $when.($event->group ? ' · '.$event->group->name : ''),
             'start' => $event->start,
             'url' => route('student.calendar'),
@@ -775,10 +781,13 @@ trait StudentDashboardConcerns
                 ->whereNotNull('lesson_date')->orderBy('lesson_date')->get();
             $groupCursor = TextbookScale::cursor($lessons, $family);
 
-            // Позиция студента: записи уроков до даты его последнего факта в этой группе.
+            // Позиция студента: записи уроков до даты его последнего факта в одной из групп курса.
             $studentCursor = 0;
+            $groupSchedules = Schedule::query()
+                ->whereIn('group_id', $course->groups->modelKeys())
+                ->select('id');
             $fact = $user->attendances()
-                ->whereIn('schedule_id', Schedule::where('group_id', $course->groups->pluck('id'))->pluck('id'))
+                ->whereIn('schedule_id', $groupSchedules)
                 ->latest('created_at')->first();
             if ($fact) {
                 $factDay = $fact->created_at->copy()->startOfDay();
@@ -958,7 +967,7 @@ trait StudentDashboardConcerns
         // Ответы преподавателя, требующие действия студента (работа возвращена на
         // доработку) — чтобы он узнал сразу в кабинете, а не только из письма.
         $homeworkAlerts = $user->homeworkSubmissions()
-            ->where('status', HomeworkSubmission::STATUS_NEEDS_REVISION)
+            ->needsStudentRevision()
             ->with(['lesson:id,course_id,title', 'course:id,slug,title'])
             ->latest('reviewed_at')
             ->get()

@@ -49,7 +49,7 @@ class TranscriptQuotedSentenceBoundaryTest extends TestCase
         $dom = new DOMDocument;
         $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
         $xpath = new DOMXPath($dom);
-        $rows = $xpath->query('//button[contains(concat(" ", normalize-space(@class), " "), " transcript-line ")]');
+        $rows = $xpath->query('//div[contains(concat(" ", normalize-space(@class), " "), " transcript-line ")]');
         $displayed = [];
         foreach ($rows as $row) {
             $displayed[] = [$row->getAttribute('data-start'), trim($row->textContent)];

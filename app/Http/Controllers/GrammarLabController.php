@@ -57,7 +57,7 @@ class GrammarLabController extends Controller
         if ($cluster !== '') {
             $q->where('cluster', $cluster);
         }
-        $topics = $q->with('sources')->get();
+        $topics = $q->get(['topic_id', 'slug', 'title_ru', 'summary_ru']);
         $clusters = GrammarTopic::query()
             ->where('status', 'published')
             ->whereNotNull('cluster')
@@ -127,7 +127,7 @@ class GrammarLabController extends Controller
     public function compare(Request $request, string $slug): View|Response
     {
         $this->assertEntitled($request);
-        $topic = $this->publishedTopic($slug);
+        $topic = $this->publishedTopic($slug, withSources: true);
         $this->recordView($request, $topic);
         $this->pilot->record($request->user(), GrammarLabPilot::EVENT_TASK, [
             'topic_id' => $topic->topic_id,
@@ -229,7 +229,11 @@ class GrammarLabController extends Controller
         $this->assertEntitled($request);
         $views = GrammarTopicView::query()
             ->where('user_id', $request->user()->id)
+            ->select('topic_id')
+            ->selectRaw('MAX(viewed_at) AS viewed_at')
+            ->groupBy('topic_id')
             ->orderByDesc('viewed_at')
+            ->orderBy('topic_id')
             ->limit(40)
             ->get();
         $topics = GrammarTopic::query()
@@ -248,13 +252,15 @@ class GrammarLabController extends Controller
         ]);
     }
 
-    private function publishedTopic(string $slug): GrammarTopic
+    private function publishedTopic(string $slug, bool $withSources = false): GrammarTopic
     {
-        $topic = GrammarTopic::query()
+        $query = GrammarTopic::query()
             ->where('slug', $slug)
-            ->where('status', 'published')
-            ->with('sources')
-            ->first();
+            ->where('status', 'published');
+        if ($withSources) {
+            $query->with('sources');
+        }
+        $topic = $query->first();
         abort_if($topic === null, 404);
 
         return $topic;

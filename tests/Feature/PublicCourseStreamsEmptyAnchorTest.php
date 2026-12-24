@@ -92,4 +92,30 @@ class PublicCourseStreamsEmptyAnchorTest extends TestCase
     {
         return ['type' => 'course_streams_block', 'data' => ['streams' => $rows]];
     }
+
+    public function test_two_configured_stream_sections_keep_one_canonical_fragment_and_all_cards(): void
+    {
+        $page = $this->renderLanding('fixture-multiple-configured-streams', [
+            $this->banner(),
+            $this->streams(),
+            $this->streams([
+                ['name' => 'Синтетический поток А', 'schedule' => 'Ср 09:00', 'tariff_id' => 10101],
+            ]),
+            $this->streams([
+                ['name' => 'Синтетический поток Б', 'schedule' => 'Сб 11:00', 'tariff_id' => 10102, 'promo_code' => 'TEST'],
+            ]),
+            $this->streams(),
+        ]);
+
+        self::assertCount(1, $page->filter('a[href="#streams"]'));
+        self::assertCount(1, $page->filter('section#streams'));
+        self::assertCount(0, $page->filter('#streams-empty-title'));
+        self::assertSame('Синтетический поток А', $page->filter('section#streams h3')->text());
+        $firstHref = route('checkout.show', 10101);
+        $secondHref = route('checkout.show', 10102).'?promo=TEST';
+        self::assertCount(1, $page->filter('a[href="'.$firstHref.'"]'));
+        self::assertCount(1, $page->filter('a[href="'.$secondHref.'"]'));
+        self::assertCount(0, $page->filter('section#streams a[href="'.$secondHref.'"]'));
+        self::assertCount(1, $page->filterXPath('//h3[normalize-space(.)="Синтетический поток Б"]'));
+    }
 }

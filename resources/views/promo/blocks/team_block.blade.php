@@ -20,6 +20,11 @@
         </div>
 
         @if(!empty($data['items']))
+        @php
+            $mediaId = static fn ($value): ?int => is_int($value) || (is_string($value) && ctype_digit($value)) ? (int) $value : null;
+            $mediaIds = collect($data['items'])->map(fn ($item) => $mediaId($item['image'] ?? null))->filter(fn ($id) => $id !== null)->unique()->values();
+            $mediaById = $mediaIds->isNotEmpty() ? \Awcodes\Curator\Models\Media::findMany($mediaIds->all())->keyBy('id') : collect();
+        @endphp
         {{-- Умная сетка: автоматически распределяет карточки, учитывая боковую форму --}}
         <div class="flex flex-wrap justify-center gap-6 lg:gap-8">
             
@@ -37,7 +42,7 @@
                         
                         @php
                             // Ищем картинку в базе Куратора по ее ID
-                            $media = \Awcodes\Curator\Models\Media::find($item['image']);
+                            $media = $mediaById->get($mediaId($item['image'] ?? null));
                         @endphp
 
                         @if($media)

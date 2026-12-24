@@ -44,7 +44,10 @@
   <p class="about">50 самых частых санскритских глагольных корней по корпусу Digital Corpus of Sanskrit
     (Oliver Hellwig, CC BY&nbsp;4.0). Каждый раунд показывает случайную десятку из всех 50 —
     нажмите «Заново», чтобы получить новую подборку.</p>
-  <div id="app"></div>
+  <div id="app">
+    <p class="about" id="roots-load-status" role="status">Загружаем карточки…</p>
+    <button type="button" id="roots-retry" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     Источник частотности: Digital Corpus of Sanskrit, пересчитано в
     <a href="https://github.com/gasyoun/kosha" target="_blank" rel="noopener">kosha</a> ×
@@ -58,13 +61,25 @@
 <script src="../data.js"></script>
 <script src="../../match/engine.js"></script>
 <script>
-  var pairs = ROOT_BANDS.top50.map(function (row) {
+(function () {
+  var app = document.getElementById("app");
+  var band = window.ROOT_BANDS && window.ROOT_BANDS.top50;
+  if (!Array.isArray(band) || !band.length || !window.MatchExercise || typeof window.MatchExercise.mount !== "function") {
+    document.getElementById("roots-load-status").textContent =
+      "Не удалось загрузить карточки. Попробуйте ещё раз.";
+    var retry = document.getElementById("roots-retry");
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
+
+  var pairs = band.map(function (row) {
     return {
       left: { text: row.devanagari, hint: row.iast },
       right: { text: row.top_form, hint: row.gloss_ru }
     };
   });
-  MatchExercise.mount(document.getElementById("app"), {
+  MatchExercise.mount(app, {
     task: "Соедините каждый корень слева с его словоформой справа. Каждый раунд — случайная десятка из топ-50.",
     feedback: "Верно! Раунд решён — нажмите «Заново» для новой десятки.",
     leftTitle: "Корни (देवनागरी)",
@@ -73,6 +88,7 @@
     perRound: 10,
     pairs: pairs
   });
+})();
 </script>
 </body>
 </html>

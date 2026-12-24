@@ -77,8 +77,8 @@ final class ActivationCompletionMetricsService
         $anchors = $this->unitEconomics->acquisitionAnchors()
             ->filter(fn (array $a) => $a['date']->gte($windowStart) && $a['date']->lte($asOf));
 
-        $studentIds = $this->studentIds($anchors->keys()->all());
-        $anchors = $anchors->filter(fn (array $_a, int $userId) => in_array($userId, $studentIds, true));
+        $studentIds = array_fill_keys($this->studentIds($anchors->keys()->all()), true);
+        $anchors = $anchors->filter(fn (array $_a, int $userId) => isset($studentIds[$userId]));
 
         if ($anchors->isEmpty()) {
             return [
@@ -92,7 +92,7 @@ final class ActivationCompletionMetricsService
         }
 
         $userIds = $anchors->keys()->all();
-        $loggedIn = $this->everLoggedIn($userIds);
+        $loggedIn = array_fill_keys($this->everLoggedIn($userIds), true);
         $firstLessonAt = $this->firstLessonViewAt($userIds);
         $firstHomeworkAt = $this->firstHomeworkAt($userIds);
         $lessonSince = $this->telemetrySince('lesson_views', 'first_opened_at');
@@ -105,7 +105,7 @@ final class ActivationCompletionMetricsService
             $cohorts[$key]['rows'][] = [
                 'user_id' => $userId,
                 'anchor' => $anchor['date'],
-                'logged_in' => in_array($userId, $loggedIn, true),
+                'logged_in' => isset($loggedIn[$userId]),
                 'first_lesson_at' => $firstLessonAt[$userId] ?? null,
                 'first_homework_at' => $firstHomeworkAt[$userId] ?? null,
             ];

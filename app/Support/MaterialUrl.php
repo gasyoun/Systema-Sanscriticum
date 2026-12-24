@@ -98,7 +98,8 @@ class MaterialUrl
         }
 
         // Dropbox: dl=0 отдаёт HTML-превью, dl=1 — сам файл. rlkey сохраняем.
-        if (str_contains($host, 'dropbox.com')) {
+        $dropboxHost = rtrim($host, '.');
+        if ($dropboxHost === 'dropbox.com' || str_ends_with($dropboxHost, '.dropbox.com')) {
             return self::rebuild($url, ['dl' => '1'], ['raw']);
         }
 
@@ -119,7 +120,20 @@ class MaterialUrl
 
         return self::host($url) === 'drive.google.com'
             && self::hasDriveResourceKey($url)
-            && self::driveFileDownloadUrl($url) === $downloadUrl;
+            && self::driveFileDownloadUrl($url, legacy: true) === $downloadUrl;
+    }
+
+    /** Re-derive only an exact malformed URL from the historical Drive parser. */
+    public static function correctedLegacyDriveDownloadUrl(string $sourceUrl, string $downloadUrl): ?string
+    {
+        $url = trim($sourceUrl);
+        if (self::host($url) !== 'drive.google.com' || self::driveFileDownloadUrl($url, legacy: true) !== $downloadUrl) {
+            return null;
+        }
+
+        $corrected = self::downloadUrl($url);
+
+        return $corrected !== $downloadUrl ? $corrected : null;
     }
 
     private static function hasDriveResourceKey(string $url): bool
@@ -129,9 +143,12 @@ class MaterialUrl
         return is_string($query) && preg_match('/(?:^|&)resourcekey=[^&]+/i', $query) === 1;
     }
 
-    private static function driveFileDownloadUrl(string $url): ?string
+    private static function driveFileDownloadUrl(string $url, bool $legacy = false): ?string
     {
-        return preg_match('#/file/d/([^/]+)#', $url, $m) === 1
+        // Preserve the historical parser only when recognizing its stored output.
+        $path = $legacy ? $url : parse_url($url, PHP_URL_PATH);
+
+        return is_string($path) && preg_match('#/file/d/([^/]+)#', $path, $m) === 1
             ? 'https://drive.google.com/uc?export=download&id='.$m[1]
             : null;
     }
@@ -151,9 +168,9 @@ class MaterialUrl
             return 'page';
         }
 
-        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        [, $ext] = self::decodedFilenameParts($path);
 
-        return self::KIND_BY_EXT[$ext] ?? 'page';
+        return self::KIND_BY_EXT[strtolower($ext)] ?? 'page';
     }
 
     /**
@@ -172,7 +189,7 @@ class MaterialUrl
             return null;
         }
 
-        $name = rawurldecode(pathinfo($path, PATHINFO_FILENAME));
+        [$name] = self::decodedFilenameParts($path);
 
         if ($name === '') {
             return null;
@@ -184,6 +201,20 @@ class MaterialUrl
         $name = trim(preg_replace('/\s+/u', ' ', $name) ?? '');
 
         return $name === '' ? null : mb_substr($name, 0, 255);
+    }
+
+    /** @return array{string, string} Decoded filename and extension. */
+    private static function decodedFilenameParts(string $path): array
+    {
+        // Decode the final raw URL segment only. An encoded slash is part of
+        // that segment, not a new path delimiter, while an encoded dot may be
+        // the extension separator.
+        $filename = rawurldecode(pathinfo($path, PATHINFO_BASENAME));
+        $dot = strrpos($filename, '.');
+
+        return $dot === false
+            ? [$filename, '']
+            : [substr($filename, 0, $dot), substr($filename, $dot + 1)];
     }
 
     /**

@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\CourseDesignAsset;
 use App\Models\CourseWaitlistItem;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
@@ -146,6 +149,59 @@ class TeachersPublicPagesTest extends TestCase
             ->assertSee('Санскрит с нуля')
             ->assertSee('/k/'.$visible->slug, false)
             ->assertDontSee('Скрытый курс без витрины');
+    }
+
+    public function test_teacher_course_cards_load_only_catalog_badges_in_one_query(): void
+    {
+        Storage::fake('public');
+        $teacher = Teacher::factory()->create(['page_enabled' => true, 'page_slug' => 'badge-fixture']);
+        $courses = [];
+        $expected = [];
+        foreach (range(1, 8) as $i) {
+            $course = Course::factory()->create([
+                'teacher_id' => $teacher->id,
+                'title' => 'Синтетический курс '.$i,
+                'format' => 'recorded',
+                'image_path' => "covers/fixture-{$i}.jpg",
+                'is_active' => true, 'is_visible' => true,
+            ]);
+            $courses[] = $course;
+            CourseDesignAsset::create([
+                'course_id' => $course->id, 'format' => '16:9', 'disk' => 'public',
+                'path' => "course-design/wide-{$i}.jpg",
+            ]);
+            if ($i % 2 === 0) {
+                CourseDesignAsset::create([
+                    'course_id' => $course->id, 'format' => '4:3', 'disk' => 'public',
+                    'path' => "course-design/badge-{$i}.jpg",
+                ]);
+                $expected[] = Storage::disk('public')->url("course-design/badge-{$i}.jpg");
+            } else {
+                $expected[] = Storage::url("covers/fixture-{$i}.jpg");
+            }
+            if (! in_array($i, [2, 8], true)) {
+                continue;
+            }
+
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            try {
+                $response = $this->get(route('teachers.show', $teacher->page_slug))->assertOk();
+                $queries = DB::getQueryLog();
+            } finally {
+                DB::disableQueryLog();
+            }
+            $assets = array_filter($queries, fn (array $query): bool => str_contains($query['query'], 'course_design_assets'));
+            $this->assertCount(1, $assets);
+            $this->assertContains('4:3', array_values($assets)[0]['bindings']);
+            $list = (new Crawler($response->getContent()))->filter('#teacher-courses');
+            foreach ($courses as $idx => $item) {
+                $image = $list->filter('a[href="'.route('shop.course.show', $item->slug).'"] img');
+                $this->assertCount(1, $image);
+                $this->assertSame($expected[$idx], $image->attr('src'));
+            }
+            $this->assertStringNotContainsString('course-design/wide-', $list->html());
+        }
     }
 
     public function test_course_picker_keeps_the_visitor_on_the_selected_teachers_courses(): void

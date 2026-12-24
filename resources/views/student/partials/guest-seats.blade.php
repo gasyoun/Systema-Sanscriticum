@@ -22,6 +22,9 @@
             </h2>
             <p class="mt-1 text-gray-500 text-sm md:text-base max-w-3xl">
                 Только для наших студентов — одно бесплатное живое занятие другого курса.
+                @if (config('features.cross_course_guest_recordings'))
+                    Если урок запишут, после публикации вы сможете пересмотреть его в кабинете.
+                @endif
             </p>
         </div>
 
@@ -45,7 +48,9 @@
                     /** @var \App\Models\Schedule $schedule */
                     $schedule = $item['schedule'];
                     $start = $schedule->start;
-                    $end = $schedule->end ?: ($start ? $start->copy()->addHours(\App\Models\Schedule::DEFAULT_DURATION_HOURS) : null);
+                    $end = $start && $schedule->end?->gt($start)
+                        ? $schedule->end
+                        : $start?->copy()->addHours(\App\Models\Schedule::DEFAULT_DURATION_HOURS);
                 @endphp
 
                 <div class="flex flex-col p-4">
@@ -60,13 +65,13 @@
                         {{ $course->title }}
                     </h3>
 
-                    @if($schedule->title)
+                    @if(filled($schedule->title))
                         <p class="text-gray-500 text-xs mb-2 line-clamp-2">{{ $schedule->title }}</p>
                     @endif
 
                     @if($start)
                         <p class="text-gray-400 text-xs mb-0.5">
-                            {{ $start->translatedFormat('d F, l') }}
+                            {{ $start->copy()->timezone($guestTz ?? config('app.timezone'))->translatedFormat('d F, l') }}
                         </p>
                         <p class="text-gray-600 text-xs font-semibold mb-2">
                             <i class="far fa-clock mr-1 opacity-70"></i>{{ \App\Support\Timezone::render($start, $guestTz) }}

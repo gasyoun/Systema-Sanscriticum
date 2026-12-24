@@ -19,7 +19,7 @@
         label.opt { display: flex; align-items: center; gap: 8px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 12px; font-size: 13px; cursor: pointer; }
         label.opt:hover { border-color: #d1d5db; }
         input[type="text"], input[type="email"], textarea { width: 100%; border: 1px solid #e5e7eb; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-family: inherit; }
-        input:focus, textarea:focus { outline: 2px solid rgba(99,102,241,.35); border-color: #a5b4fc; }
+        input:focus, textarea:focus { outline: 2px solid #6366f1; border-color: #a5b4fc; }
         .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         @media (max-width: 480px) { .row { grid-template-columns: 1fr; } }
         button { align-self: flex-start; border: 0; border-radius: 10px; background: #6366f1; color: #fff; font-weight: 700; font-size: 13px; padding: 10px 18px; cursor: pointer; }

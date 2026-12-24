@@ -546,7 +546,7 @@ class MarketingSettingResource extends Resource
                             ->rows(5)
                             ->placeholder(RemindZapisiClasses::DEFAULT_TEMPLATE)
                             ->helperText(new HtmlString(
-                                'Плейсхолдеры: <code>{title}</code> — название занятия, <code>{time}</code> — время, '
+                                'Плейсхолдеры: <code>{title}</code> — название занятия, <code>{day}</code> — сегодня, завтра или дата, <code>{time}</code> — время, '
                                 .'<code>{group}</code> — группа, <code>{join}</code> — готовая ссылка «Подключиться к занятию» '
                                 .'(пусто, если ссылки нет), <code>{link}</code> — сам адрес.<br>'
                                 .'Можно форматировать: <code>&lt;b&gt;жирный&lt;/b&gt;</code>, <code>&lt;i&gt;курсив&lt;/i&gt;</code>, '

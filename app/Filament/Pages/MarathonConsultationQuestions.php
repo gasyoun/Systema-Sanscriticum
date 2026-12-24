@@ -46,7 +46,7 @@ class MarathonConsultationQuestions extends Page implements HasTable
     {
         return $table
             ->query(fn (): Builder => MarathonEnrollment::query()
-                ->with('lead')
+                ->with('lead:id,name,contact')
                 ->whereNotNull('day2_question'))
             ->recordTitleAttribute('day2_question')
             ->paginated([25, 50, 100])

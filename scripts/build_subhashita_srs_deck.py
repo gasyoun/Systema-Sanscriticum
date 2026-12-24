@@ -54,8 +54,15 @@ def docx_paras(path: Path):
         xml = z.read("word/document.xml")
     root = ET.fromstring(xml)
     out = []
+    separators = {W + "br", W + "cr", W + "tab"}
     for p in root.iter(W + "p"):
-        t = "".join(n.text or "" for n in p.iter(W + "t"))
+        # Keep each DOCX paragraph a single string, but never concatenate
+        # words across a manual line break or tab. Adjacent formatting runs
+        # without an explicit separator must still join verbatim.
+        t = "".join(
+            (n.text or "") if n.tag == W + "t" else " " if n.tag in separators else ""
+            for n in p.iter()
+        )
         if t.strip():
             out.append(t.strip())
     return out
@@ -134,6 +141,10 @@ def ru_for_entry(paras, i0):
     """The RU tātparyam of the entry opening at i0 (post-entry note lines included)."""
     end = entry_end(paras, i0)
     notes_end = min(end + 8, len(paras))
+    for k in range(end, notes_end):
+        if re.match(r"^मूलम्", paras[k]):
+            notes_end = k
+            break
     start = None
     for k in range(i0, end):
         if re.match(r"^तात्पर्यम्", paras[k]):

@@ -28,7 +28,15 @@
         : null;
     $showMembershipStatus = $planTier instanceof \App\Enums\MembershipTier
         && $planTier !== \App\Enums\MembershipTier::Free;
+    $buhlerCards = app(\App\Services\Membership\BuhlerPupilSupplements::class)->cardsFor(auth()->user());
 @endphp
+@foreach($buhlerCards as $chapter => $url)
+    <p class="mb-4">
+        <a class="font-bold text-brand hover:underline" href="{{ $url }}">
+            Бюлер {{ $chapter === 31 ? 'XXXI' : 'XXXII' }}: условия упражнений (PDF)
+        </a>
+    </p>
+@endforeach
 @if($showMembershipStatus)
 @php
     $labels = app(\App\Services\Membership\MembershipLabels::class);

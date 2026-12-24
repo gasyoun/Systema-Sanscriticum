@@ -14,24 +14,24 @@
         <div class="flex gap-2">
             <input id="grammar-lab-q" name="q" type="search" value="{{ $query }}"
                    placeholder="гуна, guṇa, गुण, guRa"
-                   class="flex-1 rounded-xl border border-gray-300 px-3 py-2 text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                   class="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2 text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
             <button type="submit"
-                    class="px-4 py-2 rounded-xl bg-brand text-white font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand">
+                    class="shrink-0 px-4 py-2 rounded-xl bg-brand text-white font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand">
                 Найти
             </button>
         </div>
     </form>
 
-    <div class="flex flex-wrap gap-2 mb-6">
-        <a href="{{ route('student.grammar-lab.index') }}"
+    <nav class="flex flex-wrap gap-2 mb-6" aria-label="Разделы лаборатории грамматики">
+        <a href="{{ route('student.grammar-lab.index') }}" @if($cluster === '') aria-current="page" @endif
            class="px-3 py-1 rounded-full text-sm border {{ $cluster === '' ? 'bg-brand text-white border-brand' : 'border-gray-300 text-gray-700' }}">все</a>
         @foreach($clusters as $item)
-            <a href="{{ route('student.grammar-lab.index', ['cluster' => $item]) }}"
+            <a href="{{ route('student.grammar-lab.index', ['cluster' => $item]) }}" @if($cluster === $item) aria-current="page" @endif
                class="px-3 py-1 rounded-full text-sm border {{ $cluster === $item ? 'bg-brand text-white border-brand' : 'border-gray-300 text-gray-700' }}">{{ $item }}</a>
         @endforeach
         <a href="{{ route('student.grammar-lab.history') }}"
            class="px-3 py-1 rounded-full text-sm border border-gray-300 text-gray-700">закладки и история</a>
-    </div>
+    </nav>
 
     @if(!empty($recommendation))
         <div class="mb-6 px-4 py-3 rounded-xl border border-brand bg-white">

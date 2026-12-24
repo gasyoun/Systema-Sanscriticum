@@ -8,6 +8,7 @@ use App\Jobs\SendZapisiBotMessageJob;
 use App\Models\Group;
 use App\Models\MarketingSetting;
 use App\Models\Schedule;
+use App\Support\Timezone;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -131,11 +132,13 @@ class PostClassLinkToGroupChat extends Command
 
     private function buildText(Schedule $schedule, string $link): string
     {
-        $title = htmlspecialchars($schedule->title ?: 'Занятие', ENT_QUOTES, 'UTF-8');
+        $title = htmlspecialchars(filled($schedule->title) ? $schedule->title : 'Занятие', ENT_QUOTES, 'UTF-8');
+        $link = htmlspecialchars($link, ENT_QUOTES, 'UTF-8');
+        $day = Timezone::reminderDay($schedule->start);
         $time = $schedule->start->format('H:i');
 
         return "🔔 <b>Скоро занятие</b>\n\n"
-            ."Намасте! Занятие <b>«{$title}»</b> начнется сегодня в <b>{$time}</b> (МСК).\n\n"
+            ."Намасте! Занятие <b>«{$title}»</b> начнется {$day} в <b>{$time}</b> (МСК).\n\n"
             ."<a href=\"{$link}\">Подключиться к занятию</a>";
     }
 }

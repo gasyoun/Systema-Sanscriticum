@@ -178,6 +178,7 @@ class CourseQuizResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('course:id,title,teacher_id'))
             ->columns([
                 Tables\Columns\TextColumn::make('course.title')
                     ->label('Курс')

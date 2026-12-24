@@ -93,11 +93,12 @@ function hindiTranscriptDrills() {
             <ul class="space-y-2">
                 @foreach($handouts as $handout)
                     <li class="flex items-center justify-between gap-3" data-testid="hindi-attachment-handout" data-extractable="{{ $handout['extractable'] ? '1' : '0' }}" data-reason="{{ $handout['reason'] ?? '' }}">
-                        <span class="min-w-0 truncate text-sm font-semibold text-gray-800">{{ $handout['name'] }}</span>
+                        <span class="min-w-0 break-words text-sm font-semibold text-gray-800">{{ $handout['name'] }}</span>
                         <a href="{{ $handout['url'] }}"
                            target="_blank"
                            rel="noopener"
                            class="shrink-0 text-sm font-extrabold text-brand hover:underline"
+                           aria-label="Открыть раздатку: {{ $handout['name'] }}"
                            data-testid="hindi-attachment-handout-link">
                             Открыть
                         </a>

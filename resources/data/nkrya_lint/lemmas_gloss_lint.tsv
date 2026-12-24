@@ -553,7 +553,7 @@ subhashita-beginner	divya	divyā		небесные	ok			3	небесный:A:3:5
 subhashita-beginner	dozA	doṣā		у кого побежденные привязанности и пороки	ok	phrase		3	победить:V:3:50.92 привязанность:S:3:14.16 порок:S:3:22.59			
 subhashita-beginner	doza	doṣeṇa		зло	ok			3	зло:S:3:77.16			
 subhashita-beginner	dru	dravati		быстро	ok			4	быстро:ADV:4:301.07			
-subhashita-beginner	duh	dogdhrī		доится	flag	inflected,rare	доиться	1	доиться:V:1:0.38	доить	4.33	2
+subhashita-beginner	duh	dogdhrī		доить	flag	soft_rare		2	доить:V:2:4.33			
 subhashita-beginner	duhitf	duhitrā		дочь	ok			4	дочь:S:4:193.59			
 subhashita-beginner	durbala	durbalā		слабый	ok			4	слабый:A:4:114.69			
 subhashita-beginner	dvija	dvije		дваждырожденный	flag	rare			дваждырожденный:A:-:-			
@@ -568,7 +568,7 @@ subhashita-beginner	go	gavā		коров	flag	inflected	корова	3	коро�
 subhashita-beginner	grIzma	grīṣmeṇa		лето	ok			4	лето:S:4:154.21			
 subhashita-beginner	grah	grahas		взяв	flag	inflected	взять	4	взять:V:4:611.30			
 subhashita-beginner	guRa	guṇāḥ		достоинства	ok			3	достоинство:S:3:76.86			
-subhashita-beginner	guRi	tādṛś		гуны	flag	rare		1	гун:S:1:0.98			
+subhashita-beginner	guRi	tādṛś		качества	ok			4	качество:S:4:203.77			
 subhashita-beginner	gur	gurau		прими	flag	inflected	принять	4	принять:V:4:376.80			
 subhashita-beginner	guru	guruṣu		гуру	flag	soft_rare		2	гуру:S:2:1.41			
 subhashita-beginner	hA	hāsyatām		оставив	flag	inflected	оставить	4	оставить:V:4:277.93			
@@ -603,7 +603,7 @@ subhashita-beginner	kAraRa	kāraṇam		причина	ok			4	причина:S:4:
 subhashita-beginner	kAvi	ke		кто	ok							
 subhashita-beginner	kAzWa	kāṣṭhe		дрова	ok			3	дрова:S:3:41.42			
 subhashita-beginner	ka	kasya		что	ok							
-subhashita-beginner	kaNkaRa	kaṅkaṇena		Канкану	flag	rare		1	канкан:S:1:0.65	браслет	7.09	2
+subhashita-beginner	kaNkaRa	kaṅkaṇena		браслет	flag	soft_rare		2	браслет:S:2:7.09			
 subhashita-beginner	kaTi	kathyate		говорить	ok			5	говорить:V:5:2148.62			
 subhashita-beginner	kal	kāle		время	ok			5	время:S:5:2030.75			
 subhashita-beginner	kaluza	kaluṣam		мутные	flag	inflected	мутный	3	мутный:A:3:22.69			
@@ -625,7 +625,7 @@ subhashita-beginner	kroDa	krodhāt		гнев	ok			3	гнев:S:3:43.98
 subhashita-beginner	ku	ko		почва	ok			3	почва:S:3:67.87			
 subhashita-beginner	kuRqi	kuṇḍe			empty							
 subhashita-beginner	kuSala	kuśalā		искусен	flag	inflected	искусный	3	искусный:A:3:12.86			
-subhashita-beginner	kukkura	kukkura		куккуры	flag	rare			куккура:S:-:-			
+subhashita-beginner	kukkura	kukkura		собаки	ok			4	собака:S:4:156.66			
 subhashita-beginner	kula	kule		род	ok			4	род:S:4:226.51			
 subhashita-beginner	kup	kupyanti		разгневался	flag	inflected,soft_rare	разгневаться	2	разгневаться:V:2:2.03			
 subhashita-beginner	kva	kva		где	ok			5	где:ADV:5:1166.88			
@@ -639,7 +639,7 @@ subhashita-beginner	locana	locanam		глазами	flag	inflected	глаз	4	г�
 subhashita-beginner	lok	loke		в мире	ok	phrase		4	мир:S:4:667.85			
 subhashita-beginner	luB	lobhitar		жадный	ok			3	жадный:A:3:15.38			
 subhashita-beginner	mA	me		не	ok							
-subhashita-beginner	mAlatI	mālatī		малати	flag	rare			малатить:V:-:-	жасмин	2.32	2
+subhashita-beginner	mAlatI	mālatī		жасмин	flag	soft_rare		2	жасмин:S:2:2.32			
 subhashita-beginner	mAnava	mānavāḥ		человек	ok			5	человек:S:5:2888.63			
 subhashita-beginner	mUka	mūka		немые	ok			3	немой:A:3:15.44			
 subhashita-beginner	mUli	mūlam		имеющий корень	ok	phrase		3	иметь:V:5:1028.29 корень:S:3:68.73			

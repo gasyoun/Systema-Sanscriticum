@@ -14,6 +14,21 @@ class SearchResultsTermsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_search_treats_canonical_unicode_spellings_equally(): void
+    {
+        $teacher = Teacher::factory()->create(['name' => 'Эдгар Лейтан']);
+        Course::factory()->create(['title' => 'A. Йога Ātmā', 'slug' => 'unicode-composed', 'teacher_id' => $teacher->id, 'is_visible' => true]);
+        Course::factory()->create(['title' => 'B. Йога Ātmā', 'slug' => 'unicode-decomposed', 'teacher_id' => $teacher->id, 'is_visible' => true]);
+        Course::factory()->create(['title' => 'С. Иога Atma', 'slug' => 'unicode-different', 'is_visible' => true]);
+        $expected = ['/k/unicode-composed', '/k/unicode-decomposed'];
+
+        foreach (['йога', 'йога', 'ātmā', 'ātmā', 'йога Лейтан', 'йога Лейтан'] as $query) {
+            $this->get('/poisk/'.rawurlencode($query))->assertOk()
+                ->assertViewHas('q', $query)
+                ->assertViewHas('courses', static fn (Collection $courses): bool => $courses->pluck('url')->all() === $expected);
+        }
+    }
+
     public function test_course_search_combines_topic_and_teacher_without_changing_index_visibility(): void
     {
         $teacher = Teacher::factory()->create(['name' => 'Эдгар Лейтан']);

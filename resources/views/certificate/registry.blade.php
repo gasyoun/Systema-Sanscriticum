@@ -26,20 +26,21 @@
         <div class="flex flex-wrap items-center gap-3 mb-6">
             @foreach(['date' => 'По дате', 'name' => 'По алфавиту', 'group' => 'По группам'] as $key => $label)
                 <a href="{{ route('certificate.registry', array_filter(['sort' => $key, 'course' => $filters['course'], 'year' => $filters['year']])) }}"
+                   @if($sort === $key) aria-current="page" @endif
                    class="px-4 py-2 rounded-full text-sm font-bold transition-colors {{ $sort === $key ? 'bg-brand text-white' : 'bg-[#111622] border border-[#1F2636] text-slate-300 hover:border-brand' }}">
                     {{ $label }}
                 </a>
             @endforeach
 
-            <form method="GET" action="{{ route('certificate.registry') }}" class="flex flex-wrap items-center gap-2 ml-auto">
+            <form method="GET" action="{{ route('certificate.registry') }}" class="flex min-w-0 max-w-full flex-wrap items-center gap-2 ml-auto">
                 <input type="hidden" name="sort" value="{{ $sort }}">
-                <select name="course" class="bg-[#111622] border border-[#1F2636] text-slate-300 text-sm rounded-xl px-3 py-2">
+                <select name="course" aria-label="Курс" class="min-w-0 max-w-full bg-[#111622] border border-[#1F2636] text-slate-300 text-sm rounded-xl px-3 py-2">
                     <option value="">Все курсы</option>
                     @foreach($courses as $course)
                         <option value="{{ $course->slug }}" @selected($filters['course'] === $course->slug)>{{ $course->title }}</option>
                     @endforeach
                 </select>
-                <select name="year" class="bg-[#111622] border border-[#1F2636] text-slate-300 text-sm rounded-xl px-3 py-2">
+                <select name="year" aria-label="Год выдачи" class="bg-[#111622] border border-[#1F2636] text-slate-300 text-sm rounded-xl px-3 py-2">
                     <option value="">Все годы</option>
                     @foreach($years as $year)
                         <option value="{{ $year }}" @selected((int) ($filters['year'] ?? 0) === $year)>{{ $year }}</option>

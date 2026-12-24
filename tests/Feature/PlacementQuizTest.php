@@ -45,7 +45,10 @@ class PlacementQuizTest extends TestCase
 
         $this->get(route('placement.quiz.show'))
             ->assertOk()
-            ->assertSee('Насколько вы знакомы с деванагари и санскритом?');
+            ->assertSee('Насколько вы знакомы с деванагари и санскритом?')
+            ->assertSee('Не удалось сохранить уровень')
+            ->assertSee('Повторить сохранение')
+            ->assertSee(':disabled="saving"', false);
     }
 
     /** @test */

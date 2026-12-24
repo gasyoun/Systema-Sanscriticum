@@ -52,3 +52,18 @@ test('successful empty and non-empty scenes still open the board', async () => {
     const existing = await loadBoard({ scene: { elements } });
     assert.deepEqual(existing.rendered.initialData.elements, elements);
 });
+
+test('saved board background is restored, default white is retained for absent values', async () => {
+    const elements = [{ id: 'existing-stroke' }];
+    for (const [appState, expected] of [
+        [{ viewBackgroundColor: '#fff4d8' }, '#fff4d8'],
+        [{ viewBackgroundColor: '' }, '#ffffff'],
+        [{ viewBackgroundColor: '   ' }, '#ffffff'],
+        [{ viewBackgroundColor: null }, '#ffffff'],
+        [undefined, '#ffffff'],
+    ]) {
+        const { rendered } = await loadBoard({ scene: { elements, appState } });
+        assert.equal(rendered.initialData.appState.viewBackgroundColor, expected);
+        assert.deepEqual(rendered.initialData.elements, elements);
+    }
+});

@@ -13,6 +13,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Клипы, нарезанные n8n/ffmpeg из AI-таймкодов лекций (H1452, Wave 4). Строки
@@ -73,6 +74,7 @@ class LectureClipResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('lesson:id,title'))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('lesson.title')->label('Лекция')->searchable()->wrap(),

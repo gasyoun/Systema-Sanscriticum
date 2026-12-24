@@ -193,4 +193,36 @@ class CertificateRegistryTest extends TestCase
         $this->get('/sertifikaty?sort=name&page=2')
             ->assertRedirect('/sertifikat?page=2&sort=name');
     }
+
+    public function test_registry_filters_have_names_and_sort_announces_current_choice(): void
+    {
+        $year = (string) now()->year;
+        $this->cert('Синтетический участник');
+        $sortLabels = ['date' => 'По дате', 'name' => 'По алфавиту', 'group' => 'По группам'];
+
+        foreach ($sortLabels as $sort => $unused) {
+            $params = ['course' => $this->course->slug, 'year' => $year];
+            if ($sort !== 'date') {
+                $params['sort'] = $sort;
+            }
+            $response = $this->get(route('certificate.registry', $params))->assertOk();
+            $crawler = new Crawler($response->getContent());
+
+            $course = $crawler->filter('select[name="course"]');
+            $yearFilter = $crawler->filter('select[name="year"]');
+            $this->assertSame('Курс', $course->attr('aria-label'));
+            $this->assertSame('Год выдачи', $yearFilter->attr('aria-label'));
+            $this->assertSame($this->course->slug, $course->filter('option[selected]')->attr('value'));
+            $this->assertSame($year, $yearFilter->filter('option[selected]')->attr('value'));
+            $this->assertSame($sort, $crawler->filter('input[name="sort"]')->attr('value'));
+
+            foreach ($sortLabels as $key => $label) {
+                $link = $crawler->selectLink($label);
+                $this->assertCount(1, $link);
+                $this->assertSame($key === $sort ? 'page' : null, $link->attr('aria-current'));
+                parse_str((string) parse_url($link->attr('href'), PHP_URL_QUERY), $query);
+                $this->assertEquals(['sort' => $key, 'course' => $this->course->slug, 'year' => $year], $query);
+            }
+        }
+    }
 }

@@ -8,17 +8,18 @@
             В расписании нет занятий в пределах {{ $windowDays }} дней от сегодня.
         </p>
     @else
-        <div class="overflow-x-auto rounded-xl ring-1 ring-gray-950/5 dark:ring-white/10">
+        <div role="region" aria-label="Ход курсов по блокам" tabindex="0" class="overflow-x-auto rounded-xl ring-1 ring-gray-950/5 dark:ring-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 dark:focus-visible:outline-primary-400">
             <table class="w-full text-sm">
+                <caption class="sr-only">Ход курсов по блокам</caption>
                 <thead class="bg-gray-50 dark:bg-white/5 text-gray-600 dark:text-gray-300">
                     <tr>
-                        <th class="px-4 py-2 text-left font-semibold">Курс</th>
-                        <th class="px-4 py-2 text-left font-semibold">Поток</th>
-                        <th class="px-4 py-2 text-left font-semibold">Блок</th>
-                        <th class="px-4 py-2 text-left font-semibold">Занятие в блоке</th>
-                        <th class="px-4 py-2 text-left font-semibold">Занятие курса</th>
-                        <th class="px-4 py-2 text-left font-semibold">Прошло последнее</th>
-                        <th class="px-4 py-2 text-left font-semibold">Следующее</th>
+                        <th scope="col" class="px-4 py-2 text-left font-semibold">Курс</th>
+                        <th scope="col" class="px-4 py-2 text-left font-semibold">Поток</th>
+                        <th scope="col" class="px-4 py-2 text-left font-semibold">Блок</th>
+                        <th scope="col" class="px-4 py-2 text-left font-semibold">Занятие в блоке</th>
+                        <th scope="col" class="px-4 py-2 text-left font-semibold">Занятие курса</th>
+                        <th scope="col" class="px-4 py-2 text-left font-semibold">Прошло последнее</th>
+                        <th scope="col" class="px-4 py-2 text-left font-semibold">Следующее</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-white/10">
