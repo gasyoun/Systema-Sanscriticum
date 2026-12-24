@@ -73,7 +73,9 @@ class TeacherVacationResource extends Resource
                 TextColumn::make('on_vacation_until')
                     ->label('По')
                     ->date('d.m.Y')
-                    ->placeholder('уточняется'),
+                    ->placeholder(fn (Teacher $record): string => $record->on_vacation_from === null
+                        ? '—'
+                        : 'уточняется'),
                 TextColumn::make('vacation_state')
                     ->label('Статус')
                     ->badge()

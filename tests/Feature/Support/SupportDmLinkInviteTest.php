@@ -119,7 +119,7 @@ class SupportDmLinkInviteTest extends TestCase
         $get->assertOk();
         $get->assertSee('Ваша почта');
 
-        $post = $this->post('/support/link/'.$plaintext, ['email' => 'STUDENT@example.com']);
+        $post = $this->actingAs($user)->post('/support/link/'.$plaintext, ['email' => 'STUDENT@example.com']);
         $post->assertRedirect();
 
         /** @var TelegramSupportContact $contact */
@@ -165,6 +165,19 @@ class SupportDmLinkInviteTest extends TestCase
             ->where('event_type', SupportDmAutoReply::EVENT_SENT)
             ->first();
         $this->assertNotNull($sentEvent, 'dm_auto_sent должен появиться после связывания');
+    }
+
+    public function test_existing_email_without_owner_session_does_not_link(): void
+    {
+        [$account, $contact] = $this->makeContactScenario();
+        $victim = User::factory()->create(['email' => 'victim@example.com']);
+        $plaintext = $contact->issueLinkToken(336);
+
+        $this->post('/support/link/'.$plaintext, ['email' => 'victim@example.com'])
+            ->assertRedirect();
+
+        $this->assertNull($contact->refresh()->linked_user_id);
+        $this->assertSame($victim->id, User::query()->where('email', 'victim@example.com')->value('id'));
     }
 
     public function test_unknown_email_creates_passwordless_user_uniformly(): void
