@@ -42,6 +42,27 @@ class VkMagnetCallbackTest extends TestCase
     }
 
     /** @test */
+    public function confirmation_query_does_not_bypass_secret_for_json_message(): void
+    {
+        Bus::fake();
+
+        $this->call(
+            'POST',
+            '/api/webhooks/vk-magnet?type=confirmation',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/x-www-form-urlencoded'],
+            json_encode([
+                'type' => 'message_new',
+                'object' => ['message' => ['from_id' => 1, 'text' => 'hi']],
+            ], JSON_THROW_ON_ERROR)
+        )->assertStatus(403);
+
+        Bus::assertNotDispatched(ProcessVkMagnetCallback::class);
+    }
+
+    /** @test */
     public function rejects_message_with_wrong_secret(): void
     {
         $this->postJson('/api/webhooks/vk-magnet', [
