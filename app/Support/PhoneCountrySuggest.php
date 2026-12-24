@@ -76,10 +76,12 @@ final class PhoneCountrySuggest
             return null;
         }
 
+        $explicitInternational = str_starts_with(ltrim($phone), '+');
         $digits = preg_replace('/\D+/', '', $phone) ?? '';
 
         // Международный префикс «00» срезаем.
         if (str_starts_with($digits, '00')) {
+            $explicitInternational = true;
             $digits = substr($digits, 2);
         }
 
@@ -90,10 +92,10 @@ final class PhoneCountrySuggest
             return 'Россия';
         }
 
-        // Остальные «8…» — не матчится вовсе: транковая восьмёрка без
+        // Остальные неявные «8…» не матчатся: транковая восьмёрка без
         // российского формата (например, «8 41…») могла бы ложно упасть
         // во Вьетнам (+84) или Швейцарию (+41); никаких догадок.
-        if (str_starts_with($digits, '8')) {
+        if (! $explicitInternational && str_starts_with($digits, '8')) {
             return null;
         }
 

@@ -84,13 +84,16 @@ class DictionarySeoWave1Test extends TestCase
 
         // List uses the diacritic IAST form; the command must resolve it to the same
         // slug (atman) the URL uses.
-        $listPath = tempnam(sys_get_temp_dir(), 'core').'.txt';
-        file_put_contents($listPath, "# curated core\nātman\n; comment\n");
+        $listPath = tempnam(sys_get_temp_dir(), 'core');
+        $this->assertIsString($listPath);
+        try {
+            file_put_contents($listPath, "# curated core\nātman\n; comment\n");
 
-        $this->artisan('dictionary:mark-core-indexable', ['file' => $listPath])
-            ->assertSuccessful();
-
-        @unlink($listPath);
+            $this->artisan('dictionary:mark-core-indexable', ['file' => $listPath])
+                ->assertSuccessful();
+        } finally {
+            @unlink($listPath);
+        }
 
         $this->assertTrue($core->fresh()->is_indexable);
         $this->assertFalse($notCore->fresh()->is_indexable);
@@ -102,13 +105,16 @@ class DictionarySeoWave1Test extends TestCase
         $a = $this->word(['iast' => 'ātman', 'devanagari' => 'आत्मन्', 'is_indexable' => true]);
         $b = $this->word(['iast' => 'dharma', 'devanagari' => 'धर्म', 'is_indexable' => true]);
 
-        $listPath = tempnam(sys_get_temp_dir(), 'core').'.txt';
-        file_put_contents($listPath, "dharma\n"); // ātman dropped from the list
+        $listPath = tempnam(sys_get_temp_dir(), 'core');
+        $this->assertIsString($listPath);
+        try {
+            file_put_contents($listPath, "dharma\n"); // ātman dropped from the list
 
-        $this->artisan('dictionary:mark-core-indexable', ['file' => $listPath, '--reset' => true])
-            ->assertSuccessful();
-
-        @unlink($listPath);
+            $this->artisan('dictionary:mark-core-indexable', ['file' => $listPath, '--reset' => true])
+                ->assertSuccessful();
+        } finally {
+            @unlink($listPath);
+        }
 
         $this->assertFalse($a->fresh()->is_indexable); // demoted back to noindex
         $this->assertTrue($b->fresh()->is_indexable);
