@@ -33,7 +33,14 @@ class TeacherLoadByDirectionChart extends ChartWidget
 
     protected function getData(): array
     {
-        $teachers = Teacher::query()->orderBy('name')->get(['id', 'name']);
+        $teachers = Teacher::query()->orderBy('name');
+        $user = auth()->user();
+        // Таблица страницы уже режет преподавателя до своей строки.
+        // График на той же странице не должен подписывать чужие имена.
+        if ($user && $user->isTeacher() && ! $user->isAdminLike()) {
+            $teachers->whereKey($user->teacher_id ?? 0);
+        }
+        $teachers = $teachers->get(['id', 'name']);
         $directions = Category::query()->orderBy('sort_order')->get(['id', 'name']);
         $counts = $teachers->isEmpty() || $directions->isEmpty() ? [] : $this->countsByDirection();
 
