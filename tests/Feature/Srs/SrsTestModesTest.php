@@ -360,6 +360,217 @@ class SrsTestModesTest extends TestCase
         );
     }
 
+    public function test_pairs_does_not_grade_a_round_twice_across_tabs(): void
+    {
+        $this->freezeTime();
+        $ids = $this->makeDeckWithCards(3)->cards()->orderBy('id')->pluck('id');
+        $user = User::factory()->create();
+        $first = Livewire::actingAs($user)->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $second = Livewire::actingAs($user)->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        foreach ([$first, $second] as $tab) {
+            foreach ($ids as $id) {
+                $tab->call('selectPairLeft', $id)->call('selectPairRight', $id);
+            }
+            $tab->assertSet('pairLeft', [])->assertSee('На сегодня все!');
+            $this->assertDatabaseCount('srs_review_logs', 3);
+        }
+    }
+
+    public function test_speed_pause_survives_another_tab_advancing_the_queue(): void
+    {
+        $this->freezeTime();
+        $ids = $this->makeDeckWithCards(3)->cards()->orderBy('id')->pluck('id');
+        $user = User::factory()->create();
+        $first = Livewire::actingAs($user)->withQueryParams(['mode' => 'speed'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $second = Livewire::actingAs($user)->withQueryParams(['mode' => 'speed'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $first->call('speedTimeout', $ids[0])->call('$refresh')->assertSet('speedPaused', true);
+        $second->call('speedTimeout', $ids[0])->assertSet('speedPaused', false);
+        $this->assertDatabaseCount('srs_review_logs', 1);
+        $this->assertDatabaseHas('srs_review_logs', ['card_id' => $ids[0], 'rating' => Rating::Again->value]);
+        $second->call('grade', Rating::Good->value, $ids[1]);
+        $first->call('$refresh')->assertViewHas('card', fn ($card) => $card?->id === $ids[2])
+            ->assertSet('speedPaused', true)->assertSee('Продолжить')->assertDontSeeHtml('wire:key="speed-clock-')
+            ->call('speedTimeout', $ids[2])->assertSet('speedPaused', true)
+            ->call('resumeSpeed')->assertSet('speedPaused', false)->assertSeeHtml('wire:key="speed-clock-'.$ids[2].'"');
+        $this->assertDatabaseCount('srs_review_logs', 2);
+        $this->assertDatabaseHas('srs_review_logs', ['card_id' => $ids[1], 'rating' => Rating::Good->value]);
+        $this->assertDatabaseMissing('srs_review_logs', ['card_id' => $ids[2]]);
+        $first->call('speedTimeout', $ids[2]);
+        $this->assertDatabaseCount('srs_review_logs', 3);
+        $this->assertDatabaseHas('srs_review_logs', ['card_id' => $ids[2], 'rating' => Rating::Again->value]);
+    }
+
+    public function test_refresh_keeps_reveal_and_draft_only_for_the_same_card(): void
+    {
+        $ids = $this->makeDeckWithCards(2)->cards()->orderBy('id')->pluck('id');
+        $user = User::factory()->create();
+        $classic = Livewire::actingAs($user)->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->call('reveal')->call('$refresh')->assertSet('revealed', true);
+        $typing = Livewire::actingAs($user)->withQueryParams(['mode' => 'typing'])
+            ->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->set('typedAnswer', 'бог')->call('$refresh')->assertSet('typedAnswer', 'бог');
+        Livewire::actingAs($user)->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->call('grade', Rating::Good->value, $ids[0]);
+        foreach ([$classic, $typing] as $tab) {
+            $tab->call('$refresh')->assertViewHas('card', fn ($card) => $card?->id === $ids[1]);
+        }
+        $this->assertSame([false, ''], [$classic->get('revealed'), $typing->get('typedAnswer')]);
+        $this->assertDatabaseCount('srs_review_logs', 1);
+    }
+
+    public function test_mc_refresh_replaces_choices_after_another_tab_advances(): void
+    {
+        $ids = $this->makeDeckWithCards(3)->cards()->orderBy('id')->pluck('id');
+        $user = User::factory()->create();
+        $tab = Livewire::actingAs($user)->withQueryParams(['mode' => 'mc'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $original = $tab->get('mcChoices');
+        $tab->call('$refresh')->assertSet('mcChoices', $original);
+        Livewire::actingAs($user)->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->call('grade', Rating::Good->value, $ids[0]);
+        $tab->call('$refresh')->assertViewHas('card', fn ($card) => $card?->id === $ids[1]);
+        $choices = $tab->get('mcChoices');
+        $index = array_search('истина', array_column($choices, 'text'), true);
+        $this->assertNotFalse($index);
+        $this->assertTrue($choices[$index]['correct']);
+        $tab->call('chooseMc', $index, $ids[1]);
+        $this->assertDatabaseHas('srs_review_logs', ['card_id' => $ids[1], 'rating' => Rating::Good->value]);
+    }
+
+    public function test_empty_deck_does_not_claim_a_completed_review(): void
+    {
+        $deck = $this->makeDeckWithCards(0);
+        Livewire::actingAs(User::factory()->create())
+            ->test(SrsReview::class, ['slug' => $deck->slug])
+            ->assertViewHas('card', null)
+            ->assertDontSee('Вы повторили все карточки')
+            ->assertSee('Сейчас нет карточек для повторения.');
+        $this->assertDatabaseCount('srs_review_logs', 0);
+    }
+
+    public function test_mc_samples_once_when_no_alternatives_exist_and_refresh_retries(): void
+    {
+        $deck = $this->makeDeckWithCards(2);
+        $second = $deck->cards()->latest('id')->firstOrFail();
+        $second->update(['fields' => ['iast' => 'sura', 'translation' => 'бог']]);
+        $user = User::factory()->create();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $round = Livewire::actingAs($user)->withQueryParams(['mode' => 'mc'])
+                ->test(SrsReview::class, ['slug' => 'test-deck'])->assertSet('mcChoices', []);
+            $samples = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'srs_cards')
+                && str_contains($query['query'], '"deck_id" = ? and "id" != ?'));
+        } finally {
+            DB::disableQueryLog();
+        }
+        $this->assertCount(1, $samples);
+        $second->update(['fields' => ['iast' => 'satya', 'translation' => 'истина']]);
+        $round->call('$refresh')->assertSee('Выберите перевод')->assertSee('истина');
+    }
+
+    public function test_mc_offers_classic_when_only_the_correct_answer_remains(): void
+    {
+        $cards = $this->makeDeckWithCards(2)->cards()->orderBy('id')->get();
+        $cards[0]->update(['fields' => ['iast' => 'deva', 'translation' => 'одно слово']]);
+        $cards[1]->update(['fields' => ['iast' => 'sura', 'translation' => 'одно  слово']]);
+        Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'mc'])
+            ->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->assertSet('mcChoices', [])->assertSee('Перейти в классику')
+            ->assertDontSee('Выберите перевод')->assertDontSeeHtml('wire:click="chooseMc(')
+            ->assertSee('Не удалось подобрать варианты ответа.')
+            ->call('chooseMc', 0, $cards[0]->id)->call('setMode', 'classic')
+            ->assertSet('mode', 'classic')->assertRedirect(url('/dvaram/koloda/test-deck'));
+        $this->assertDatabaseCount('srs_review_logs', 0);
+    }
+
+    public function test_mc_choices_distinguish_numeric_strings_and_collapse_html_spaces(): void
+    {
+        $cards = $this->makeDeckWithCards(6)->cards()->orderBy('id')->get();
+        foreach (['два слова', "два\t слова", 'для всех', 'для  всех', '0', '00'] as $i => $answer) {
+            $cards[$i]->update(['fields' => ['front' => 'word'.$i, 'translation' => $answer]]);
+        }
+        $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'mc'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $round->assertSee('Выберите перевод')->assertDontSee('Не удалось подобрать варианты ответа.');
+        $labels = array_column($round->get('mcChoices'), 'text');
+        sort($labels, SORT_STRING);
+        $this->assertSame(['0', '00', 'два слова', 'для всех'], $labels);
+    }
+
+    public function test_pairs_can_skip_a_conflicting_first_card(): void
+    {
+        $cards = $this->makeDeckWithCards(3)->cards()->orderBy('id')->get();
+        $cards[1]->update(['fields' => ['iast' => 'sura', 'translation' => 'бог']]);
+        $cards[2]->update(['fields' => ['devanagari' => 'देव', 'translation' => 'божество']]);
+        $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $this->assertCount(2, $round->get('pairLeft'));
+    }
+
+    public function test_pairs_ignore_collapsed_spaces(): void
+    {
+        $cards = $this->makeDeckWithCards(2)->cards()->orderBy('id')->get();
+        $cards[0]->update(['fields' => ['front' => '0', 'translation' => 'два слова']]);
+        $cards[1]->update(['fields' => ['front' => '1', 'translation' => 'два  слова']]);
+        $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        $this->assertCount(0, $round->get('pairRight'));
+    }
+
+    public function test_pairs_keep_partners_for_three_identical_translations(): void
+    {
+        $cards = $this->makeDeckWithCards(6)->cards()->orderBy('id')->get();
+        foreach (['sura', 'amara'] as $index => $word) {
+            $cards[$index + 1]->update(['fields' => ['iast' => $word, 'translation' => 'бог']]);
+        }
+        $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        for ($i = 0; $i < 3; $i++) {
+            $items = $round->get('pairLeft');
+            $this->assertCount(2, $items);
+            foreach ($items as $item) {
+                $round->call('selectPairLeft', $item['id'])->call('selectPairRight', $item['id']);
+            }
+        }
+        $this->assertDatabaseCount('srs_review_logs', 6);
+    }
+
+    public function test_pairs_offer_classic_without_grading_identical_prompts(): void
+    {
+        $cards = $this->makeDeckWithCards(2)->cards()->orderBy('id')->get();
+        $cards[1]->update(['fields' => ['devanagari' => 'देव', 'translation' => 'божество']]);
+        Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck'])
+            ->assertSet('pairLeft', [])->assertSet('pairRight', [])
+            ->assertSee('Перейти в классику');
+        $this->assertDatabaseCount('srs_review_logs', 0);
+    }
+
+    public function test_pairs_separate_identical_answers_across_rounds(): void
+    {
+        $cards = $this->makeDeckWithCards(4)->cards()->orderBy('id')->get();
+        $cards[1]->update(['fields' => ['iast' => 'sura', 'translation' => 'бог']]);
+        $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        foreach ([0, 1] as $batch) {
+            $this->assertSame(1, collect($round->get('pairRight'))->where('text', 'бог')->count());
+            $items = $round->get('pairLeft');
+            $this->assertCount(2, $items);
+            foreach ($items as $item) {
+                $round->call('selectPairLeft', $item['id'])->call('selectPairRight', $item['id']);
+            }
+            $this->assertDatabaseCount('srs_review_logs', ($batch + 1) * 2);
+        }
+        foreach ($cards as $card) {
+            $this->assertDatabaseHas('srs_review_logs', ['card_id' => $card->id]);
+        }
+    }
+
     public function test_pairs_retry_clears_previous_error_without_grading(): void
     {
         $ids = $this->makeDeckWithCards(2)->cards()->orderBy('id')->pluck('id');

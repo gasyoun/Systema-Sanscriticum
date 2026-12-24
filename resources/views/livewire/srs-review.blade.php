@@ -230,20 +230,21 @@
             {{-- MC choices --}}
             @if($mode === 'mc')
                 <div class="px-6 sm:px-10 py-6 border-t border-gray-100 space-y-3">
-                    <p class="text-sm font-bold text-gray-400 text-center mb-2">Выберите перевод</p>
-                    @foreach($mcChoices as $i => $choice)
+                    @forelse($mcChoices as $i => $choice)
+                        @if($loop->first)
+                            <p class="text-sm font-bold text-gray-700 text-center mb-2">Выберите перевод</p>
+                        @endif
                         <button type="button"
                                 wire:click="chooseMc({{ $i }}, {{ $card->id }})"
                                 wire:loading.attr="disabled"
                                 class="w-full text-left px-5 py-4 rounded-2xl border border-gray-100 bg-white hover:border-brand hover:bg-orange-50 font-semibold text-gray-800 transition-colors">
                             {{ $choice['text'] }}
                         </button>
-                    @endforeach
-                    @if(count($mcChoices) === 0)
-                        <p class="text-center text-gray-500 text-sm">Нужно больше карточек в колоде для вариантов ответа.</p>
+                    @empty
+                        <p class="text-center text-gray-600 text-sm">Не удалось подобрать варианты ответа.</p>
                         <button type="button" wire:click="setMode('classic')"
                                 class="w-full py-3 text-brand font-bold">Перейти в классику</button>
-                    @endif
+                    @endforelse
                 </div>
             @endif
 
@@ -354,7 +355,7 @@
                 <p class="text-gray-500">Карточки попадают сюда после ошибок (lapses &gt; 0). Повторите колоду в классике.</p>
             @else
                 <h3 class="text-xl font-bold text-gray-900 mb-2">На сегодня все!</h3>
-                <p class="text-gray-500">Вы повторили все карточки, которые были готовы. Загляните позже.</p>
+                <p class="text-gray-600">Сейчас нет карточек для повторения. Загляните позже.</p>
             @endif
         </div>
     @endif

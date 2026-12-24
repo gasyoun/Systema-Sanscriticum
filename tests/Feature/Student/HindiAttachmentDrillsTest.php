@@ -80,6 +80,70 @@ class HindiAttachmentDrillsTest extends TestCase
             ->assertJson(['ok' => true, 'item_id' => $translate['id']]);
     }
 
+    public function test_malformed_attachment_entries_do_not_break_drill_page(): void
+    {
+        config([
+            'features.hindi_attachment_drills' => true,
+            'features.hindi_transcript_drills' => false,
+        ]);
+        [$user, $course, $lesson] = $this->seedHindiLesson();
+        $first = $this->putFixtureTxt('lesson_materials/fixture-valid.txt');
+        $second = $this->putFixtureTxt('homework-prompts/fixture-valid-homework.txt');
+        $lesson->forceFill([
+            'attachments' => [$first],
+            'homework_attachments' => [['name' => $second]],
+        ])->saveQuietly();
+        $expected = app(HindiAttachmentDrills::class)->itemsFor($lesson->fresh());
+        $this->assertNotEmpty($expected);
+
+        $lesson->forceFill([
+            'attachments' => [
+                ['path' => ['nested', 'not-a-path']],
+                $first,
+                ['name' => ['invalid']],
+                123,
+                null,
+                true,
+            ],
+            'homework_attachments' => [
+                ['path' => []],
+                ['name' => $second],
+            ],
+        ])->saveQuietly();
+
+        $response = $this->actingAs($user)
+            ->get(route('student.lesson.drills', [$course->slug, $lesson->id]))
+            ->assertOk()
+            ->assertSee('Как по-русски: kitāb', false);
+
+        $links = (new Crawler($response->getContent()))
+            ->filter('[data-testid="hindi-attachment-handout-link"]');
+        $this->assertCount(2, $links);
+        $this->assertSame(
+            [asset('storage/'.$first), asset('storage/'.$second)],
+            $links->each(fn (Crawler $link): ?string => $link->attr('href'))
+        );
+        $this->assertSame([
+            ['path' => $first, 'source' => HindiAttachmentTextExtractor::SOURCE_ATTACHMENTS],
+            ['path' => $second, 'source' => HindiAttachmentTextExtractor::SOURCE_HOMEWORK],
+        ], app(HindiAttachmentTextExtractor::class)->listedPaths($lesson->fresh()));
+        $this->assertSame($expected, app(HindiAttachmentDrills::class)->itemsFor($lesson->fresh()));
+    }
+
+    public function test_legacy_string_attachment_path_normalization_is_unchanged(): void
+    {
+        $lesson = (new Lesson)->forceFill([
+            'attachments' => [' /lesson_materials\\first.txt ', ['path' => '/second.txt', 'name' => 'ignored.txt']],
+            'homework_attachments' => [['name' => '/homework-prompts/third.txt'], ['path' => null, 'name' => 'fourth.txt']],
+        ]);
+        $this->assertSame([
+            ['path' => 'lesson_materials/first.txt', 'source' => HindiAttachmentTextExtractor::SOURCE_ATTACHMENTS],
+            ['path' => 'second.txt', 'source' => HindiAttachmentTextExtractor::SOURCE_ATTACHMENTS],
+            ['path' => 'homework-prompts/third.txt', 'source' => HindiAttachmentTextExtractor::SOURCE_HOMEWORK],
+            ['path' => 'fourth.txt', 'source' => HindiAttachmentTextExtractor::SOURCE_HOMEWORK],
+        ], app(HindiAttachmentTextExtractor::class)->listedPaths($lesson));
+    }
+
     public function test_fixture_docx_yields_items(): void
     {
         config(['features.hindi_attachment_drills' => true]);

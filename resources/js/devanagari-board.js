@@ -24,7 +24,10 @@ if (mount) {
 
     Promise.all([
         import('@excalidraw/excalidraw'),
-        fetch(libraryUrl).then((r) => (r.ok ? r.json() : { libraryItems: [] })),
+        fetch(libraryUrl)
+            .then((r) => (r.ok ? r.json() : { libraryItems: [] }))
+            .then((payload) => (payload && Array.isArray(payload.libraryItems) ? payload : { libraryItems: [] }))
+            .catch(() => ({ libraryItems: [] })),
         fetch(sceneUrl, { headers: { Accept: 'application/json' } }).then((response) => {
             if (!response.ok) throw new Error('Scene request failed: ' + response.status);
             return response.json();

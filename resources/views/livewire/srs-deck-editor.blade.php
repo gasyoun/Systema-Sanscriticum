@@ -37,8 +37,8 @@
     @else
         {{-- Deck picker --}}
         <div class="mb-4">
-            <label class="block text-sm font-bold text-gray-500 mb-2">Колода</label>
-            <select wire:model.live="deckId"
+            <label for="srs-editor-deck" class="block text-sm font-bold text-gray-500 mb-2">Колода</label>
+            <select id="srs-editor-deck" wire:model.live="deckId"
                     class="w-full px-4 py-3 bg-gray-50 border-transparent rounded-xl text-gray-700 focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all font-medium">
                 @foreach($decks as $d)
                     <option value="{{ $d->id }}">{{ $d->name }} ({{ $d->cards_count }})</option>
@@ -129,7 +129,7 @@
                     <div wire:key="card-{{ $card->id }}" class="px-5 py-3 border-b border-gray-50 flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <div class="font-bold text-gray-900 truncate">
-                                {{ $f['devanagari'] ?? '' }}
+                                {{ blank($f['devanagari'] ?? null) && blank($f['iast'] ?? null) ? ($f['cyrillic'] ?? '') : ($f['devanagari'] ?? '') }}
                                 @if(!empty($f['iast']))
                                     <span class="text-gray-500 font-medium">{{ $f['iast'] }}</span>
                                 @endif

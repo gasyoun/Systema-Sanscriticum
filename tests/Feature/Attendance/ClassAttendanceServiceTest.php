@@ -179,6 +179,74 @@ class ClassAttendanceServiceTest extends TestCase
         $this->assertSame('present', $matrix['status'][$student->id][$s->id]);
     }
 
+    public function test_group_matrix_hydrates_only_its_students_and_required_pair_columns(): void
+    {
+        $course = Course::factory()->create();
+        $group = Group::create(['name' => 'Fixture group']);
+        $group->courses()->attach($course->id);
+        $present = User::factory()->create(['name' => 'A matrix present']);
+        $clicked = User::factory()->create(['name' => 'B matrix clicked']);
+        $other = User::factory()->create(['name' => 'Outside matrix']);
+        $group->users()->attach([$clicked->id, $present->id]);
+        $wide = Schedule::create([
+            'title' => 'Wide fixture', 'start' => now()->subDays(2), 'course_id' => $course->id,
+        ]);
+        $own = Schedule::create([
+            'title' => 'Own fixture', 'start' => now()->subDay(), 'group_id' => $group->id,
+        ]);
+
+        foreach ([$present, $other] as $user) {
+            for ($i = 0; $i < 10; $i++) {
+                WebinarAttendance::create([
+                    'schedule_id' => $wide->id, 'user_id' => $user->id,
+                    'zoom_participant_uuid' => "fixture-{$user->id}-{$i}",
+                    'name' => $user->name,
+                ]);
+            }
+            ScheduleJoinClick::record($wide->id, $user->id, 'cabinet');
+        }
+        ScheduleJoinClick::record($own->id, $clicked->id, 'cabinet');
+
+        $attendanceAttributes = [];
+        $clickAttributes = [];
+        WebinarAttendance::retrieved(function (WebinarAttendance $record) use (&$attendanceAttributes): void {
+            $attendanceAttributes[] = $record->getAttributes();
+        });
+        ScheduleJoinClick::retrieved(function (ScheduleJoinClick $record) use (&$clickAttributes): void {
+            $clickAttributes[] = $record->getAttributes();
+        });
+
+        $service = app(ClassAttendanceService::class);
+        $matrix = $service->forGroup($group, now()->subWeek(), now());
+        $this->assertSame([$present->id, $clicked->id], $matrix['students']->modelKeys());
+        $this->assertSame([$wide->id, $own->id], $matrix['schedules']->modelKeys());
+        $this->assertSame([
+            $present->id => [$wide->id => 'present', $own->id => 'absent'],
+            $clicked->id => [$wide->id => 'absent', $own->id => 'clicked'],
+        ], $matrix['status']);
+
+        $html = view('filament.group.attendance-matrix', ['group' => $group, 'data' => $matrix])->render();
+        $this->assertStringContainsString('A matrix present', $html);
+        $this->assertStringContainsString('B matrix clicked', $html);
+        $this->assertStringNotContainsString('Outside matrix', $html);
+        $this->assertCount(1, $attendanceAttributes);
+        $this->assertCount(2, $clickAttributes);
+        foreach (array_merge($attendanceAttributes, $clickAttributes) as $attributes) {
+            $this->assertEqualsCanonicalizing(['schedule_id', 'user_id'], array_keys($attributes));
+            $this->assertNotSame($other->id, $attributes['user_id']);
+        }
+
+        $empty = Group::create(['name' => 'Empty fixture']);
+        $empty->courses()->attach($course->id);
+        $attendanceAttributes = [];
+        $clickAttributes = [];
+        $emptyMatrix = $service->forGroup($empty, now()->subWeek(), now());
+        $this->assertSame([$wide->id], $emptyMatrix['schedules']->modelKeys());
+        $this->assertSame([], $emptyMatrix['status']);
+        $this->assertSame([], $attendanceAttributes);
+        $this->assertSame([], $clickAttributes);
+    }
+
     /** @test */
     public function dashboard_returns_empty_report_when_no_schedules(): void
     {

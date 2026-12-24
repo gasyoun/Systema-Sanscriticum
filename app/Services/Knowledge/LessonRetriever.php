@@ -194,8 +194,13 @@ final class LessonRetriever
     /** @return list<string> */
     private function tokenize(string $text): array
     {
+        if (class_exists(\Normalizer::class)) {
+            $text = \Normalizer::normalize($text, \Normalizer::FORM_C) ?: $text;
+        }
         $folded = $this->normalizer->fold($text);
-        $parts = preg_split('/[^\p{L}\p{Nd}]+/u', $folded) ?: [];
+        // Devanagari vowel signs, virama and visarga belong to the word.
+        preg_match_all('/[\p{L}\p{Nd}][\p{L}\p{Nd}\p{M}]*/u', $folded, $matches);
+        $parts = $matches[0] ?? [];
 
         $out = [];
         foreach ($parts as $part) {

@@ -32,8 +32,8 @@
     {{-- ═══════════════ САЙДБАР: РУБРИКИ + ПОИСК ═══════════════ --}}
     <aside class="articles-sidebar">
         <form method="GET" action="{{ route('articles.index') }}" class="mb-6">
-            <h4>Поиск</h4>
-            <input type="search"
+            <h4><label for="article-search">Поиск</label></h4>
+            <input id="article-search" type="search"
                    name="q"
                    value="{{ $search }}"
                    placeholder="Название статьи..."

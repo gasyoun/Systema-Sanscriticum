@@ -195,12 +195,15 @@ final class HindiTranscriptDrills
         }
 
         $mtime = Storage::disk('public')->lastModified($path);
-        $cacheKey = 'hindi_transcript_drills:v6:'.hash('sha256', $path).':'.$mtime;
+        $cacheKey = 'hindi_transcript_drills:v8:'.hash('sha256', $path).':'.$mtime;
 
         return Cache::rememberForever($cacheKey, function () use ($path): array {
             $raw = Storage::disk('public')->get($path);
             $data = json_decode((string) $raw, true);
-            $source = is_array($data) ? (string) data_get($data, 'metadata.source', '') : '';
+            $source = is_array($data) ? (data_get($data, 'metadata.source', '') ?? '') : '';
+            if (! is_string($source)) {
+                return ['source' => '', 'items' => []];
+            }
             // YouTube ru-orig is Russian classroom ASR: Hindi lands as
             // Cyrillic/Tamil/English junk. Keep the file for the player.
             if ($source === self::SOURCE_YOUTUBE_AUTO) {

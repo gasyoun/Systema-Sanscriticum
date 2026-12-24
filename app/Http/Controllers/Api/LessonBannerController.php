@@ -26,13 +26,13 @@ final class LessonBannerController extends Controller
     public function due(): JsonResponse
     {
         $items = LessonBanner::query()
-            ->with('schedule')
+            ->with('schedule:id,group_id,zoom_meeting_id,start')
             ->where('render_status', LessonBanner::RENDERED)
             ->where(fn ($q) => $q->whereNull('delivery_status')->orWhere('delivery_status', '!=', LessonBanner::DELIVERED))
             ->whereHas('schedule', fn ($q) => $q->where('start', '>=', now()->subDay()))
             ->orderBy('id')
             ->limit(500)
-            ->get()
+            ->get(['id', 'schedule_id', 'lesson_number', 'drive_filename', 'image_disk', 'image_path', 'render_hash', 'delivery_status'])
             ->map(fn (LessonBanner $banner): array => [
                 'id' => $banner->id,
                 'schedule_id' => $banner->schedule_id,

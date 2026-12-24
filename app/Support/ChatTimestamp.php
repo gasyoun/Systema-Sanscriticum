@@ -22,7 +22,7 @@ class ChatTimestamp
             return '';
         }
 
-        $local = $at->timezone(config('app.timezone'));
+        $local = $at->copy()->timezone(config('app.timezone'));
 
         if ($local->isToday()) {
             return $local->format('H:i');
@@ -40,6 +40,6 @@ class ChatTimestamp
     /** Полная дата для атрибута title — всегда однозначная. */
     public static function full(?CarbonInterface $at): string
     {
-        return $at ? $at->timezone(config('app.timezone'))->format('d.m.Y H:i') : '';
+        return $at ? $at->copy()->timezone(config('app.timezone'))->format('d.m.Y H:i') : '';
     }
 }

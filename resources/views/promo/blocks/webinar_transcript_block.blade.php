@@ -25,6 +25,7 @@
     $sentences = \App\Support\TranscriptParser::sentencesFromPublicFile($d['transcript_file'] ?? null);
 
     $hasVideo = $ytId || $rtId;
+    $entryTag = $hasVideo ? 'button' : 'div';
 
     // По умолчанию открываем плеер, с которого делалась стенограмма (точное совпадение),
     // если он есть; иначе — единственный доступный.
@@ -134,11 +135,12 @@
                 </div>
                 <div class="wt-scroll p-2 space-y-0.5 custom-scrollbar">
                     @foreach($chapters as $ch)
-                        <button type="button" @click="seekTo({{ $ch['start'] }})" data-start="{{ $ch['start'] }}"
-                                class="chapter-link flex items-start gap-2 w-full text-left p-2.5 rounded-xl hover:bg-gray-50 transition-colors">
+                        <{{ $entryTag }} @if($hasVideo) type="button" @click="seekTo({{ $ch['start'] }})" @endif
+                                data-start="{{ $ch['start'] }}"
+                                class="chapter-link flex items-start gap-2 w-full text-left p-2.5 rounded-xl {{ $hasVideo ? 'hover:bg-gray-50 transition-colors' : '' }}">
                             <span class="font-mono text-[11px] font-extrabold text-brand bg-orange-50 rounded px-1.5 py-0.5 shrink-0">{{ $ch['time'] }}</span>
                             <span class="ch-title text-[13px] text-gray-700 leading-snug">{{ $ch['title'] }}</span>
-                        </button>
+                        </{{ $entryTag }}>
                     @endforeach
                 </div>
             </div>
@@ -153,13 +155,15 @@
                     <p class="text-xs font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
                         <i class="fas fa-align-left"></i> Стенограмма
                     </p>
-                    <button @click="autoScroll = !autoScroll"
-                            class="h-7 px-2.5 rounded-lg border flex items-center gap-1.5 text-[11px] font-bold transition-colors shrink-0"
-                            :class="autoScroll ? 'bg-white text-brand border-white' : 'bg-transparent text-white border-white hover:bg-white hover:text-brand'"
-                            title="Автопрокрутка: лента сама подсвечивает текущую фразу и прокручивается вслед за видео. Нажмите, чтобы включить или выключить.">
-                        <i class="fas fa-location-arrow text-xs" :class="{'animate-pulse': autoScroll}"></i>
-                        <span x-text="autoScroll ? 'Автопрокрутка вкл' : 'Автопрокрутка выкл'"></span>
-                    </button>
+                    @if($hasVideo)
+                        <button @click="autoScroll = !autoScroll"
+                                class="h-7 px-2.5 rounded-lg border flex items-center gap-1.5 text-[11px] font-bold transition-colors shrink-0"
+                                :class="autoScroll ? 'bg-white text-brand border-white' : 'bg-transparent text-white border-white hover:bg-white hover:text-brand'"
+                                title="Автопрокрутка: лента сама подсвечивает текущую фразу и прокручивается вслед за видео. Нажмите, чтобы включить или выключить.">
+                            <i class="fas fa-location-arrow text-xs" :class="{'animate-pulse': autoScroll}"></i>
+                            <span x-text="autoScroll ? 'Автопрокрутка вкл' : 'Автопрокрутка выкл'"></span>
+                        </button>
+                    @endif
                 </div>
 
                 {{-- Дисклеймер + поиск --}}
@@ -178,17 +182,18 @@
 
                 {{-- Лента предложений. Статичный DOM + x-ignore: Alpine НЕ обходит 1052 строки,
                      подсветка активной строки и поиск делаются императивно (см. webinarTranscript). --}}
-                <div x-ref="scrollContainer"
-                     class="wt-scroll relative bg-white"
-                     @click="onLineClick($event)"
-                     @wheel="autoScroll = false" @touchstart="autoScroll = false">
+                <div x-ref="scrollContainer" class="wt-scroll relative bg-white"
+                     @if($hasVideo)
+                         @click="onLineClick($event)"
+                         @wheel="autoScroll = false" @touchstart="autoScroll = false"
+                     @endif>
                     <div x-ignore class="p-3 space-y-1">
                         @foreach($sentences as $sentence)
-                            <button type="button"
+                            <{{ $entryTag }} @if($hasVideo) type="button" @endif
                                     data-start="{{ $sentence['start'] }}"
-                                    class="transcript-line block w-full text-left p-3 rounded-r-xl transition-colors duration-200 group border-l-4 border-transparent text-gray-600 font-medium hover:bg-gray-50">
+                                    class="transcript-line block w-full text-left p-3 rounded-r-xl transition-colors duration-200 {{ $hasVideo ? 'group' : '' }} border-l-4 border-transparent text-gray-600 font-medium {{ $hasVideo ? 'hover:bg-gray-50' : '' }}">
                                 <span class="ts-badge inline-flex items-center gap-1.5 bg-white border border-gray-200 text-gray-400 text-[10px] font-mono font-extrabold px-2 py-0.5 rounded mr-2 shadow-sm group-hover:border-brand group-hover:text-brand transition-colors">{{ $sentence['formatted_time'] }}</span><span class="ts-text text-[14px] leading-relaxed">{{ $sentence['text'] }}</span>
-                            </button>
+                            </{{ $entryTag }}>
                         @endforeach
                     </div>
                 </div>

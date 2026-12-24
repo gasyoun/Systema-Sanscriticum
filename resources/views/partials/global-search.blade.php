@@ -28,7 +28,7 @@
 <div data-testid="global-search"
      data-index-url="{{ $gsIndexUrl }}"
      x-data="{
-         q: '', open: false, results: [], active: -1,
+         q: '', open: false, results: [], resultsQuery: null, active: -1,
          engine: null, engineFailed: false, enginePromise: null, lookupId: 0, mobileOpen: false,
          indexUrl: null,
          init() {
@@ -48,10 +48,11 @@
          async lookup() {
              const lookupId = ++this.lookupId;
              const query = this.q.trim();
-             if (query.length < 2) { this.results = []; this.open = false; this.active = -1; return; }
+             if (query.length < 2) { this.results = []; this.resultsQuery = null; this.open = false; this.active = -1; return; }
              await this.ensureEngine();
              if (!this.engine || lookupId !== this.lookupId || query !== this.q.trim()) return;
              this.results = this.engine.search(query, 5);
+             this.resultsQuery = query;
              this.open = this.results.length > 0;
              this.active = this.open ? 0 : -1;
          },
@@ -71,12 +72,25 @@
              this.$nextTick(() => { this.$refs.inputMobile && this.$refs.inputMobile.focus(); });
          },
          onKeydown(e) {
-             if (e.key === 'ArrowDown') { e.preventDefault(); if (this.results.length) { this.active = (this.active + 1) % this.results.length; } }
-             else if (e.key === 'ArrowUp') { e.preventDefault(); if (this.results.length) { this.active = this.active <= 0 ? this.results.length - 1 : this.active - 1; } }
-             else if (e.key === 'Enter') { e.preventDefault(); if (this.open && this.active >= 0 && this.results[this.active]) { this.go(this.results[this.active]); } else { this.goFull(); } }
+             if (e.isComposing || e.keyCode === 229) return;
+             const currentResults = this.open && this.resultsQuery === this.q.trim() && this.results.length > 0;
+             if (e.key === 'ArrowDown') {
+                 if (!currentResults) return;
+                 e.preventDefault();
+                 this.active = (this.active + 1) % this.results.length;
+             } else if (e.key === 'ArrowUp') {
+                 if (!currentResults) return;
+                 e.preventDefault();
+                 this.active = this.active <= 0 ? this.results.length - 1 : this.active - 1;
+             } else if (e.key === 'Enter') {
+                 e.preventDefault();
+                 if (currentResults && this.active >= 0 && this.results[this.active]) { this.go(this.results[this.active]); }
+                 else { this.goFull(); }
+             }
              else if (e.key === 'Escape') { this.lookupId++; this.open = false; this.active = -1; this.mobileOpen = false; }
          },
          onWindowKeydown(e) {
+             if (e.isComposing || e.keyCode === 229) return;
              const k = (e.key || '').toLowerCase();
              if ((e.metaKey || e.ctrlKey) && k === 'k') { e.preventDefault(); this.openFromHotkey(); return; }
              if (e.key === '/' && !/^(input|textarea|select)$/i.test(e.target.tagName) && !e.target.isContentEditable) { e.preventDefault(); this.openFromHotkey(); }

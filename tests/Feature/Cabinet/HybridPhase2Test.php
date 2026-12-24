@@ -83,13 +83,28 @@ class HybridPhase2Test extends TestCase
     public function recording_without_homework_shows_progress_rail(): void
     {
         $this->enableHybrid();
-        ['user' => $user] = $this->studentWithRecordingCourse();
+        ['user' => $user, 'course' => $course, 'lessons' => $lessons] = $this->studentWithRecordingCourse();
+        $user->completedLessons()->attach($lessons->first()->id);
 
-        $this->actingAs($user)
+        $html = $this->actingAs($user)
             ->get(route('student.library'))
             ->assertOk()
             ->assertSee('data-progress-rail', false)
-            ->assertSee('library.rail.jump', false);
+            ->assertSee('library.rail.jump', false)
+            ->getContent();
+
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($dom);
+        $links = $xpath->query('//nav[@data-progress-rail]/a');
+        $this->assertCount(4, $links);
+        foreach ($links as $index => $link) {
+            $lesson = $lessons[$index];
+            $status = $index === 0 ? 'пройден' : 'не пройден';
+            $this->assertSame(route('student.lesson', [$course->slug, $lesson->id]), $link->getAttribute('href'));
+            $this->assertSame('Урок '.($index + 1).': '.$lesson->title.' — '.$status, $link->getAttribute('aria-label'));
+            $this->assertSame($index === 0 ? '✓' : (string) ($index + 1), trim($link->textContent));
+        }
     }
 
     /** @test */

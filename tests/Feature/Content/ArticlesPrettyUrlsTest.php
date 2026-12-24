@@ -7,6 +7,7 @@ namespace Tests\Feature\Content;
 use App\Models\Article;
 use App\Models\ArticleCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
@@ -31,6 +32,39 @@ class ArticlesPrettyUrlsTest extends TestCase
             'is_published' => true,
             'published_at' => now()->subDay(),
         ], $attrs));
+    }
+
+    public function test_unfiltered_article_archive_reuses_the_pagination_total(): void
+    {
+        $grammar = ArticleCategory::create(['name' => 'Грамматика', 'slug' => 'grammatika']);
+        $this->makeArticle(['category_id' => $grammar->id, 'title' => 'Sutra notes']);
+        $this->makeArticle(['category_id' => null, 'title' => 'Uncategorized notes']);
+        $this->makeArticle(['is_published' => false, 'title' => 'Draft notes']);
+        $this->makeArticle(['published_at' => now()->addDay(), 'title' => 'Future notes']);
+        for ($i = 1; $i <= 8; $i++) {
+            $this->makeArticle(['title' => "Other notes {$i}"]);
+        }
+
+        foreach ([
+            ['/s', 1, 9],
+            ['/s?page=2', 1, 1],
+            ['/s/poisk/sutra', 2, 1],
+            ['/s/rubrika/grammatika', 2, 1],
+        ] as [$path, $expectedCountQueries, $cardCount]) {
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $html = $this->get($path)->assertOk()->getContent();
+            $queries = DB::getQueryLog();
+            DB::disableQueryLog();
+
+            $counts = array_filter($queries, static fn (array $query): bool => preg_match('/^select count\(\*\) as aggregate from articles\b/i', str_replace(['"', '`'], '', $query['query'])) === 1);
+            $crawler = new Crawler($html);
+            $this->assertSame('10', $crawler->filter('.category-list li:first-child .count')->text());
+            $this->assertCount($cardCount, $crawler->filter('.articles-grid .article-card'));
+            $this->assertStringNotContainsString('Draft notes', $html);
+            $this->assertStringNotContainsString('Future notes', $html);
+            $this->assertCount($expectedCountQueries, $counts, $path.' duplicate article count: '.json_encode(array_column($counts, 'query')));
+        }
     }
 
     public function test_bare_index_is_indexable_and_self_canonical(): void

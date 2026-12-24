@@ -11,7 +11,8 @@ test('the public devanagari guide explains how to continue without scripting', (
     assert.ok(fallback, 'The guide main must not be blank with JavaScript disabled');
     assert.match(fallback, /Включите JavaScript/u);
     assert.match(fallback, /по деванагари, IAST или переводу/u);
-    assert.match(fallback, /<a href="https:\/\/samskrtam\.ru\/faq\/learn\/devanagari\/">Как начать читать деванагари: текстовое руководство<\/a>/u);
+    // The text guide is shared by the no-script and failed-script recovery paths.
+    assert.match(main, /<a href="https:\/\/samskrtam\.ru\/faq\/learn\/devanagari\/">Как начать читать деванагари: текстовое руководство<\/a>/u);
     assert.doesNotMatch(fallback, /<(?:button|script)\b/u);
 });
 

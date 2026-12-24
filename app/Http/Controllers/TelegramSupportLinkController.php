@@ -63,7 +63,7 @@ class TelegramSupportLinkController extends Controller
             'email' => ['required', 'email', 'max:255'],
         ]);
 
-        DB::transaction(function () use ($token, $validated): void {
+        DB::transaction(function () use ($request, $token, $validated): void {
             /** @var TelegramSupportContact|null $contact */
             $contact = TelegramSupportContact::query()
                 ->where('link_token_hash', hash('sha256', $token))
@@ -79,7 +79,14 @@ class TelegramSupportLinkController extends Controller
             [$user] = $this->findOrCreateUser(
                 User::normalizeEmail($validated['email']) ?? '',
                 $contact,
+                $request->user(),
             );
+
+            // Чужой или неподтверждённый кабинет не связываем: форма иначе
+            // привязала бы Telegram к любому существующему email.
+            if ($user === null) {
+                return;
+            }
 
             // Первый писатель выигрывает: существующий линк не перетираем.
             $linkedNow = TelegramSupportContact::query()
@@ -140,13 +147,18 @@ class TelegramSupportLinkController extends Controller
     }
 
     /**
-     * @return array{0: User, 1: bool} [user, wasCreated]
+     * @return array{0: User|null, 1: bool} [user, wasCreated]
      */
-    private function findOrCreateUser(string $email, TelegramSupportContact $contact): array
+    private function findOrCreateUser(string $email, TelegramSupportContact $contact, ?User $actor): array
     {
         $existing = User::where('email', $email)->first();
 
         if ($existing !== null) {
+            // Существующий кабинет связываем только с его владельцем в сессии.
+            if ($actor === null || (int) $actor->id !== (int) $existing->id) {
+                return [null, false];
+            }
+
             return [$existing, false];
         }
 

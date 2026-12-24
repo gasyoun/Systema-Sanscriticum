@@ -65,10 +65,21 @@ class LessonBannerListingOrderTest extends TestCase
                 'Учебная будущая 6',
             ], $records->getCollection()->map(fn (LessonBanner $b): string => $b->schedule->group->name)->all());
             $this->assertCount(4, DB::getQueryLog());
+            foreach ($records as $record) {
+                $this->assertEqualsCanonicalizing(
+                    ['id', 'start', 'group_id', 'deleted_at'],
+                    array_keys($record->schedule->getAttributes()),
+                );
+            }
+            $this->assertTrue($records->getCollection()->first(fn (LessonBanner $b): bool => $b->schedule->group->name === 'Учебная отменённая')->schedule->trashed());
         } finally {
             DB::disableQueryLog();
             DB::flushQueryLog();
         }
+
+        // A separately resolved action record still carries the full schedule.
+        $resolved = $page->getTableRecord((string) $records->first()->id);
+        $this->assertArrayHasKey('title', $resolved->schedule->getAttributes());
 
         $page->tableSortColumn = 'schedule.start';
         $page->tableSortDirection = 'desc';

@@ -76,10 +76,9 @@
 @if($hasAnyMaterials)
 <div class="mt-6 flex justify-end">
     <a href="{{ route('student.course.materials.download', $course->slug) }}"
-       class="inline-flex items-center gap-2 px-5 py-3 bg-brand hover:bg-brand-hover text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all"
-       onclick="this.classList.add('opacity-70','pointer-events-none'); this.querySelector('.btn-text').textContent='Готовим архив...';">
+       class="inline-flex items-center gap-2 px-5 py-3 bg-brand hover:bg-brand-hover text-white text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all">
         <i class="fas fa-file-archive"></i>
-        <span class="btn-text">Скачать все материалы</span>
+        <span>Скачать все материалы</span>
     </a>
 </div>
 

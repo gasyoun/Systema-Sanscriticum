@@ -64,8 +64,8 @@ class ImportStartChteniyaCohortSrsDeck extends Command
         $dryRun = (bool) $this->option('dry-run');
         if ($dryRun) {
             $this->line('[dry-run] no writes will be made');
-            $this->info('[dry-run] would create/update 1 private deck per entitled user, '.
-                count($rows).' card(s) each.');
+            $keys = array_unique(array_map(StartChteniyaSrsDeck::cardKey(...), $rows));
+            $this->info('[dry-run] '.count($keys).' unique pack/lemma pair(s) in feed; existing cards are skipped per user.');
 
             return self::SUCCESS;
         }
@@ -90,13 +90,15 @@ class ImportStartChteniyaCohortSrsDeck extends Command
             $existingLemmas = StartChteniyaSrsDeck::existingKeys($deck);
 
             foreach ($rows as $row) {
-                if (isset($existingLemmas[StartChteniyaSrsDeck::cardKey($row)])) {
+                $key = StartChteniyaSrsDeck::cardKey($row);
+                if (isset($existingLemmas[$key])) {
                     $cardsExisting++;
 
                     continue;
                 }
 
                 StartChteniyaSrsDeck::createCard($deck, $row);
+                $existingLemmas[$key] = true;
                 $cardsImported++;
             }
         }
@@ -123,14 +125,33 @@ class ImportStartChteniyaCohortSrsDeck extends Command
             throw new RuntimeException("Cannot read {$path}");
         }
 
+        if (str_starts_with($raw, "\xEF\xBB\xBF")) {
+            $raw = substr($raw, 3);
+        }
+
         $lines = preg_split('/\r\n|\n|\r/', rtrim($raw, "\r\n"));
         if ($lines === false || count($lines) < 2) {
             throw new RuntimeException("Empty or malformed feed at {$path}");
         }
 
         $header = str_getcsv(array_shift($lines), "\t");
+        $required = ['pack', 'lemma_slp1'];
+        foreach ($required as $column) {
+            if (! in_array($column, $header, true)) {
+                throw new RuntimeException("Missing required column: {$column}");
+            }
+            if (count(array_keys($header, $column, true)) > 1) {
+                throw new RuntimeException("Duplicate required column: {$column}");
+            }
+        }
+        foreach (array_diff(StartChteniyaSrsDeck::FIELDS, $required) as $column) {
+            if (count(array_keys($header, $column, true)) > 1) {
+                throw new RuntimeException("Duplicate optional column: {$column}");
+            }
+        }
+
         $rows = [];
-        foreach ($lines as $line) {
+        foreach ($lines as $index => $line) {
             if ($line === '') {
                 continue;
             }
@@ -144,7 +165,13 @@ class ImportStartChteniyaCohortSrsDeck extends Command
             if (count($cells) !== count($header)) {
                 throw new RuntimeException("Column count mismatch in {$path}: ".$line);
             }
-            $rows[] = array_combine($header, $cells);
+            $row = array_combine($header, $cells);
+            foreach ($required as $column) {
+                if (blank($row[$column])) {
+                    throw new RuntimeException("Empty {$column} at line ".($index + 2));
+                }
+            }
+            $rows[] = $row;
         }
 
         return $rows;

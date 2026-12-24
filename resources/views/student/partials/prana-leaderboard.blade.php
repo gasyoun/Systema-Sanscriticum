@@ -83,7 +83,7 @@
 
         @foreach($multiBoards as $b)
             @php $periods = $b['periods'] ?? []; @endphp
-            <div x-show="board === '{{ $b['key'] }}'" x-cloak
+            <div x-show="board === '{{ $b['key'] }}'"
                  @if($b['key'] !== $defaultBoard) style="display: none;" @endif>
                 @if(!empty($b['hint']))
                     <p class="text-xs text-gray-400 mb-3" x-show="board === '{{ $b['key'] }}'">{{ $b['hint'] }}</p>
@@ -91,7 +91,7 @@
 
                 @foreach(['week' => 'эту неделю', 'month' => 'этот месяц', 'all' => 'все время'] as $pkey => $plabel)
                     @php $rows = $periods[$pkey] ?? collect(); @endphp
-                    <div x-show="period === '{{ $pkey }}'" x-cloak
+                    <div x-show="period === '{{ $pkey }}'"
                          @if($pkey !== 'week') style="display: none;" @endif>
                         @if(!($rows instanceof \Illuminate\Support\Collection) || $rows->isEmpty())
                             <div class="rounded-xl bg-amber-50/60 border border-amber-100 px-4 py-6 text-center">

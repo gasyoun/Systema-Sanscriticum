@@ -145,11 +145,16 @@
         let built = 0;
         function build() {
             const n = columnCount();
-            if (n === built) return;
-            built = n;
-            box.innerHTML = '';
             // Одна колонка на узком экране — на всю ширину, но не шире 420.
             const colW = n === 1 ? Math.min(stage.clientWidth, 420) : Math.floor(stage.clientWidth / n);
+            if (n === built) {
+                box.querySelectorAll('.glx-col').forEach(function (col) {
+                    col.style.setProperty('--glx-col-w', colW + 'px');
+                });
+                return;
+            }
+            built = n;
+            box.innerHTML = '';
             const buckets = Array.from({ length: n }, function () { return []; });
             items.forEach(function (item, i) { buckets[i % n].push(item); });
             stage.classList.add('glx-live');
