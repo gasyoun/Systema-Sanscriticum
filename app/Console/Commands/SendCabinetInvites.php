@@ -6,6 +6,7 @@ use App\Mail\CabinetInviteMail;
 use App\Models\MagicLinkToken;
 use App\Models\User;
 use App\Services\Messaging\SmsRuChannel;
+use App\Support\CanonicalUrl;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
 
@@ -199,6 +200,6 @@ class SendCabinetInvites extends Command
     {
         $token = MagicLinkToken::issueFor($user, self::INVITE_PURPOSE, self::INVITE_TTL_MINUTES);
 
-        return route('cabinet.invite', $token);
+        return CanonicalUrl::route('cabinet.invite', $token);
     }
 }

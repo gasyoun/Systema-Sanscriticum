@@ -6,6 +6,7 @@ namespace App\Services\Access;
 
 use App\Models\MagicLinkToken;
 use App\Models\User;
+use App\Support\CanonicalUrl;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
@@ -50,7 +51,7 @@ class TelegramLoginService
     {
         $token = MagicLinkToken::issueFor($user, self::MAGIC_PURPOSE, self::TTL_MINUTES);
 
-        return url('/tg-login/'.$token);
+        return CanonicalUrl::to('/tg-login/'.$token);
     }
 
     /** Анти-спам окно на chat_id: true = ещё можно выдать ссылку. */
