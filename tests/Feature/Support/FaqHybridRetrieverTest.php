@@ -283,4 +283,72 @@ MD;
 
         return $chunks;
     }
+
+    public function test_bm25_floor_preserves_top_k_beyond_fusion_depth_when_dense_off_or_empty(): void
+    {
+        config(['knowledge.fusion.depth' => 1]);
+        $query = 'оплата запись вход';
+        $bm25 = app(Bm25FaqRetriever::class);
+        $expected = $this->ranking($bm25->retrieve($query, 3));
+        $this->assertCount(3, $expected, 'synthetic fixture has three positive hits');
+
+        foreach ([false, true] as $denseEnabled) {
+            config(['features.faq_hybrid_retrieval' => $denseEnabled]);
+            $fake = new FakeEmbeddingProvider(default: []);
+            $hybrid = new HybridRetriever($bm25, $fake, app(FaqCorpusParser::class));
+            $hits = $hybrid->retrieve($query, 3);
+            $this->assertSame($expected, $this->ranking($hits));
+            $this->assertSame(array_column($hits, 'score'), array_column($hits, 'bm25_score'));
+            $this->assertSame($denseEnabled ? 1 : 0, $fake->calls);
+        }
+    }
+
+    public function test_bm25_floor_preserves_top_k_beyond_fusion_depth_without_indexed_rows(): void
+    {
+        config([
+            'features.faq_hybrid_retrieval' => true,
+            'knowledge.fusion.depth' => 1,
+        ]);
+        $query = 'оплата запись вход';
+        $bm25 = app(Bm25FaqRetriever::class);
+        $expected = $this->ranking($bm25->retrieve($query, 3));
+        $this->assertCount(3, $expected);
+        $fake = new FakeEmbeddingProvider(default: [1.0, 0.0, 0.0, 0.0]);
+        $hybrid = new HybridRetriever($bm25, $fake, app(FaqCorpusParser::class));
+        $hits = $hybrid->retrieve($query, 3);
+        $this->assertSame($expected, $this->ranking($hits));
+        $this->assertSame(array_column($hits, 'score'), array_column($hits, 'bm25_score'));
+        $this->assertSame(1, $fake->calls);
+    }
+
+    public function test_healthy_dense_fusion_keeps_configured_sparse_depth_when_top_k_is_larger(): void
+    {
+        config([
+            'features.faq_hybrid_retrieval' => true,
+            'knowledge.fusion.depth' => 1,
+            'knowledge.fusion.weight_sparse' => 1.0,
+            'knowledge.fusion.weight_dense' => 0.6,
+        ]);
+        $query = 'оплата запись вход';
+        $bm25 = app(Bm25FaqRetriever::class);
+        $sparse = $bm25->retrieve($query, 3);
+        $this->assertCount(3, $sparse);
+        $topId = $sparse[0]['chunk_id'];
+        $denseId = $sparse[1]['chunk_id'];
+
+        // Synthetic isolated test database only; never use any real data.
+        KnowledgeChunk::create([
+            'faq_chunk_id' => $denseId,
+            'model' => 'test-model',
+            'dims' => 4,
+            'embedding' => KnowledgeVectors::pack([1.0, 0.0, 0.0, 0.0]),
+            'content_hash' => 'x',
+        ]);
+        $fake = new FakeEmbeddingProvider(default: [1.0, 0.0, 0.0, 0.0]);
+        $hybrid = new HybridRetriever($bm25, $fake, app(FaqCorpusParser::class));
+        $hits = $hybrid->retrieve($query, 3);
+        $this->assertSame([$topId, $denseId], array_column($hits, 'chunk_id'));
+        $this->assertSame([$sparse[0]['score'], 0.0], array_column($hits, 'bm25_score'));
+        $this->assertSame(1, $fake->calls);
+    }
 }
