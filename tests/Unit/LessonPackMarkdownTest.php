@@ -44,6 +44,16 @@ final class LessonPackMarkdownTest extends TestCase
         }
     }
 
+    public function test_adjacent_markdown_list_types_are_sibling_lists(): void
+    {
+        $markdown = "- Разбор слова\n1. Шаг разбора\n- Пример";
+        $expected = "<ul>\n<li>Разбор слова</li>\n</ul>\n"
+            ."<ol>\n<li>Шаг разбора</li>\n</ol>\n"
+            ."<ul>\n<li>Пример</li>\n</ul>";
+
+        $this->assertSame($expected, LessonPackMarkdown::toHtml($markdown));
+    }
+
     public function test_mixed_line_endings_do_not_merge_adjacent_blocks(): void
     {
         $this->assertSame(
