@@ -12,7 +12,10 @@ use Illuminate\Support\Facades\Cache;
  */
 final class FaqCorpusParser
 {
-    private const CACHE_KEY = 'support.faq_rag.chunks.v1';
+    // Cache namespace and schema version, not a credential.
+    private const CACHE_NAMESPACE = 'support.faq_rag.chunks';
+
+    private const CACHE_VERSION = 3;
 
     private const CACHE_TTL = 600;
 
@@ -44,7 +47,7 @@ final class FaqCorpusParser
         }
 
         $mtime = (int) filemtime($path);
-        $cacheKey = self::CACHE_KEY.':'.$mtime.':'.md5($path);
+        $cacheKey = self::CACHE_NAMESPACE.'.v'.self::CACHE_VERSION.':'.$mtime.':'.md5($path);
 
         /** @var list<array{chunk_id: string, heading_path: list<string>, title: string, body: string, source: string}> $raw */
         $raw = Cache::remember($cacheKey, self::CACHE_TTL, function () use ($path): array {
@@ -85,7 +88,8 @@ final class FaqCorpusParser
         $bodyLines = [];
         $chunks = [];
 
-        $flush = function () use (&$chunks, &$h2, &$h3, &$bodyLines): void {
+        $source = basename($path);
+        $flush = function () use (&$chunks, &$h2, &$h3, &$bodyLines, $source): void {
             if ($h3 === null && $h2 === null) {
                 $bodyLines = [];
 
@@ -94,7 +98,7 @@ final class FaqCorpusParser
 
             $body = trim(implode("\n", $bodyLines));
             // Skip empty / header-only blocks
-            if ($body === '' && $h3 === null) {
+            if ($body === '') {
                 $bodyLines = [];
 
                 return;
@@ -109,7 +113,7 @@ final class FaqCorpusParser
 
             $title = $h3 ?? $h2 ?? '';
             $chunkId = $this->chunkIdFromPath($path);
-            $chunks[] = new FaqChunk($chunkId, $path, $title, $body, basename($this->path()));
+            $chunks[] = new FaqChunk($chunkId, $path, $title, $body, $source);
             $bodyLines = [];
         };
 

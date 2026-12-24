@@ -48,7 +48,12 @@
      data-i18n-en="Pilot: 10 letters. Tap — the glyph morphs into a word. Rive for ka/ma when .riv files are in /rive/.">
     Пилот: 10 букв. Трогай — буква меняется и становится словом. Rive для क/म — когда лежат .riv в /rive/.
   </p>
-  <div id="app"></div>
+  <div id="app">
+    <div class="vm-root">
+      <p class="vm-hint" id="vm-load-status" role="status" hidden></p>
+      <button class="vm-btn" id="vm-retry" type="button" hidden></button>
+    </div>
+  </div>
   <footer>
     H2436 · CSS + Rive bridge ·
     <a href="../rive/">rive contract</a> ·
@@ -67,6 +72,7 @@
 <script src="../rive-bridge.js"></script>
 <script src="../engine.js"></script>
 <script>
+(function () {
   var api = null;
   function applyLocaleTitles() {
     var loc = (window.SgxLocale && SgxLocale.get && SgxLocale.get()) || "ru";
@@ -81,12 +87,26 @@
   }
 
   var loc0 = (window.SgxLocale && SgxLocale.get && SgxLocale.get()) || "ru";
+  var data = window.VARNAMALA_PILOT;
+  if (!data || !Array.isArray(data.aksaras) || !data.aksaras.length ||
+      !window.VarnamalaPilot || typeof window.VarnamalaPilot.mount !== "function") {
+    applyLocaleTitles();
+    var status = document.getElementById("vm-load-status");
+    var retry = document.getElementById("vm-retry");
+    status.lang = retry.lang = loc0;
+    status.textContent = loc0 === "en" ? "Could not load the exercise. Please try again." : "Не удалось загрузить задание. Попробуйте ещё раз.";
+    retry.textContent = loc0 === "en" ? "Retry loading" : "Повторить загрузку";
+    status.hidden = retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
   api = VarnamalaPilot.mount(document.getElementById("app"), { locale: loc0 });
   applyLocaleTitles();
 
   document.getElementById("locale-toggle").addEventListener("click", function () {
     setTimeout(applyLocaleTitles, 0);
   });
+})();
 </script>
 </body>
 </html>

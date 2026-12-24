@@ -72,6 +72,11 @@ class PublicScheduleController extends Controller
         $schedules = collect();
 
         foreach ($courses as $course) {
+            $upcoming = $course->upcomingSchedules();
+            if ($upcoming->isEmpty()) {
+                continue;
+            }
+
             // H6313: вид курса — та же семантика irregular, что в сортировке
             // /raspisanie (PublicSchedulePageController::compareRows): курс
             // «разовое», когда у ВСЕХ его постов cadence=null. Считается один
@@ -80,7 +85,7 @@ class PublicScheduleController extends Controller
             $irregular = collect(FullSchedulePost::forCourse($course))
                 ->every(fn (FullSchedulePost $post): bool => $post->cadence === null);
 
-            foreach ($course->upcomingSchedules() as $schedule) {
+            foreach ($upcoming as $schedule) {
                 // Прикрепляем «владеющий» курс из итерации, чтобы направление и
                 // преподаватель разрешались детерминированно даже когда у самой
                 // строки расписания course_id пуст (только group_id).

@@ -134,6 +134,14 @@ class UnissuedCertificatesReportTest extends TestCase
         $this->assertSame(501, $page->total());
         $this->assertCount(1, $page->items());
         $row = $page->items()[0];
+        $this->assertEqualsCanonicalizing([
+            'id', 'name', 'email', 'phone', 'telegram_id', 'vk_id',
+            'milestone_id', 'occurrence', 'course_id', 'document_type',
+            'milestone_title', 'group_id', 'group_name', 'trigger_date', 'course_title',
+        ], array_keys($row->getAttributes()));
+        $this->assertSame($students->first()->name, $row->name);
+        $this->assertSame($students->first()->email, $row->email);
+        $this->assertSame($this->course->title, $row->course_title);
         $this->assertSame($students->first()->id, $row->id);
         $this->assertSame($report->rows->first()['milestone_title'], $row->milestone_title);
         $this->assertNull($row->group_id);

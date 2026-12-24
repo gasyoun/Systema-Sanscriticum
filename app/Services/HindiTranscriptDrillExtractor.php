@@ -109,13 +109,19 @@ final class HindiTranscriptDrillExtractor
             $hindiPool[] = $target;
         }
 
-        $unique = array_values(array_unique($hindiPool));
+        // Preserve the first original spelling while deduplicating canonically
+        // identical tokens (including newly accepted decomposed Latin forms).
+        $unique = [];
+        foreach ($hindiPool as $word) {
+            $unique[self::canonicalNfc($word)] ??= $word;
+        }
+        $unique = array_values($unique);
         if (count($unique) >= 3 && count($items) < self::MAX_ITEMS) {
             $source = $items[0];
             $answer = $source['answer'];
             $distractors = array_values(array_filter(
                 $unique,
-                static fn (string $w): bool => mb_strtolower($w) !== mb_strtolower($answer),
+                static fn (string $w): bool => mb_strtolower(self::canonicalNfc($w)) !== mb_strtolower(self::canonicalNfc($answer)),
             ));
             $choices = array_slice(array_merge([$answer], array_slice($distractors, 0, 2)), 0, 3);
             $items[] = $this->makeItem(
@@ -140,9 +146,12 @@ final class HindiTranscriptDrillExtractor
 
     public static function normalizeAnswer(string $value): string
     {
+        if (class_exists(\Normalizer::class)) {
+            $value = \Normalizer::normalize($value, \Normalizer::FORM_C) ?: $value;
+        }
         $value = trim(mb_strtolower($value));
         $value = str_replace('ё', 'е', $value);
-        $value = preg_replace('/[^\p{L}\p{N}\s]/u', '', $value) ?? $value;
+        $value = preg_replace('/[^\p{L}\p{M}\p{N}\s]/u', '', $value) ?? $value;
         $value = preg_replace('/\s+/u', ' ', $value) ?? $value;
 
         return trim($value);
@@ -171,8 +180,9 @@ final class HindiTranscriptDrillExtractor
      */
     private function pairFrom(string $hindi, string $gloss): ?array
     {
-        $hindi = trim($hindi, " \t\n\r\0\x0B«»\"'");
-        $gloss = trim($gloss, " \t\n\r\0\x0B«»\"'.!?,;:—–-");
+        // trim() treats its character mask as bytes and can cut a UTF-8 letter in half.
+        $hindi = preg_replace('/\A[\s\x00«»\x22\x27]+|[\s\x00«»\x22\x27]+\z/u', '', $hindi) ?? $hindi;
+        $gloss = preg_replace('/\A[\s\x00«»\x22\x27.!?,;:—–-]+|[\s\x00«»\x22\x27.!?,;:—–-]+\z/u', '', $gloss) ?? $gloss;
         if ($hindi === '' || $gloss === '' || mb_strlen($gloss) > 40) {
             return null;
         }
@@ -187,7 +197,7 @@ final class HindiTranscriptDrillExtractor
         $cyrHindi = [];
         $latin = [];
         foreach ($tokens as $token) {
-            $bare = trim($token, "«»\"'");
+            $bare = $token; // tokens() already returns only letters and combining marks.
             if ($bare === '') {
                 continue;
             }
@@ -240,6 +250,7 @@ final class HindiTranscriptDrillExtractor
 
     private function isLatinHindi(string $token): bool
     {
+        $token = self::canonicalNfc($token);
         if (mb_strlen($token) < 3) {
             return false;
         }
@@ -251,6 +262,13 @@ final class HindiTranscriptDrillExtractor
         }
 
         return ! in_array(mb_strtolower($token), self::LATIN_STOP, true);
+    }
+
+    private static function canonicalNfc(string $value): string
+    {
+        return class_exists(\Normalizer::class)
+            ? (\Normalizer::normalize($value, \Normalizer::FORM_C) ?: $value)
+            : $value;
     }
 
     /**

@@ -72,6 +72,7 @@
       "  </aside>" +
       "</div>" +
       '<p class="vm-progress" data-role="progress"></p>' +
+      '<p class="vm-stage-status" data-role="stage-status" role="status" aria-atomic="true"></p>' +
       // Same completion signal as sort/match: gate.js + telemetry watch `.feedback.show`.
       '<div class="feedback" data-role="feedback" hidden aria-live="polite"></div>';
 
@@ -96,6 +97,7 @@
       btnSay: root.querySelector('[data-role="btn-say"]'),
       btnNext: root.querySelector('[data-role="btn-next"]'),
       progress: root.querySelector('[data-role="progress"]'),
+      stageStatus: root.querySelector('[data-role="stage-status"]'),
       feedback: root.querySelector('[data-role="feedback"]')
     };
 
@@ -257,12 +259,23 @@
       });
 
       var showWord = state.stage >= 3;
+      var action = showWord ? t(locale, "Начать заново", "Start again") : t(locale, "Тронуть", "Poke");
+      el.canvas.setAttribute("aria-label", action + ": " + ak.iast);
+      el.btnPoke.setAttribute("aria-label", el.btnPoke.textContent + ": " + ak.iast + (showWord ? " — " + action : ""));
+      el.stageStatus.textContent = t(locale,
+        "Акшара " + ak.iast + ". Касаний: " + state.stage + " из 3. " + (showWord ? "Слово открыто." : "Слово закрыто."),
+        "Akṣara " + ak.iast + ". Taps: " + state.stage + " of 3. " + (showWord ? "Word unlocked." : "Word locked.")
+      );
       var isRive = state.renderMode === "rive";
       el.emoji.textContent = EMOJI[ak.id] || "✨";
       el.emoji.classList.toggle("is-show", !isRive && state.stage >= 2);
       applyRenderMode();
 
       el.card.classList.toggle("is-locked", !showWord);
+      [el.cardWord, el.cardMeta, el.cardGloss].forEach(function (node) {
+        if (showWord) node.removeAttribute("aria-hidden");
+        else node.setAttribute("aria-hidden", "true");
+      });
       el.cardEye.textContent = t(locale, "Акшара · слово", "Akṣara · word");
       el.cardSound.textContent =
         ak.devanagari + " · " + ak.iast + " · " + ak.cyrillic;

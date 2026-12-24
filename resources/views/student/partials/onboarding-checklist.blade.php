@@ -108,7 +108,7 @@
                             @endif
                         </div>
                     @elseif (! $step['done'] && $step['url'])
-                        <a href="{{ $step['url'] }}"
+                        <a href="{{ $step['url'] }}" aria-label="Перейти: {{ $step['label'] }}"
                            class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-bold hover:bg-[#d24e1a] transition-colors">
                             Перейти <i class="fas fa-arrow-right text-[10px]"></i>
                         </a>

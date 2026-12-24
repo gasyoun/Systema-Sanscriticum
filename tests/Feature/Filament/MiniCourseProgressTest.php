@@ -20,6 +20,7 @@ use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -82,6 +83,26 @@ class MiniCourseProgressTest extends TestCase
             ->assertSee('Воронкова Анна')
             ->assertSee('Выгрузить CSV')
             ->assertSee('🏁 Финал');
+    }
+
+    public function test_details_modal_preserves_lesson_status_and_titles_with_theme_styles(): void
+    {
+        $student = User::factory()->create(['name' => 'Синтетический ученик']);
+        $this->enroll($student);
+        $lessons = Lesson::where('course_id', $this->course->id)->orderBy('id')->get();
+        $lessons[0]->update(['title' => 'Синтетический пройденный урок']);
+        $lessons[1]->update(['title' => 'Синтетический ожидающий урок']);
+        $student->lessonProgress()->attach($lessons[0]->id, ['is_completed' => true]);
+
+        $modal = Livewire::actingAs($this->admin)
+            ->test(MiniCourseProgress::class)
+            ->mountTableAction('details', $student)
+            ->assertSee('Воронка: '.$student->name)
+            ->assertSee('.dark .mini-course-progress-details');
+        $details = (new Crawler($modal->html()))->filter('.mini-course-progress-details')->text();
+
+        $this->assertMatchesRegularExpression('/✓\s+Синтетический пройденный урок/u', $details);
+        $this->assertMatchesRegularExpression('/○\s+Синтетический ожидающий урок/u', $details);
     }
 
     /** @test */

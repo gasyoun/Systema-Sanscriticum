@@ -16,6 +16,10 @@ use App\Models\WaitlistEntry;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -62,6 +66,53 @@ class WaitlistFilamentTest extends TestCase
             ->test(ListWaitlistEntries::class)
             ->assertOk()
             ->assertCanSeeTableRecords(WaitlistEntry::all());
+    }
+
+    public function test_waitlist_drop_block_filter_matches_any_historical_course_pivot(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        $this->actingAs($this->admin());
+
+        $firstCourse = Course::factory()->create();
+        $secondCourse = Course::factory()->create();
+        $group = Group::create(['name' => 'Fixture previous group']);
+        $entries = [];
+        foreach ([
+            'Both historical blocks' => [3, 5],
+            'Only block three' => [3, null],
+            'Only block five' => [5, null],
+            'No historical block' => [null, null],
+        ] as $name => [$firstBlock, $secondBlock]) {
+            $student = User::factory()->create();
+            $student->groups()->attach($group->id, ['left_at' => now()->subMonth()]);
+            $student->courses()->attach($firstCourse->id, ['status' => 'Покинул', 'left_after_block' => $firstBlock]);
+            $student->courses()->attach($secondCourse->id, ['status' => 'Покинул', 'left_after_block' => $secondBlock]);
+            $entries[] = WaitlistEntry::create(['name' => $name, 'user_id' => $student->id]);
+        }
+        $entries[] = WaitlistEntry::create(['name' => 'Unmatched fixture']);
+        [$both, $three, $five, $none, $unmatched] = $entries;
+
+        $this->get('/admin/waitlist-entries')
+            ->assertOk()->assertSeeText('Both historical blocks')->assertSeeText('Unmatched fixture');
+
+        Livewire::test(ListWaitlistEntries::class)
+            ->assertCanSeeTableRecords($entries)
+            ->filterTable('drop_block', '3')
+            ->assertCanSeeTableRecords([$both, $three])
+            ->assertCanNotSeeTableRecords([$five, $none, $unmatched])
+            ->filterTable('drop_block', '5')
+            ->assertCanSeeTableRecords([$both, $five])
+            ->assertCanNotSeeTableRecords([$three, $none, $unmatched])
+            ->removeTableFilter('drop_block')
+            ->assertCanSeeTableRecords($entries);
+
+        $this->assertSame(5, WaitlistEntry::count());
+        Mail::assertNothingSent();
+        Notification::assertNothingSent();
+        Queue::assertNothingPushed();
     }
 
     public function test_waitlist_create_form_builds(): void

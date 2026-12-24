@@ -145,7 +145,7 @@ return [
         'memrise_import_all' => [
             'enabled' => true,
             'label' => 'Memrise — перенесённые очки (все)',
-            'hint' => 'Импорт лидерборда Memrise; привязка по memrise_username',
+            'hint' => 'Перенесённые результаты Memrise.',
             'source' => 'memrise_import',
             'filter' => null,
         ],

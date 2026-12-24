@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AccessDiagnosticsService;
 use App\Services\BlockAccessMaterializer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class AccessSelfServiceTest extends TestCase
@@ -245,16 +246,23 @@ class AccessSelfServiceTest extends TestCase
     /** @test */
     public function dashboard_shows_access_summary_when_flag_on(): void
     {
-        config(['features.access_self_service' => true]);
+        config(['features.access_self_service' => true, 'features.cabinet_hybrid' => false]);
 
         $user = User::factory()->create();
         [$course] = $this->seedCourseWithBlocks($user, [1]);
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->get(route('student.dashboard'))
             ->assertOk()
             ->assertSee('Мой доступ', false)
             ->assertSee('курс(ов)', false);
+
+        $summary = (new Crawler($response->getContent()))->filter('#access-summary');
+        $this->assertCount(0, $summary->filter('a[href="'.route('student.access').'"]'));
+        $payments = $summary->filter('button')->first();
+        $this->assertSame("activeTab = 'payments'", $payments->attr('x-on:click'));
+        $this->assertSame('Мои оплаты', $payments->text());
+        $this->get(route('student.access'))->assertNotFound();
     }
 
     /** @test */

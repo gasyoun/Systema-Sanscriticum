@@ -74,7 +74,7 @@ class ScheduleCalendarWidget extends FullCalendarWidget
             ->get()
             ->map(fn (Schedule $s): array => EventData::make()
                 ->id($s->id)
-                ->title($s->title)
+                ->title(blank($s->title) ? 'Событие' : $s->title)
                 ->start($s->start)
                 ->end($s->end)
                 ->backgroundColor($s->color ?: '#3788d8')

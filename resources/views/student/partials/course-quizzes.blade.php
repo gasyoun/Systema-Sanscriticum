@@ -38,14 +38,14 @@ $courseQuizzes = $courseQuizzes ?? collect();
                         @endif
                     </span>
                     <span class="flex-1 min-w-0">
-                        <span class="block text-[10px] font-bold uppercase tracking-widest {{ $best && $best->passed ? 'text-green-600' : ($isFinal ? 'text-indigo-500' : 'text-brand') }}">
+                        <span class="block text-[10px] font-bold uppercase tracking-widest {{ $best && $best->passed ? 'text-green-600' : ($isFinal ? 'text-indigo-500' : 'text-[#A94D1F]') }}">
                             @if ($isFinal)
                                 Финал курса
                             @else
                                 Этап {{ $quiz->block_number }}
                             @endif
                         </span>
-                        <span class="block font-bold text-gray-900 group-hover:text-brand leading-tight mt-0.5">
+                        <span class="block font-bold text-gray-900 group-hover:text-[#A94D1F] leading-tight mt-0.5">
                             {{ $quiz->title }}
                         </span>
                         <span class="block text-xs text-gray-500 mt-1 font-medium">

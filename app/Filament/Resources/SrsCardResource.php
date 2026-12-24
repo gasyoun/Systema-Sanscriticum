@@ -11,6 +11,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Standalone card CRUD + CSV import (Wave 2, H1487; H2049 opens to teachers).
@@ -113,6 +114,7 @@ class SrsCardResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('deck:id,name,slug'))
             ->columns([
                 Tables\Columns\TextColumn::make('deck.name')
                     ->label('Колода')

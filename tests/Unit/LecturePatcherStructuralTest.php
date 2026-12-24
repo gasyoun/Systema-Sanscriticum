@@ -99,6 +99,21 @@ class LecturePatcherStructuralTest extends TestCase
         $this->assertSame('Четыре пять', $paras[2]['text']); // прежний сдвинулся
     }
 
+    public function test_split_para_consumes_unicode_codepoint_offsets_and_preserves_metadata(): void
+    {
+        foreach ([['𑌅𑌆धर्मः ', 8], ['🕉 धर्मः ', 8], ['धर्मः ', 6], ["a\u{0304}tmā ", 6]] as [$prefix, $offset]) {
+            $lecture = $this->lecture();
+            $lecture['sections'][0]['content'][0]['paragraphs'][0]['text'] = $prefix.'योगः';
+            $out = $this->patcher->apply($lecture, [
+                ['section_id' => 's1', 'op' => 'split_para', 'block_index' => 0, 'para_index' => 0, 'offset' => $offset],
+            ]);
+            $paras = $this->content($out)[0]['paragraphs'];
+            $this->assertSame(['text' => rtrim($prefix), 't' => 2, 'dg_ref' => 0], $paras[0]);
+            $this->assertSame(['text' => 'योगः'], $paras[1]);
+            $this->assertSame(['text' => 'Четыре пять'], $paras[2]);
+        }
+    }
+
     /** @test */
     public function split_para_at_boundary_throws(): void
     {
@@ -119,6 +134,7 @@ class LecturePatcherStructuralTest extends TestCase
         $this->assertCount(1, $paras);
         $this->assertSame('Один два три Четыре пять', $paras[0]['text']);
         $this->assertSame(2, $paras[0]['t']); // метаданные предыдущего абзаца сохранены
+        $this->assertSame(0, $paras[0]['dg_ref'] ?? null); // нулевой индекс ссылки тоже сохраняется
     }
 
     /** @test */

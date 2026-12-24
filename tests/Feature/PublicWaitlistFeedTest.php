@@ -9,6 +9,7 @@ use App\Models\CourseWaitlistItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -47,6 +48,87 @@ class PublicWaitlistFeedTest extends TestCase
             }
             $this->collectKeys($value, $keys);
         }
+    }
+
+    public function test_cold_feed_eager_loads_linked_courses_and_preserves_public_shape(): void
+    {
+        $visible = Course::factory()->create([
+            'title' => 'Синтетический открытый курс A',
+            'slug' => 'synthetic-visible-a',
+            'is_visible' => true,
+        ]);
+        $alsoVisible = Course::factory()->create([
+            'title' => 'Синтетический открытый курс B',
+            'slug' => 'synthetic-visible-b',
+            'is_visible' => true,
+        ]);
+        $hidden = Course::factory()->create([
+            'title' => 'Синтетический скрытый курс',
+            'slug' => 'synthetic-hidden',
+            'is_visible' => false,
+        ]);
+
+        foreach ([
+            ['slug' => 'feed-visible-1', 'course_id' => $visible->id],
+            ['slug' => 'feed-visible-2', 'course_id' => $visible->id],
+            ['slug' => 'feed-visible-3', 'course_id' => $visible->id],
+            ['slug' => 'feed-visible-4', 'course_id' => $alsoVisible->id],
+            ['slug' => 'feed-hidden-course', 'course_id' => $hidden->id],
+            ['slug' => 'feed-unlinked', 'course_id' => null],
+        ] as $index => $attributes) {
+            $this->makeItem($attributes + [
+                'course_title' => 'Синтетическая строка '.$index,
+                'teacher_name' => 'Тестовый преподаватель',
+                'sort_order' => $index + 1,
+            ]);
+        }
+        $this->makeItem([
+            'slug' => 'feed-not-listed',
+            'course_title' => 'Синтетическая невидимая строка',
+            'teacher_name' => 'Тестовый преподаватель',
+            'course_id' => $visible->id,
+            'is_listed' => false,
+        ]);
+
+        Cache::forget('public_waitlist:v1');
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $response = $this->getJson(self::URL)->assertOk();
+            $courseQueries = collect(DB::getQueryLog())->pluck('query')->map(
+                fn (string $sql) => strtolower(str_replace(['"', '`'], '', $sql))
+            )->filter(fn (string $sql) => preg_match('/\bfrom\s+courses\b/', $sql) === 1);
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $rows = collect($response->json('data'));
+        $this->assertSame([
+            'feed-visible-1', 'feed-visible-2', 'feed-visible-3', 'feed-visible-4', 'feed-hidden-course', 'feed-unlinked',
+        ], $rows->pluck('slug')->all());
+
+        foreach (['feed-visible-1', 'feed-visible-2', 'feed-visible-3'] as $slug) {
+            $this->assertSame(
+                ['title' => $visible->title, 'slug' => $visible->slug],
+                $rows->firstWhere('slug', $slug)['course'],
+            );
+        }
+        $this->assertSame(
+            ['title' => $alsoVisible->title, 'slug' => $alsoVisible->slug],
+            $rows->firstWhere('slug', 'feed-visible-4')['course'],
+        );
+        $this->assertNull($rows->firstWhere('slug', 'feed-hidden-course')['course']);
+        $this->assertNull($rows->firstWhere('slug', 'feed-unlinked')['course']);
+
+        $keys = [];
+        $this->collectKeys($response->json(), $keys);
+        foreach (['id', 'course_id', 'item_id', 'user_id', 'course_waitlist_item_id', 'historical_notes'] as $forbidden) {
+            $this->assertNotContains($forbidden, $keys);
+        }
+
+        $this->assertCount(1, $courseQueries);
+        $this->assertStringContainsString('select id, title, slug, is_visible from courses', $courseQueries->first());
     }
 
     public function test_feed_lists_items_with_progress_and_no_ids(): void

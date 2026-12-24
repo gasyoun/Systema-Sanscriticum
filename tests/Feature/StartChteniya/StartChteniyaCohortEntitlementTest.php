@@ -14,6 +14,7 @@ use App\Support\StartChteniyaCohort;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -44,7 +45,7 @@ class StartChteniyaCohortEntitlementTest extends TestCase
         return $course;
     }
 
-    /** @test */
+    #[Test]
     public function feature_flag_off_denies_entitlement_even_for_a_real_paid_student(): void
     {
         config(['features.start_chteniya_cohort' => false]);
@@ -66,7 +67,7 @@ class StartChteniyaCohortEntitlementTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function unpaid_user_has_no_entitlement(): void
     {
         config(['features.start_chteniya_cohort' => true]);
@@ -78,7 +79,7 @@ class StartChteniyaCohortEntitlementTest extends TestCase
         $this->assertFalse(StartChteniyaCohort::hasEntitlement(null));
     }
 
-    /** @test */
+    #[Test]
     public function paying_via_the_generic_checkout_grants_entitlement_and_the_course_group(): void
     {
         config(['features.start_chteniya_cohort' => true]);
@@ -117,7 +118,7 @@ class StartChteniyaCohortEntitlementTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function deposit_and_trial_payments_do_not_grant_entitlement(): void
     {
         config(['features.start_chteniya_cohort' => true]);
@@ -147,7 +148,7 @@ class StartChteniyaCohortEntitlementTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function conditional_promised_access_does_not_grant_entitlement(): void
     {
         config(['features.start_chteniya_cohort' => true]);
@@ -170,7 +171,7 @@ class StartChteniyaCohortEntitlementTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function unpaid_pending_payment_does_not_grant_entitlement(): void
     {
         config(['features.start_chteniya_cohort' => true]);
@@ -189,7 +190,7 @@ class StartChteniyaCohortEntitlementTest extends TestCase
         $this->assertFalse(StartChteniyaCohort::hasEntitlement($user->fresh()));
     }
 
-    /** @test */
+    #[Test]
     public function enrollment_never_touches_the_r20_marathon_cohort(): void
     {
         // D12 fence: the «Старт чтения» funnel is a completely separate Course/

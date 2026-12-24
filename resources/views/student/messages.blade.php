@@ -53,7 +53,11 @@
             <label class="flex items-start gap-3 cursor-pointer">
                 <input type="checkbox" name="email_announcements" value="1" @checked($privacyUser->wants_email_announcements)
                        class="mt-0.5 h-5 w-5 rounded border-gray-300 text-brand focus:ring-brand">
-                <span class="text-sm text-gray-700">Получать анонсы и новости на почту <span class="text-gray-400">({{ $privacyUser->email }})</span></span>
+                <span class="text-sm text-gray-700">Получать анонсы и новости на почту <span class="text-gray-400">@if(blank($privacyUser->email) || str_ends_with(strtolower($privacyUser->email), '@no-email.com'))
+                    (Адрес для рассылки не указан)
+                @else
+                    ({{ $privacyUser->email }})
+                @endif</span></span>
             </label>
             <label class="flex items-start gap-3 cursor-pointer">
                 <input type="checkbox" name="messenger_announcements" value="1" @checked($privacyUser->wants_messenger_announcements)
@@ -94,7 +98,7 @@
                  :class="isRead(id) ? 'bg-white hover:bg-gray-50/50' : 'bg-[#FFF9F5] hover:bg-[#FFF4EC]'">
                 
                 {{-- Кликабельная шапка сообщения --}}
-                <button @click="markRead(id); expanded = !expanded" class="w-full flex items-start sm:items-center gap-4 sm:gap-6 p-6 sm:px-8 sm:py-7 text-left focus:outline-none group">
+                <button @click="markRead(id); expanded = !expanded" class="w-full flex items-start sm:items-center gap-4 sm:gap-6 p-6 sm:px-8 sm:py-7 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-sky-700 group">
                     
                     {{-- Индикатор непрочитанного (Красная точка) --}}
                     <div class="shrink-0 pt-1.5 sm:pt-0 w-3 flex justify-center">

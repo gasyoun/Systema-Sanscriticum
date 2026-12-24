@@ -98,7 +98,9 @@ class MarathonLevelQuizTest extends TestCase
 
         $this->get(route('marathon.level-quiz', ['token' => $lead->magnet_token]))
             ->assertOk()
-            ->assertSee('уровень санскрита');
+            ->assertSee('уровень санскрита')
+            ->assertSee('data-level-quiz-question tabindex="-1"', false)
+            ->assertSee('data-level-quiz-result tabindex="-1"', false);
     }
 
     public function test_level_quiz_404s_for_zero_cohort(): void

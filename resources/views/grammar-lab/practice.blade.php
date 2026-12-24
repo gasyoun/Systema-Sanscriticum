@@ -73,7 +73,7 @@
     @endif
 
     @if(!empty($mastery))
-        <p class="text-sm text-gray-500 mb-6">Освоение: {{ $mastery->state }}</p>
+        <p class="text-sm text-gray-500 mb-6">Освоение: {{ $mastery->stateLabel() }}</p>
     @endif
 
     <p>

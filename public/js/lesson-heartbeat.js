@@ -19,6 +19,8 @@ window.lessonHeartbeat = function (config) {
 
         // Секунды, накопленные с последней отправки
         accumulatedSeconds: 0,
+        sending: false,
+        retryNotBefore: 0,
 
         // Активна ли вкладка сейчас
         isVisible: !document.hidden,
@@ -105,6 +107,9 @@ window.lessonHeartbeat = function (config) {
          * следующим тиком. sendBeacon-путь без изменений.
          */
         async send() {
+            // Пока сервер не ответил, накопленные секунды включают уже
+            // отправленную дельту. Следующий тик не должен отправлять её снова.
+            if (this.sending || Date.now() < this.retryNotBefore) return;
             const delta = Math.min(Math.round(this.accumulatedSeconds), MAX_SEND);
             if (delta < 1) return;
 
@@ -120,21 +125,31 @@ window.lessonHeartbeat = function (config) {
                     body: JSON.stringify(this.payload(delta, 'tick')),
                 });
                 if (!res.ok) { throw new Error('heartbeat HTTP ' + res.status); }
+                const result = await res.json();
+                if (result?.ok !== true) { throw new Error('heartbeat was not acknowledged'); }
+                return result.throttled !== true;
             };
-            const commit = () => {
-                this.accumulatedSeconds = Math.max(0, this.accumulatedSeconds - delta);
+            const attempt = async () => {
+                if (await post()) {
+                    this.accumulatedSeconds = Math.max(0, this.accumulatedSeconds - delta);
+                } else {
+                    // HTTP 200 с throttled означает, что время не записалось.
+                    // Ждём обычный интервал, чтобы не повторять запрос каждую секунду.
+                    this.retryNotBefore = Date.now() + TICK_INTERVAL * 1000;
+                }
             };
 
+            this.sending = true;
             try {
-                await post();
-                commit();
+                await attempt();
             } catch (e) {
                 try {
-                    await post();
-                    commit();
+                    await attempt();
                 } catch (e2) {
                     // Молчим — не спамим консоль юзера; секунды уйдут следующим тиком
                 }
+            } finally {
+                this.sending = false;
             }
         },
 

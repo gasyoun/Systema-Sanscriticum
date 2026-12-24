@@ -48,7 +48,9 @@ IMG_RE = re.search  # alias for clarity at call sites
 IMG_SRC_RE = re.compile(r"""<img[^>]+src=["']([^"']+)["']""", re.I)
 BR_SPLIT_RE = re.compile(r"<br\s*/?>", re.I)
 # Devanagari block + common Vedic extensions used in Hindi/Sanskrit cards
-DEVANAGARI_RE = re.compile(r"[\u0900-\u097F\uA8E0-\uA8FF]+")
+# strip_html has already collapsed whitespace to one space. Keep spaces
+# only between Devanagari runs, never trailing romanization separators.
+DEVANAGARI_RE = re.compile(r"[\u0900-\u097F\uA8E0-\uA8FF]+(?: [\u0900-\u097F\uA8E0-\uA8FF]+)*")
 LATIN_TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9'.\-]*")
 
 CSV_FIELDS = [

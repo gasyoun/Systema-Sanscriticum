@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
+use App\Services\Access\GuestSeatRecordings;
 use App\Services\Access\StaffArchiveAccess;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\RecordingAccessPolicy;
@@ -51,6 +52,23 @@ class RecordingGateController extends Controller
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
         $user = $request->user();
 
+        // Черновик и скрытая витрина не отдают embed гостю и студенту.
+        // Публичный preview совпадает с ShopController::preview: курс видим,
+        // урок опубликован. is_free остаётся доступен гостю только у активного курса.
+        if (! $lesson->isReleasedTo($user)) {
+            abort(404);
+        }
+
+        if ($user === null || ! $user->isAdminLike()) {
+            if (! $course->is_active) {
+                abort(404);
+            }
+
+            if ($lesson->is_preview && ! $lesson->is_free && ! $course->is_visible) {
+                abort(404);
+            }
+        }
+
         // Бесплатные поверхности (free/preview) — гостю включительно.
         $public = (bool) $lesson->is_free || (bool) $lesson->is_preview;
 
@@ -59,14 +77,15 @@ class RecordingGateController extends Controller
                 abort(404);
             }
 
-            // Та же цепочка оснований, что у плеера StudentController::showLesson:
-            // грант на урок > клубное покрытие > видимость по группе.
-            $hasLessonGrant = LessonAccessGrant::userCanWatch($user, $lesson);
+            // Гостевое место проверяем заново при каждой загрузке видео.
+            // В отличие от LessonAccessGrant оно не открывает саму страницу урока.
+            $hasRecordingGrant = LessonAccessGrant::userCanWatch($user, $lesson)
+                || app(GuestSeatRecordings::class)->allows($user, $lesson);
             $club = app(ClubEntitlement::class);
             $clubCovers = $club->coversCourse($user, $course);
             $clubLesson = $club->coversLesson($user, $course, $lesson);
 
-            if (! $hasLessonGrant && ! $clubCovers && ! $clubLesson && ! $lesson->isVisibleToGroupsOf($user)) {
+            if (! $hasRecordingGrant && ! $clubCovers && ! $clubLesson && ! $lesson->isVisibleToGroupsOf($user)) {
                 abort(404);
             }
 
@@ -76,7 +95,7 @@ class RecordingGateController extends Controller
             $unlocked = StaffArchiveAccess::lessonKeys($user)
                 ?? StudentController::getUserUnlockedTariffs($user->id, $course->slug);
 
-            if (! $hasLessonGrant && ! $clubLesson && ! $lesson->isUnlockedBy($unlocked)) {
+            if (! $hasRecordingGrant && ! $clubLesson && ! $lesson->isUnlockedBy($unlocked)) {
                 abort(404);
             }
 
@@ -86,7 +105,7 @@ class RecordingGateController extends Controller
                 $user,
                 $course,
                 $lesson,
-                $hasLessonGrant,
+                $hasRecordingGrant,
                 'web_recording_gate',
             );
 
