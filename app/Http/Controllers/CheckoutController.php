@@ -20,6 +20,7 @@ use App\Services\Membership\ThreeTierOffer;
 use App\Services\Prana\PranaService;
 use App\Services\Prana\PranaSettings;
 use App\Support\Consent\ConsentRules;
+use App\Support\CoursePurchaseGate;
 use App\Support\EnrollmentGroupLink;
 use App\Support\FlagshipExperiments;
 use Illuminate\Http\JsonResponse;
@@ -33,6 +34,8 @@ class CheckoutController extends Controller
         if (! $tariff->is_active) {
             abort(404, 'Тариф недоступен для покупки.');
         }
+
+        CoursePurchaseGate::abortUnlessTariff($tariff);
 
         // H8790: при включённом предложении цена подписочного тарифа обязана
         // совпадать с утверждённой сеткой; расхождение — отказ ДО формы оплаты.
@@ -148,6 +151,8 @@ class CheckoutController extends Controller
     // Применить промокод (поддерживает AJAX: возвращает JSON c пересчитанным состоянием)
     public function applyPromo(Request $request, Tariff $tariff, PranaService $prana)
     {
+        CoursePurchaseGate::abortUnlessTariff($tariff);
+
         $request->validate(['code' => 'required|string']);
 
         $code = $this->normalizeCode($request->code);
@@ -203,6 +208,7 @@ class CheckoutController extends Controller
     public function requestInstallments(Request $request, Tariff $tariff, PranaService $prana, CuratorNotifier $notifier)
     {
         abort_unless($tariff->is_active, 404, 'Тариф недоступен для покупки.');
+        CoursePurchaseGate::abortUnlessTariff($tariff);
 
         $validated = $request->validateWithBag('installments', [
             // Гость анонимен — без контакта куратору некуда писать.
@@ -239,6 +245,8 @@ class CheckoutController extends Controller
     // Снять промокод
     public function removePromo(Request $request, Tariff $tariff, PranaService $prana)
     {
+        CoursePurchaseGate::abortUnlessTariff($tariff);
+
         session()->forget('promo_code');
 
         if ($request->expectsJson() || $request->ajax()) {

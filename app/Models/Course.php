@@ -912,6 +912,21 @@ class Course extends Model
     }
 
     /**
+     * Новая покупка: активный курс, либо выключенный курс, у которого ждун
+     * уже открыл оплату. Архив иначе закрыт — кабинет такого курса 404.
+     */
+    public function allowsPurchase(): bool
+    {
+        if ((bool) $this->is_active) {
+            return true;
+        }
+
+        return $this->waitlistItems()
+            ->where('status', CourseWaitlistItem::STATUS_PAYMENT_OPEN)
+            ->exists();
+    }
+
+    /**
      * Охват «Дизайна курсов»: активные курсы И курсы с открытой позицией
      * ждуна. Курс из ждуна ещё не запущен (обычно is_active=false), но его
      * карточка на /online/zhdun уже показывает обложку курса — дизайнеру он
