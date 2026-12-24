@@ -59,6 +59,19 @@ class TransliteratePlaygroundTest extends TestCase
         $res->assertSee(url('/sanskritorium'), false);
     }
 
+    public function test_both_playgrounds_explain_when_javascript_is_disabled(): void
+    {
+        config(['features.hub_transliterate' => true]);
+
+        foreach (['/transliterate', '/sanskritorium'] as $path) {
+            $response = $this->get($path)->assertOk();
+            $this->assertMatchesRegularExpression(
+                '~<noscript>\s*<p[^>]*>Для транслитерации включите JavaScript в браузере\.</p>\s*</noscript>~u',
+                $response->getContent()
+            );
+        }
+    }
+
     public function test_sanskritorium_reuses_the_h1463_playground_not_a_second_engine(): void
     {
         $res = $this->get('/sanskritorium')->assertOk();

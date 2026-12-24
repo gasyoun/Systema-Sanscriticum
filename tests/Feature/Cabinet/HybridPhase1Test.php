@@ -18,6 +18,7 @@ use App\Services\Cabinet\RecoveryState;
 use App\Services\Cabinet\RecoveryStateResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -137,6 +138,32 @@ class HybridPhase1Test extends TestCase
             ->assertOk()
             ->assertSee('action="'.$payBundleUrl.'"', false)
             ->assertDontSee('href="'.$payBundleUrl.'"', false);
+    }
+
+    #[Test]
+    public function hybrid_home_keeps_sign_in_instructions_available_for_manual_dismissal(): void
+    {
+        $this->enableHybrid();
+        ['user' => $user] = $this->studentWithCourse();
+        $messages = [
+            'status' => 'Задайте пароль в настройках профиля.',
+            'password_status' => 'Синтетическое подтверждение смены пароля.',
+            'success' => 'Синтетическое подтверждение действия.',
+        ];
+
+        $response = $this->actingAs($user)->withSession($messages)->get(route('student.dashboard'))->assertOk();
+        $page = new Crawler($response->getContent());
+
+        foreach ($messages as $key => $message) {
+            $notice = $page->filter('[role="status"]')->reduce(fn (Crawler $candidate) => str_contains($candidate->text(), $message));
+            $this->assertCount(1, $notice);
+            $this->assertCount(1, $notice->filter('button[aria-label="Закрыть"]'));
+            if ($key === 'status') {
+                $this->assertNull($notice->attr('x-init'));
+            } else {
+                $this->assertStringContainsString('8000', $notice->attr('x-init'));
+            }
+        }
     }
 
     #[Test]

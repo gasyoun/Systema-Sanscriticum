@@ -6,6 +6,7 @@ namespace App\Services\Materials;
 
 use App\Models\Course;
 use App\Models\Lesson;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -121,21 +122,27 @@ class TranscriptArchiver
     /** Сколько стенограмм уйдёт в архив (для подписи кнопки). */
     public function countAvailable(?Course $course = null): int
     {
-        return $this->lessons($course)->count();
+        return $this->transcriptLessonsQuery($course)->count();
     }
 
     /** @return Collection<int, Lesson> */
     private function lessons(?Course $course): Collection
     {
-        return Lesson::query()
-            ->withTranscript()
-            ->when($course !== null, fn ($q) => $q->where('course_id', $course->id))
+        return $this->transcriptLessonsQuery($course)
             ->with('course:id,title,slug')
             ->orderBy('course_id')
             ->orderBy('block_number')
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
+    }
+
+    /** @return Builder<Lesson> */
+    private function transcriptLessonsQuery(?Course $course): Builder
+    {
+        return Lesson::query()
+            ->withTranscript()
+            ->when($course !== null, fn ($q) => $q->where('course_id', $course->id));
     }
 
     /**

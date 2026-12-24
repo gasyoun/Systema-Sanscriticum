@@ -150,6 +150,23 @@ class SrsDeckTaxonomyTest extends TestCase
             ->assertDontSee('XTESTA Корневая колода');
     }
 
+    public function test_cabinet_empty_filter_results_offer_a_reset_without_changing_language(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->get('/dvaram/koloda?lang=all')->assertOk()->assertSee('Пока нет доступных колод.');
+
+        $deck = $this->makeDeck('xtest-recover-deck', 'Синтетическая колода для сброса', 'roots');
+        $this->get('/dvaram/koloda?lang=all&topic=lexicon')
+            ->assertOk()
+            ->assertSee('По этим фильтрам колоды не найдены.')
+            ->assertDontSee('Пока нет доступных колод.')
+            ->assertDontSee($deck->name)
+            ->assertSee('href="'.url('/dvaram/koloda').'?lang=all"', false)
+            ->assertSee('Сбросить фильтры');
+
+        $this->get('/dvaram/koloda?lang=all')->assertOk()->assertSee($deck->name);
+    }
+
     public function test_taxonomy_filter_values_outside_vocabularies_do_not_filter(): void
     {
         $this->makeDeck('xtest-roots', 'XTESTA Корневая колода', 'roots');

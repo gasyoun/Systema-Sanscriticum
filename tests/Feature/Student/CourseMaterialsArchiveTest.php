@@ -129,6 +129,67 @@ class CourseMaterialsArchiveTest extends TestCase
         }
     }
 
+    public function test_other_group_public_files_and_video_links_stay_out_of_the_archive(): void
+    {
+        $course = Course::factory()->create(['title' => 'Два потока']);
+        $own = Group::create(['name' => 'own']);
+        $other = Group::create(['name' => 'other']);
+        $course->groups()->attach([$own->id, $other->id]);
+        // Default grantAccess joins every group of a multi-group course.
+        // Keep this student on the chosen stream only, matching canWatch.
+        $student = User::factory()->create();
+        $student->groups()->attach($own->id);
+        Payment::withoutEvents(fn () => Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'amount' => 1000,
+            'group_id' => $own->id,
+            'tariff' => 'full',
+            'status' => 'paid',
+            'is_conditional' => false,
+        ]));
+        $this->assertSame([(int) $own->id], $student->groups()->pluck('groups.id')->map(fn ($id) => (int) $id)->all());
+
+        Storage::disk('public')->put('legacy/own.pdf', '%PDF-1.4 own public');
+        Storage::disk('public')->put('legacy/other.pdf', '%PDF-1.4 other public');
+
+        Lesson::factory()->create([
+            'course_id' => $course->id,
+            'group_id' => $own->id,
+            'title' => 'Свой урок',
+            'attachments' => ['legacy/own.pdf'],
+            'youtube_url' => 'https://www.youtube.com/watch?v=ownvideo123',
+        ]);
+        Lesson::factory()->create([
+            'course_id' => $course->id,
+            'group_id' => $other->id,
+            'title' => 'Чужой урок',
+            'attachments' => ['legacy/other.pdf'],
+            'youtube_url' => 'https://www.youtube.com/watch?v=othervideo12',
+        ]);
+
+        $response = $this->actingAs($student)
+            ->get(route('student.course.materials.download', $course->slug))
+            ->assertOk();
+        $zip = (new ZipFile)->openFromString($this->streamBytes($response));
+        try {
+            $names = $zip->getListFiles();
+            $this->assertTrue(collect($names)->contains(fn ($name) => str_ends_with($name, 'own.pdf')));
+            $this->assertFalse(collect($names)->contains(fn ($name) => str_ends_with($name, 'other.pdf')));
+            $links = '';
+            foreach ($names as $name) {
+                if (str_ends_with($name, 'Ссылки на видео.txt')) {
+                    $links = $zip->getEntryContents($name);
+                }
+            }
+            $this->assertStringContainsString('ownvideo123', $links);
+            $this->assertStringNotContainsString('othervideo12', $links);
+            $this->assertStringNotContainsString('Чужой урок', $links);
+        } finally {
+            $zip->close();
+        }
+    }
+
     public function test_reserved_files_are_never_in_generic_zip_including_previous_cache(): void
     {
         $course = Course::factory()->create(['title' => 'Test']);

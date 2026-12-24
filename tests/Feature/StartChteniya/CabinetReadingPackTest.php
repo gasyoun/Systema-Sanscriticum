@@ -10,6 +10,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -69,7 +71,7 @@ class CabinetReadingPackTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function guest_is_redirected_to_login_not_shown_the_pack(): void
     {
         $this->enableBothGates();
@@ -78,7 +80,7 @@ class CabinetReadingPackTest extends TestCase
         $this->get('/dvaram/reading')->assertRedirect('/login');
     }
 
-    /** @test */
+    #[Test]
     public function entitled_student_reads_hitopadesa_0_in_the_cabinet(): void
     {
         $this->enableBothGates();
@@ -99,7 +101,7 @@ class CabinetReadingPackTest extends TestCase
         $response->assertSee('data-lookup-track', false);
     }
 
-    /** @test */
+    #[Test]
     public function the_cabinet_index_lists_the_cohort_packs(): void
     {
         $this->enableBothGates();
@@ -109,9 +111,15 @@ class CabinetReadingPackTest extends TestCase
         $response->assertOk();
         $response->assertSee('Hitopadeśa — Prastāvikā (opening)');
         $response->assertSee('/dvaram/reading/hitopadesa-0');
+        $page = new Crawler($response->getContent());
+        $link = $page->filter('a[href="'.route('student.reading.pack', 'hitopadesa-0').'"]');
+        $this->assertCount(1, $link);
+        $metadata = $link->filter('span')->last();
+        $this->assertSame('125 предл. · 900 слов · разобрано 0%', $metadata->text());
+        $this->assertContains('text-gray-400', explode(' ', $metadata->attr('class')));
     }
 
-    /** @test */
+    #[Test]
     public function a_logged_in_student_without_the_cohort_gets_404(): void
     {
         $this->enableBothGates();
@@ -123,7 +131,7 @@ class CabinetReadingPackTest extends TestCase
         $this->actingAs($stranger)->get('/dvaram/reading')->assertNotFound();
     }
 
-    /** @test */
+    #[Test]
     public function the_cohort_flag_off_404s_even_for_a_paid_student(): void
     {
         config([
@@ -136,7 +144,7 @@ class CabinetReadingPackTest extends TestCase
         $this->actingAs($user)->get('/dvaram/reading/hitopadesa-0')->assertNotFound();
     }
 
-    /** @test */
+    #[Test]
     public function the_reader_flag_off_404s_even_for_an_entitled_student(): void
     {
         config([
@@ -149,7 +157,7 @@ class CabinetReadingPackTest extends TestCase
         $this->actingAs($user)->get('/dvaram/reading/hitopadesa-0')->assertNotFound();
     }
 
-    /** @test */
+    #[Test]
     public function an_unoffered_slug_404s_rather_than_resolving_a_path(): void
     {
         $this->enableBothGates();
@@ -161,7 +169,7 @@ class CabinetReadingPackTest extends TestCase
         $this->actingAs($user)->get('/dvaram/reading/no-such-pack')->assertNotFound();
     }
 
-    /** @test */
+    #[Test]
     public function the_public_demo_route_is_unchanged_and_still_needs_no_entitlement(): void
     {
         // The H2110 refactor moved the demo's markup into a shared partial; this pins that

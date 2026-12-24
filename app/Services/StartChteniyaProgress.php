@@ -103,6 +103,7 @@ final class StartChteniyaProgress
 
         DB::table('activity_events')
             ->where('event_type', ActivityEvent::TYPE_READING_TOKEN_LOOKUP)
+            ->select('id', 'user_id', 'event_data')
             ->orderBy('id')
             ->each(function ($row) use (&$byLemma): void {
                 $data = json_decode((string) $row->event_data, true) ?: [];
@@ -112,7 +113,7 @@ final class StartChteniyaProgress
                 }
 
                 $pack = (string) ($data['pack'] ?? '');
-                $key = $pack.'|'.$lemma;
+                $key = StartChteniyaSrsDeck::cardKey(['pack' => $pack, 'lemma_slp1' => $lemma]);
 
                 $byLemma[$key] ??= [
                     'pack' => $pack,
@@ -171,7 +172,7 @@ final class StartChteniyaProgress
                         return;
                     }
 
-                    $key = $pack.'|'.$lemma;
+                    $key = StartChteniyaSrsDeck::cardKey(['pack' => $pack, 'lemma_slp1' => $lemma]);
                     $row = $byLemma[$key] ?? null;
                     if ($row !== null
                         && $row['pack'] === $pack

@@ -40,6 +40,9 @@
 
     <div class="max-w-3xl mx-auto space-y-6">
         <section class="bg-[#161b28] border border-gray-700/60 rounded-2xl p-6">
+            <noscript>
+                <p class="mb-3 text-sm text-gray-200">Для транслитерации включите JavaScript в браузере.</p>
+            </noscript>
             <label for="hub-transliterate-input" class="block text-sm font-semibold text-gray-300 mb-2">
                 Введите слово или имя (IAST)
             </label>
@@ -55,7 +58,7 @@
             <div id="hub-diacritics" class="mt-2 flex flex-wrap gap-2"></div>
         </section>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" role="status" aria-label="Результаты транслитерации" aria-atomic="true">
             <section class="bg-[#161b28] border border-gray-700/60 rounded-2xl p-5">
                 <h2 class="text-xs font-black uppercase tracking-widest text-gray-500 mb-2">Деванагари</h2>
                 <p id="hub-result-deva" class="deva text-2xl text-white min-h-[2rem] break-words" lang="sa">—</p>

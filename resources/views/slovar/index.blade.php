@@ -40,7 +40,7 @@
     @if($words->count() > 0)
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             @foreach($words as $word)
-                <a href="{{ route('slovar.show', $word->slug) }}"
+                <a href="{{ route('slovar.show', $word->slug).'#dictionary-entry-'.$word->id }}"
                    class="block bg-[#161b28] border border-gray-700/60 rounded-xl px-4 py-3 hover:border-brand/60 hover:-translate-y-0.5 transition-all">
                     @if($word->devanagari)
                         <div class="deva text-lg text-white leading-tight">{{ $word->devanagari }}</div>
