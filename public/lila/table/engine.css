@@ -117,6 +117,16 @@
 .tablex table.grid td.correct { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--panel)); }
 .tablex table.grid td.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--panel)); }
 
+.tablex table.grid td.correct,
+.tablex table.grid td.wrong { position: relative; }
+.tablex table.grid td.correct::after,
+.tablex table.grid td.wrong::after {
+  position: absolute; top: 1px; right: 3px; pointer-events: none;
+  color: var(--ink); font: 700 14px/1 var(--sans);
+}
+.tablex table.grid td.correct::after { content: "✓" / ""; }
+.tablex table.grid td.wrong::after { content: "×" / ""; }
+
 .tablex .feedback {
   display: none; margin-top: 18px; padding: 14px 18px; border-radius: var(--radius);
   background: color-mix(in srgb, var(--good) 14%, var(--panel));

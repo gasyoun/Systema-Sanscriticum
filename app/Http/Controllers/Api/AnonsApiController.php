@@ -27,6 +27,7 @@ final class AnonsApiController extends Controller
     /** POST /api/anons — draft: принять манифест, вернуть ключ/хэш/ошибки валидации. */
     public function draft(Request $request): JsonResponse
     {
+        $this->authorizePublisher($request);
         $manifest = $this->manifest($request);
         $errors = app(AnonsPublishingService::class)->validate($manifest);
 
@@ -41,6 +42,7 @@ final class AnonsApiController extends Controller
     /** POST /api/anons/preview — рендер без публикации (R3). */
     public function preview(Request $request): JsonResponse
     {
+        $this->authorizePublisher($request);
         try {
             $preview = app(AnonsPublishingService::class)->preview($this->manifest($request));
         } catch (RuntimeException $e) {
@@ -53,6 +55,7 @@ final class AnonsApiController extends Controller
     /** POST /api/anons/publish — идемпотентная публикация (R2/R8/R12/R14). */
     public function publish(Request $request): JsonResponse
     {
+        $this->authorizePublisher($request);
         try {
             $publication = app(AnonsPublishingService::class)
                 ->publish($this->manifest($request), promote: (bool) $request->boolean('promote'));
@@ -71,8 +74,9 @@ final class AnonsApiController extends Controller
     }
 
     /** GET /api/anons/{key} — статус по ключу. */
-    public function status(string $key): JsonResponse
+    public function status(Request $request, string $key): JsonResponse
     {
+        $this->authorizePublisher($request);
         $status = app(AnonsPublishingService::class)->status($key);
         if ($status === null) {
             return response()->json(['error' => "unknown publication key: {$key}"], 404);
@@ -82,14 +86,17 @@ final class AnonsApiController extends Controller
     }
 
     /** POST /api/anons/{key}/metrics — собрать наблюдения (R6/R7). */
-    public function metrics(string $key): JsonResponse
+    public function metrics(Request $request, string $key): JsonResponse
     {
+        $this->authorizePublisher($request);
+
         return response()->json(app(AnonsMetricsService::class)->collect($key));
     }
 
     /** POST /api/anons/{key}/rollback — bounded rollback (R10). */
-    public function rollback(string $key): JsonResponse
+    public function rollback(Request $request, string $key): JsonResponse
     {
+        $this->authorizePublisher($request);
         try {
             $deleted = app(AnonsPublishingService::class)->rollback($key);
         } catch (RuntimeException $e) {
@@ -99,17 +106,24 @@ final class AnonsApiController extends Controller
         return response()->json(['deleted' => $deleted]);
     }
 
+    private function authorizePublisher(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user !== null && $user->isAdminLike(), 403);
+    }
+
     private function manifest(Request $request): PublicationManifest
     {
+        // HTTP принимает только тело манифеста. Путь с диска остаётся CLI:
+        // иначе токен читал бы любой JSON/YAML, доступный процессу приложения.
+        if ($request->exists('manifest_path')) {
+            abort(422, 'manifest_path is not accepted over HTTP.');
+        }
+
         if (is_array($request->input('manifest'))) {
             return PublicationManifest::fromArray($request->input('manifest'));
         }
 
-        $path = (string) $request->input('manifest_path', '');
-        if ($path === '') {
-            throw new RuntimeException('Provide either manifest{} object or manifest_path.');
-        }
-
-        return PublicationManifest::fromFile($path);
+        abort(422, 'Provide a manifest{} object.');
     }
 }

@@ -12,6 +12,7 @@ use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
 use App\Models\LessonView;
 use App\Models\Schedule;
+use App\Services\Access\LessonGate;
 use App\Services\Access\StaffArchiveAccess;
 use App\Services\AccessDiagnosticsService;
 use App\Services\Activity\CabinetTelemetry;
@@ -449,8 +450,7 @@ trait StudentCourseContentConcerns
             404
         );
 
-        $unlockedTariffs = $this->lessonKeysFor($user, $course);
-        $grantedLessonIds = LessonAccessGrant::userGrantedLessonIds($user, (int) $course->id);
+        $gate = app(LessonGate::class);
 
         $materials = CourseMaterial::query()
             ->with('lesson')
@@ -458,7 +458,7 @@ trait StudentCourseContentConcerns
             ->visible()
             ->shelfOrder()
             ->get()
-            ->filter(function (CourseMaterial $material) use ($user, $unlockedTariffs, $grantedLessonIds): bool {
+            ->filter(function (CourseMaterial $material) use ($gate, $user, $course): bool {
                 // Материал курса (без урока) виден всем, у кого есть курс.
                 if ($material->lesson_id === null) {
                     return true;
@@ -469,10 +469,12 @@ trait StudentCourseContentConcerns
                     return false;
                 }
 
-                return $lesson->is_free
-                    || $lesson->is_preview
-                    || in_array($lesson->id, $grantedLessonIds, true)
-                    || $lesson->isUnlockedBy($unlockedTariffs);
+                $lesson->setRelation('course', $course);
+
+                // Preview остаётся видимым только своей группе: тарифный замок
+                // не открывает чужой поток. Остальное — тот же canWatch, что у плеера.
+                return $gate->canWatch($user, $lesson)
+                    || ((bool) $lesson->is_preview && $lesson->isVisibleToGroupsOf($user));
             })
             ->values();
 
