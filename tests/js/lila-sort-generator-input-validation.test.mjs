@@ -192,3 +192,35 @@ test('generator disables outdated exports until the author rebuilds the edited e
     available(true);
     assert.equal(ids.preview.querySelectorAll('.card').length, 7);
 });
+
+test('generator rejects a named empty group while preserving unused blank placeholders', async () => {
+    const { ids, intervals, copied } = fixture();
+    ids['load-example'].click();
+    const previous = ids.preview.children[0];
+    ids['add-group'].click();
+    const label = ids.groups.querySelectorAll('.g-label').at(-1);
+    const items = ids.groups.querySelectorAll('.g-items').at(-1);
+    label.value = 'Синтетическая пустая группа';
+    ids.build.click();
+    assert.match(ids.status.textContent, /Синтетическая пустая группа.*хотя бы один элемент/);
+    assert.equal(ids.download.disabled, true);
+    assert.equal(ids['copy-json'].disabled, true);
+    assert.equal(ids.preview.children[0], previous);
+    assert.equal(intervals.size, 1);
+    label.value = '';
+    ids.build.click();
+    assert.match(ids.status.textContent, /3 групп, 9 элементов/);
+    assert.equal(ids.preview.querySelectorAll('.bucket').length, 3);
+    assert.equal(ids.download.disabled, false);
+    label.value = 'Синтетическая группа';
+    items.value = 'fixture';
+    ids.build.click();
+    assert.match(ids.status.textContent, /4 групп, 10 элементов/);
+    assert.equal(ids.preview.querySelectorAll('.bucket').length, 4);
+    assert.equal(ids.preview.querySelectorAll('.card').length, 10);
+    assert.equal(ids.download.disabled, false);
+    ids['copy-json'].click();
+    await Promise.resolve();
+    assert.equal(JSON.parse(copied.at(-1)).groups.length, 4);
+    assert.equal(intervals.size, 1);
+});
