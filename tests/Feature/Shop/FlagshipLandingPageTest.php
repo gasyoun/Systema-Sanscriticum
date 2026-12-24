@@ -10,6 +10,7 @@ use App\Models\Teacher;
 use App\Support\FlagshipLanding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -69,6 +70,31 @@ class FlagshipLandingPageTest extends TestCase
             $this->assertStringContainsString('Кому не подходит', $html, $slug);
             $this->assertStringContainsString('Ближайшие занятия', $html, $slug);
             $this->assertStringNotContainsString('#1 15.07.26', $html, $slug.' must not use date-as-syllabus');
+        }
+    }
+
+    public function test_thematic_syllabus_is_one_ordered_list_in_course_order(): void
+    {
+        foreach (FlagshipLanding::SMOKE_SLUGS as $key => $slug) {
+            $this->makeFlagship($key);
+
+            $response = $this->get(route('shop.course.show', $slug))->assertOk();
+            $modules = config('flagship_landing.programs.'.$key.'.syllabus.modules');
+            $syllabus = (new Crawler($response->getContent()))->filter('#syllabus');
+            $list = $syllabus->children('ol[role="list"]');
+            $this->assertCount(1, $list, $slug);
+
+            $items = $list->children('li');
+            $this->assertSame(
+                $modules,
+                $items->each(fn (Crawler $item): string => $item->children('p')->text()),
+                $slug,
+            );
+            $this->assertSame(
+                range(1, count($modules)),
+                $items->each(fn (Crawler $item): int => (int) $item->children('span[aria-hidden="true"]')->text()),
+                $slug,
+            );
         }
     }
 
@@ -149,9 +175,39 @@ class FlagshipLandingPageTest extends TestCase
         $response = $this->get(route('shop.course.show', 'hindi-1-sr800-2026'));
         $response->assertOk();
         $response->assertDontSee('id="chemu-nauchites"', false);
+        $response->assertDontSee('id="syllabus"', false);
         $response->assertDontSee('id="flagship-free-step"', false);
         $response->assertDontSee('id="course-faq"', false);
         $response->assertDontSee('Чему вы научитесь', false);
+    }
+
+    public function test_biography_fallback_belongs_only_to_the_configured_primary_teacher(): void
+    {
+        $course = $this->makeFlagship('kochergina');
+        $primary = $course->teacher;
+        $coTeacher = Teacher::factory()->create(['name' => 'Синтетический сопреподаватель', 'bio' => null]);
+        $course->teachers()->attach($coTeacher->id);
+        config([
+            'flagship_landing.teacher_bio_teacher_id' => $primary->id,
+            'flagship_landing.teacher_bio_html' => '<p>Синтетический резервный текст</p><a href="/fixture-biography">Профиль автора</a>',
+        ]);
+        $path = route('shop.course.show', $course->slug);
+
+        $read = fn () => (new Crawler($this->get($path)->assertOk()->getContent()))->filter('#teachers');
+        $cards = $read();
+        $this->assertSame([$primary->name, $coTeacher->name], $cards->filter('h3')->each(fn (Crawler $heading) => $heading->text()));
+        $this->assertCount(1, $cards->filter('a[href="/fixture-biography"]'));
+
+        $primary->update(['bio' => '<p>Биография из админки.</p>']);
+        $cards = $read();
+        $this->assertStringContainsString('Биография из админки.', $cards->text());
+        $this->assertCount(0, $cards->filter('a[href="/fixture-biography"]'));
+
+        $other = Teacher::factory()->create(['name' => 'Другой преподаватель', 'bio' => null]);
+        $course->update(['teacher_id' => $other->id]);
+        $cards = $read();
+        $this->assertSame([$other->name, $coTeacher->name], $cards->filter('h3')->each(fn (Crawler $heading) => $heading->text()));
+        $this->assertCount(0, $cards->filter('a[href="/fixture-biography"]'));
     }
 
     private function makeFlagship(string $key): Course

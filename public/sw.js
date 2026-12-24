@@ -2,13 +2,23 @@
  * Network-first for navigations; offline.html fallback when the network fails.
  * Precaches only the static shell — never HTML authenticated pages.
  */
-const CACHE = 'ors-cabinet-shell-v1';
+// Retire the v2 shell, which may contain cached temporary errors.
+const CACHE = 'ors-cabinet-shell-v3';
 const SHELL = [
   '/offline.html',
   '/manifest.webmanifest',
   '/favicon.ico',
   '/images/logo.png',
 ];
+
+// CacheStorage is shared by the entire origin. Only retire older numbered
+// versions of our own shell, never downloaded lessons or a newer shell on rollback.
+const shellVersion = /^ors-cabinet-shell-v(\d+)$/;
+function isObsoleteShell(name) {
+  const current = shellVersion.exec(CACHE);
+  const candidate = shellVersion.exec(name);
+  return current && candidate && Number(candidate[1]) < Number(current[1]);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -19,7 +29,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter(isObsoleteShell).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -33,7 +43,7 @@ self.addEventListener('fetch', (event) => {
   // Navigations: network first, offline shell on failure.
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match('/offline.html'))
+      fetch(req).catch(() => caches.match('/offline.html', { cacheName: CACHE }))
     );
     return;
   }
@@ -42,10 +52,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (SHELL.includes(url.pathname)) {
     event.respondWith(
-      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      caches.match(req, { cacheName: CACHE }).then((hit) => hit || fetch(req).then((res) => {
+        // A temporary 4xx/5xx must not poison future cache-first requests.
+        if (!res.ok) return res;
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
-        return res;
+        return caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {
+          // A cache write failure must not discard a valid network response.
+        }).then(() => res);
       }))
     );
   }

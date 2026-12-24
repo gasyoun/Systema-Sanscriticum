@@ -1,0 +1,5 @@
+# Bughunt MEDIUM-1 закрыт: plain-чекаут перепроверяет свежий pending под локом юзера
+
+Фикс остатка TOCTOU-класса из дневной охоты 15-12-2026 ([BUGHUNT-FINDINGS-Systema-Sanscriticum-15.12.2026.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/BUGHUNT-FINDINGS-Systema-Sanscriticum-15.12.2026.md), MEDIUM-1): в `PaymentController::createPayment` внутри транзакции, после deposit-guard, plain-путь (нет промокода в сессии, не gift) теперь отклоняет второй заказ при свежем pending того же юзера+курса в окне 30 минут (скоп `hasOtherPendingOrderForCourse` — deposit/trial pending не блокируют). Promo-ветка не тронута (своя проверка и сообщение), gift — своя семантика.
+
+Пин (§4a, одна команда до/после): `phpunit --filter PlainPendingRecheckTest` — до фикса FAILURES (1 failure: второй plain-чекаут проходил без session errors), после — OK 3/3 (в окне отклоняется; после окна — проходит; deposit-pending не блокирует). Соседи зелёные: PromoRecentPending/PromoReservation/CheckoutPromoRenewal/CheckoutPrice/CheckoutZeroPrice (22 теста) + DebtPayPerBlock/DebtPaymentTariffKey/tests/Feature/Payments (131 тест), Pint чист.

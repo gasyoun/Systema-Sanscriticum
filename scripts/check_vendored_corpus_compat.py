@@ -163,21 +163,32 @@ def check_reading_pack(label, pack, report):
     if stats['sentences'] != len(sentences):
         report.fail('%s: stats.sentences says %s, pack ships %d sentences'
                     % (label, stats['sentences'], len(sentences)))
-    shipped_tokens = sum(len(s.get('tokens') or []) for s in sentences)
-    if stats['tokens'] != shipped_tokens:
-        report.fail('%s: stats.tokens says %s, pack ships %d tokens'
-                    % (label, stats['tokens'], shipped_tokens))
+    shipped_tokens = 0
     for si, sentence in enumerate(sentences):
+        if not isinstance(sentence, dict):
+            report.fail('%s: sentence %d must be an object' % (label, si))
+            return
         lack = [k for k in READING_PACK_SENTENCE if k not in sentence]
         if lack:
             report.fail('%s: sentence %d lacks %s' % (label, si, ', '.join(lack)))
             return
-        for ti, token in enumerate(sentence['tokens']):
+        tokens = sentence['tokens']
+        if not isinstance(tokens, list):
+            report.fail('%s: sentence %d tokens must be a list' % (label, si))
+            return
+        shipped_tokens += len(tokens)
+        for ti, token in enumerate(tokens):
+            if not isinstance(token, dict):
+                report.fail('%s: sentence %d token %d must be an object' % (label, si, ti))
+                return
             lack = [k for k in READING_PACK_TOKEN if k not in token]
             if lack:
                 report.fail('%s: sentence %d token %d lacks %s'
                             % (label, si, ti, ', '.join(lack)))
                 return
+    if stats['tokens'] != shipped_tokens:
+        report.fail('%s: stats.tokens says %s, pack ships %d tokens'
+                    % (label, stats['tokens'], shipped_tokens))
 
 
 def check_subhashita_pack(label, pack, report):
@@ -185,11 +196,42 @@ def check_subhashita_pack(label, pack, report):
     if missing:
         report.fail('%s: subhashita pack lacks top-level field(s) %s' % (label, ', '.join(missing)))
         return
+    if not isinstance(pack['sayings'], list):
+        report.fail('%s: sayings must be a list' % label)
+        return
     for si, saying in enumerate(pack['sayings']):
+        if not isinstance(saying, dict):
+            report.fail('%s: saying %d must be an object' % (label, si))
+            return
         lines = saying.get('lines')
-        if not isinstance(lines, list) or any(not isinstance(l.get('chunks'), list) for l in lines):
+        if not isinstance(lines, list) or any(not isinstance(l, dict) or not isinstance(l.get('chunks'), list) for l in lines):
             report.fail('%s: saying %d lacks lines[].chunks[]' % (label, si))
             return
+        for li, line in enumerate(lines):
+            for ci, chunk in enumerate(line['chunks']):
+                location = '%s: saying %d line %d chunk %d' % (label, si, li, ci)
+                if not isinstance(chunk, dict) or not isinstance(chunk.get('t'), list):
+                    report.fail('%s must be an object with a t list' % location)
+                    return
+                for ti, form in enumerate(chunk['t']):
+                    if not isinstance(form, str):
+                        report.fail('%s form %d must be a string' % (location, ti))
+                        return
+                # The adapter tolerates absent, null and shorter optional arrays;
+                # retain that behavior rather than requiring equal token counts.
+                for field in ('lemma_slp1', 'gloss_ru'):
+                    slots = chunk.get(field)
+                    if slots is not None and not isinstance(slots, list):
+                        report.fail('%s %s must be a list or null' % (location, field))
+                        return
+                for ti, gloss in enumerate(chunk.get('gloss_ru') or []):
+                    if not isinstance(gloss, dict):
+                        continue  # no named gloss to render; adapter already handles it
+                    for field in ('surface', 'lemma'):
+                        value = gloss.get(field)
+                        if value is not None and not isinstance(value, str):
+                            report.fail('%s gloss_ru[%d].%s must be a string or null' % (location, ti, field))
+                            return
 
 
 def check_freeze_dir(data_dir, name, report):

@@ -6,7 +6,9 @@ use App\Models\Dictionary;
 use App\Models\DictionaryWord;
 use App\Services\SanskritGlossary;
 use App\Support\CdslLinks;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 /**
@@ -22,7 +24,7 @@ class DictionaryPageController extends Controller
     public function index(Request $request): View
     {
         $dictionaries = Dictionary::where('is_active', true)
-            ->withCount('words')
+            ->withCount(['words' => fn ($q) => $q->whereNotNull('slug')])
             ->orderBy('name')
             ->get();
 
@@ -36,7 +38,7 @@ class DictionaryPageController extends Controller
             ->whereHas('dictionary', fn ($q) => $q->where('is_active', true))
             ->when($activeDictionary, fn ($q) => $q->where('dictionary_id', $activeDictionary->id))
             ->orderBy('iast')
-            ->paginate(60)
+            ->paginate(60, ['id', 'dictionary_id', 'slug', 'iast', 'devanagari', 'cyrillic'])
             ->withQueryString();
 
         return view('slovar.index', [
@@ -47,11 +49,10 @@ class DictionaryPageController extends Controller
     }
 
     /**
-     * Canonical word page `/slovar/{slug}` — collapses every dictionary entry that
-     * shares this headword slug onto one page (decision D3). The richest translation
-     * is the primary sense; the rest render as per-dictionary sections.
+     * Keep the legacy address for a unique spelling (decision D3). If the ASCII
+     * slug denotes different spellings, let readers choose an exact headword.
      */
-    public function show(string $slug, SanskritGlossary $glossary): View
+    public function show(string $slug, SanskritGlossary $glossary, ?string $variant = null): View|RedirectResponse
     {
         $entries = DictionaryWord::query()
             ->where('slug', $slug)
@@ -61,7 +62,27 @@ class DictionaryPageController extends Controller
 
         abort_if($entries->isEmpty(), 404);
 
-        // Canonical → the richest source (longest translation).
+        $spellings = $entries->groupBy(fn (DictionaryWord $word): string => $word->headwordVariantKey());
+        if ($variant === null && $spellings->count() > 1) {
+            return view('slovar.variants', [
+                'slug' => $slug,
+                'spellings' => $spellings,
+                'indexable' => $entries->contains(fn (DictionaryWord $word): bool => $word->isIndexable()),
+            ]);
+        }
+
+        if ($variant !== null) {
+            $entries = $spellings->get($variant);
+            abort_if($entries === null, 404);
+            if ($spellings->count() === 1) {
+                return redirect()->route('slovar.show', $slug);
+            }
+        }
+
+        $legacyUrl = route('slovar.show', $slug);
+        $canonical = $variant === null ? $legacyUrl : route('slovar.variant', [$slug, $variant]);
+
+        // Canonical → the richest source (longest translation) of this spelling.
         $primary = $entries->sortByDesc(fn ($w) => mb_strlen((string) $w->translation))->first();
 
         // D4: emit `sameAs` only for mappings that actually exist (never guess).
@@ -73,16 +94,27 @@ class DictionaryPageController extends Controller
             ->values();
 
         // Related headwords from the same dictionaries (cheap internal linking; feeds P1-b).
-        $related = DictionaryWord::query()
-            ->whereIn('dictionary_id', $entries->pluck('dictionary_id')->unique())
-            ->whereNotNull('slug')
-            ->where('slug', '!=', $slug)
-            ->inRandomOrder()
-            ->limit(12)
-            ->get(['slug', 'iast', 'devanagari', 'cyrillic'])
-            ->unique('slug')
-            ->take(8)
-            ->values();
+        $dictionaryIds = $entries->pluck('dictionary_id')->unique()->sort()->values()->all();
+        $identity = hash('sha256', serialize([$slug, $dictionaryIds]));
+        // A fixed number of slots bounds cache growth even when many headwords are visited.
+        $key = 'slovar:related:v1:'.substr($identity, 0, 3);
+        $cached = Cache::get($key);
+        if (($cached['identity'] ?? null) === $identity) {
+            $related = collect($cached['words']);
+        } else {
+            $related = DictionaryWord::query()
+                ->whereIn('dictionary_id', $dictionaryIds)
+                ->whereNotNull('slug')
+                ->where('slug', '!=', $slug)
+                ->inRandomOrder()
+                ->limit(12)
+                ->get(['slug', 'iast', 'devanagari', 'cyrillic'])
+                ->unique('slug')
+                ->take(8)
+                ->values();
+
+            Cache::put($key, ['identity' => $identity, 'words' => $related->all()], 300);
+        }
 
         // H344 — корпусная Sa→Ru глосса из вендорного фида (за фича-флагом, по умолч. OFF).
         // Enrich по каноническому (самому «богатому») слову; null, когда флаг выкл /
@@ -94,6 +126,8 @@ class DictionaryPageController extends Controller
 
         return view('slovar.show', [
             'slug' => $slug,
+            'canonical' => $canonical,
+            'variantsUrl' => $variant === null ? null : $legacyUrl,
             'entries' => $entries,
             'primary' => $primary,
             'sameAs' => $sameAs,

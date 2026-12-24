@@ -81,13 +81,23 @@ class ShopController extends Controller
             if (isset($parsed['prepodavatel'])) {
                 // Толерантный резолв (MG 02-09-2026): «Екатерина-Костина» и
                 // «Костина-Екатерина-Александровна» ведут на одного преподавателя.
-                $teacher = Teacher::resolveByName(ShopCatalogUrl::decodeWords($parsed['prepodavatel']));
+                $teacherName = ShopCatalogUrl::decodeWords($parsed['prepodavatel']);
+                $teacher = Teacher::resolveByName($teacherName);
+                // Сохраняем приоритет старых ссылок, затем проверяем двойные имена.
+                if ($teacher === null && str_contains($parsed['prepodavatel'], '-')) {
+                    $teacher = Teacher::whereRaw("REPLACE(name, '-', ' ') = ?", [$teacherName])->first();
+                }
                 abort_if($teacher === null, 404);
                 $initial['initialTeacherId'] = (string) $teacher->id;
             }
 
             if (isset($parsed['poisk'])) {
-                $initial['initialSearch'] = ShopCatalogUrl::decodeWords($parsed['poisk']);
+                $poisk = $parsed['poisk'];
+                // Сегмент только из ASCII-дефисов сохраняем буквально: иначе
+                // decodeWords() превратит его в пробелы и поиск расширится.
+                $initial['initialSearch'] = preg_match('/\A-+\z/', $poisk) === 1
+                    ? $poisk
+                    : ShopCatalogUrl::decodeWords($poisk);
             }
 
             // Индексируем только «пусто» и «одна категория» — остальные комбинации
@@ -120,10 +130,7 @@ class ShopController extends Controller
 
         return view('shop.index', array_merge($initial, compact(
             'deposit', 'featuredTestimonials', 'ladder', 'canonicalPath', 'indexable', 'category'
-        )) + [
-            // H5134 — мои сердечки в каталоге (Livewire-проп, flag OFF / гость — []).
-            'favoriteCourseIds' => CourseFavorite::favoritedCourseIdsForCurrentViewer(),
-        ]);
+        )));
     }
 
     /** Старые query-параметры каталога -> эквивалентный словесный путь (301). */
@@ -191,6 +198,26 @@ class ShopController extends Controller
             ? route('shop.course.show', $course->slug)
             : $fallback;
 
+        // Don't promise a specific course when only the catalog is available.
+        $yogaCtas = [];
+        $recitationSlug = 'recitaciia';
+        if (isset($recommended['yoga'])) {
+            $yogaCtas[] = [
+                'label' => 'К курсу →',
+                'url' => route('shop.course.show', $recommended['yoga']->slug),
+                'primary' => true,
+            ];
+        } elseif (Category::query()->where('slug', $recitationSlug)->where('is_visible', true)
+            ->whereHas('courses', fn ($query) => PrivateArchiveEligibility::scopePublic($query->withOwnCatalogCard()->where('is_visible', true)))
+            ->exists()) {
+            $yogaCtas[] = [
+                'label' => 'Курсы по рецитации →',
+                'url' => url(ShopCatalogUrl::build(categorySlugs: [$recitationSlug])),
+                'primary' => true,
+            ];
+        }
+        $yogaCtas[] = ['label' => 'Смотреть каталог', 'url' => $catalogUrl, 'primary' => $yogaCtas === []];
+
         // Данные квиза (порт мастер-квиза ORS-FAQ, переретаргетированный на
         // маршруты магазина). Рендерится Alpine-компонентом на странице.
         $quiz = [
@@ -227,10 +254,7 @@ class ShopController extends Controller
                 'yoga' => [
                     'title' => 'Йога и рецитация',
                     'body' => 'Рецитация и мантропение не требуют знания языка — начать можно сразу. Философию йоги (Йога-сутры) можно взять параллельно.',
-                    'ctas' => [
-                        ['label' => 'К курсу →', 'url' => $courseUrl($recommended['yoga'] ?? null, $catalogUrl), 'primary' => true],
-                        ['label' => 'Смотреть каталог', 'url' => $catalogUrl, 'primary' => false],
-                    ],
+                    'ctas' => $yogaCtas,
                 ],
                 'philo' => [
                     'title' => 'Философия и тексты',
@@ -305,7 +329,7 @@ class ShopController extends Controller
                 // Обложка карточки ждуна — витринная плашка курса
                 // (Course::catalogBadgeUrl()): ассет 4:3, фолбэк image_path.
                 // Другие форматы баннеров здесь не нужны.
-                'course:id,slug,is_visible,image_path',
+                'course:id,slug,is_visible,image_path,lessons_count',
                 'course.designAssets' => fn ($q) => $q->where('format', '4:3'),
             ])
             ->orderBy('sort_order')
@@ -313,7 +337,7 @@ class ShopController extends Controller
             ->get();
 
         // «Я уже голосовал» — для отметки на кнопках (как в кабинете H3815).
-        // H4206: рядом — моё пожелание времени (id строки → morning|day|evening).
+        // H4206: рядом — моё пожелание времени (id строки → morning|day|evening|any).
         $votedSlugs = [];
         $votedItemPrefs = [];
         if (Auth::check() && $items->isNotEmpty()) {

@@ -82,6 +82,36 @@ class GrammarLabImportSearchTest extends GrammarLabTestCase
         }
     }
 
+    public function test_lexical_search_does_not_split_devanagari_at_vowel_marks(): void
+    {
+        $this->enableLab();
+        $user = $this->student();
+        GrammarLabEntitlement::query()->create(['user_id' => $user->id, 'grant_kind' => 'pilot']);
+        foreach ([
+            ['dev-a', 'देव', 'published'],
+            ['dev-b', 'दिव', 'published'],
+            ['dev-c', 'कार्म', 'published'],
+            ['dev-retired', 'देव', 'retired'],
+        ] as [$slug, $alias, $status]) {
+            GrammarTopic::query()->create([
+                'topic_id' => 'subject:grammar-lab:'.$slug,
+                'slug' => $slug,
+                'status' => $status,
+                'title_ru' => 'Синтетическая тема '.$slug,
+                'summary_ru' => 'Фикстура поиска',
+                'aliases' => ['deva' => [$alias]],
+                'payload' => [],
+                'content_hash' => hash('sha256', $slug),
+            ]);
+        }
+        foreach (['देव' => ['dev-a'], 'दिव' => ['dev-b'], 'कर्म' => [], 'कार्म' => ['dev-c']] as $query => $expected) {
+            $result = $this->actingAs($user)->getJson('/dvaram/grammar-lab/search?'.http_build_query([
+                'q' => $query, 'format' => 'json',
+            ]))->assertOk()->json('results');
+            $this->assertSame($expected, array_column($result, 'slug'), $query);
+        }
+    }
+
     public function test_semantic_flag_off_does_not_use_vectors(): void
     {
         $this->enableLab();

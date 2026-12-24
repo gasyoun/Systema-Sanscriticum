@@ -72,4 +72,29 @@ class HomeworkClientSizeGateTest extends TestCase
         $this->assertStringContainsString('maxFileBytes: 1024 * 1024', $html);
         $this->assertStringContainsString('totalMaxBytes: 2048 * 1024', $html);
     }
+
+    /** @test */
+    public function homework_attachment_picker_is_keyboard_focusable(): void
+    {
+        $html = $this->renderHomeworkForm();
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($dom);
+        $inputs = $xpath->query('//label/input[@type="file" and @name="files[]" and @multiple]');
+        $this->assertSame(1, $inputs->length);
+        $input = $inputs->item(0);
+        $this->assertInstanceOf(\DOMElement::class, $input);
+        $classes = preg_split('/\s+/', trim($input->getAttribute('class')));
+        $this->assertContains('sr-only', $classes);
+        $this->assertNotContains('hidden', $classes);
+        $this->assertFalse($input->hasAttribute('disabled'));
+        $this->assertNotSame('-1', $input->getAttribute('tabindex'));
+        $this->assertNotSame('', $input->getAttribute('accept'));
+        $this->assertSame('picker', $input->getAttribute('x-ref'));
+        $this->assertSame('add($event.target)', $input->getAttribute('x-on:change'));
+        $label = $input->parentNode;
+        $this->assertInstanceOf(\DOMElement::class, $label);
+        $this->assertContains('focus-within:ring-2', preg_split('/\s+/', trim($label->getAttribute('class'))));
+        $this->assertContains('focus-within:ring-brand', preg_split('/\s+/', trim($label->getAttribute('class'))));
+    }
 }

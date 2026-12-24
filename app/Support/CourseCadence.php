@@ -54,15 +54,23 @@ final class CourseCadence
 
     /**
      * Порог плашки фазы курса: «Начало» — прошло не больше стольких занятий,
-     * «Конец» — осталось меньше стольких. Запрос владельца 13-12-2026 — четыре.
+     * «Конец» — осталось не больше стольких. Запрос владельца 13-12-2026 —
+     * четыре, и граница включительная с ОБЕИХ сторон (14-12-2026: «осталось 4
+     * и меньше» — значит и само четвёртое занятие уже «Конец», а не середина).
      */
     private const PHASE_EDGE_LESSONS = 4;
 
-    /** @param  Collection<int, Schedule>  $sessions */
+    /** @var Collection<int, Schedule> */
+    private readonly Collection $sessions;
+
+    /** @param  Collection<int, Schedule>  $calendar */
     private function __construct(
-        private readonly Collection $sessions,
+        private readonly Collection $calendar,
         private readonly Carbon $now,
-    ) {}
+    ) {
+        // Обзорное занятие видно в календаре, но не задаёт ритм или прогресс курса.
+        $this->sessions = $calendar->reject(fn (Schedule $session): bool => (bool) $session->is_overview)->values();
+    }
 
     public static function for(Course $course, ?Carbon $now = null): self
     {
@@ -90,14 +98,14 @@ final class CourseCadence
         // Занятие привязано к курсу напрямую (schedules.course_id) либо через
         // группу-поток (schedules.group_id) — учитываем оба пути, как
         // Course::upcomingSchedules().
-        $groupsByCourse = DB::table('course_group')
+        $coursesByGroup = DB::table('course_group')
             ->whereIn('course_id', $courseIds)
             ->get(['course_id', 'group_id'])
-            ->groupBy('course_id')
-            ->map(fn ($rows) => $rows->pluck('group_id')->filter()->unique()->values()->all())
-            ->all();
+            ->filter(fn ($row) => $row->group_id)
+            ->groupBy('group_id')
+            ->map(fn ($rows) => $rows->pluck('course_id')->unique()->all());
 
-        $groupIds = collect($groupsByCourse)->flatten()->unique()->values();
+        $groupIds = $coursesByGroup->keys();
 
         $sessions = Schedule::query()
             ->where(function ($q) use ($courseIds, $groupIds) {
@@ -110,16 +118,24 @@ final class CourseCadence
             ->orderBy('start')
             ->get();
 
+        // Distribute in query order, counting a direct + group match only once.
+        $calendars = array_fill_keys($courseIds->all(), []);
+        foreach ($sessions as $session) {
+            $directCourseId = (int) $session->course_id;
+            if (isset($calendars[$directCourseId])) {
+                $calendars[$directCourseId][] = $session;
+            }
+
+            foreach ($coursesByGroup->get($session->group_id, []) as $courseId) {
+                if ((int) $courseId !== $directCourseId) {
+                    $calendars[$courseId][] = $session;
+                }
+            }
+        }
+
         $map = [];
         foreach ($courses as $course) {
-            $ownGroupIds = $groupsByCourse[$course->id] ?? [];
-
-            $map[$course->id] = new self(
-                $sessions->filter(fn (Schedule $s) => (int) $s->course_id === (int) $course->id
-                    || ($s->group_id !== null && in_array($s->group_id, $ownGroupIds, false)))
-                    ->values(),
-                $now,
-            );
+            $map[$course->id] = new self(collect($calendars[$course->id] ?? []), $now);
         }
 
         return $map;
@@ -179,9 +195,9 @@ final class CourseCadence
 
     /**
      * Фаза курса для плашки на витрине: `starting` — прошло не больше четырёх
-     * занятий, `ending` — осталось меньше четырёх. `null` — курс ещё не начался,
-     * уже кончился, идёт в нескольких потоках (общий остаток там ничей, см.
-     * streams()) или вообще не привязан к календарю: плашки нет.
+     * занятий, `ending` — осталось не больше четырёх. `null` — курс ещё не
+     * начался, уже кончился, идёт в нескольких потоках (общий остаток там ничей,
+     * см. streams()) или вообще не привязан к календарю: плашки нет.
      *
      * У коротких курсов (до семи занятий) обе границы срабатывают сразу.
      * Тогда плашка называет ту половину, в которой курс реально находится:
@@ -193,8 +209,8 @@ final class CourseCadence
             return null;
         }
 
-        $past = $this->past();
-        $remaining = $this->remaining();
+        $past = $this->pastIn($this->sessions);
+        $remaining = $this->sessions->count() - $past;
 
         // До старта «начало» ещё не наступило, после финала «конец» уже
         // случился (для него есть isFinished()). Плашка молчит в обоих краях.
@@ -203,7 +219,10 @@ final class CourseCadence
         }
 
         $starting = $past <= self::PHASE_EDGE_LESSONS;
-        $ending = $remaining < self::PHASE_EDGE_LESSONS;
+        // Включительно: «осталось 4 и меньше» — владелец 14-12-2026. При
+        // строгом `<` четвёртое с конца занятие оставалось без плашки, хотя
+        // записаться на последние четыре уже почти нельзя.
+        $ending = $remaining <= self::PHASE_EDGE_LESSONS;
 
         return match (true) {
             $starting && $ending => $past >= $remaining ? 'ending' : 'starting',
@@ -261,15 +280,30 @@ final class CourseCadence
             return false;
         }
 
-        return $this->streams()->contains(
-            fn (Collection $s) => $this->pastIn($s) > 0 && $this->pastIn($s) < $s->count()
-        );
+        return $this->streams()->contains(function (Collection $sessions): bool {
+            $hasPast = false;
+            $hasNotPast = false;
+
+            foreach ($sessions as $session) {
+                if ($this->endOf($session)->lt($this->now)) {
+                    $hasPast = true;
+                } else {
+                    $hasNotPast = true;
+                }
+
+                if ($hasPast && $hasNotPast) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
     }
 
-    /** Ближайшее (или идущее сейчас) занятие. */
+    /** Ближайшее событие календаря, включая обзорное. */
     public function next(): ?Schedule
     {
-        return $this->sessions->first(fn (Schedule $s) => $this->endOf($s)->gte($this->now));
+        return $this->calendar->first(fn (Schedule $s) => $this->endOf($s)->gte($this->now));
     }
 
     public function first(): ?Schedule

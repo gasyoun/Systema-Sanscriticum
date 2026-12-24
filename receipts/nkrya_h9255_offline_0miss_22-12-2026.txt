@@ -1,0 +1,61 @@
+  roots: 100/570 rows
+  roots: 200/570 rows
+  roots: 300/570 rows
+  roots: 400/570 rows
+  roots: 500/570 rows
+  lemmas: 100/870 rows
+  lemmas: 200/870 rows
+  lemmas: 300/870 rows
+  lemmas: 400/870 rows
+  lemmas: 500/870 rows
+  lemmas: 600/870 rows
+  lemmas: 700/870 rows
+  lemmas: 800/870 rows
+roots -> resources/data/nkrya_lint/roots_gloss_lint.tsv
+lemmas -> resources/data/nkrya_lint/lemmas_gloss_lint.tsv
+{
+ "roots": {
+  "source_rows": 570,
+  "flag:inflected": 1,
+  "flag:name": 8,
+  "flag:phrase": 55,
+  "flag:rare": 20,
+  "flag:soft_rare": 166,
+  "rows": 570,
+  "status:flag": 186,
+  "status:ok": 384,
+  "synonym_proposals": 14
+ },
+ "lemmas": {
+  "source_rows": 870,
+  "flag:inflected": 138,
+  "flag:inflected_ambiguous": 8,
+  "flag:name": 17,
+  "flag:not_russian": 34,
+  "flag:phrase": 48,
+  "flag:rare": 25,
+  "flag:soft_rare": 121,
+  "rows": 870,
+  "status:empty": 15,
+  "status:flag": 253,
+  "status:not_russian": 34,
+  "status:ok": 568,
+  "synonym_proposals": 4
+ },
+ "_band_queue": {
+  "file": "resources/data/nkrya_lint/band_queue.tsv",
+  "unmeasured_lemmas": 0
+ },
+ "_evidence": {
+  "cached_keys": 1101,
+  "live_lookups": 0,
+  "offline_misses": 0,
+  "http_429_backoffs": 0
+ }
+}
+# post-regen byte-identity (md5, H9255 22-12-2026; pass 7 = sheet 7, 3 cards, 0 live lookups)
+# lemmas_gloss_lint.tsv 2a6add873aa93070368060bb9a6bb101
+# roots_gloss_lint.tsv 197cf97a932f8bcf8e3b7b5b788a6f85
+# band_queue.tsv ed11b16fc9d321a7fc7b6d20492eaae3 (header-only, 27 B)
+# nkrya_evidence_cache.tsv e960cf075e36c10d7e1dbbbf175bada0
+# reword_proposals.tsv adab36fd5723772daf3234451deb7e4d

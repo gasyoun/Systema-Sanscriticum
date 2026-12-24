@@ -28,7 +28,8 @@ final class LessonGate
 {
     /**
      * Дословная семантика плеера: «видимость» И «открыт/оплачен» должны
-     * выполняться ОБЕ; персональный грант закрывает обе сразу.
+     * выполняться ОБЕ; персональный грант закрывает обе сразу. Персоналу с
+     * доступом к архиву ({@see StaffArchiveAccess}) открыты обе.
      */
     public function canWatch(User $user, Lesson $lesson): bool
     {
@@ -36,6 +37,11 @@ final class LessonGate
 
         // Осиротевший урок (без курса) смотреть нельзя — консервативно.
         if (! ($course instanceof Course)) {
+            return false;
+        }
+
+        // Черновик не отдаём студенту даже при оплате, гранте или is_free.
+        if (! $lesson->isReleasedTo($user)) {
             return false;
         }
 
@@ -49,9 +55,14 @@ final class LessonGate
             return false;
         }
 
+        // Гейт просмотра, а не платёжная правда: персоналу подставляется ключ
+        // архивного доступа, остальным — оплаченные тарифы.
+        $ownedKeys = StaffArchiveAccess::lessonKeys($user)
+            ?? StudentController::getUserUnlockedTariffs($user->id, $course->slug);
+
         return (bool) $lesson->is_free
             || $hasLessonGrant
             || $clubLesson
-            || $lesson->isUnlockedBy(StudentController::getUserUnlockedTariffs($user->id, $course->slug));
+            || $lesson->isUnlockedBy($ownedKeys);
     }
 }

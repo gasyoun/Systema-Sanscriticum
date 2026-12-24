@@ -10,6 +10,7 @@ use App\Models\Course;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class CertificateRegistryTest extends TestCase
@@ -144,6 +145,45 @@ class CertificateRegistryTest extends TestCase
         $this->get('/sertifikat?page=2')->assertOk();
     }
 
+    public function test_stale_page_links_back_to_first_page_without_dropping_filters(): void
+    {
+        $year = (string) now()->year;
+        $certificate = $this->cert('Иванов Иван');
+        $filters = ['sort' => 'name', 'course' => $this->course->slug, 'year' => $year];
+
+        $response = $this->actingAs($certificate->user)
+            ->get(route('certificate.registry', $filters + ['page' => 2]))
+            ->assertOk();
+        $page = $response->viewData('certificates');
+        $this->assertTrue($page->isEmpty());
+        $this->assertSame(1, $page->total());
+        $response->assertSeeText('На этой странице нет документов.')
+            ->assertDontSeeText('По выбранным условиям документов не найдено.');
+
+        $back = (new Crawler($response->getContent()))->selectLink('К первой странице результатов');
+        $this->assertCount(1, $back);
+        $href = $back->attr('href');
+        $this->assertSame('/sertifikat', parse_url($href, PHP_URL_PATH));
+        parse_str((string) parse_url($href, PHP_URL_QUERY), $params);
+        $this->assertEquals($filters + ['page' => '1'], $params);
+
+        $this->get($href)->assertOk()->assertSeeText($certificate->number)
+            ->assertSee(route('certificate.verify', $certificate->number), false);
+    }
+
+    public function test_truly_empty_filter_does_not_offer_a_link_to_more_results(): void
+    {
+        $certificate = $this->cert('Иванов Иван');
+
+        $this->actingAs($certificate->user)->get(route('certificate.registry', [
+            'course' => $this->course->slug,
+            'year' => now()->year - 1,
+            'page' => 2,
+        ]))->assertOk()
+            ->assertSeeText('По выбранным условиям документов не найдено.')
+            ->assertDontSeeText('К первой странице результатов');
+    }
+
     /** @test */
     public function the_old_address_redirects_permanently_and_keeps_the_query(): void
     {
@@ -152,5 +192,37 @@ class CertificateRegistryTest extends TestCase
         // getQueryString() нормализует порядок параметров — сверяем нормализованный вид.
         $this->get('/sertifikaty?sort=name&page=2')
             ->assertRedirect('/sertifikat?page=2&sort=name');
+    }
+
+    public function test_registry_filters_have_names_and_sort_announces_current_choice(): void
+    {
+        $year = (string) now()->year;
+        $this->cert('Синтетический участник');
+        $sortLabels = ['date' => 'По дате', 'name' => 'По алфавиту', 'group' => 'По группам'];
+
+        foreach ($sortLabels as $sort => $unused) {
+            $params = ['course' => $this->course->slug, 'year' => $year];
+            if ($sort !== 'date') {
+                $params['sort'] = $sort;
+            }
+            $response = $this->get(route('certificate.registry', $params))->assertOk();
+            $crawler = new Crawler($response->getContent());
+
+            $course = $crawler->filter('select[name="course"]');
+            $yearFilter = $crawler->filter('select[name="year"]');
+            $this->assertSame('Курс', $course->attr('aria-label'));
+            $this->assertSame('Год выдачи', $yearFilter->attr('aria-label'));
+            $this->assertSame($this->course->slug, $course->filter('option[selected]')->attr('value'));
+            $this->assertSame($year, $yearFilter->filter('option[selected]')->attr('value'));
+            $this->assertSame($sort, $crawler->filter('input[name="sort"]')->attr('value'));
+
+            foreach ($sortLabels as $key => $label) {
+                $link = $crawler->selectLink($label);
+                $this->assertCount(1, $link);
+                $this->assertSame($key === $sort ? 'page' : null, $link->attr('aria-current'));
+                parse_str((string) parse_url($link->attr('href'), PHP_URL_QUERY), $query);
+                $this->assertEquals(['sort' => $key, 'course' => $this->course->slug, 'year' => $year], $query);
+            }
+        }
     }
 }

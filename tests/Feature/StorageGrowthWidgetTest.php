@@ -32,7 +32,7 @@ class StorageGrowthWidgetTest extends TestCase
     {
         parent::setUp();
 
-        Cache::forget('storage_growth_widget.v1');
+        Cache::forget('storage_growth_widget.v2');
         config([
             'storage_watch.watched' => ['growth-test' => 100],
             'storage_watch.total_mb' => 500,
@@ -46,7 +46,7 @@ class StorageGrowthWidgetTest extends TestCase
     {
         array_map('unlink', glob($this->dir.'/*') ?: []);
         @rmdir($this->dir);
-        Cache::forget('storage_growth_widget.v1');
+        Cache::forget('storage_growth_widget.v2');
 
         parent::tearDown();
     }
@@ -127,7 +127,7 @@ class StorageGrowthWidgetTest extends TestCase
     {
         // Осталось 60 МБ, темп 30 МБ/мес → 2 месяца, ceil = 2 (пессимистично рано).
         $widget = app(StorageGrowthWidget::class);
-        $eta = now()->copy()->addMonths(2);
+        $eta = now()->startOfMonth()->addMonths(2);
 
         $this->assertSame(
             '~'.match ((int) $eta->format('n')) {
@@ -159,5 +159,29 @@ class StorageGrowthWidgetTest extends TestCase
             ->assertSee('growth-test')
             ->assertSee('ВСЕГО storage/app')
             ->assertSee('Прогноз');
+    }
+
+    public function test_widget_does_not_forecast_from_a_truncated_scan(): void
+    {
+        config(['storage_watch.scan_file_cap' => 1]);
+        $this->touchFile('old-a.bin', 10, time() - 40 * 86400);
+        $this->touchFile('old-b.bin', 10, time() - 40 * 86400);
+
+        $data = app(StorageGrowthWidget::class)->getViewData();
+        $row = $data['rows'][0];
+        $this->assertSame('growth-test', $row['path']);
+        $this->assertSame('unknown', $row['level']);
+        $this->assertStringStartsWith('≥ ', $row['ratio']);
+        $this->assertStringStartsWith('≥ ', $row['used']);
+        $this->assertSame('неполные данные', $row['growth']);
+        $this->assertSame('неполные данные', $row['eta']);
+        $this->assertSame('неполные данные', $data['total']['eta']);
+
+        $admin = User::factory()->create(['role' => Roles::ADMIN]);
+        Livewire::actingAs($admin)
+            ->test(StorageGrowthWidget::class)
+            ->assertSuccessful()
+            ->assertSee('неполные данные')
+            ->assertDontSee('не растёт');
     }
 }

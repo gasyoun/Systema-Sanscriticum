@@ -367,7 +367,7 @@ class CourseResource extends Resource
 
                         Forms\Components\TextInput::make('cta_subject')
                             ->label('Тема для финального CTA (винительный падеж)')
-                            ->helperText('Например «философию», «хинди», «календарь». Пусто — используется «Готовы начать изучать санскрит?».')
+                            ->helperText('Например «философию», «хинди», «календарь». Пусто — используется «Готовы начать?».')
                             ->maxLength(255)
                             ->columnSpanFull(),
                     ])
@@ -582,7 +582,7 @@ class CourseResource extends Resource
 
                 Tables\Columns\IconColumn::make('is_visible')
                     ->boolean()
-                    ->label('Активен'),
+                    ->label('Показывать на сайте'),
 
                 Tables\Columns\IconColumn::make('is_active')
                     ->label('Активен в ЛК')

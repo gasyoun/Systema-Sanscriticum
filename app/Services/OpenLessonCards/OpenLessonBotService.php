@@ -188,7 +188,7 @@ class OpenLessonBotService
 
     private function sendLessonList(string $chatId, ?string $intro = null): void
     {
-        $horizon = (int) config('open_lesson_cards.list_horizon_days', 14);
+        $horizon = (int) config('open_lesson_cards.list_horizon_days', 60);
         $lessons = $this->occasions->between(now(), now()->addDays($horizon)->endOfDay());
 
         if ($lessons->isEmpty()) {

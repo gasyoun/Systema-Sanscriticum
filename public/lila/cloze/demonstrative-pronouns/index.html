@@ -11,6 +11,9 @@
   :root[data-theme="dark"] body { background: #1c1712; }
   :root[data-theme="light"] body { background: #f3ecdb; }
   .page { max-width: 900px; margin: 0 auto; padding: 28px 20px 60px; }
+  .catalog-back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 4px; color: #a8451f; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .catalog-back { color: #e07a4e; } }
+  :root[data-theme="dark"] .catalog-back { color: #e07a4e; }
   .eyebrow {
     font-family: "Noto Sans Devanagari","Nirmala UI",serif;
     font-size: 13px; letter-spacing: .16em; color: #a8451f; font-weight: 600; margin: 0 0 6px;
@@ -31,11 +34,17 @@
 </head>
 <body>
 <div class="page">
+  <a class="catalog-back" href="../">← К упражнениям с пропусками</a>
   <p class="eyebrow">संस्कृतम् · एतद्</p>
   <h1>Указательные местоимения</h1>
-  <div id="app"></div>
+  <div id="app">
+    <div class="clozex">
+      <p class="task" id="cloze-load-status" role="status" hidden>Не удалось загрузить задание. Попробуйте ещё раз.</p>
+      <button id="cloze-retry" type="button" hidden>Повторить загрузку</button>
+    </div>
+  </div>
   <footer>
-    Выберите верное указательное местоимение (аயம் / सः / तत् …) для каждого предложения.
+    Выберите верное указательное местоимение (अयं / सः / तत् …) для каждого предложения.
     <!-- LearningApps source: https://learningapps.org/display?v=ppnusqq0525 -->
     Учебный виджет Systema&nbsp;Sanscriticum.
   </footer>
@@ -45,7 +54,16 @@
 <script src="/lila/telemetry.js" data-drill="cloze" data-band="demonstrative-pronouns" defer></script>
 <script src="../engine.js"></script>
 <script>
-  ClozeExercise.mount(document.getElementById("app"), {
+(function () {
+  var app = document.getElementById("app");
+  if (!window.ClozeExercise || typeof window.ClozeExercise.mount !== "function") {
+    document.getElementById("cloze-load-status").hidden = false;
+    var retry = document.getElementById("cloze-retry");
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
+  ClozeExercise.mount(app, {
     task: "Выберите указательное местоимение.",
     feedback: "Отлично, верное решение!",
     segments: [
@@ -75,6 +93,7 @@
       " पर्णानि पतन्ति ॥"
     ]
   });
+})();
 </script>
 </body>
 </html>

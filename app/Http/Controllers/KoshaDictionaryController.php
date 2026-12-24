@@ -26,27 +26,37 @@ final class KoshaDictionaryController extends Controller
         $q = mb_strtolower(trim((string) $request->query('q', '')));
         $dict = strtoupper(trim((string) $request->query('dict', '')));
 
-        $filtered = $all;
-        if ($q !== '' || $dict !== '') {
-            $filtered = array_values(array_filter($all, function (array $row) use ($q, $dict): bool {
+        $limit = 100;
+        if ($q === '' && $dict === '') {
+            $items = array_slice($all, 0, $limit);
+            $matchCount = count($all);
+        } else {
+            $items = [];
+            $matchCount = 0;
+            foreach ($all as $row) {
                 if ($dict !== '') {
                     $dicts = explode(' ', (string) ($row['dicts'] ?? ''));
                     if (! in_array($dict, $dicts, true)) {
-                        return false;
+                        continue;
                     }
                 }
-                if ($q === '') {
-                    return true;
+                if ($q !== ''
+                    && ! str_contains(mb_strtolower((string) ($row['iast'] ?? '')), $q)
+                    && ! str_contains(mb_strtolower((string) ($row['slp1'] ?? '')), $q)) {
+                    continue;
                 }
 
-                return str_contains(mb_strtolower((string) ($row['iast'] ?? '')), $q)
-                    || str_contains(mb_strtolower((string) ($row['slp1'] ?? '')), $q);
-            }));
+                // Keep counting for the UI, but retain only the rows it displays.
+                if ($matchCount < $limit) {
+                    $items[] = $row;
+                }
+                $matchCount++;
+            }
         }
 
         return view('dvaram.kosha', [
-            'items' => array_slice($filtered, 0, 100),
-            'matchCount' => count($filtered),
+            'items' => $items,
+            'matchCount' => $matchCount,
             'totalIndexed' => (int) ($payload['total_indexed'] ?? count($all)),
             'q' => (string) $request->query('q', ''),
             'dict' => $dict,

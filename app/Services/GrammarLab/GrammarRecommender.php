@@ -37,7 +37,7 @@ final class GrammarRecommender
         $topics = GrammarTopic::query()
             ->where('status', 'published')
             ->orderBy('topic_id')
-            ->get()
+            ->get(['topic_id', 'slug', 'title_ru', 'difficulty', 'prerequisites'])
             ->keyBy('topic_id');
         if ($topics->isEmpty()) {
             return null;

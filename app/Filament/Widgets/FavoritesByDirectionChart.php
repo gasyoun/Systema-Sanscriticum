@@ -36,28 +36,41 @@ class FavoritesByDirectionChart extends ChartWidget
             ->whereNotNull('course_favorites.course_id')
             ->join('category_course', 'category_course.course_id', '=', 'course_favorites.course_id')
             ->join('categories', 'categories.id', '=', 'category_course.category_id')
-            ->selectRaw('categories.name as name, count(*) as hearts')
-            ->groupBy('categories.id', 'categories.name')
+            ->selectRaw('categories.name as name, categories.slug as slug, count(*) as hearts')
+            ->groupBy('categories.id', 'categories.name', 'categories.slug')
             ->orderByDesc('hearts')
             ->limit(8)
-            ->pluck('hearts', 'name');
+            ->toBase()->get();
 
-        // Остальное одним бакетом: курсы без категории + waitlist-анонсы.
-        $categorized = (int) $byDirection->sum();
-        $total = CourseFavorite::count();
-        if ($total > $categorized) {
-            $byDirection['Без направления'] = $total - $categorized;
+        // Distinct categories may share a display name; keep their counts separate.
+        $nameCounts = $byDirection->countBy('name');
+        $labels = $byDirection->map(fn ($row): string => $nameCounts[$row->name] > 1 || $row->name === 'Без направления'
+            ? $row->name.' ('.$row->slug.')'
+            : $row->name)->all();
+        $hearts = $byDirection->pluck('hearts')->all();
+
+        // Курсы без категории и waitlist-анонсы считаем независимо от топ-8.
+        $uncategorized = CourseFavorite::query()
+            ->whereNotExists(fn ($query) => $query
+                ->selectRaw('1')
+                ->from('category_course')
+                ->join('categories', 'categories.id', '=', 'category_course.category_id')
+                ->whereColumn('category_course.course_id', 'course_favorites.course_id'))
+            ->count();
+        if ($uncategorized > 0) {
+            $labels[] = 'Без направления';
+            $hearts[] = $uncategorized;
         }
 
         return [
             'datasets' => [
                 [
                     'label' => 'Сердца',
-                    'data' => $byDirection->values()->all(),
+                    'data' => $hearts,
                     'backgroundColor' => '#f43f5e',
                 ],
             ],
-            'labels' => $byDirection->keys()->all(),
+            'labels' => $labels,
         ];
     }
 

@@ -103,6 +103,9 @@ return [
         // Sent as X-Webhook-Secret; empty → caller omits header (dev only).
         'payments_webhook_secret' => env('N8N_PAYMENTS_WEBHOOK_SECRET'),
         'schedule_sheet_webhook' => env('N8N_SCHEDULE_SHEET_WEBHOOK'),
+        // Ре-триггер Zoom-вебхука для отложенного урока (грамматические группы):
+        // Laravel перезапускает n8n «ZOOM + АДМИНКА» исходным payload + lesson_name.
+        'zoom_webhook_url' => env('N8N_ZOOM_WEBHOOK_URL'),
         // Секрет для входящего вебхука «лид дошёл до шага бота» (POST /api/webhooks/lead-step).
         // Пусто → эндпоинт всегда отвечает 403 (выключен).
         'lead_step_secret' => env('N8N_LEAD_STEP_SECRET'),
@@ -159,6 +162,12 @@ return [
         // Пусто → используется основной бот выше (обратная совместимость).
         'student_bot_token' => env('STUDENT_TELEGRAM_BOT_TOKEN'),
         'student_bot_username' => env('STUDENT_TELEGRAM_BOT_USERNAME'),
+
+        // 10-12-2026: кабинет-бот @samskrtamru_bot идёт через tg-fanout на .91
+        // (Telegram → релей → tg-fanout → Laravel + n8n ТУКАН). Пусто — штатный
+        // /api/telegram/webhook. Если задан, telegram:webhooks считает его
+        // эталоном и --set его не перезаписывает.
+        'cabinet_webhook_url' => env('TELEGRAM_CABINET_WEBHOOK_URL', ''),
 
         // Секрет подписи легаси бот-вебхука (/api/telegram/webhook). Пусто →
         // проверка отключена (см. App\Http\Middleware\VerifyTelegramBotWebhook).

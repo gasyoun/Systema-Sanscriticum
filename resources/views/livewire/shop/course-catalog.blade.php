@@ -344,6 +344,8 @@
                 ];
                 // Группируем всю выдачу; порядок секций фиксирован
                 $grouped = $courses->groupBy(fn ($c) => $c->format ?: 'other');
+                // Общий бюджет на обложки по всему каталогу, включая разные секции.
+                $remainingEagerCovers = 4;
                 $orderedKeys = collect(['live', 'enrolling', 'recorded', 'other'])
                     ->merge($grouped->keys())
                     ->unique()
@@ -364,8 +366,20 @@
                         @endif
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+                    {{-- Ровно три карточки в ряд на широком экране (рулинг MG
+                         14-12-2026 «по три в ряд, карточки укрупнить»): четвёртая
+                         колонка на 2xl сжимала карточку до ~360px, и обложка 4:3
+                         с плашками читалась как иконка. В контейнере 1600px три
+                         колонки дают ~490px на карточку. --}}
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-7">
                         @foreach($grouped[$key] as $course)
+                            @php
+                                // Типографская заглушка не загружает изображение и не тратит бюджет.
+                                $eagerCover = $remainingEagerCovers > 0 && (bool) $course->catalogBadgeUrl();
+                                if ($eagerCover) {
+                                    $remainingEagerCovers--;
+                                }
+                            @endphp
                             <x-shop.course-card
                                 :course="$course"
                                 :purchasedByCourse="$purchasedByCourse"
@@ -374,9 +388,10 @@
                                 :nextStep="$nextStepByCourse[$course->id] ?? []"
                                 :cadence="$cadenceByCourse[$course->id] ?? null"
                                 :favoriteKeys="$favoriteKeys"
-                                :eager="$loop->index < 4"
+                                :eager="$eagerCover"
                                 :waitlist="$waitlistByCourse[$course->id] ?? null"
                                 :votedWaitlistIds="$votedWaitlistIds"
+                                :votedWaitlistPrefs="$votedWaitlistPrefs"
                                 wire:key="course-{{ $course->id }}" />
                         @endforeach
                     </div>

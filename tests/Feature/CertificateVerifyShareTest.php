@@ -8,6 +8,8 @@ use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class CertificateVerifyShareTest extends TestCase
@@ -53,6 +55,31 @@ class CertificateVerifyShareTest extends TestCase
         $this->assertStringContainsString('Моя справка Общества ревнителей санскрита', urldecode($response->getContent()));
     }
 
+    public function test_verification_loads_only_missing_snapshot_relations_with_minimal_columns(): void
+    {
+        $complete = $this->certificate();
+        $response = $this->get('/verify/'.$complete->number)->assertOk()
+            ->assertSee('Иван Петров')->assertSee('Основы санскрита');
+        $shown = $response->viewData('certificate');
+        $this->assertFalse($shown->relationLoaded('user'));
+        $this->assertFalse($shown->relationLoaded('course'));
+
+        $fallback = $this->certificate(['student_name' => '', 'course_title' => '']);
+        $fallback->user()->update(['name' => 'Учебный Ученик']);
+        $fallback->course()->update(['title' => 'Учебный курс']);
+        $response = $this->get('/verify/'.$fallback->number)->assertOk()
+            ->assertSee('Учебный Ученик')->assertSee('Учебный курс');
+        $this->assertSame(['id', 'name'], array_keys($response->viewData('certificate')->user->getAttributes()));
+        $this->assertSame(['id', 'title'], array_keys($response->viewData('certificate')->course->getAttributes()));
+
+        $mixed = $this->certificate(['student_name' => '', 'course_title' => 'Историческое название']);
+        $mixed->user()->update(['name' => 'Иное учебное имя']);
+        $response = $this->get('/verify/'.$mixed->number)->assertOk()
+            ->assertSee('Иное учебное имя')->assertSee('Историческое название');
+        $this->assertTrue($response->viewData('certificate')->relationLoaded('user'));
+        $this->assertFalse($response->viewData('certificate')->relationLoaded('course'));
+    }
+
     /** @test */
     public function not_found_page_has_no_share_block(): void
     {
@@ -61,5 +88,19 @@ class CertificateVerifyShareTest extends TestCase
             ->assertSee('Сертификат не найден')
             ->assertDontSee('t.me/share/url', false)
             ->assertDontSee('data-copy-url', false);
+    }
+
+    public function test_certificate_verification_names_the_catalogue_link_by_destination(): void
+    {
+        Http::preventStrayRequests();
+        $response = $this->get(route('certificate.verify', ['number' => '2099-ZZZZZ']))
+            ->assertOk()->assertSeeText('Сертификат не найден');
+        $page = new Crawler($response->getContent());
+        $returnLink = $page->filter('main')->selectLink('К каталогу курсов');
+
+        $this->assertCount(1, $returnLink);
+        $href = $returnLink->attr('href');
+        $this->assertSame(route('shop.index'), $href);
+        $this->get($href)->assertOk()->assertSeeText('Курсы санскрита и хинди онлайн');
     }
 }

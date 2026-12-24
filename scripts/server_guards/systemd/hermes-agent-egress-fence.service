@@ -1,0 +1,34 @@
+# hermes-agent-egress-fence.service — агентный egress-fence одним файлом.
+# MANAGED FILE — шаблон scripts/server_guards/systemd/hermes-agent-egress-fence.service
+# -> /etc/systemd/system/hermes-agent-egress-fence.service (ставит
+# scripts/server_guards_apply.sh, вкл. enable --now + restart после установки).
+#
+# Зачем: правила фенса inet agent_egress (uid-гвоздь: hermes=1002,
+# openclaw=1007, hermes-agent=1009 — наружу только через allow-лист, прямой
+# egress и DNS режутся, fail-closed) до 16-12-2026 существовали в двух местах:
+# живой runtime-накат и блок /etc/nftables.conf. Ни одно не сверялось с живым
+# состоянием и не было видно guards:verify. Теперь канонический файл —
+# /etc/nftables.d/agent_egress.nft (managed, critical), юнит накатывает его
+# nft -f ДО старта агентов (Before=hermes.service openclaw.service); блок в
+# /etc/nftables.conf сознательно оставлен страховкой на самых ранних тактах
+# загрузки — юнит перенимает эстафету последним, семантика у обоих идентична.
+#
+# Идемпотентность: create-then-delete внутри самого .nft (проверено загрузкой
+# 28-11-2026 на этом боксе и скретч-пробами на живом nft 1.1.3: rc=0 и на
+# пустой, и на заполненной таблице; nft -f атомарен — окна без правил нет).
+# Ребут-доказательство без ребута: nft -s list ruleset > до;
+# systemctl restart hermes-agent-egress-fence.service; nft -s list ruleset > после;
+# cmp до после — побайтово равен. hermes/openclaw этот юнит НЕ рестартует.
+[Unit]
+Description=Agent-uid egress fence (nft agent_egress) before hermes/openclaw start
+Documentation=https://github.com/gasyoun/Systema-Sanscriticum/tree/main/scripts/server_guards/nftables
+After=systemd-modules-load.service nftables.service
+Before=hermes.service openclaw.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/agent_egress.nft
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

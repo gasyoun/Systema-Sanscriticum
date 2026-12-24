@@ -22,10 +22,10 @@
                 'availability' => 'https://schema.org/InStock',
                 'url' => $ladder['catalogUrl'].'/format/recorded',
             ] : null,
-            $ladder['minBlockPrice'] ? [
+            $ladder['minLiveBlockPrice'] ? [
                 '@type' => 'AggregateOffer',
                 'name' => 'Живой курс санскрита — оплата по блокам',
-                'lowPrice' => number_format((float) $ladder['minBlockPrice'], 2, '.', ''),
+                'lowPrice' => number_format((float) $ladder['minLiveBlockPrice'], 2, '.', ''),
                 'priceCurrency' => 'RUB',
                 'availability' => 'https://schema.org/InStock',
                 'url' => $ladder['catalogUrl'].'/format/live',
@@ -109,8 +109,8 @@
             <div class="md:w-64 shrink-0 mb-4 md:mb-0 relative">
                 <span class="text-[10px] font-black uppercase tracking-widest text-brand">Живой курс</span>
                 <h3 class="text-xl font-bold text-white mt-1">С преподавателем</h3>
-                @if ($ladder['minBlockPrice'])
-                    <div class="text-sm font-bold text-white mt-2">от {{ number_format($ladder['minBlockPrice'], 0, '.', ' ') }} ₽ за блок</div>
+                @if ($ladder['minLiveBlockPrice'])
+                    <div class="text-sm font-bold text-white mt-2">от {{ number_format($ladder['minLiveBlockPrice'], 0, '.', ' ') }} ₽ за блок</div>
                 @endif
             </div>
             <div class="flex-1 relative">
@@ -127,10 +127,16 @@
                         все блоки закреплены сразу, следить за оплатой каждого не нужно.
                     </p>
                 @endif
-                <a href="{{ $ladder['catalogUrl'] }}/format/live"
-                   class="inline-flex items-center px-5 py-2.5 bg-brand hover:bg-brand/85 text-white text-xs font-bold rounded-xl transition-all shadow-[0_0_15px_rgba(232,92,36,0.3)]">
-                    Живые курсы
-                </a>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+                    <a href="{{ $ladder['catalogUrl'] }}/format/live"
+                       class="inline-flex items-center px-5 py-2.5 bg-brand hover:bg-brand/85 text-white text-xs font-bold rounded-xl transition-all shadow-[0_0_15px_rgba(232,92,36,0.3)]">
+                        Живые курсы
+                    </a>
+                    <a href="{{ route('shop.index.facets', ['facets' => 'format/enrolling']) }}"
+                       class="text-[#38BDF8] text-xs font-bold underline underline-offset-2 hover:text-white">
+                        Набор и донабор
+                    </a>
+                </div>
             </div>
         </div>
     </div>

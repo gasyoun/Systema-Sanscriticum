@@ -1,0 +1,148 @@
+{
+ "measure:без недостатков": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 3,
+  "tokens": [
+   "недостаток:S:3:76.29"
+  ]
+ },
+ "measure:без страха": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 4,
+  "tokens": [
+   "страх:S:4:151.52"
+  ]
+ },
+ "measure:без благодарности": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 3,
+  "tokens": [
+   "благодарность:S:3:42.31"
+  ]
+ },
+ "measure:не учёный": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 4,
+  "tokens": [
+   "учёный:S:4:130.01"
+  ]
+ },
+ "measure:не выполненное": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 3,
+  "tokens": [
+   "выполнить:V:3:61.97"
+  ]
+ },
+ "measure:что невозможно выполнить": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 3,
+  "tokens": [
+   "невозможно:ADV:4:101.47",
+   "выполнить:V:3:61.97"
+  ]
+ },
+ "measure:нежный голос": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 3,
+  "tokens": [
+   "нежный:A:3:66.13",
+   "голос:S:4:486.98"
+  ]
+ },
+ "measure:такого ещё не было": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 5,
+  "tokens": [
+   "такой:A:5:2579.87",
+   "ещё:ADV:5:2407.11",
+   "быть:V:6:12831.00"
+  ]
+ },
+ "measure:кого не победить": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 3,
+  "tokens": [
+   "победить:V:3:50.92"
+  ]
+ },
+ "measure:лучше всех": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 4,
+  "tokens": [
+   "хороший:A:4:555.39",
+   "весь:A:5:4305.27"
+  ]
+ },
+ "measure:что не гибнет": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 3,
+  "tokens": [
+   "гибнуть:V:3:16.60"
+  ]
+ },
+ "measure:не переставая": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 3,
+  "tokens": [
+   "переставать:V:3:32.27"
+  ]
+ },
+ "measure:всегда внимательный": {
+  "status": "ok",
+  "flags": [
+   "phrase"
+  ],
+  "min_band": 3,
+  "tokens": [
+   "всегда:ADV:4:624.31",
+   "внимательный:A:3:20.95"
+  ]
+ },
+ "_band_queue": {
+  "file": "resources/data/nkrya_lint/band_queue.tsv",
+  "unmeasured_lemmas": 0
+ },
+ "_evidence": {
+  "cached_keys": 1101,
+  "live_lookups": 10,
+  "offline_misses": 0,
+  "http_429_backoffs": 0
+ }
+}

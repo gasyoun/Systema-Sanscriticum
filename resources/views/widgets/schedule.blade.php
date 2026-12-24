@@ -62,7 +62,7 @@
             border-bottom: 1px solid var(--line);
         }
         .sw-time { font-variant-numeric: tabular-nums; font-weight: 600; }
-        .sw-title { font-weight: 600; }
+        .sw-title { font-weight: 600; overflow-wrap: anywhere; }
         .sw-title a { color: var(--accent); text-decoration: none; }
         .sw-title a:hover { text-decoration: underline; }
         .sw-meta { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
@@ -76,6 +76,8 @@
             white-space: nowrap;
         }
         .sw-state { color: var(--muted); padding: 16px 0; }
+        .sw-page-link { margin: 12px 0 0; }
+        .sw-page-link a { color: var(--accent); text-decoration: underline; }
         .sw-book {
             display: flex;
             flex-wrap: wrap;
@@ -138,6 +140,11 @@
             .sw-badge { grid-column: 2; justify-self: start; margin-top: 4px; }
         }
     </style>
+    <noscript>
+        <style>
+            .sw-filters, .sw-loading { display: none; }
+        </style>
+    </noscript>
 </head>
 <body>
     <div class="sw-filters">
@@ -156,8 +163,11 @@
     </div>
 
     <div id="sw-schedule" aria-live="polite">
-        <p class="sw-state">Загрузка расписания…</p>
+        <p class="sw-state sw-loading">Загрузка расписания…</p>
     </div>
+    <p class="sw-page-link">
+        <a href="{{ route('schedule.page', [], false) }}" target="_blank" rel="noopener">Открыть расписание на сайте</a>
+    </p>
 
     @if(!empty($fullSchedulePosts) && count($fullSchedulePosts) > 0)
         <h2 style="font-size:15px; margin: 24px 0 8px; text-transform: uppercase; letter-spacing:.04em; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 4px;">Полные расписания курсов</h2>

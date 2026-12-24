@@ -36,7 +36,7 @@
         <section class="mb-16 lg:mb-20" data-analytics="pathway-tracks">
             <ol class="grid grid-cols-1 md:grid-cols-3 gap-5 list-none p-0 m-0">
                 @foreach($tracks as $i => $track)
-                    <li class="relative flex flex-col h-full rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 p-6 transition-all">
+                    <li data-pathway-track="{{ $track['key'] }}" class="relative flex flex-col h-full rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 p-6 transition-all">
                         <div class="flex items-center gap-3 mb-3">
                             <span class="w-8 h-8 shrink-0 rounded-full bg-brand/15 text-brand text-sm font-extrabold flex items-center justify-center">
                                 {{ $i + 1 }}
@@ -62,8 +62,8 @@
                                 </a>
                             @endif
                             <a href="{{ $track['url'] }}"
-                               class="inline-flex justify-center items-center w-full py-3 px-4 bg-brand hover:bg-brand/85 text-white text-sm font-bold rounded-xl transition-all">
-                                {{ $track['course'] ? 'К курсу' : 'Смотреть каталог' }}
+                               class="inline-flex justify-center items-center w-full py-3 px-4 bg-brand hover:bg-[#f5824a] text-neutral-900 text-sm font-bold rounded-xl transition-colors">
+                                {{ $track['ctaLabel'] ?? ($track['course'] ? 'К курсу' : 'Смотреть каталог') }}
                             </a>
                         </div>
 

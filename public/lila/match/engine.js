@@ -18,7 +18,8 @@
        ...   // 2+ pairs
      ]
    }
-    Correct pairing is positional: pairs[i].left ↔ pairs[i].right.
+    Correct pairing is positional by default: pairs[i].left ↔ pairs[i].right.
+    Packs with indistinguishable left labels can opt in via acceptIdenticalLeftText.
 
     H4692 — difficulty telemetry: the engine times the round and, when it
     completes, exposes window.SGX_ROUND_RESULT = {hints, items:[{l, r, ms,
@@ -85,6 +86,7 @@
     timerEl.setAttribute("role", "timer");
     timerEl.setAttribute("aria-label", "Время раунда");
     var score    = el("span", "score");
+    score.setAttribute("role", "status");
     var hasHints = allPairs.some(function (p) {
       return (p.left && p.left.hint) || (p.right && p.right.hint);
     });
@@ -166,7 +168,10 @@
     }
 
     function clearSelection() {
-      if (selected) selected.classList.remove("selected");
+      if (selected) {
+        selected.classList.remove("selected");
+        selected.setAttribute("aria-pressed", "false");
+      }
       selected = null;
     }
     function selectCard(card) {
@@ -174,10 +179,20 @@
       clearSelection();
       selected = card;
       card.classList.add("selected");
+      card.setAttribute("aria-pressed", "true");
+    }
+    function updateCardName(card) {
+      var label = card.dataset.baseLabel;
+      if (card.dataset.hintLabel && container.classList.contains("show-hints")) label += " — " + card.dataset.hintLabel;
+      if (card.dataset.hueSlot != null) label += " — связь " + (Number(card.dataset.hueSlot) + 1);
+      if (card.classList.contains("correct")) label += " — верно";
+      if (card.classList.contains("wrong")) label += " — неверно";
+      card.setAttribute("aria-label", label);
     }
     function clearMark(card) {
       card.classList.remove("correct", "wrong");
       card.querySelector(".mark").textContent = "";
+      updateCardName(card);
     }
     function clearAllMarks() {
       Array.prototype.forEach.call(board.querySelectorAll(".card"), clearMark);
@@ -236,8 +251,10 @@
       c.setAttribute("role", "button");
       c.dataset.pid = String(pid);
       c.dataset.side = side;
-      var label = (item.text || "") + (item.hint ? (" — " + item.hint) : "");
-      c.setAttribute("aria-label", label);
+      c.dataset.baseLabel = item.text || "";
+      c.dataset.hintLabel = item.hint || "";
+      updateCardName(c);
+      c.setAttribute("aria-pressed", "false");
       var html = '<span class="badge" aria-hidden="true"></span>';
       html += '<span class="word">' + esc(item.text) + '</span>';
       if (item.hint) html += '<span class="hint">' + esc(item.hint) + '</span>';
@@ -283,18 +300,26 @@
 
     function check() {
       var leftCards = board.querySelectorAll('.side-l .card');
+      var leftTextById = cfg.acceptIdenticalLeftText === true ? Object.create(null) : null;
+      if (leftTextById) {
+        Array.prototype.forEach.call(leftCards, function (lc) {
+          leftTextById[lc.dataset.pid] = lc.querySelector(".word").textContent;
+        });
+      }
       var allLinked = true, correct = 0;
       Array.prototype.forEach.call(leftCards, function (lc) {
         clearMark(lc);
         var id = lc.dataset.linkId;
         if (!id) { allLinked = false; return; }
         var partner = board.querySelector('.side-r .card[data-link-id="' + id + '"]');
-        var ok = partner && partner.dataset.pid === lc.dataset.pid;
+        var ok = partner && (partner.dataset.pid === lc.dataset.pid ||
+          (leftTextById && leftTextById[lc.dataset.pid] === leftTextById[partner.dataset.pid]));
         [lc, partner].forEach(function (c) {
           if (!c) return;
           clearMark(c);
           c.classList.add(ok ? "correct" : "wrong");
           c.querySelector(".mark").textContent = ok ? "✓" : "✕";
+          updateCardName(c);
         });
         // H4692 — a check press that scored this pair wrong is a difficulty signal.
         if (!ok && itemStats[lc.dataset.pid]) itemStats[lc.dataset.pid].wrong++;
@@ -356,6 +381,14 @@
       updateScore();
     }
 
+    board.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !selected || !e.target.closest(".card")) return;
+      e.preventDefault();
+      var card = selected;
+      clearSelection();
+      card.focus();
+    });
+
     // clicking empty column space clears the current selection
     board.addEventListener("click", function (e) {
       if (!e.target.closest(".card")) clearSelection();
@@ -365,6 +398,7 @@
       var on = container.classList.toggle("show-hints");
       hintBtn.setAttribute("aria-pressed", String(on));
       hintBtn.textContent = on ? "Скрыть подсказки" : "Показать подсказки";
+      Array.prototype.forEach.call(board.querySelectorAll(".card"), updateCardName);
     });
     checkBtn.addEventListener("click", check);
     resetBtn.addEventListener("click", build);

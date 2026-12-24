@@ -11,6 +11,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class TzAlertSent extends Model
 {
+    protected $table = 'tz_alerts_sent';
+
+    public $timestamps = false;
+
     public const STAGE_D7 = 'd7';
 
     public const STAGE_D1_EVENING = 'd1_evening';
@@ -20,7 +24,6 @@ class TzAlertSent extends Model
     protected $fillable = ['user_id', 'transition_date', 'stage'];
 
     protected $casts = [
-        'transition_date' => 'date',
         'sent_at' => 'datetime',
     ];
 }

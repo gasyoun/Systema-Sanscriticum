@@ -20,19 +20,31 @@ class Rq4StudyStatsWidget extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $total = Rq4Participant::count();
-        $armA = Rq4Participant::where('arm', Rq4Participant::ARM_ON_RAMP)->count();
-        $armB = Rq4Participant::where('arm', Rq4Participant::ARM_TALMUD)->count();
+        $counts = Rq4Participant::query()
+            ->selectRaw(<<<'SQL'
+                COUNT(*) AS total,
+                COUNT(CASE WHEN arm = ? THEN 1 END) AS arm_a,
+                COUNT(CASE WHEN arm = ? THEN 1 END) AS arm_b,
+                COUNT(pre_test_completed_at) AS pre_test_done,
+                COUNT(post_test_completed_at) AS post_test_done,
+                COUNT(retention_test_completed_at) AS retention_done,
+                COUNT(CASE WHEN retention_due_at IS NOT NULL AND retention_test_completed_at IS NULL THEN 1 END) AS retention_awaited
+                SQL, [Rq4Participant::ARM_ON_RAMP, Rq4Participant::ARM_TALMUD])
+            ->selectSub(
+                Rq4Participant::query()->retentionReminderDue()->selectRaw('COUNT(*)'),
+                'retention_due_now',
+            )
+            ->toBase()
+            ->first();
 
-        $preTestDone = Rq4Participant::whereNotNull('pre_test_completed_at')->count();
-        $postTestDone = Rq4Participant::whereNotNull('post_test_completed_at')->count();
-        $retentionDone = Rq4Participant::whereNotNull('retention_test_completed_at')->count();
-
-        $retentionDueNow = Rq4Participant::query()->retentionReminderDue()->count();
-        $retentionAwaited = Rq4Participant::query()
-            ->whereNotNull('retention_due_at')
-            ->whereNull('retention_test_completed_at')
-            ->count();
+        $total = (int) $counts->total;
+        $armA = (int) $counts->arm_a;
+        $armB = (int) $counts->arm_b;
+        $preTestDone = (int) $counts->pre_test_done;
+        $postTestDone = (int) $counts->post_test_done;
+        $retentionDone = (int) $counts->retention_done;
+        $retentionExpected = $retentionDone + (int) $counts->retention_awaited;
+        $retentionDueNow = (int) $counts->retention_due_now;
 
         return [
             Stat::make('Записалось всего', (string) $total)
@@ -45,7 +57,7 @@ class Rq4StudyStatsWidget extends StatsOverviewWidget
                 ->description($preTestDone > 0 ? round(100 * $postTestDone / $preTestDone).'% от прошедших 1-й' : '—')
                 ->color('info'),
             Stat::make('Прошли тест через 4 недели', (string) $retentionDone)
-                ->description($retentionAwaited > 0 ? "{$retentionDone} из ".($retentionDone + $retentionAwaited).' ожидаемых' : 'пока никто не должен')
+                ->description($retentionExpected > 0 ? "{$retentionDone} из {$retentionExpected} ожидаемых" : 'пока никто не должен')
                 ->color($retentionDone > 0 ? 'success' : 'gray'),
             Stat::make('Ожидают напоминания сейчас', (string) $retentionDueNow)
                 ->description('срок настал, напоминание ещё не отправлено')

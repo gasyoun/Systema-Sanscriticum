@@ -97,6 +97,9 @@ return [
         'personalised_exercises' => 'club',
         'maximum_tooling' => 'club',
         'grammar_concordance' => 'club',
+        // H8849: lesson-first разборы Бюлера (поурочный конкорданс + гиды-маршруты)
+        // — клубный сервис; в цену клуба входит без отдельного чекаута (D8).
+        'lesson_first_concordance' => 'club',
         'metodichki' => 'club',
         // Открытые уроки (гостевые места на чужие живые занятия): минимальный
         // тир — Standard/2000; месячная квота — в membership.open_lessons.
@@ -359,5 +362,33 @@ return [
         'grace1' => "Намасте, {name}!\n\nПодписка {tier} закончилась {ends_date}, но доступ к материалам пока ещё открыт — есть время продлить без разрыва.\n\nПродлить: {pay_link}\n\nЕсли решили не продлевать — просто проигнорируйте это сообщение, доступ закроется сам.",
         // Запасная стадия на случай добавления имени в renewal_stages без текста.
         'default' => "Намасте, {name}!\n\nПодписка {tier} оплачена до {ends_date}. Продлить: {pay_link}\n\nЕсли уже продлили — просто проигнорируйте это сообщение.",
+    ],
+
+    /*
+     | 14-12-2026: маржинальность блока 13+ курса Бюлера для ВСЕХ учеников.
+     | Платёж «Шикши» или «Ария» должен быть реально оплачен до deadline;
+     | одного активного периода мало, если он заведён позже срока.
+     | 23-12-2026: промо-триал не считается; персональное исключение —
+     | users.buhler_block_club_gate_waiver (только суперадмин).
+     | Срок — в app.timezone.
+     */
+    'buhler_block_gate' => [
+        'min_block' => max(1, (int) env('BUHLER_BLOCK_GATE_MIN_BLOCK', 13)),
+        'deadline' => (string) env('BUHLER_BLOCK_GATE_DEADLINE', '2026-12-19 23:59:59'),
+    ],
+
+    /*
+     | 14-12-2026: «Арий» 5000 ₽/мес НЕ открывает все 52 курса полки.
+     | Архив — только явный ограниченный список флагманов; редактируется
+     | списком slug в MEMBERSHIP_TOP_ARCHIVE_SLUGS. Пустой список = ни одного.
+     */
+    'top_archive' => [
+        // Арий 5000 ₽/мес открывает НЕ всю полку (52 курса), а явный список.
+        // Дефолт — курсы полки с реальными записями; проверять на проде через
+        // Course::where('club_included', 1) перед изменением.
+        'course_slugs' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'MEMBERSHIP_TOP_ARCHIVE_SLUGS',
+            'osnovy-aiurvedy-ocno,grammatika-po-biulleru-gr27,grammatika-po-kocerginoi-gr51,logika-2024'
+        ))))),
     ],
 ];

@@ -15,6 +15,7 @@
     degrades rather than requiring the H1463 cascade lemmatizer).
 --}}
 @php($srsAdd = $srsAdd ?? false)
+@php($trackLookups = $lookupTrack ?? $srsAdd)
 <header class="text-center mb-10">
     <h1 class="text-3xl md:text-4xl font-extrabold text-brand tracking-tight">{{ $pack['title'] }}</h1>
     <p class="mt-2 text-gray-400 text-sm">{{ $pack['ref'] }} · {{ $pack['text_name'] }} · {{ $pack['source'] }}</p>
@@ -48,11 +49,11 @@
         </div>
     </div>
 
-    {{-- H2107 — student progress panel: opt-in, same $srsAdd gate as the add-to-SRS button. --}}
-    @if($srsAdd)
+    {{-- H2107 — student progress panel: only where lookup tracking supplies its numbers. --}}
+    @if($trackLookups)
         <p class="mt-3 text-gray-500 text-xs">
             Разобрано слов: <b class="text-brand">{{ $lookup_percent ?? 0 }}%</b> ·
-            в колоде: <b class="text-brand">{{ $unique_lemmas ?? 0 }}</b> лемм
+            в колоде: <b class="text-brand">{{ $unique_lemmas ?? 0 }}</b> {{ \App\Support\Plural::ru($unique_lemmas ?? 0, 'лемма', 'леммы', 'лемм') }}
         </p>
     @endif
 </header>
@@ -128,7 +129,7 @@
             <div class="deva text-xl text-white leading-relaxed transition-all data-[sandhi-mode=text]:text-sm data-[sandhi-mode=text]:text-gray-300 data-[sandhi-mode=text]:opacity-80" data-reader-tokens>
                 @foreach($sentence['tokens'] as $token)
                     <details class="inline-block align-baseline mr-1 mb-1 group"
-                        @if($srsAdd && !empty($token['lemma']))
+                        @if($trackLookups && !empty($token['lemma']))
                             data-lookup-track
                             data-lookup-sentence="{{ $sentenceIndex }}"
                             data-lookup-token="{{ $loop->index }}"
@@ -149,7 +150,7 @@
                             @endif
                             @if($srsAdd && !empty($token['lemma']))
                                 {{-- Positions only: the card's text is read from the pinned freeze server-side. --}}
-                                <form method="POST" action="{{ route('student.reading.srs.add', $pack['slug']) }}" class="mt-2">
+                                <form method="POST" action="{{ $srsAction ?? route('student.reading.srs.add', $pack['slug']) }}" class="mt-2">
                                     @csrf
                                     <input type="hidden" name="sentence" value="{{ $sentenceIndex }}">
                                     <input type="hidden" name="token" value="{{ $loop->index }}">
@@ -199,11 +200,15 @@
     <a href="https://github.com/gasyoun/kosha/blob/main/data/difficulty/METHODS.md" rel="nofollow noopener" target="_blank" class="text-[#2AABEE] hover:underline">метод kosha (H949)</a>.
 </div>
 
-@if($srsAdd)
+@if($trackLookups)
     {{--
         H2107 — fire-and-forget lookup telemetry. Vanilla JS, no new dependency: each
         details' first `toggle` (open only) POSTs its positions once per page load, so
         re-opening the same word repeatedly does not spam activity_events.
+
+        H8792 decoupled the two halves: a COURSE page turns the save button on and this
+        telemetry off ($lookupTrack = false), because the recall pilot needs the saved
+        word, not a second event stream.
     --}}
     <script>
         document.querySelectorAll('details[data-lookup-track]').forEach(function (el) {

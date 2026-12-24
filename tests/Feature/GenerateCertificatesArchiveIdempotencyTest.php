@@ -9,6 +9,7 @@ use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\Group;
 use App\Models\User;
+use App\Services\CertificateService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +21,8 @@ class GenerateCertificatesArchiveIdempotencyTest extends TestCase
 
     public function test_redelivery_reuses_completed_archive_and_notifies_once(): void
     {
-        Storage::fake('public');
+        $archives = Storage::fake('local');
+        $generator = $this->spy(CertificateService::class);
 
         $admin = User::factory()->create(['is_admin' => true]);
         $student = User::factory()->create();
@@ -39,16 +41,21 @@ class GenerateCertificatesArchiveIdempotencyTest extends TestCase
 
         $operationId = '807fd9b4-702d-423f-90e2-a31cdfb546d5';
         $archivePath = "archives/certificates_group_{$group->id}_{$operationId}.zip";
-        Storage::disk('public')->put($archivePath, 'completed-zip');
+        $archiveBytes = 'completed-zip';
+        $archives->put($archivePath, $archiveBytes);
 
         $job = new GenerateCertificatesArchive($group->id, $admin->id, operationId: $operationId);
         $this->assertInstanceOf(ShouldBeUnique::class, $job);
 
         $job->handle();
-        $job->handle();
+        $this->assertSame($archiveBytes, $archives->get($archivePath));
 
-        Storage::disk('public')->assertExists($archivePath);
-        $this->assertSame('completed-zip', Storage::disk('public')->get($archivePath));
+        $job->handle();
+        $this->assertSame($archiveBytes, $archives->get($archivePath));
+
+        $generator->shouldNotHaveReceived('generatePdf');
+
+        // The isolated test database must keep the first row visible to the replay.
         $this->assertSame(1, $admin->notifications()->count());
         $this->assertSame($operationId, $admin->notifications()->firstOrFail()->id);
     }

@@ -23,10 +23,14 @@
                  this.answered = true;
              },
              next() {
+                 const root = this.$root;
                  this.picks.push(this.picked);
                  this.idx++;
                  this.answered = false;
                  this.picked = null;
+                 this.$nextTick(() => {
+                     root.querySelector(this.done ? '[data-level-quiz-result]' : '[data-level-quiz-question]')?.focus();
+                 });
              },
              get step() { return this.quiz.steps[this.idx]; },
              get isLast() { return this.idx === this.quiz.steps.length - 1; },
@@ -36,7 +40,7 @@
         <template x-if="! done">
             <div>
                 <p class="text-sm font-bold text-gray-400 mb-3" x-text="'Вопрос ' + (idx + 1) + ' из ' + quiz.steps.length"></p>
-                <h2 class="text-xl font-bold text-[#1A1A1A] mb-6" x-text="step.text"></h2>
+                <h2 data-level-quiz-question tabindex="-1" class="text-xl font-bold text-[#1A1A1A] mb-6" x-text="step.text"></h2>
                 <div class="grid grid-cols-1 gap-3 mb-4">
                     <template x-for="(opt, i) in step.opts" :key="i">
                         <button type="button" @click="tap(i)"
@@ -47,6 +51,9 @@
                                 x-text="opt"></button>
                     </template>
                 </div>
+                <p role="status" class="text-sm font-semibold text-gray-800"
+                   :class="answered ? 'mb-4' : ''"
+                   x-text="answered ? (picked === step.correct ? 'Верно' : 'Неверно. Правильный ответ: ' + step.opts[step.correct]) : ''"></p>
                 <template x-if="answered">
                     <button type="button" @click="next()"
                             class="w-full px-6 py-3 bg-brand hover:bg-brand-hover text-white font-extrabold rounded-xl transition-colors">
@@ -64,7 +71,7 @@
                 </template>
                 <div class="text-center py-4">
                     <p class="text-2xl mb-2">📊</p>
-                    <p class="font-bold text-[#1A1A1A] mb-1">Квиз пройден!</p>
+                    <h2 data-level-quiz-result tabindex="-1" class="font-bold text-[#1A1A1A] mb-1">Квиз пройден!</h2>
                     <p class="text-sm text-gray-500 mb-6">Результат подскажет, с чего начать День 1.</p>
                     <button type="submit" class="w-full px-6 py-3 bg-brand hover:bg-brand-hover text-white font-extrabold rounded-xl transition-colors">
                         Узнать результат

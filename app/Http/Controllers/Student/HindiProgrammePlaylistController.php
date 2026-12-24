@@ -38,9 +38,9 @@ class HindiProgrammePlaylistController extends Controller
         if ($drillsOn || $attachmentsOn || $srsOn) {
             $items = $items->map(function (array $row) use ($drills, $attachments, $drillsOn, $attachmentsOn, $srsOn, $teacherPreview): array {
                 $lesson = $row['lesson'];
-                $hasTranscript = $drills->hasItems($lesson, $teacherPreview);
-                $hasAttachmentPractice = $attachments->hasPracticePath($lesson);
-                $hasAttachmentItems = $attachments->hasItems($lesson);
+                $hasTranscript = ($drillsOn || $srsOn) && $drills->hasItems($lesson, $teacherPreview);
+                $hasAttachmentItems = ($attachmentsOn || $srsOn) && $attachments->hasItems($lesson);
+                $hasAttachmentPractice = $attachmentsOn && ($hasAttachmentItems || $attachments->handoutsFor($lesson) !== []);
                 $row['has_drills'] = ($drillsOn && $hasTranscript)
                     || ($attachmentsOn && $hasAttachmentPractice);
                 $row['drills_url'] = $row['has_drills']

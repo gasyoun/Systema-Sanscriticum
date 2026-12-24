@@ -244,6 +244,20 @@ trait SchedulesSupportAndPayments
                 ->name('debts-dm-wave');
         }
 
+        // Письма о клубе по подписке из @rusamskrtam. Тот же контур, что у
+        // debts:dm-wave: утвержденная когорта, потолок per_run, pending-очередь
+        // и доставка ближайшим заходом telegram-support:sync. Регистрируем
+        // только при включенном флаге — выключенная волна не сбой и не должна
+        // звать onFailure каждый час.
+        if ((bool) config('club_dm.enabled')) {
+            $schedule->command('club:dm-wave --apply')
+                ->hourly()
+                ->withoutOverlapping(20)
+                ->onOneServer()
+                ->onFailure(fn () => ScheduleFailureSignal::report('club:dm-wave'))
+                ->name('club-dm-wave');
+        }
+
         // Уведомление о недоборе группы за N дней до плановой даты старта
         // (recruitment_notify_lead_days, дефолт 2) — тот же утренний слот (H162).
         $schedule->command('groups:notify-forming-shortfall')

@@ -15,6 +15,7 @@ use App\Models\WaitlistVote;
 use App\Services\Membership\PrivateArchiveEligibility;
 use App\Support\CourseCadence;
 use App\Support\FlagshipExperiments;
+use App\Support\InternalAccounts;
 use App\Support\ShopCatalogUrl;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -110,14 +111,19 @@ class CourseCatalog extends Component
             ->withOwnCatalogCard()
             ->where('is_visible', true)
             ->when($this->search !== '', function ($q) {
-                $escaped = str_replace(['%', '_'], ['\%', '\_'], $this->search);
+                // В ссылке каталога пробел и дефис неразличимы. Одинокие дефисы ищем буквально.
+                $foldSeparators = strpbrk($this->search, '- ') !== false && trim($this->search, '- ') !== '';
+                $term = $foldSeparators ? str_replace('-', ' ', $this->search) : $this->search;
+                $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
+                $titleSql = $foldSeparators ? "REPLACE(courses.title, '-', ' ')" : 'courses.title';
+                $teacherNameSql = $foldSeparators ? "REPLACE(teachers.name, '-', ' ')" : 'teachers.name';
                 // Свободный текст матчит и название курса, и преподавателя (H7589):
                 // основной — через courses.teacher_id, со-преподы — через pivot
                 // course_teacher; тот же спариватель, что у фасета forTeacher.
-                $q->where(function ($qq) use ($escaped) {
-                    $qq->where('title', 'LIKE', '%'.$escaped.'%')
-                        ->orWhereHas('teachers', fn ($t) => $t->where('teachers.name', 'LIKE', '%'.$escaped.'%'))
-                        ->orWhereIn('teacher_id', Teacher::query()->where('name', 'LIKE', '%'.$escaped.'%')->select('id'));
+                $q->where(function ($qq) use ($titleSql, $teacherNameSql, $like) {
+                    $qq->whereRaw($titleSql.' LIKE ?', [$like])
+                        ->orWhereHas('teachers', fn ($t) => $t->whereRaw($teacherNameSql.' LIKE ?', [$like]))
+                        ->orWhereIn('teacher_id', Teacher::query()->whereRaw($teacherNameSql.' LIKE ?', [$like])->select('id'));
                 });
             })
             ->when(! empty($this->categoryIds), function ($q) {
@@ -137,18 +143,31 @@ class CourseCatalog extends Component
     #[Computed]
     public function categories()
     {
-        return Category::query()
+        $hasFormatFilter = in_array($this->format, Course::FORMATS, true);
+        $categories = Category::query()
             ->where('is_visible', true)
             ->orderBy('sort_order')
-            ->withCount(['courses' => fn ($q) => PrivateArchiveEligibility::scopePublic($q->withOwnCatalogCard()->where('is_visible', true))])
+            ->withCount([
+                'courses' => fn ($q) => PrivateArchiveEligibility::scopePublic($q->withOwnCatalogCard()->where('is_visible', true))
+                    ->when($hasFormatFilter, fn ($q) => $q->where('format', $this->format)),
+            ])
             ->get();
+
+        // Если в выбранном формате нет подходящих тем, шаблон предлагает весь каталог.
+        if ($hasFormatFilter && ! $categories->contains(fn (Category $category) => $category->courses_count > 0)) {
+            return $categories->take(0);
+        }
+
+        return $categories;
     }
 
     #[Computed]
     public function teachers()
     {
+        $visibleCourses = fn ($q) => PrivateArchiveEligibility::scopePublic($q->withOwnCatalogCard()->where('is_visible', true));
+
         return Teacher::query()
-            ->whereHas('courses', fn ($q) => PrivateArchiveEligibility::scopePublic($q->withOwnCatalogCard()->where('is_visible', true)))
+            ->where(fn ($query) => $query->whereHas('courses', $visibleCourses)->orWhereHas('coTaughtCourses', $visibleCourses))
             ->orderBy('name')
             ->get(['id', 'name']);
     }
@@ -273,8 +292,12 @@ class CourseCatalog extends Component
         // прогресс голосов и кнопку «Намерен участвовать» (механика /online/zhdun).
         // Тот же скоуп, что на витрине ждуна (is_listed, без closed/scheduled).
         // Флаг OFF — карточки живут как раньше, лишнего запроса нет.
+        // Голоса студентов, не staff (рулинг MG 26-10-2026): счётчик карточки
+        // обязан совпадать со счётчиком витрины, страницы курса и с числом,
+        // которое вернёт голосование (иначе подпись прогресса «прыгнет»).
         $waitlistByCourse = [];
         $votedWaitlistIds = [];
+        $votedWaitlistPrefs = [];
         if ((bool) config('features.waitlist_voting', false) && $courses->isNotEmpty()) {
             $waitlistItems = CourseWaitlistItem::query()
                 ->where('is_listed', true)
@@ -283,18 +306,23 @@ class CourseCatalog extends Component
                     CourseWaitlistItem::STATUS_CLOSED,
                     CourseWaitlistItem::STATUS_SCHEDULED,
                 ])
-                ->withCount('votes')
+                ->withCount(['votes as votes_count' => fn ($q) => $q->whereNotIn('user_id', InternalAccounts::ids())])
                 ->get();
 
             $waitlistByCourse = $waitlistItems->keyBy('course_id')->all();
 
-            // «Я уже голосовал» — карточка в состоянии «Голос учтен» (как на ждуне).
+            // «Я уже голосовал» — карточка в состоянии «Голос учтен» (как на ждуне),
+            // H4206: рядом — моё пожелание времени (id строки → morning|day|evening|any).
             if (Auth::check() && $waitlistItems->isNotEmpty()) {
-                $votedWaitlistIds = WaitlistVote::query()
+                $myVotes = WaitlistVote::query()
                     ->where('user_id', Auth::id())
                     ->whereIn('course_waitlist_item_id', $waitlistItems->modelKeys())
-                    ->pluck('course_waitlist_item_id')
-                    ->all();
+                    ->get(['course_waitlist_item_id', 'slot_preference']);
+
+                foreach ($myVotes as $myVote) {
+                    $votedWaitlistIds[] = (int) $myVote->course_waitlist_item_id;
+                    $votedWaitlistPrefs[(int) $myVote->course_waitlist_item_id] = $myVote->slot_preference;
+                }
             }
         }
 
@@ -308,6 +336,7 @@ class CourseCatalog extends Component
             'nextStepByCourse' => $nextStepByCourse,
             'waitlistByCourse' => $waitlistByCourse,
             'votedWaitlistIds' => $votedWaitlistIds,
+            'votedWaitlistPrefs' => $votedWaitlistPrefs,
         ]);
     }
 }

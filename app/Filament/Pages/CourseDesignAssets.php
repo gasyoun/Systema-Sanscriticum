@@ -125,7 +125,7 @@ class CourseDesignAssets extends Page implements HasTable
     {
         return $table
             ->query(Course::query()
-                ->with(['designAssets.uploader'])
+                ->with(['designAssets.uploader:id,name'])
                 // Суммы считает БД, а не PHP по загруженной связи: так колонка
                 // «Объём» ещё и сортируется, и это не ломается на большом списке.
                 ->withSum('designAssets as design_image_bytes', 'size')
@@ -203,12 +203,12 @@ class CourseDesignAssets extends Page implements HasTable
                         // одинаково работает на MySQL и SQLite.
                         true: fn (Builder $query): Builder => $query->where(function (Builder $q): void {
                             foreach (self::formats() as $format) {
-                                $q->orWhereDoesntHave('designAssets', fn (Builder $a) => $a->where('format', $format)->whereNotNull('path'));
+                                $q->orWhereDoesntHave('designAssets', fn (Builder $a) => $a->where('format', $format)->whereRaw("TRIM(path) <> ''"));
                             }
                         }),
                         false: fn (Builder $query): Builder => $query->where(function (Builder $q): void {
                             foreach (self::formats() as $format) {
-                                $q->whereHas('designAssets', fn (Builder $a) => $a->where('format', $format)->whereNotNull('path'));
+                                $q->whereHas('designAssets', fn (Builder $a) => $a->where('format', $format)->whereRaw("TRIM(path) <> ''"));
                             }
                         }),
                         blank: fn (Builder $query): Builder => $query,

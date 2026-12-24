@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -41,6 +42,11 @@ class ReferralAskSurfacesTest extends TestCase
         $response->assertSee('в знак благодарности');
         // Ссылка-приглашение сгенерирована лениво и отображена.
         $response->assertSee($user->fresh()->referral_code);
+        $field = (new Crawler($response->getContent()))->filter('#referral input[readonly][type="text"]');
+        $this->assertSame(1, $field->count());
+        $this->assertSame($user->fresh()->referralLink(), $field->attr('value'));
+        $this->assertSame('link', $field->attr('x-ref'));
+        $this->assertSame('Личная ссылка-приглашение', $field->attr('aria-label'));
         // Бонусная рамка старого блока ушла.
         $response->assertDontSee('Приглашайте друзей');
     }

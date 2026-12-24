@@ -54,8 +54,7 @@ class HindiDictionaryDrillsController extends Controller
         return view('student.programme.hindi-vocab', [
             'module' => $module,
             'label' => $dictionary->label($module),
-            'entries' => $dictionary->entriesFor($module),
-            'items' => $drills->itemsFor($module),
+            ...$drills->moduleView($module),
             'playlistEnabled' => $playlist->enabled(),
         ]);
     }

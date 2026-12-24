@@ -17,6 +17,7 @@ use App\Models\ScheduleAccessGrant;
 use App\Models\SubscriberMagnet;
 use App\Models\WaitlistVote;
 use App\Services\Access\GuestSeatEligibility;
+use App\Services\Access\GuestSeatRecordings;
 use App\Services\AccessDiagnosticsService;
 use App\Services\Activity\CabinetTelemetry;
 use App\Services\Activity\FunnelTelemetry;
@@ -40,6 +41,7 @@ use App\Support\Badges;
 use App\Support\OnboardingChecklist;
 use App\Support\PranaLeaderboard;
 use App\Support\StudentAvailability;
+use App\Support\Timezone;
 use App\Support\VisualDcsEntitlement;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -56,10 +58,9 @@ trait StudentDashboardConcerns
     public function dashboard()
     {
         $user = auth()->user();
-        $userGroupIds = $user->groups->pluck('id');
 
         ['courses' => $courses, 'nextLessonByCourseId' => $nextLessonByCourseId, 'completedLessonIds' => $completedLessonIds]
-            = $this->loadDashboardCourseData($user, $userGroupIds);
+            = $this->loadDashboardCourseData($user);
 
         ['certificates' => $certificates, 'pranaTransactions' => $pranaTransactions, 'pranaRewards' => $pranaRewards,
             'pranaReasons' => $pranaReasons, 'pranaLeaderboards' => $pranaLeaderboards, 'pranaLeaderboard' => $pranaLeaderboard,
@@ -75,6 +76,7 @@ trait StudentDashboardConcerns
         // При выключенном флаге отдаём пустой каталог — партиал не рисуется.
         ['guestSeatCatalogue' => $guestSeatCatalogue, 'guestSeatsEnabled' => $guestSeatsEnabled]
             = $this->loadDashboardGuestSeats($user, $courses);
+        $guestRecordings = app(GuestSeatRecordings::class)->forUser($user);
 
         ['onboarding' => $onboarding, 'homeworkAlerts' => $homeworkAlerts]
             = $this->loadDashboardOnboardingAndHomeworkAlerts($user);
@@ -131,6 +133,7 @@ trait StudentDashboardConcerns
             'trialLessons',
             'guestSeatCatalogue',
             'guestSeatsEnabled',
+            'guestRecordings',
             'onboarding',
             'homeworkAlerts',
             'subscriberMagnets',
@@ -252,6 +255,7 @@ trait StudentDashboardConcerns
             'recovery' => $recovery,
             'suppressOffers' => $suppressOffers,
             'shelves' => $catalog['shelves'],
+            'guestRecordings' => app(GuestSeatRecordings::class)->forUser($user),
             'ownershipOffer' => $ownershipOffer,
             'lapses' => $catalog['lapses'],
             'membership' => $membership,
@@ -420,7 +424,7 @@ trait StudentDashboardConcerns
             ->where(function ($query) {
                 $query->where('end', '>=', now())
                     ->orWhere(function ($q) {
-                        $q->whereNull('end')
+                        $q->where(fn ($end) => $end->whereNull('end')->orWhereColumn('end', '<=', 'start'))
                             ->where('start', '>=', now()->subHours(Schedule::DEFAULT_DURATION_HOURS));
                     });
             })
@@ -431,12 +435,13 @@ trait StudentDashboardConcerns
             return null;
         }
 
-        $when = $event->start->isToday()
-            ? 'Сегодня, '.$event->start->format('H:i')
-            : $event->start->translatedFormat('d F, H:i');
+        $tz = $user->effectiveTimezone() ?? config('app.timezone');
+        $localStart = $event->start->copy()->timezone($tz);
+        $day = $localStart->isToday() ? 'Сегодня' : $localStart->translatedFormat('d F');
+        $when = $day.', '.Timezone::render($event->start->copy(), $tz);
 
         return [
-            'title' => $event->title ?: ($event->course->title ?? 'Живое занятие'),
+            'title' => filled($event->title) ? $event->title : ($event->course->title ?? 'Живое занятие'),
             'meta' => $when.($event->group ? ' · '.$event->group->name : ''),
             'start' => $event->start,
             'url' => route('student.calendar'),
@@ -457,7 +462,7 @@ trait StudentDashboardConcerns
     ): array {
         foreach ($debts as $debt) {
             $opts = $debtPayOptions[$debt->course_id] ?? null;
-            $cta = is_array($opts) ? $this->continueLearningDebtCta($opts) : null;
+            $cta = is_array($opts) ? $this->continueLearningDebtCta($opts, $debt) : null;
 
             if ($cta !== null) {
                 $action = [
@@ -617,7 +622,7 @@ trait StudentDashboardConcerns
         ];
     }
 
-    private function continueLearningDebtCta(array $opts): ?array
+    private function continueLearningDebtCta(array $opts, object $debt): ?array
     {
         if (($opts['type'] ?? null) === 'arrangement') {
             if (! empty($opts['next'])) {
@@ -638,7 +643,18 @@ trait StudentDashboardConcerns
         }
 
         if (($opts['type'] ?? null) === 'tariff') {
-            if (! empty($opts['full'])) {
+            // 17-12-2026: тарифы, закрытые гейтом (блок 13+ Бюлера без «Шикши»),
+            // не предлагаем — кнопка возвращала на эту же страницу с отказом.
+            // Закрыто всё — ведём на карточку долга: там пояснение и план.
+            $gate = $opts['club_gate'] ?? null;
+            $wholeOpen = ! is_array($gate) || empty($gate['whole']);
+            $gatedBlocks = is_array($gate) ? array_map('intval', $gate['blocks'] ?? []) : [];
+            $openBlocks = array_values(array_filter(
+                $opts['blocks'] ?? [],
+                fn (array $b) => ! in_array((int) $b['number'], $gatedBlocks, true),
+            ));
+
+            if ($wholeOpen && ! empty($opts['full'])) {
                 return [
                     'label' => 'Оплатить курс',
                     'url' => $opts['full']['url'],
@@ -646,7 +662,7 @@ trait StudentDashboardConcerns
                 ];
             }
 
-            if (! empty($opts['bundle'])) {
+            if ($wholeOpen && ! empty($opts['bundle'])) {
                 return [
                     'label' => config('features.debt_pay_per_block') ? 'Оплатить все блоки' : 'Оплатить блоки',
                     'url' => $opts['bundle']['url'],
@@ -654,10 +670,18 @@ trait StudentDashboardConcerns
                 ];
             }
 
-            if (! empty($opts['blocks'][0])) {
+            if (! empty($openBlocks[0])) {
                 return [
-                    'label' => 'Оплатить блок №'.$opts['blocks'][0]['number'],
-                    'url' => $opts['blocks'][0]['url'],
+                    'label' => 'Оплатить блок №'.$openBlocks[0]['number'],
+                    'url' => $openBlocks[0]['url'],
+                    'method' => 'GET',
+                ];
+            }
+
+            if (! empty($opts['blocks'])) {
+                return [
+                    'label' => 'Как оплатить',
+                    'url' => route('student.access').'#debt-course-'.$debt->course_id,
                     'method' => 'GET',
                 ];
             }
@@ -757,10 +781,13 @@ trait StudentDashboardConcerns
                 ->whereNotNull('lesson_date')->orderBy('lesson_date')->get();
             $groupCursor = TextbookScale::cursor($lessons, $family);
 
-            // Позиция студента: записи уроков до даты его последнего факта в этой группе.
+            // Позиция студента: записи уроков до даты его последнего факта в одной из групп курса.
             $studentCursor = 0;
+            $groupSchedules = Schedule::query()
+                ->whereIn('group_id', $course->groups->modelKeys())
+                ->select('id');
             $fact = $user->attendances()
-                ->whereIn('schedule_id', Schedule::where('group_id', $course->groups->pluck('id'))->pluck('id'))
+                ->whereIn('schedule_id', $groupSchedules)
                 ->latest('created_at')->first();
             if ($fact) {
                 $factDay = $fact->created_at->copy()->startOfDay();
@@ -841,16 +868,16 @@ trait StudentDashboardConcerns
         return $metrikaFirstCabinetAction;
     }
 
-    private function loadDashboardCourseData($user, $userGroupIds): array
+    private function loadDashboardCourseData($user): array
     {
         // БЫЛО: where('is_visible', true) — ломало доступ при скрытии с витрины
-        // СТАЛО: фильтруем по is_active (видимость в ЛК)
+        // СТАЛО: фильтруем по is_active (видимость в ЛК). Кому какие курсы открыты —
+        // Course::scopeOpenInCabinet (группы студента; персоналу с доступом к
+        // архиву — ещё и все активные курсы с уроками).
         // Уроки тянем упорядоченными (sort_order→created_at) с group_id/title —
         // нужно и для прогресс-бара, и для «следующего урока» в карточке (без N+1).
-        $courses = Course::where('is_active', true)
-            ->whereHas('groups', function ($query) use ($userGroupIds) {
-                $query->whereIn('groups.id', $userGroupIds);
-            })
+        $courses = Course::query()
+            ->openInCabinet($user)
             ->with(['lessons' => function ($query) {
                 $query->select('id', 'course_id', 'title', 'group_id', 'sort_order', 'created_at')
                     ->orderBy('sort_order')
@@ -940,7 +967,7 @@ trait StudentDashboardConcerns
         // Ответы преподавателя, требующие действия студента (работа возвращена на
         // доработку) — чтобы он узнал сразу в кабинете, а не только из письма.
         $homeworkAlerts = $user->homeworkSubmissions()
-            ->where('status', HomeworkSubmission::STATUS_NEEDS_REVISION)
+            ->needsStudentRevision()
             ->with(['lesson:id,course_id,title', 'course:id,slug,title'])
             ->latest('reviewed_at')
             ->get()

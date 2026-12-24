@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Mail\PaypalClaimReceivedMail;
+use App\Models\Book;
 use App\Models\BookClubOrder;
 use App\Models\Payment;
 use App\Services\BookClub\BookClubCheckout;
@@ -40,6 +41,7 @@ final class BookClubController extends Controller
         abort_unless((bool) config('features.book_club_delivery'), 404);
 
         return view('book-club.checkout', [
+            'showBookShopLink' => (bool) config('features.book_club_shop') && Book::query()->active()->exists(),
             'countries' => (array) config('book_club.countries'),
             'abroadPrices' => (array) config('book_club.abroad_prices'),
             'rfPrice' => (float) config('book_club.rf_price'),
@@ -74,8 +76,11 @@ final class BookClubController extends Controller
             'country_code' => ['required', Rule::in(BookClubPricing::countryCodes())],
             'country_name' => ['nullable', 'required_if:country_code,OTHER', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:255'],
-            'postal_code' => ['required', 'string', 'max:32'],
+            // ПВЗ Яндекс Доставки (виджет): индекс виджет не отдаёт —
+            // адрес точки уже в address_line, индекс не требуем.
+            'postal_code' => ['nullable', 'required_without:delivery_pvz_id', 'string', 'max:32'],
             'address_line' => ['required', 'string', 'max:255'],
+            'delivery_pvz_id' => ['nullable', 'string', 'max:64'],
             'phone' => ['nullable', 'string', 'max:64'],
             // Матчинг с экспортом кампании (fulfillment_list.csv): email (№ заказа опционально).
             'planeta_email' => ['required', 'email', 'max:255'],
@@ -136,6 +141,14 @@ final class BookClubController extends Controller
             }
         }
 
+        // ПВЗ Яндекс Доставки: id точки фиксируем в адресе — оператор по нему
+        // (или по полному адресу) создаёт отправление в кабинете Яндекс Доставки.
+        $addressLine = (string) $validated['address_line'];
+        $pvzId = trim((string) ($validated['delivery_pvz_id'] ?? ''));
+        if ($pvzId !== '' && ! str_starts_with($addressLine, 'ПВЗ Яндекс Доставки')) {
+            $addressLine = 'ПВЗ Яндекс Доставки (№'.$pvzId.'): '.$addressLine;
+        }
+
         // Только запись в БД — в транзакции (общий сервис чекаута H8412);
         // HTTP в Tochka/уведомления — после commit.
         $order = $checkout->createOrder(
@@ -160,8 +173,8 @@ final class BookClubController extends Controller
                 'country_code' => $validated['country_code'],
                 'country_name' => $validated['country_name'] ?? null,
                 'city' => $validated['city'],
-                'postal_code' => $validated['postal_code'],
-                'address_line' => $validated['address_line'],
+                'postal_code' => $validated['postal_code'] ?? null,
+                'address_line' => $addressLine,
                 'phone' => $validated['phone'] ?? null,
                 'amount' => $amount,
                 'delivery_amount' => $amount,

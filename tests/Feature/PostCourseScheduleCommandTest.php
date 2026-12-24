@@ -83,9 +83,38 @@ class PostCourseScheduleCommandTest extends TestCase
     }
 
     /**
-     * H8890 (MG 13-12-2026): ручной вызов курса — явное действие человека,
-     * он остаётся ПОЛНЫМ и сбрасывает годовой счётчик; свип после изменения
-     * расписания шлёт только следующие 4 занятия.
+     * MG 14-12-2026: свип видит веху старта, даже когда расписание не
+     * менялось месяцами; повторный свип второй пост не шлёт.
+     *
+     * @test
+     */
+    public function sweep_fires_the_start_milestone_without_a_schedule_change(): void
+    {
+        config(['features.schedule_full_post' => true]);
+        Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
+
+        $group = Group::factory()->create(['telegram_chat_id' => '-1003']);
+        Schedule::create(['title' => 'Курс X', 'start' => Carbon::parse('2026-06-06 11:00'), 'group_id' => $group->id]);
+        Schedule::where('group_id', $group->id)->update(['updated_at' => now()->subDays(30)]);
+
+        // Далеко до старта — свип молчит.
+        $this->artisan('courses:post-schedule', ['--due' => true])->assertSuccessful();
+        Queue::assertNothingPushed();
+
+        // Окно старта открылось, расписание при этом не трогали.
+        $this->travelTo(Carbon::parse('2026-05-31 09:00'));
+        $this->artisan('courses:post-schedule', ['--due' => true])->assertSuccessful();
+        Queue::assertPushed(SendZapisiBotMessageJob::class, 1);
+
+        // Повторный свип: веха уже закрыта — тишина.
+        $this->artisan('courses:post-schedule', ['--due' => true])->assertSuccessful();
+        Queue::assertPushed(SendZapisiBotMessageJob::class, 1);
+    }
+
+    /**
+     * MG 14-12-2026: ручной вызов курса — явное действие человека, он
+     * остаётся ПОЛНЫМ; свип после изменения расписания шлёт следующие 4.
      *
      * @test
      */

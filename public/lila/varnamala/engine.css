@@ -7,6 +7,7 @@
   --vm-soft: #6b5d47;
   --vm-line: #d9cba8;
   --vm-accent: #a8451f;
+  --vm-on-accent: #fff;
   --vm-glow: #e8c87a;
   --vm-stage: #3d6b4f;
 }
@@ -18,6 +19,7 @@
     --vm-soft: #b3a488;
     --vm-line: #423628;
     --vm-accent: #e07a4e;
+    --vm-on-accent: #1c1712;
     --vm-glow: #8a6a28;
     --vm-stage: #6db88a;
   }
@@ -29,6 +31,7 @@
   --vm-soft: #b3a488;
   --vm-line: #423628;
   --vm-accent: #e07a4e;
+  --vm-on-accent: #1c1712;
   --vm-glow: #8a6a28;
   --vm-stage: #6db88a;
 }
@@ -39,6 +42,7 @@
   --vm-soft: #6b5d47;
   --vm-line: #d9cba8;
   --vm-accent: #a8451f;
+  --vm-on-accent: #fff;
   --vm-glow: #e8c87a;
   --vm-stage: #3d6b4f;
 }
@@ -298,7 +302,7 @@
 .vm-btn.primary {
   background: var(--vm-accent);
   border-color: var(--vm-accent);
-  color: #fff;
+  color: var(--vm-on-accent);
 }
 .vm-btn:focus-visible { outline: 2px solid var(--vm-accent); outline-offset: 2px; }
 
@@ -327,4 +331,16 @@
   .vm-glyph, .vm-burst, .vm-emoji-proxy, .vm-chip {
     transition: none !important;
   }
+}
+
+.vm-stage-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Group;
 use App\Models\Lead;
 use App\Models\Payment;
+use App\Models\PaymentPromise;
 use App\Models\PromoCode;
 use App\Models\Tariff;
 use App\Models\TelegramSupportContact;
 use App\Models\User;
 use App\Services\AttributionService;
 use App\Services\Checkout\AlreadyPaidBlockGuard;
+use App\Services\Checkout\BuhlerBlockClubGate;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\CuratorNotifier;
 use App\Services\Membership\ThreeTierOffer;
@@ -33,6 +35,14 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentController extends Controller
 {
+    // Окно свежего pending, в котором plain-путь чекаута блокирует второй
+    // заказ на тот же курс (bughunt 15-12-2026 MEDIUM-1, зеркало
+    // DebtPaymentController::PENDING_HOLD_MINUTES / PromoCode).
+    private const PENDING_HOLD_MINUTES = 30;
+
+    /** Срок подписанного возврата с банка: дальше ссылка больше не открывает заказ. */
+    private const SIGNED_RETURN_TTL_DAYS = 7;
+
     public function createPayment(Request $request, PranaService $prana, TochkaPaymentService $tochka)
     {
         // H1396 §2 — a logged-in student whose session lapsed between page load and
@@ -104,6 +114,10 @@ class PaymentController extends Controller
         // сертификат с одноразовым кодом (см. GiftCertificateService).
         // Флаг OFF → параметр игнорируется, поведение байт-в-байт прежнее.
         $isGift = (bool) config('features.gift_certificates') && $request->boolean('gift');
+
+        // 14-12-2026: авторитетный отказ до создания Payment и запроса в банк.
+        // Форма могла быть открыта до включения гейта или до оплаты «Шикши».
+        app(BuhlerBlockClubGate::class)->guard(auth()->user(), $tariff, $isGift);
 
         // 20-10-2026: группа, выбранная в личке (ссылка бота). Поле клиентское —
         // подпись и принадлежность курсу тарифа проверяются здесь авторитетно;
@@ -233,7 +247,7 @@ class PaymentController extends Controller
             // Auth может держать модель User, загруженную до начала транзакции.
             // При включённом флаге перечитываем и лочим кошелёк первым действием:
             // все расчёты и списание ниже используют один DB-authoritative снимок.
-            if (config('features.checkout_referral_credit_lock')) {
+            if (config('features.checkout_referral_credit_lock') || config('features.student_self_deferral')) {
                 $user = User::query()
                     ->whereKey($user->getKey())
                     ->lockForUpdate()
@@ -241,6 +255,29 @@ class PaymentController extends Controller
             }
 
             $courseId = $tariff->course->id ?? null;
+
+            // Студент уже оформил самостоятельную отсрочку по курсу: обычный
+            // чекаут блока из старой вкладки/ссылки создал бы второй платёж
+            // без linked_promise_id — обещание осталось бы активным и дало бы
+            // заплатить дважды. Платить — только кнопкой «Внести платёж» в
+            // кабинете (DebtPaymentController::payPromise привяжет платёж к
+            // обещанию и закроет его на успехе). Проверка под тем же локом
+            // user, что и self-defer, поэтому гонка с созданием обещания
+            // сериализуется.
+            if ($courseId && ! $isGift && config('features.student_self_deferral')) {
+                $hasActiveSelfDefer = PaymentPromise::query()
+                    ->where('user_id', $user->id)
+                    ->where('course_id', $courseId)
+                    ->where('source', PaymentPromise::SOURCE_STUDENT_SELF_DEFERRAL)
+                    ->whereIn('status', [PaymentPromise::STATUS_ACTIVE, PaymentPromise::STATUS_EXPIRED])
+                    ->exists();
+
+                if ($hasActiveSelfDefer) {
+                    throw ValidationException::withMessages([
+                        'tariff_id' => 'У вас уже оформлена отсрочка платежа по этому курсу. Внесите платёж на странице «Оплата и доступ» — сумма и дата там уже зафиксированы.',
+                    ]);
+                }
+            }
 
             if ($courseId) {
                 // Лочим ещё не потраченные депозит/пробное этого курса — сериализует
@@ -271,6 +308,28 @@ class PaymentController extends Controller
                     throw ValidationException::withMessages([
                         'tariff_id' => 'У вас уже есть незавершённый заказ по этому курсу, использующий бронь/предоплату. Завершите оплату или отмените его, прежде чем оформлять новый.',
                     ]);
+                }
+
+                // Bughunt 15-12-2026 MEDIUM-1 (остаток класса H7004): plain-путь
+                // (без промокода и без депозита) раньше не перепроверял свежий
+                // pending — два параллельных submit'а под локом строки юзера всё
+                // равно создавали ДВЕ живые платёжные ссылки на один курс.
+                // Recheck внутри транзакции, под тем же локом (дефолт
+                // checkout_referral_credit_lock=true); окно — как в
+                // DebtPaymentController. Promo-ветка ниже имеет собственную
+                // проверку со своим сообщением, gift — свою семантику
+                // (чужой получатель), поэтому здесь пропускаем обе.
+                if (! $isGift && ! session()->has('promo_code')) {
+                    $hasFreshPending = Payment::query()
+                        ->hasOtherPendingOrderForCourse($user->id, $courseId)
+                        ->where('created_at', '>=', now()->subMinutes(self::PENDING_HOLD_MINUTES))
+                        ->exists();
+
+                    if ($hasFreshPending) {
+                        throw ValidationException::withMessages([
+                            'tariff_id' => 'У вас уже есть незавершённый заказ по этому курсу. Завершите оплату или подождите несколько минут, прежде чем начинать новый.',
+                        ]);
+                    }
                 }
             }
 
@@ -514,8 +573,9 @@ class PaymentController extends Controller
         $signedRedirectUrl = null;
         $signedFailRedirectUrl = null;
         if (config('features.checkout_signed_return_url')) {
-            $signedRedirectUrl = URL::signedRoute('payment.success', ['payment' => $payment->id]);
-            $signedFailRedirectUrl = URL::signedRoute('payment.fail', ['payment' => $payment->id]);
+            $returnExpiresAt = now()->addDays(self::SIGNED_RETURN_TTL_DAYS);
+            $signedRedirectUrl = URL::temporarySignedRoute('payment.success', $returnExpiresAt, ['payment' => $payment->id]);
+            $signedFailRedirectUrl = URL::temporarySignedRoute('payment.fail', $returnExpiresAt, ['payment' => $payment->id]);
         }
 
         try {
@@ -801,7 +861,8 @@ class PaymentController extends Controller
      * The payment named by a *valid* signed return URL, or null. The signature is an
      * HMAC over the full URL, so a present, valid signature proves the id was minted by
      * us (in createPayment) and not tampered — the link is unguessable and reached the
-     * student only via their own bank redirect. Gated by a default-OFF flag; with it
+     * student only via their own bank redirect. New links expire after
+     * SIGNED_RETURN_TTL_DAYS. Gated by checkout_signed_return_url; with it
      * off, signed ids are ignored and the session-based path is used.
      */
     private function signedReturnPayment(Request $request): ?Payment

@@ -110,7 +110,7 @@ class VitrinaWaitlistPageTest extends TestCase
             ->assertStatus(401);
     }
 
-    public function test_course_title_always_clickable_search_fallback(): void
+    public function test_unbound_course_title_does_not_send_guest_to_catalog_search(): void
     {
         config(['features.waitlist_voting' => true]);
         CourseWaitlistItem::create([
@@ -122,11 +122,12 @@ class VitrinaWaitlistPageTest extends TestCase
             'earliest_start_at' => '2027-10-15',
         ]);
 
-        // Без привязанного курса заголовок ведёт в поиск каталога.
+        // Без публичной страницы заголовок остаётся на карточке голосования.
         $this->get(route('shop.waitlist'))
             ->assertOk()
-            ->assertSee('/online/poisk/Мегхадута-Калидасы', false)
-            ->assertSee('Мегхадута Калидасы</a>', false);
+            ->assertDontSee('/online/poisk/Мегхадута-Калидасы', false)
+            ->assertSee('href="#wl-zhdun-unbound-title"', false)
+            ->assertSee('data-waitlist-vote="zhdun-unbound-title"', false);
     }
 
     public function test_teacher_links_use_natural_name_and_short_facet_resolves(): void
@@ -218,7 +219,9 @@ class VitrinaWaitlistPageTest extends TestCase
 
         $this->get(route('shop.waitlist'))
             ->assertOk()
-            ->assertSee('Осталось доголосовать: <span data-waitlist-count>3</span>', false);
+            // Подпись прогресса — одна на все поверхности (CourseWaitlistItem::progressLabel),
+            // поэтому в разметке это готовый текст, а не <span data-waitlist-count>.
+            ->assertSee('Осталось доголосовать: 3');
 
         // 8 голосов: порог достигнут — строка уходит с витрины целиком
         // (MG 28-10-2026: «как только порог достигается, снимать»).

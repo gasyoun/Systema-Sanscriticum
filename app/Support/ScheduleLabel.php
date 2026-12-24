@@ -65,8 +65,15 @@ final class ScheduleLabel
 
         // Дни недели целиком не пишем: «воскресенье» → «вс».
         $title = preg_replace_callback(
-            '/\b(понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)\b/iu',
+            '/\b(понедельник|вторник|четверг|пятница|суббота|воскресенье)\b/iu',
             static fn (array $m): string => self::abbrFor(mb_strtolower($m[1])),
+            $title,
+        ) ?? $title;
+
+        // «Среда» может быть темой курса. Сокращаем только отдельную календарную метку перед временем.
+        $title = preg_replace(
+            '/((?:\A|[,;(:–—])\h*)среда(?=(?:\h+|\h*,\h*)(?:в\h+)?[0-9]{1,2}:[0-9]{2}\b)/iu',
+            '$1ср',
             $title,
         ) ?? $title;
 
@@ -82,9 +89,11 @@ final class ScheduleLabel
      */
     public static function teacherDisplay(string $name): string
     {
-        $parts = preg_split('/\s+/u', trim($name)) ?: [];
+        // A Unicode whitespace separator at either edge is not a name part.
+        $name = preg_replace('/\A[\s\x00]+|[\s\x00]+\z/u', '', $name) ?? trim($name);
+        $parts = preg_split('/\s+/u', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         if (count($parts) < 3) {
-            return trim($name);
+            return $name;
         }
         $parts[] = array_shift($parts);
 

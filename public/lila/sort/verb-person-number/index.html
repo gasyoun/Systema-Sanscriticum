@@ -27,13 +27,21 @@
   footer a { color: #a8451f; }
   @media (prefers-color-scheme: dark) { footer { border-color: #423628; color: #b3a488; } footer a { color: #e07a4e; } }
   :root[data-theme="dark"] footer { border-color: #423628; color: #b3a488; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; color: #a8451f; font: 600 14px/1.4 system-ui, sans-serif; text-underline-offset: .15em; }
+  .back:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .back { color: #e07a4e; } }
+  :root[data-theme="dark"] .back { color: #e07a4e; }
 </style>
 </head>
 <body>
 <div class="page">
+  <a class="back" href="../">Все упражнения-сортировки</a>
   <p class="eyebrow">संस्कृतम् · तिङन्तम्</p>
   <h1>Спряжение глаголов · лицо и число</h1>
-  <div id="app"></div>
+  <div id="app">
+    <p id="exercise-load-status" role="status" hidden>Не удалось загрузить упражнение.</p>
+    <button id="exercise-load-retry" type="button" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     25 форм настоящего времени: распределите по местоимениям अहम् / त्वम् / सः / ते / तौ.
     <!-- LearningApps source: https://learningapps.org/display?v=po7m9rr5325 -->
@@ -45,6 +53,14 @@
 <script src="/lila/telemetry.js" data-drill="sort" data-band="verb-person-number" defer></script>
 <script src="../engine.js"></script>
 <script>
+  (function () {
+    if (!window.SortExercise || typeof window.SortExercise.mount !== "function") {
+      document.getElementById("exercise-load-status").hidden = false;
+      var retry = document.getElementById("exercise-load-retry");
+      retry.hidden = false;
+      retry.addEventListener("click", function () { window.location.reload(); });
+      return;
+    }
   SortExercise.mount(document.getElementById("app"), {
     task: "Рассортируй глаголы по лицу и числу.",
     feedback: "Здорово, ты верно выполнил задание.",
@@ -57,6 +73,7 @@
       { label: "तौ", items: [{ text: "गच्छतः" }, { text: "पठतः" }, { text: "कुरुतः" }, { text: "पश्यतः" }, { text: "क्रीडतः" }] }
     ]
   });
+  })();
 </script>
 </body>
 </html>

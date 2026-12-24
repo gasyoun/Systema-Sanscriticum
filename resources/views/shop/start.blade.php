@@ -24,7 +24,13 @@
 
         {{-- КВИЗ ПОДБОРА КУРСА --}}
         <section class="mb-16 lg:mb-20" data-analytics="onramp-quiz">
+            <noscript>
+                <p class="max-w-2xl mx-auto rounded-2xl bg-[#111622] border border-[#1F2636] p-6 text-slate-200">
+                    Для опроса нужен JavaScript. <a href="#course-levels" class="text-[#38BDF8] underline">Выберите уровень вручную</a>.
+                </p>
+            </noscript>
             <div class="max-w-2xl mx-auto rounded-2xl bg-[#111622] border border-[#1F2636] p-6 sm:p-8"
+                 x-cloak
                  x-data="{
                      quiz: @js($quiz),
                      step: @js($quiz['first']),
@@ -32,13 +38,22 @@
                      answer(next) {
                          if (this.quiz.results[next]) { this.result = this.quiz.results[next]; }
                          else { this.step = next; }
+                         this.focusHeading();
                      },
-                     restart() { this.result = null; this.step = this.quiz.first; }
+                     restart() {
+                         this.result = null;
+                         this.step = this.quiz.first;
+                         this.focusHeading();
+                     },
+                     focusHeading() {
+                         const root = this.$root;
+                         this.$nextTick(() => root?.querySelector('[data-onramp-quiz-heading]')?.focus());
+                     }
                  }">
                 <template x-if="! result">
                     <div>
                         <p class="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3" x-text="quiz.questions[step].prog"></p>
-                        <h2 class="text-2xl font-bold text-white mb-6" x-text="quiz.questions[step].text"></h2>
+                        <h2 data-onramp-quiz-heading tabindex="-1" class="text-2xl font-bold text-white mb-6" x-text="quiz.questions[step].text"></h2>
                         <div class="grid grid-cols-1 gap-3">
                             <template x-for="opt in quiz.questions[step].opts" :key="opt.label">
                                 <button type="button"
@@ -53,7 +68,7 @@
                 <template x-if="result">
                     <div>
                         <p class="text-[10px] font-black uppercase tracking-widest text-emerald-400 mb-3">Ваш план</p>
-                        <h2 class="text-2xl font-bold text-white mb-4" x-text="result.title"></h2>
+                        <h2 data-onramp-quiz-heading tabindex="-1" class="text-2xl font-bold text-white mb-4" x-text="result.title"></h2>
                         <p class="text-slate-400 leading-relaxed mb-6" x-text="result.body"></p>
                         <div class="flex flex-wrap gap-3 mb-5">
                             <template x-for="cta in result.ctas" :key="cta.label">
@@ -78,7 +93,7 @@
         @include('shop.partials.ladder')
 
         {{-- УРОВНИ --}}
-        <section class="mb-16 lg:mb-20" data-analytics="levels-explainer">
+        <section id="course-levels" class="mb-16 lg:mb-20 scroll-mt-24" data-analytics="levels-explainer">
             <h2 class="text-3xl font-bold text-white mb-8">Какой у вас уровень?</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 @foreach([
@@ -107,19 +122,19 @@
         {{-- БЕСПЛАТНЫЕ МАТЕРИАЛЫ (H387): мостик в хаб «Материалы» --}}
         <section class="mb-16 lg:mb-20" data-analytics="onramp-materials">
             <a href="{{ route('shop.materials') }}"
-               class="group flex items-center justify-between gap-4 rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 p-6 transition-all">
-                <div class="flex items-center gap-4">
+               class="group flex flex-col items-start gap-4 rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 p-3 transition-all sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div class="flex min-w-0 flex-wrap items-center gap-4">
                     <div class="w-11 h-11 rounded-xl bg-[#1F2636] flex items-center justify-center shrink-0">
                         <i class="fas fa-book-open text-[#38BDF8]"></i>
                     </div>
-                    <div>
+                    <div class="min-w-0 max-w-full flex-[1_1_10rem] wrap-anywhere">
                         <h2 class="text-lg font-bold text-white mb-1 group-hover:text-brand transition-colors">
                             Почитать и посмотреть бесплатно
                         </h2>
                         <p class="text-sm text-slate-400">Статьи, беседы и открытые уроки — в разделе «Материалы».</p>
                     </div>
                 </div>
-                <span class="shrink-0 text-xs font-bold text-[#38BDF8]">Открыть →</span>
+                <span class="text-xs font-bold text-[#38BDF8] sm:shrink-0">Открыть →</span>
             </a>
         </section>
 

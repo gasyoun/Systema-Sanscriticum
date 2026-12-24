@@ -54,7 +54,10 @@
     (Oliver Hellwig, CC BY&nbsp;4.0) — вместе они покрывают около трети всех вхождений лигатур
     в реальном тексте. Соедините каждую лигатуру с её транслитерацией (IAST); кириллическое чтение —
     в подсказке.</p>
-  <div id="app"></div>
+  <div id="app">
+    <p class="about" id="ligatures-load-status" role="status"></p>
+    <button type="button" id="ligatures-retry" hidden></button>
+  </div>
   <footer>
     Источник частотности: Digital Corpus of Sanskrit, пересчитано в
     <a href="https://github.com/gasyoun/VisualDCS" target="_blank" rel="noopener">VisualDCS</a>.
@@ -69,6 +72,7 @@
 <script src="../data.js"></script>
 <script src="../../match/engine.js"></script>
 <script>
+(function () {
   // Practical RU transliteration of each conjunct's consonant cluster (not a
   // generated field in data.js — a small hand-curated map, same convention
   // as the standalone match/iast-cyrillic pack: y -> й, ṣ -> ш).
@@ -87,7 +91,9 @@
       task: "Соедините каждую лигатуру слева с её транслитерацией (IAST) справа.",
       feedback: "Верно! Это 10 самых частых лигатур санскритского корпуса.",
       leftTitle: "Лигатуры (देवनागरी)",
-      rightTitle: "Транслитерация (IAST)"
+      rightTitle: "Транслитерация (IAST)",
+      loadError: "Не удалось загрузить карточки. Попробуйте ещё раз.",
+      retry: "Повторить загрузку"
     },
     en: {
       h1: "Top-10 ligatures",
@@ -98,15 +104,41 @@
       task: "Match each ligature on the left with its transliteration (IAST) on the right.",
       feedback: "Correct! These are the 10 most frequent ligatures in the Sanskrit corpus.",
       leftTitle: "Ligatures (देवनागरी)",
-      rightTitle: "Transliteration (IAST)"
+      rightTitle: "Transliteration (IAST)",
+      loadError: "Could not load the cards. Please try again.",
+      retry: "Retry loading"
     }
   };
 
-  document.getElementById("pg-h1").textContent = SgxLocale.pick(I18N, "h1");
-  document.getElementById("pg-about").textContent = SgxLocale.pick(I18N, "about");
-  SgxLocale.renderToggle(document.getElementById("locale-toggle"));
+  // The exercise still works in Russian without the optional language switch.
+  var locale = window.SgxLocale;
+  function localized(key) {
+    return locale ? locale.pick(I18N, key) : I18N.ru[key];
+  }
+  document.getElementById("pg-h1").textContent = localized("h1");
+  document.getElementById("pg-about").textContent = localized("about");
+  if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
 
-  var pairs = LIGATURE_BANDS.top10.map(function (row) {
+  var app = document.getElementById("app");
+  var band = window.LIGATURE_BANDS && window.LIGATURE_BANDS.top10;
+  if (!Array.isArray(band) || !band.length || !window.MatchExercise) {
+    var status = document.getElementById("ligatures-load-status");
+    var retry = document.getElementById("ligatures-retry");
+    if (locale) {
+      status.lang = retry.lang = SgxLocale.get();
+      status.textContent = SgxLocale.pick(I18N, "loadError");
+      retry.textContent = SgxLocale.pick(I18N, "retry");
+    } else {
+      status.lang = retry.lang = "ru";
+      status.textContent = localized("loadError");
+      retry.textContent = localized("retry");
+    }
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
+
+  var pairs = band.map(function (row) {
     var cyr = CYRILLIC_HINT[row.iast] || "";
     var hint = "ранг " + row.rank + " · " + row.pct + "% всех лигатур" + (cyr ? " · рус. " + cyr : "");
     return {
@@ -114,14 +146,15 @@
       right: { text: row.iast, hint: hint }
     };
   });
-  MatchExercise.mount(document.getElementById("app"), {
-    task: SgxLocale.pick(I18N, "task"),
-    feedback: SgxLocale.pick(I18N, "feedback"),
-    leftTitle: SgxLocale.pick(I18N, "leftTitle"),
-    rightTitle: SgxLocale.pick(I18N, "rightTitle"),
+  MatchExercise.mount(app, {
+    task: localized("task"),
+    feedback: localized("feedback"),
+    leftTitle: localized("leftTitle"),
+    rightTitle: localized("rightTitle"),
     shuffle: true,
     pairs: pairs
   });
+})();
 </script>
 </body>
 </html>

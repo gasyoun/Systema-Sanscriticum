@@ -84,6 +84,44 @@ class CourseLibraryAccessTest extends TestCase
         $response->assertSee('rlkey=abc', false);
     }
 
+    public function test_teacher_drive_share_keeps_original_and_preserves_manual_download_url(): void
+    {
+        config()->set('features.course_library', true);
+
+        $course = Course::factory()->create(['is_active' => true]);
+        $user = $this->enrolledStudent($course);
+        $source = static fn (string $id): string => 'https://drive.google.com/file/d/'.$id.'/view?usp=sharing&resourcekey=0-synthetic-demo#page=42';
+        $add = static fn (string $title, string $url): CourseMaterial => CourseMaterial::create([
+            'course_id' => $course->id,
+            'title' => $title,
+            'source_url' => $url,
+            'is_visible' => true,
+        ]);
+
+        $fresh = $add('Новый материал', $source('syntheticNew'));
+        $legacy = $add('Ранее добавленный материал', $source('syntheticLegacy'));
+        $legacyDownload = 'https://drive.google.com/uc?export=download&id=syntheticLegacy';
+        $legacy->update(['download_url' => $legacyDownload]);
+        $manual = $add('Материал с ручной ссылкой', $source('syntheticManual'));
+        $manualDownload = 'https://drive.google.com/uc?export=download&id=syntheticManual&resourcekey=0-synthetic-manual';
+        $manual->update(['download_url' => $manualDownload]);
+
+        $response = $this->actingAs($user)
+            ->get(route('student.course.library', $course->slug))
+            ->assertOk();
+
+        foreach ([$fresh->source_url, $legacy->source_url, $manualDownload] as $url) {
+            $response->assertSee('href="'.e($url).'"', false);
+        }
+        foreach ([$legacyDownload, $manual->source_url] as $url) {
+            $response->assertDontSee('href="'.e($url).'"', false);
+        }
+
+        $this->assertSame($fresh->source_url, $fresh->fresh()->download_url);
+        $this->assertSame($legacyDownload, $legacy->fresh()->download_url);
+        $this->assertSame($manualDownload, $manual->fresh()->download_url);
+    }
+
     public function test_invisible_material_is_hidden(): void
     {
         config()->set('features.course_library', true);
@@ -146,7 +184,41 @@ class CourseLibraryAccessTest extends TestCase
             ->get(route('student.course.library', $course->slug))
             ->assertOk()
             ->assertSee('Хрестоматия открытого урока')
+            ->assertSee('К уроку: '.$freeLesson->title)
+            ->assertSee('href="'.route('student.lesson', ['slug' => $course->slug, 'lessonId' => $freeLesson->id]).'"', false)
             ->assertDontSee('Хрестоматия закрытого урока');
+    }
+
+    public function test_other_group_lesson_materials_stay_hidden(): void
+    {
+        config()->set('features.course_library', true);
+
+        $course = Course::factory()->create(['is_active' => true]);
+        $own = Group::create(['name' => 'own']);
+        $other = Group::create(['name' => 'other']);
+        $course->groups()->attach([$own->id, $other->id]);
+        $user = User::factory()->create();
+        $user->groups()->attach($own->id);
+
+        $foreign = Lesson::factory()->for($course)->create([
+            'title' => 'Чужой поток',
+            'group_id' => $other->id,
+            'is_free' => true,
+            'is_published' => true,
+        ]);
+        CourseMaterial::create([
+            'course_id' => $course->id,
+            'lesson_id' => $foreign->id,
+            'title' => 'Хрестоматия чужого потока',
+            'source_url' => 'https://example.org/other-group.pdf',
+            'is_visible' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('student.course.library', $course->slug))
+            ->assertOk()
+            ->assertDontSee('Хрестоматия чужого потока')
+            ->assertDontSee('other-group.pdf');
     }
 
     public function test_inactive_course_gets_404(): void

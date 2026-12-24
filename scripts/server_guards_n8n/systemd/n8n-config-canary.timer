@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly n8n config canary (H9028) — 02:45 UTC, after the 02:15 backup
+
+[Timer]
+OnCalendar=*-*-* 02:45:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

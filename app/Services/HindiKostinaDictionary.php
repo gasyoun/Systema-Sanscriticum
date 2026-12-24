@@ -19,6 +19,8 @@ final class HindiKostinaDictionary
     /** @var array<string, mixed>|null */
     private ?array $payload = null;
 
+    private ?string $source = null;
+
     public function storePath(): string
     {
         return base_path(self::STORE);
@@ -70,11 +72,15 @@ final class HindiKostinaDictionary
     public function entriesFor(string $module): array
     {
         $out = [];
-        foreach ($this->payload()['entries'] ?? [] as $row) {
+        foreach ((array) ($this->payload()['entries'] ?? []) as $row) {
             if (! is_array($row)) {
                 continue;
             }
-            if ((string) ($row['module'] ?? '') !== $module) {
+            if (is_array($row['module'] ?? null) || (string) ($row['module'] ?? '') !== $module) {
+                continue;
+            }
+            if (is_array($row['id'] ?? null) || is_array($row['hindi'] ?? null) || is_array($row['ru'] ?? null)) {
+                // A nested payload is not a word, translation or stable identity.
                 continue;
             }
             $hindi = trim((string) ($row['hindi'] ?? ''));
@@ -83,14 +89,18 @@ final class HindiKostinaDictionary
                 continue;
             }
             $examples = $row['examples'] ?? [];
+            $page = $row['page'] ?? 0;
+            $gender = $row['gender'] ?? '';
             $out[] = [
                 'id' => (string) ($row['id'] ?? ''),
                 'module' => $module,
-                'page' => (int) ($row['page'] ?? 0),
+                'page' => is_scalar($page) ? (int) $page : 0,
                 'hindi' => $hindi,
                 'ru' => $ru,
-                'gender' => (string) ($row['gender'] ?? ''),
-                'examples' => is_array($examples) ? array_values(array_map('strval', $examples)) : [],
+                'gender' => is_scalar($gender) ? (string) $gender : '',
+                'examples' => is_array($examples)
+                    ? array_values(array_map('strval', array_filter($examples, static fn ($value): bool => is_scalar($value) || $value === null)))
+                    : [],
             ];
         }
 
@@ -105,15 +115,24 @@ final class HindiKostinaDictionary
         if ($this->payload !== null) {
             return $this->payload;
         }
-        $path = $this->storePath();
-        if (! is_file($path)) {
-            $this->payload = [];
-
-            return $this->payload;
-        }
-        $decoded = json_decode((string) file_get_contents($path), true);
+        $decoded = json_decode($this->source(), true);
         $this->payload = is_array($decoded) ? $decoded : [];
 
         return $this->payload;
+    }
+
+    public function version(): string
+    {
+        return hash('xxh128', $this->source());
+    }
+
+    private function source(): string
+    {
+        if ($this->source === null) {
+            $path = $this->storePath();
+            $this->source = is_file($path) ? (string) file_get_contents($path) : '';
+        }
+
+        return $this->source;
     }
 }

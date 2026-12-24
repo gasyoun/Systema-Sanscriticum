@@ -24,22 +24,22 @@
     @php
         $lang = $lang ?? 'sa';
         $filters = $filters ?? ['topic' => null, 'size' => null, 'difficulty' => null];
+        $hasFilters = (bool) array_filter($filters);
+        $resetUrl = url('/dvaram/koloda').'?lang='.urlencode($lang);
         $tabs = [
             'sa' => 'Санскрит',
             'hi' => 'Хинди',
             'all' => 'Все',
         ];
     @endphp
-    <div class="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Язык колод">
+    <nav class="mb-6 flex flex-wrap gap-2" aria-label="Язык колод">
         @foreach($tabs as $code => $label)
             @php
                 $active = $lang === $code;
                 $tabQuery = array_filter(array_merge($filters, ['lang' => $code === 'sa' ? null : $code]));
                 $tabQs = $tabQuery !== [] ? '?'.http_build_query($tabQuery) : '';
             @endphp
-            <a href="{{ url('/dvaram/koloda').$tabQs }}"
-               role="tab"
-               aria-selected="{{ $active ? 'true' : 'false' }}"
+            <a href="{{ url('/dvaram/koloda').$tabQs }}" @if($active) aria-current="page" @endif
                class="inline-flex items-center px-4 py-2 rounded-xl text-sm font-bold transition-colors
                       {{ $active
                           ? 'bg-brand text-white'
@@ -47,7 +47,7 @@
                 {{ $label }}
             </a>
         @endforeach
-    </div>
+    </nav>
 
     {{-- H7966 (трек А) — discovery-фильтры таксономии в кабинетном хабе. --}}
     <form method="GET" action="{{ url('/dvaram/koloda') }}" class="mb-6 flex flex-wrap items-end gap-3"
@@ -76,8 +76,8 @@
                 class="px-4 py-2 rounded-xl bg-brand text-white text-sm font-bold hover:opacity-90 transition">
             Применить
         </button>
-        @if (array_filter($filters))
-            <a href="{{ url('/dvaram/koloda').'?lang='.urlencode($lang) }}" class="px-3 py-2 rounded-xl text-sm font-bold text-gray-400 hover:text-gray-700 transition">
+        @if ($hasFilters && $decks->isNotEmpty())
+            <a href="{{ $resetUrl }}" class="px-3 py-2 rounded-xl text-sm font-bold text-gray-400 hover:text-gray-700 transition">
                 Сбросить
             </a>
         @endif
@@ -85,7 +85,14 @@
 
     @if($decks->isEmpty())
         <div class="text-center py-16 bg-white rounded-[2rem] border border-dashed border-gray-200">
-            <p class="text-gray-500">Пока нет доступных колод.</p>
+            @if ($hasFilters)
+                <p class="text-gray-500">По этим фильтрам колоды не найдены.</p>
+                <a href="{{ $resetUrl }}" class="inline-block mt-3 font-bold text-gray-700 underline underline-offset-2">
+                    Сбросить фильтры
+                </a>
+            @else
+                <p class="text-gray-500">Пока нет доступных колод.</p>
+            @endif
         </div>
     @else
         <ul class="space-y-3">
@@ -107,7 +114,7 @@
                             </div>
                             <div class="text-sm text-gray-500 mt-1">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-gray-50 font-medium">{{ $langLabel }}</span>
-                                <span class="ml-2">{{ $deck->cards_count }} карт.</span>
+                                <span class="ml-2">{{ $deck->cards_count }} {{ \App\Support\Plural::ru($deck->cards_count, 'карточка', 'карточки', 'карточек') }}</span>
                                 @if ($deck->topic || $deck->difficulty || $deck->size_tier)
                                     <span class="ml-2 inline-flex flex-wrap gap-1 align-middle">
                                         @if ($deck->topic)

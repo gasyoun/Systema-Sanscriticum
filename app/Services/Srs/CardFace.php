@@ -13,7 +13,7 @@ use App\Models\SrsCard;
 final class CardFace
 {
     /** @var list<string> */
-    private const PROMPT_KEYS = ['devanagari', 'iast', 'cyrillic', 'front', 'lemma'];
+    private const PROMPT_KEYS = ['devanagari', 'iast', 'cyrillic', 'front', 'lemma', 'surface'];
 
     /** @var list<string> */
     private const ANSWER_KEYS = [
@@ -23,6 +23,12 @@ final class CardFace
         'meaning',
         'back',
         'gloss',
+        // H8792 — a reading-pack card (cohort «Старт чтения» / a course pack) carries the
+        // tapped FORM as `surface` and the Russian gloss as `gloss_ru`, so before this it
+        // had neither a prompt nor an answer on the review face: the one-week recall loop
+        // rendered an empty card. Both keys are the pack's own field names, not a new shape.
+        'gloss_ru',
+        'gloss_en',
     ];
 
     public static function prompt(SrsCard $card): string
@@ -49,13 +55,12 @@ final class CardFace
             $out[] = $primary;
         }
 
-        $alts = (string) ($fields['alt_answers'] ?? $fields['alts'] ?? '');
-        if ($alts !== '') {
-            foreach (preg_split('/[,;|]/u', $alts) ?: [] as $part) {
-                $part = trim($part);
-                if ($part !== '') {
-                    $out[] = $part;
-                }
+        $alts = $fields['alt_answers'] ?? $fields['alts'] ?? '';
+        // Anki and Memrise store complete alternatives, including punctuation.
+        $parts = is_array($alts) ? $alts : (preg_split('/[,;|]/u', (string) $alts) ?: []);
+        foreach ($parts as $part) {
+            if (is_string($part) && trim($part) !== '') {
+                $out[] = trim($part);
             }
         }
 

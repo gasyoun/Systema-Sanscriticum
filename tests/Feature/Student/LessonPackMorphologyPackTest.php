@@ -11,6 +11,7 @@ use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -29,6 +30,31 @@ class LessonPackMorphologyPackTest extends TestCase
     private const PACK_DIR = 'resources/data/lesson_packs_morphology/zan1/base';
 
     private const SNAPSHOT = 'resources/data/lesson_packs_morphology/source_snapshot.json';
+
+    /** @var list<string> */
+    private array $ownedTempRoots = [];
+
+    protected function tearDown(): void
+    {
+        try {
+            foreach ($this->ownedTempRoots as $root) {
+                if (is_dir($root)) {
+                    $this->assertTrue(File::deleteDirectory($root));
+                }
+            }
+        } finally {
+            parent::tearDown();
+        }
+    }
+
+    private function createTempRoot(string $prefix): string
+    {
+        $root = sys_get_temp_dir().'/'.$prefix.bin2hex(random_bytes(16));
+        $this->assertTrue(mkdir($root, 0700));
+        $this->ownedTempRoots[] = $root;
+
+        return $root;
+    }
 
     protected function setUp(): void
     {
@@ -161,7 +187,7 @@ class LessonPackMorphologyPackTest extends TestCase
     private function installPortablePack(): string
     {
         $src = base_path(self::PACK_DIR);
-        $root = sys_get_temp_dir().'/lyw-morph-packs-'.uniqid('', true);
+        $root = $this->createTempRoot('lyw-morph-packs-');
         $dest = $root.'/zan1/base';
         mkdir($dest.'/views', 0777, true);
         foreach (['manifest.json', 'personalized_text.md', 'quizzes.json', 'views/mindmap.mmd'] as $f) {

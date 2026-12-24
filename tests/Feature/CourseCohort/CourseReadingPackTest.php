@@ -6,8 +6,10 @@ namespace Tests\Feature\CourseCohort;
 
 use App\Models\Course;
 use App\Models\Payment;
+use App\Models\SrsCard;
 use App\Models\User;
 use App\Support\CourseReadingPacks;
+use App\Support\StartChteniyaSrsDeck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -230,8 +232,29 @@ class CourseReadingPackTest extends TestCase
         );
     }
 
+    public function test_course_reader_saves_the_word_with_context_only_once(): void
+    {
+        $user = $this->entitledUser('nalopakhyana', 'nalopakhyana');
+        $url = '/dvaram/reading/kurs/nalopakhyana/nala-1';
+        $position = ['sentence' => 0, 'token' => 0];
+
+        $this->actingAs($user)->from($url)->post($url.'/srs', $position)
+            ->assertRedirect($url)->assertSessionHas('reading_srs_status', 'added');
+
+        $deck = StartChteniyaSrsDeck::deckFor($user);
+        $card = SrsCard::where('deck_id', $deck->id)->sole();
+        $this->assertSame('nala-1', $card->fields['pack']);
+        $this->assertNotEmpty($card->fields['sentence']);
+        $this->assertNotEmpty($card->fields['target']);
+        $this->assertSame(trim($card->fields['surface']), $card->fields['target']);
+
+        $this->from($url)->post($url.'/srs', $position)
+            ->assertRedirect($url)->assertSessionHas('reading_srs_status', 'duplicate');
+        $this->assertSame($card->id, SrsCard::where('deck_id', $deck->id)->sole()->id);
+    }
+
     /** @test */
-    public function course_pack_page_is_render_only_no_srs_button_and_no_lookup_telemetry(): void
+    public function course_pack_page_offers_the_save_half_but_no_lookup_telemetry(): void
     {
         $user = $this->entitledUser('nalopakhyana', 'nalopakhyana');
 
@@ -240,11 +263,18 @@ class CourseReadingPackTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        // H2168's fence: reading-pack RENDER only — the tap-token/SRS half belongs to
-        // a later handoff, so no button, no POST target, no telemetry hook.
-        $this->assertStringNotContainsString('в колоду', $html);
+        // H2168's fence was "reading-pack RENDER only". H8792 opens exactly ONE half of
+        // it — the tap-token SAVE — because the one-week recall pilot cannot run without
+        // a saved word; the form posts to the course's own route, never the cohort one.
+        $this->assertStringContainsString('в колоду', $html);
+        $this->assertStringContainsString('/dvaram/reading/kurs/nalopakhyana/nala-1/srs', $html);
+
+        // The other half stays shut: no lookup telemetry hook anywhere on a course page.
         $this->assertStringNotContainsString('data-lookup-track', $html);
-        $this->assertStringNotContainsString('/srs', $html);
+        // No lookup telemetry means no coverage numbers; the percentage panel must not
+        // render its 0% / 0 lemmas fallbacks on a course pack either.
+        $this->assertStringNotContainsString('Разобрано слов:', $html);
+        $this->assertStringNotContainsString('в колоде:', $html);
 
         // H965's advisory difficulty block and its cross-corpus "graded reading"
         // list stay on the public demo: the list's own caption says only the text

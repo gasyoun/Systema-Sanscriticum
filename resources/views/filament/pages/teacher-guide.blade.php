@@ -11,6 +11,7 @@
         {{-- Типографика задана здесь и ограничена этой страницей: панель собирается
              без плагина типографики, поэтому одних классов prose не хватает. --}}
         <style>
+            .teacher-guide { overflow-wrap: anywhere; }
             .teacher-guide h1 { font-size: 1.5rem; font-weight: 700; margin: 2rem 0 .75rem; }
             .teacher-guide h2 { font-size: 1.25rem; font-weight: 600; margin: 1.75rem 0 .5rem; }
             .teacher-guide h3 { font-size: 1.05rem; font-weight: 600; margin: 1.25rem 0 .5rem; }

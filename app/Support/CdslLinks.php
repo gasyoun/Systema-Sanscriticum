@@ -7,12 +7,12 @@ namespace App\Support;
 /**
  * Cologne CDSL entry-display link-out for /slovar pages (H3762, wave 1).
  *
- * URL shape is the canonical one from SHARED_CODE.md row 22 / csl-atlas
- * scripts/lib/cologne-links.mjs entryUrl() — a real deep link (main_webtc.js
- * fires getWord() on ready when `key` is non-empty), NOT a pre-filled form:
+ * The entry page expects the input scheme in input or lowercase translit.
+ * The former parameter transLit falls back to Harvard–Kyoto, misreading
+ * SLP1 headwords such as Darma (dharma). The entry page runs getWord on load:
  *
  *   https://www.sanskrit-lexicon.uni-koeln.de/scans/{DICT}Scan/2020/web/webtc/
- *     indexcaller.php?key={slp1}&transLit=slp1&filter=roman
+ *     indexcaller.php?key={slp1}&input=slp1&filter=roman
  *
  * Wave 1 scope (MG ruling 30-08-2026): link-out only — no content fetching,
  * no new tables, no sync jobs. MW at minimum; further dictionaries where the
@@ -57,7 +57,7 @@ final class CdslLinks
                 'code' => $code,
                 'label' => $dict['label'],
                 'url' => self::BASE.'/'.$dict['dir'].'Scan/2020/web/webtc/indexcaller.php?key='
-                    .rawurlencode($key).'&transLit=slp1&filter=roman',
+                    .rawurlencode($key).'&input=slp1&filter=roman',
             ];
         }
 
@@ -76,12 +76,17 @@ final class CdslLinks
      */
     private static function headword(?string $iast): string
     {
-        $w = trim((string) $iast);
+        $w = self::trimBoundary((string) $iast);
         if (str_starts_with($w, '/') && str_ends_with($w, '/') && mb_strlen($w) >= 2) {
-            $w = trim(mb_substr($w, 1, mb_strlen($w) - 2));
+            $w = self::trimBoundary(mb_substr($w, 1, mb_strlen($w) - 2));
         }
-        $w = trim(preg_split('/[,\/;]/u', $w, 2)[0] ?? '');
+        $w = self::trimBoundary(preg_split('/[,\/;]/u', $w, 2)[0] ?? '');
 
-        return str_replace('-', '', trim($w, '-'));
+        return self::trimBoundary(str_replace(['-', "\u{2010}", "\u{2011}"], '', $w));
+    }
+
+    private static function trimBoundary(string $value): string
+    {
+        return preg_replace('/\A[\p{Z}\s\x00]+|[\p{Z}\s\x00]+\z/u', '', $value) ?? '';
     }
 }

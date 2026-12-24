@@ -7,14 +7,40 @@
     // composed sentence, so every money page ships a description.
     $displayCourseTitle = $intake['title'] ?? $course->title;
     $upcomingIntake = isset($intake) && $intake['upcoming'];
+    $waitlistOnly = isset($waitlistItem) && $course->tariffs->isEmpty();
+
+    $courseDepositAmount = (float) ($course->deposit_amount ?? 0);
+    $showDepositCta = ($deposit ?? null)?->deposit_enabled
+        && $courseDepositAmount > 0
+        && empty($purchasedKeys);
+
+    // A published sample has its own anchor. Preserve the advertised intake flows.
+    $noTariffActions = $course->tariffs->isEmpty()
+        && ! isset($waitlistItem)
+        && ! $course->isEnrolling()
+        && ! $upcomingIntake
+        && count($recordingOffers ?? []) === 0
+        && ! $showDepositCta
+        && empty($showTrialCta)
+        && empty($longCourseTerms);
+
+    // H6211: keep the existing path-based catalog filters.
+    [$catalogFallbackUrl, $catalogFallbackLabel] = match ($course->format) {
+        'recorded' => ['/online/format/recorded', 'Библиотека записей'],
+        'live' => ['/online/format/live', 'Другие живые курсы'],
+        'enrolling' => ['/online/format/enrolling', 'Другие курсы в наборе'],
+        default => ['/online', 'Все курсы'],
+    };
     $courseMetaDescription = isset($intake)
         ? ($upcomingIntake
             ? 'Грамматика санскрита с нуля онлайн. Новая группа с 16 января 2027 года: по субботам в 09:00 МСК. Программа, стоимость и заявка на участие.'
             : 'Грамматика санскрита с нуля онлайн: программа, преподаватель, стоимость и варианты участия.')
         : trim((string) ($course->meta_description ?? ''));
     if ($courseMetaDescription === '') {
+        $descriptionHtml = (string) ($course->description ?: ($pageContent['description_html'] ?? ''));
+        // Keep neighbouring paragraphs separate in the search snippet.
         $courseMetaDescription = \Illuminate\Support\Str::limit(
-            trim(strip_tags((string) ($course->description ?? ''))),
+            trim(strip_tags(str_ireplace('</p>', ' ', $descriptionHtml))),
             160
         );
     }
@@ -30,6 +56,7 @@
     // «сколько осталось» — эти три строки закрывают именно это.
     $cadenceSlot = $cadence?->slotLabel();
     $cadenceNext = $cadence?->nextLabel();
+    $cadenceNextTitle = $cadence?->next()?->is_overview ? 'Обзорное занятие' : 'Ближайшее занятие';
     $cadenceProgress = $cadence?->progressLabel();
     // H3115: у курса может быть несколько потоков одной программы. Общий остаток
     // тогда молчит (он описывал бы студента, которого нет), а прогресс называется
@@ -273,7 +300,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 </span>
                             @endif
                             @if($cadenceNext)
-                                <span class="text-slate-400">Ближайшее занятие — <span class="text-white font-semibold">{{ $cadenceNext }}</span></span>
+                                <span class="text-slate-400">{{ $cadenceNextTitle }} — <span class="text-white font-semibold">{{ $cadenceNext }}</span></span>
                             @endif
                             @if($cadenceProgress)
                                 <span class="inline-flex items-center gap-2 text-amber-400 font-bold">
@@ -330,20 +357,19 @@ document.addEventListener('DOMContentLoaded', function () {
                          оплата. Крупный variant того же шаред-партиала, что и в
                          блоке «Сбор голосов» ниже (состояния voted/оплата — те же). --}}
                     @if(isset($waitlistItem) && $waitlistItem)
-                        <div class="w-full max-w-xs" data-testid="course-hero-waitlist">
-                            @include('shop.partials.waitlist-join-actions', [
-                                'item' => $waitlistItem,
-                                'voted' => $waitlistVoted,
-                                'myPref' => $waitlistPref,
-                                'variant' => 'hero',
-                                'application' => $upcomingIntake,
-                            ])
-                        </div>
+                        @include('shop.partials.waitlist-region-hero', [
+                            'item' => $waitlistItem,
+                            'voted' => $waitlistVoted,
+                            'myPref' => $waitlistPref,
+                            'application' => $upcomingIntake,
+                        ])
                     @else
-                    <div class="flex flex-wrap gap-3">
-                        <a href="#tariffs" class="inline-flex justify-center items-center px-8 py-4 text-sm md:text-base font-bold rounded-xl text-white bg-brand hover:bg-brand-hover transition-all hover:-translate-y-1 shadow-[0_0_20px_rgba(232,92,36,0.3)]">
-                            Выбрать тариф
-                        </a>
+                    <div class="flex flex-wrap gap-3" data-testid="course-hero-actions">
+                        @unless($noTariffActions)
+                            <a href="#tariffs" class="inline-flex justify-center items-center px-8 py-4 text-sm md:text-base font-bold rounded-xl text-white bg-brand hover:bg-brand-hover transition-all hover:-translate-y-1 shadow-[0_0_20px_rgba(232,92,36,0.3)]">
+                                Выбрать тариф
+                            </a>
+                        @endunless
                         @if($course->previewLesson)
                             <a href="#sample"
                                class="inline-flex justify-center items-center gap-2 px-8 py-4 text-sm md:text-base font-bold rounded-xl text-white bg-[#38BDF8]/15 border border-[#38BDF8]/30 hover:bg-[#38BDF8]/25 transition-all"
@@ -355,18 +381,9 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <i class="fas fa-play text-xs"></i> {{ $ctaAb['label'] ?? 'Смотреть пробный урок' }}
                             </a>
                         @else
-                            {{-- H6211: прямой path-URL фильтра вместо ?format= (как на главной, Low-2) --}}
-                            <a href="{{ $course->isLive() ? '/online/format/live' : ($course->isEnrolling() ? '/online/format/enrolling' : ($course->format === 'recorded' ? '/online/format/recorded' : '/online')) }}"
+                            <a href="{{ $catalogFallbackUrl }}"
                                class="inline-flex justify-center items-center px-8 py-4 text-sm md:text-base font-bold rounded-xl text-white bg-[#1F2636] hover:bg-[#2A344A] transition-all">
-                                @if($course->format === 'recorded')
-                                    Библиотека записей
-                                @elseif($course->isLive())
-                                    Другие живые курсы
-                                @elseif($course->isEnrolling())
-                                    Другие курсы в наборе
-                                @else
-                                    Все курсы
-                                @endif
+                                {{ $catalogFallbackLabel }}
                             </a>
                         @endif
                     </div>
@@ -536,7 +553,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     ? ['icon' => 'far fa-calendar-alt', 'label' => $upcomingIntake ? 'Даты других потоков' : 'Даты проведения', 'value' => $courseStart->translatedFormat('F Y').($courseEnd && $courseEnd->format('Y-m') !== $courseStart->format('Y-m') ? ' – '.$courseEnd->translatedFormat('F Y') : '')]
                     : null,
                 $cadenceNext
-                    ? ['icon' => 'fas fa-hourglass-half', 'label' => $upcomingIntake ? 'Ближайшее занятие другого потока' : 'Ближайшее занятие', 'value' => $cadenceNext.($cadenceProgress ? ', '.$cadenceProgress : '')]
+                    ? ['icon' => 'fas fa-hourglass-half', 'label' => $cadenceNextTitle.($upcomingIntake ? ' другого потока' : ''), 'value' => $cadenceNext.($cadenceProgress ? ', '.$cadenceProgress : '')]
                     : null,
             ])->filter()->values();
         @endphp
@@ -956,12 +973,6 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
 
             {{-- ───── CTA: Забронировать курс (предоплата зачтется в тариф) ───── --}}
-            @php
-                $courseDepositAmount = (float) ($course->deposit_amount ?? 0);
-                $showDepositCta = ($deposit ?? null)?->deposit_enabled
-                    && $courseDepositAmount > 0
-                    && empty($purchasedKeys);
-            @endphp
             @if($showDepositCta)
                 @php
                     $depositAmountLabel = number_format($courseDepositAmount, 0, '.', ' ');
@@ -1358,42 +1369,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 @endunless
 
             @elseif(isset($waitlistItem) && $waitlistItem)
-                {{--  — курс в списке ожидания: вместо замка — голосование.
-                     Словарь ждуна, форма шаред-partial (как на карточке каталога). --}}
-                <div class="bg-[#111622] rounded-2xl p-8 border border-[#1F2636] text-center max-w-md mx-auto" data-testid="course-waitlist-box">
-                    <div class="w-16 h-16 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i class="fas fa-bullhorn text-2xl text-amber-400"></i>
-                    </div>
-                    <h4 class="text-lg font-bold text-white mb-2">{{ $waitlistItem->statusLabel() }}</h4>
-                    <p class="text-sm text-slate-400 leading-relaxed mb-4">
-                        Наберётся минимум голосов — откроется оплата; нужное число оплат к сроку — группа стартует.
-                    </p>
-                    <p class="text-sm font-bold mb-1 {{ $waitlistItem->votes_count >= $waitlistItem->min_payers ? 'text-emerald-400' : 'text-white' }}"
-                       data-testid="course-waitlist-progress">
-                        @if($waitlistItem->votes_count >= $waitlistItem->min_payers)
-                            <i class="fas fa-check-circle mr-1"></i>Кворум набран
-                        @else
-                            {{ $waitlistItem->votes_count }} из {{ $waitlistItem->min_payers }} {{ \App\Support\Plural::ru((int) $waitlistItem->votes_count, 'голоса', 'голосов', 'голосов') }}
-                        @endif
-                    </p>
-                    @if($waitlistItem->earliest_start_at)
-                        <p class="text-xs text-slate-500 mb-4">Старт не раньше {{ $waitlistItem->earliest_start_at->format('d.m.Y') }}.</p>
-                    @else
-                        <p class="text-xs text-slate-500 mb-4">Дата уточняется.</p>
-                    @endif
-                    <div class="max-w-xs mx-auto">
-                        @include('shop.partials.waitlist-join-actions', [
-                            'item' => $waitlistItem,
-                            'voted' => $waitlistVoted,
-                            'myPref' => $waitlistPref,
-                            'application' => $upcomingIntake,
-                        ])
-                    </div>
-                    <a href="{{ route('shop.waitlist') }}#wl-{{ $waitlistItem->slug }}"
-                       class="inline-block mt-4 text-xs text-slate-500 hover:text-slate-300 transition-colors">
-                        Список ожидания: что это и какие курсы ещё собираются
-                    </a>
-                </div>
+                {{-- Курс в списке ожидания: вместо замка — голосование.
+                     Блок живёт в партиале (regions.course): после голоса сервер
+                     отдаёт его заново, страница не перезагружается. --}}
+                @include('shop.partials.waitlist-region-course', [
+                    'item' => $waitlistItem,
+                    'voted' => $waitlistVoted,
+                    'myPref' => $waitlistPref,
+                    'application' => $upcomingIntake,
+                ])
             @else
                 <div class="bg-[#111622] rounded-2xl p-8 border border-[#1F2636] text-center max-w-md mx-auto">
                     <div class="w-16 h-16 bg-[#1F2636] rounded-full flex items-center justify-center mx-auto mb-4">

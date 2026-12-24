@@ -3,12 +3,22 @@
 
 Reads the lint TSVs written by scripts/nkrya_gloss_lint.py and cuts one review sheet
 of at most 10 cards. Three card kinds, all about rows flagged `rare` (NKRYa band 1 /
-zero ipm) plus one policy question:
+zero ipm) plus the approved negation rule's band-2 applications (sheet 3, H9097):
 
   swap    — a more frequent synonym already in sa_ru_glossary.json (`synonym_proposal`)
   reword  — no in-data synonym; the agent's wording from reword_proposals.tsv, banded
             by the same NKRYa evidence cache (`nkrya_gloss_lint.py --measure`)
-  policy  — one systemic question the flagged rows share (a-/an- negation glosses)
+  policy  — one systemic question the flagged rows share (a-/an- negation glosses);
+            RETIRED after sheet 2 approved the rule (16-12 vote, card
+            policy-negation-glosses) — sheets 3+ card the rule's applications:
+            band-2 negation rows whose wording the agent proposed and banded.
+
+Sheet 4 (H9221, 21-12-2026) cards the REWORD family only: the negation-class
+overflow rows plus the pre-sheet-3 legacy proposals (whose roots rows now key by
+root_iast — the pass-1 rank-number keys never matched the regenerated lint).
+The sheet-3 voter preference (band-2 measured dictionary current beats a
+colloquial pair) keeps those rows off the sheet — counted, not hidden. Swap
+cards pool for sheet 5.
 
 Approve = show the proposal on the card; Reject = keep the current gloss. Nothing is
 applied here — the seeds are generated fixtures; the upstream feeds carry the fix.
@@ -49,9 +59,9 @@ SOURCES = {
     "roots": ("Топ-570 корней (колода корней)", "root_iast",
               "database/seeders/data/roots_frequency_ru.tsv"),
 }
-SHEET_ID = "systema-sanscriticum-nkrya-gloss-lint_rare-swaps_23-09-2026"
+SHEET_ID = "systema-sanscriticum-nkrya-gloss-lint_rare-swaps4_21-12-2026"
 MAX_CARDS = 10
-VERIFIER = "Claude Code Opus 5.5 (claude-opus-5-5)"
+VERIFIER = "GLM 5.3 Flash (zai-coding-plan/glm-5.3-flash)"
 NEG_PREFIX = ("не", "бес", "без")
 FLAG_RU = {"inflected": "не в словарной форме", "inflected_ambiguous": "форма неоднозначна",
            "phrase": "фраза", "rare": "полоса 1", "soft_rare": "полоса 2",
@@ -123,9 +133,37 @@ def measure(gloss):
             "complete": ev.misses == 0}
 
 
+def decided_ids():
+    """Card ids already put to the voter (sheets 2-3 decisions JSONs).
+
+    A decided row never re-cards: rejects stay rejected (the proposals file keeps
+    them as proposals; no status column exists — verdicts live here), approves
+    were applied upstream. Sheet-2 ids (pre-#796 regeneration) match by pack +
+    lemma + empty locus where the row survived; H9096's phantom-walk fix dropped
+    the rest of that pack's voted rows.
+    """
+    import glob, json
+    ids = set()
+    for p in glob.glob(str(REPO / "review" / "systema-sanscriticum-nkrya-gloss-lint"
+                               "_*_decisions.json")):
+        with open(p, encoding="utf-8") as f:
+            ids |= {d.get("id") for d in json.load(f).get("decisions", [])}
+    return ids
+
+
 def screen(all_rows, proposals):
+    # sheet 4 (H9221): the reword family only — the negation-class overflow rows and
+    # the pre-sheet-3 legacy proposals. Rules changed against sheet 3:
+    #   1) rows already decided on sheets 2-3 (decisions JSONs) never re-card;
+    #   2) the sheet-3 VOTER PREFERENCE (recorded in the report §sheet-3, 6 of 8
+    #      contested two-word cards rejected): when the current gloss is a measured
+    #      band-2 dictionary word and the proposal is a colloquial multi-word pair,
+    #      the compact current stays — the row is counted, not carded;
+    #   3) swap cards (rare rows with a sa_ru_glossary synonym) pool for sheet 5 —
+    #      sheet 4 cards the agent-wording family the handoff scopes.
+    voted = decided_ids()
     counts = {"deterministic": 0, "lookup": 0, "agent": 0, "human": 0}
-    cards, negation = [], []
+    cards, negation, pref_skip, swap_pool, already = [], [], 0, 0, 0
     for name, rows in all_rows.items():
         key_col = SOURCES[name][1]
         for r in rows:
@@ -133,21 +171,37 @@ def screen(all_rows, proposals):
             low = r["gloss_ru"].strip().lower()
             if flags & {"rare", "soft_rare"} and low.startswith(NEG_PREFIX):
                 negation.append((name, r))
+            if card_id(name, r) in voted:
+                already += 1                # sheets 2-3 decided it; counted, not re-carded
+                continue
             if "rare" in flags:
                 prop = proposals.get((name, r.get(key_col, ""), r["gloss_ru"]))
                 if r["synonym_proposal"]:
-                    cards.append(("swap", name, r, None))
+                    swap_pool += 1          # sheet 5's cards; counted, not hidden
                 elif prop:
                     cards.append(("reword", name, r, prop))
                 else:
                     counts["agent"] += 1          # rare, nothing to propose yet: report only
             elif "soft_rare" in flags:
-                counts["agent"] += 1              # band 2: a note, no vote (Q4)
+                # sheet 3 (H9097) carded band-2 negation rows that carry a banded
+                # proposal. Sheet 4 (H9221) applies the sheet-3 voter preference first:
+                # band-2 measured dictionary current + colloquial multi-word pair
+                # proposal -> keep the current (deterministic, no vote).
+                prop = proposals.get((name, r.get(key_col, ""), r["gloss_ru"]))
+                cur = rarest(r["nkrya_tokens"])
+                if (low.startswith(NEG_PREFIX) and prop and " " in prop["proposal"]
+                        and cur is not None and cur[1] == 2):
+                    pref_skip += 1          # voter preference (sheet-3 vote): no card
+                elif low.startswith(NEG_PREFIX) and prop:
+                    cards.append(("reword", name, r, prop))
+                else:
+                    counts["agent"] += 1          # band 2: a note, no vote (Q4)
             elif "inflected_ambiguous" in flags:
                 counts["lookup"] += 1             # resolved by the Sanskrit part of speech
             elif "inflected" in flags:
                 counts["deterministic"] += 1      # dictionary form, no vote (Q2)
-    return counts, cards, negation
+    counts["deterministic"] += pref_skip
+    return counts, cards, negation, pref_skip, swap_pool, already
 
 
 def card_id(name, r):
@@ -188,16 +242,18 @@ def row_card(kind, name, r, prop):
                   % e(iast(prop["why"])))
         stance = "заменить — формулировка агента, её нужно одобрить"
     cur_txt = fmt_band(cur) if cur else "в НКРЯ не найдено ни одного вхождения"
+    rarity_note = ("для начинающего это слово реже 1 раза на миллион слов русских текстов"
+                   if "rare" in flags else
+                   "для начинающего это редкое слово — полоса 2 из 6")
     q = ("<p><b>Что это?</b> Карточка <b>%s</b> в колоде «%s». На обороте сейчас: %s.</p>"
          "<p><b>Что изменится?</b> На обороте будет %s.</p>"
-         "<p><b>Почему?</b> Сейчас: %s%s — для начинающего это слово реже 1 раза на "
-         "миллион слов русских текстов. Предложение: %s. %s</p>"
+         "<p><b>Почему?</b> Сейчас: %s%s — %s. Предложение: %s. %s</p>"
          "<p>✓ заменить · ✕ оставить как есть · ⏸ позже</p>") % (
         e(key), e(label), mark_cyrillic("«%s»" % e(r["gloss_ru"])),
         mark_cyrillic("«%s»" % e(new)), e(cur_txt), (", " + c19) if c19 else "",
-        e(new_txt), origin)
+        rarity_note, e(new_txt), origin)
     ev = ("<p>НКРЯ (ruscorpora.ru API, основной корпус, «портрет слова», частотность, "
-          "23-09-2026). Сейчас: %s. Предложено «%s»: %s.%s</p>"
+          "23-09–16-12-2026). Сейчас: %s. Предложено «%s»: %s.%s</p>"
           "<p>Числа: <a href=\"%sresources/data/nkrya_lint/nkrya_evidence_cache.tsv\">"
           "nkrya_evidence_cache.tsv</a>; строка линта: "
           "<a href=\"%sresources/data/nkrya_lint/%s_gloss_lint.tsv\">%s_gloss_lint.tsv</a>. "
@@ -220,65 +276,26 @@ def row_card(kind, name, r, prop):
                          "resources/data/nkrya_lint/nkrya_evidence_cache.tsv",
                          "resources/data/sa_ru_glossary.json" if kind == "swap"
                          else "resources/data/nkrya_lint/reword_proposals.tsv"],
-             "verified_date": "23-09-2026"}
+             "verified_date": "21-12-2026"}
     return item, stamp
 
-
-def policy_card(negation):
-    from csl_pyutil import mark_cyrillic
-    e = html.escape
-    lines = []
-    for name, r in negation:  # list every row: the card's counts use len(negation), a cap makes the list understate the data (GTD YMH)
-        cur = rarest(r["nkrya_tokens"])
-        lines.append("<li>%s — %s (%s)</li>" % (
-            e(iast(r.get(SOURCES[name][1], ""))), mark_cyrillic("«%s»" % e(r["gloss_ru"])),
-            e(fmt_band(cur) if cur else "нет в корпусе")))
-    q = ("<p><b>Что это?</b> Правило для следующего прохода линта, не одна карточка. "
-         "Санскритские слова с отрицанием a-/an- («не-», «без-») у нас переведены одним "
-         "слитным русским словом на «не-»/«без-». Именно такие слова линт и находит редкими.</p>"
-         "<p><b>Что изменится?</b> Если «да»: для таких слов агент в следующем проходе "
-         "предлагает формулировку из частых слов («вечно молодой» вместо «нестареющий») "
-         "и выносит её на такой же лист. Если «нет»: слитные слова остаются, линт только "
-         "помечает их, листов с заменами по ним не будет.</p>"
-         "<p><b>Почему?</b> Все %d отмеченных пока строк (полосы 1–2) — именно такие. "
-         "Если значение складывается из двух частых слов, начинающему легче: оба слова "
-         "он уже знает.</p><ul>%s</ul>"
-         "<p>✓ да, предлагать · ✕ нет, только помечать · ⏸ позже</p>") % (
-        len(negation), "".join(lines))
-    ev = ("<p>Строки линта с флагом <code>rare</code> или <code>soft_rare</code>, у которых "
-          "русское слово начинается на «не»/«без»/«бес»: %d. Полосы — НКРЯ, портрет слова, "
-          "23-09-2026, <a href=\"%sresources/data/nkrya_lint/nkrya_evidence_cache.tsv\">"
-          "nkrya_evidence_cache.tsv</a>. Проход неполный: измерена только часть слов, "
-          "подробности в <a href=\"%s%s\">отчёте</a>. Позиция агента: да — это самый "
-          "частый источник редких слов на карточках.</p>") % (len(negation), BLOB, BLOB, REPORT)
-    item = {"id": "policy-negation-glosses", "filt": "lemmas",
-            "title": "Правило: слова с отрицанием a-/an- — предлагать формулировку из частых слов?",
-            "title_href": BLOB + REPORT,
-            "badges": ["правило", "%d строк" % len(negation)],
-            "question": q, "panels": [("Evidence", ev)],
-            "note_placeholder": "своё правило, если ни одно не подходит"}
-    stamp = {"verifier": VERIFIER, "method": "corpus_number",
-             "sources": ["resources/data/nkrya_lint/lemmas_gloss_lint.tsv",
-                         "resources/data/nkrya_lint/nkrya_evidence_cache.tsv"],
-             "verified_date": "23-09-2026"}
-    return item, stamp
 
 
 def build(out):
     from csl_pyutil import render_review_sheet
     all_rows = {n: read(n) for n in SOURCES}
-    counts, cand, negation = screen(all_rows, read_proposals())
-    # glossary swaps first (no agent wording to trust), then rewordings; lemmas before roots
-    cand.sort(key=lambda c: (c[0] != "swap", c[1] != "lemmas",
+    counts, cand, negation, pref_skip, swap_pool, already = screen(all_rows, read_proposals())
+    # sheet 4 (H9221): the reword family only — negation-class cards first (the
+    # approved rule's band-1 remainder), then the legacy proposals: lemmas before
+    # roots. Swap cards pool for sheet 5 (screen()).
+    neg_ids = {(n, r.get(SOURCES[n][1], "")) for n, r in negation}
+    cand.sort(key=lambda c: ((c[1], c[2].get(SOURCES[c[1]][1], "")) not in neg_ids,
+                             c[0] != "swap", c[1] != "lemmas",
                              -float(c[2]["synonym_ipm"] or 0)))
-    room = MAX_CARDS - (1 if len(negation) >= 3 else 0)
+    room = MAX_CARDS
     items, stamps = [], {}
     for kind, name, r, prop in cand[:room]:
         it, st = row_card(kind, name, r, prop)
-        items.append(it)
-        stamps[it["id"]] = st
-    if len(negation) >= 3:
-        it, st = policy_card(negation)
         items.append(it)
         stamps[it["id"]] = st
     counts["human"] = len(items)
@@ -299,13 +316,14 @@ def build(out):
     config = {
         "sheet_id": SHEET_ID,
         "title": "НКРЯ: редкие слова на карточках для начинающих — заменить?",
-        "subtitle": ("%d карточек. Слова полосы 1 (реже 1 на миллион) на обороте SRS-карточек "
-                     "и одно правило для слов с отрицанием.%s") % (
+        "subtitle": ("%d карточек — замены книжных редких слов: слово полосы 1 (реже "
+                     "одного на миллион) на формулировку из частых слов или частый "
+                     "словарный синоним.%s") % (
             len(items), (" Ещё %d таких строк — в следующем листе." % overflow) if overflow else ""),
         "footer": "H5285 · nkrya_gloss_lint.py · " + VERIFIER,
         "approve_label": "Заменить", "reject_label": "Оставить",
         "filters": [(n, SOURCES[n][0]) for n in SOURCES],
-        "generated": "23-09-2026",
+        "generated": "21-12-2026",
         "show_ids": True, "note_min_height_px": 88,
         # card ids are the Sanskrit lemma itself (SLP1/IAST); the only opaque ids a card could
         # mention are handoff numbers — none do, and the gate would demand a label if one did
@@ -317,7 +335,12 @@ def build(out):
     screening = {**counts, "evidence_path": BLOB + REPORT,
                  "rules": ["inflected -> dictionary form (grill Q2, no vote)",
                            "inflected_ambiguous -> Sanskrit part of speech (lookup)",
-                           "soft_rare band 2 -> note only (grill Q4)",
+                           "%d rows already decided on sheets 2-3 (decisions files; "
+                           "rejects stay rejected) -> no card" % already,
+                           "%d band-2 negation rows keep the compact dictionary word over "
+                           "the colloquial pair (sheet-3 voter preference, 6/8 rejected "
+                           "16-12) -> no card" % pref_skip,
+                           "%d synonym swaps pooled for sheet 5" % swap_pool,
                            "rare without any proposal -> report only"]}
     page = render_review_sheet(items, config, screening=screening, manifest=manifest)
     page = page.replace("</body>", "<!-- ssb-evidence: %s -->\n</body>" %

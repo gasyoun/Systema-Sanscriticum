@@ -11,6 +11,7 @@ use App\Models\Tariff;
 use App\Support\CourseCadence;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
@@ -140,6 +141,38 @@ class CourseCadenceMultiStreamTest extends TestCase
         $this->assertStringNotContainsString('осталось 3 занятия из 6', $html);
     }
 
+    public function test_a_batch_keeps_direct_and_shared_group_sessions_without_duplicates(): void
+    {
+        [$first, $second, $noCalendar] = Course::factory()->count(3)->create();
+        $group = Group::create(['name' => 'Общий поток']);
+        $first->groups()->attach($group->id);
+        $second->groups()->attach($group->id);
+
+        foreach ([
+            [$first->id, $group->id],
+            [null, $group->id],
+            [$second->id, null],
+        ] as $index => [$courseId, $groupId]) {
+            $start = Carbon::parse('2026-08-25 11:30')->addWeeks($index);
+            Schedule::create([
+                'title' => 'Занятие',
+                'course_id' => $courseId,
+                'group_id' => $groupId,
+                'start' => $start,
+                'end' => $start->copy()->addHour(),
+            ]);
+        }
+
+        $batch = CourseCadence::forMany(collect([$first, $second, $noCalendar]));
+
+        $this->assertSame(2, $batch[$first->id]->total());
+        // total() reports the longest stream. The direct-only row still belongs
+        // to the second course's calendar and is reported as a separate stream.
+        $this->assertSame(2, $batch[$second->id]->total());
+        $this->assertCount(2, $batch[$second->id]->streams());
+        $this->assertFalse($batch[$noCalendar->id]->hasCalendar());
+    }
+
     /** @test */
     public function the_late_buyer_notice_names_the_streams(): void
     {
@@ -225,5 +258,60 @@ class CourseCadenceMultiStreamTest extends TestCase
 
         $this->assertFalse($cadence->hasMultipleStreams());
         $this->assertSame('осталось 1 занятие из 2', $cadence->progressLabel());
+    }
+
+    public function test_underway_requires_same_stream_and_keeps_effective_end_boundary_in_public_summary(): void
+    {
+        Http::preventStrayRequests();
+        config(['features.waitlist_voting' => true]);
+
+        $mixed = Course::factory()->live()->create(['title' => 'Синтетический смешанный поток']);
+        $split = Course::factory()->live()->create(['title' => 'Синтетические разные потоки']);
+        $overview = Course::factory()->live()->create(['title' => 'Синтетическое обзорное']);
+        $inferred = Course::factory()->live()->create(['title' => 'Синтетический расчётный конец']);
+
+        $a = Group::create(['name' => 'Поток А']);
+        $b = Group::create(['name' => 'Поток Б']);
+        $c = Group::create(['name' => 'Поток В']);
+        $mixed->groups()->attach($a->id);
+        $split->groups()->attach([$b->id, $c->id]);
+
+        $pastStart = now()->subDay();
+        $pastEnd = $pastStart->copy()->addHour();
+        $boundaryStart = now()->subHour();
+        foreach ([
+            [$mixed, $a->id, $pastStart, $pastEnd, false],
+            [$mixed, $a->id, $boundaryStart, now(), false],
+            [$split, $b->id, $pastStart, $pastEnd, false],
+            [$split, $c->id, now()->addDay(), null, false],
+            [$overview, null, $pastStart, $pastEnd, true],
+            [$overview, null, now()->addDay(), null, false],
+            [$inferred, null, now()->subHours(Schedule::DEFAULT_DURATION_HOURS + 1), null, false],
+            [$inferred, null, now()->subHours(Schedule::DEFAULT_DURATION_HOURS), null, false],
+        ] as [$course, $groupId, $start, $end, $isOverview]) {
+            Schedule::create([
+                'title' => 'Синтетическое занятие',
+                'course_id' => $course->id,
+                'group_id' => $groupId,
+                'start' => $start,
+                'end' => $end,
+                'is_overview' => $isOverview,
+            ]);
+        }
+
+        $cadences = CourseCadence::forMany(collect([$mixed, $split, $overview, $inferred]));
+        $this->assertTrue($cadences[$mixed->id]->isUnderway());
+        $this->assertFalse($cadences[$split->id]->isUnderway());
+        $this->assertFalse($cadences[$overview->id]->isUnderway());
+        $this->assertTrue($cadences[$inferred->id]->isUnderway());
+
+        // Public summary explicitly uses isUnderway(), not storefront labels.
+        $this->get('/online/zhdun')->assertOk()->assertViewHas(
+            'runningCourses',
+            fn ($rows) => $rows->pluck('title')->contains($mixed->title)
+                && $rows->pluck('title')->contains($inferred->title)
+                && ! $rows->pluck('title')->contains($split->title)
+                && ! $rows->pluck('title')->contains($overview->title),
+        );
     }
 }

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\MembershipTier;
+use App\Models\ClubMembership;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\User;
 use App\Support\BuhlerLessonPages;
+use App\Support\FlagshipLanding;
 use Database\Seeders\BuhlerLessonPagesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -28,6 +31,15 @@ class BuhlerLessonPagesSeederTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('features.club_membership', true);
+        config()->set('features.membership_tiered', true);
+        config()->set('features.membership_three_tier_offer', true);
+    }
+
     private function seedCourse(): Course
     {
         return Course::factory()->create([
@@ -36,6 +48,37 @@ class BuhlerLessonPagesSeederTest extends TestCase
             'is_visible' => true,
             'is_active' => true,
         ]);
+    }
+
+    private function giveMembership(User $student): void
+    {
+        $club = Course::factory()->create(['slug' => 'club']);
+
+        Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $club->id,
+            'amount' => 2000,
+            'tariff' => 'membership_club_1m',
+            'status' => 'paid',
+        ]);
+
+        $this->assertTrue(
+            ClubMembership::query()
+                ->where('user_id', $student->id)
+                ->where('tier_code', MembershipTier::Club)
+                ->exists(),
+        );
+    }
+
+    /** @test */
+    public function course_slug_matches_the_canonical_flagship_slug(): void
+    {
+        // Реальный прод-курс — `grammatika` (две m). Рукописная копия с одной
+        // m прошла все тесты сидера, потому что фикстура брала тот же slug,
+        // а на проде сидер молча не нашёл бы курс. Канонический источник —
+        // FlagshipLanding; равенство фиксируем явно.
+        $this->assertSame(FlagshipLanding::SMOKE_SLUGS['buhler'], BuhlerLessonPages::COURSE_SLUG);
+        $this->assertSame('grammatika-po-biulleru-gr27', BuhlerLessonPages::COURSE_SLUG);
     }
 
     /** @test */
@@ -92,6 +135,30 @@ class BuhlerLessonPagesSeederTest extends TestCase
     }
 
     /** @test */
+    public function all_source_claims_for_both_lessons_are_present(): void
+    {
+        // 22 клейма из BuhlerLeitfaden_1923/claims.yml для уроков XXX/XXXI.
+        // HB-235 и HB-238 долгое время отсутствовали: правила были в прозе,
+        // но ссылок на проверенные утверждения студент не видел. Список
+        // фиксируем явно, чтобы потеря ID ловилась тестом, а не ревью.
+        $expected = [
+            'HB-43', 'HB-44', 'HB-45', 'HB-46',
+            'HB-234', 'HB-235', 'HB-236', 'HB-237', 'HB-238', 'HB-239',
+            'HB-240', 'HB-241', 'HB-242', 'HB-243', 'HB-244', 'HB-245',
+            'HB-246', 'HB-247', 'HB-248', 'HB-249', 'HB-250', 'HB-251',
+        ];
+
+        $html = implode("\n", array_map(
+            fn (array $page): string => $page['html'],
+            BuhlerLessonPages::pages(),
+        ));
+
+        foreach ($expected as $id) {
+            $this->assertStringContainsString($id, $html, $id.' missing from the student pages');
+        }
+    }
+
+    /** @test */
     public function lesson_xxxi_has_no_overstated_block_but_keeps_its_gaps(): void
     {
         $course = $this->seedCourse();
@@ -141,6 +208,7 @@ class BuhlerLessonPagesSeederTest extends TestCase
 
         // Гейт урока — платежный, админского обхода у него нет: студент должен
         // реально оплатить блок. Оплачиваем тот блок, в котором лежит урок.
+        // Конспекты XXX/XXXI сверх этого требуют живую «Шикшу» или «Арий».
         $student = User::factory()->create();
         Payment::create([
             'user_id' => $student->id,
@@ -151,6 +219,7 @@ class BuhlerLessonPagesSeederTest extends TestCase
             'start_block' => $lesson->block_number,
             'end_block' => $lesson->block_number,
         ]);
+        $this->giveMembership($student);
 
         $response = $this->actingAs($student)
             ->get(route('student.lesson', ['slug' => $course->slug, 'lessonId' => $lesson->id]));

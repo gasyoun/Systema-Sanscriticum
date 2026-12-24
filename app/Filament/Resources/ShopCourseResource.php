@@ -7,6 +7,7 @@ use App\Filament\Resources\ShopCourseResource\Pages;
 use App\Filament\Resources\ShopCourseResource\RelationManagers\BlocksRelationManager;
 use App\Filament\Resources\ShopCourseResource\RelationManagers\TariffsRelationManager;
 use App\Models\Course;
+use App\Support\Plural;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -107,13 +108,13 @@ class ShopCourseResource extends Resource
                                 ->badge()
                                 ->color('info')
                                 ->icon('heroicon-m-document-text')
-                                ->formatStateUsing(fn ($state) => $state.' уроков'),
+                                ->formatStateUsing(fn ($state) => $state.' '.Plural::ru((int) $state, 'урок', 'урока', 'уроков')),
 
                             Tables\Columns\TextColumn::make('hours_count')
                                 ->badge()
                                 ->color('warning')
                                 ->icon('heroicon-m-clock')
-                                ->formatStateUsing(fn ($state) => $state.' часов'),
+                                ->formatStateUsing(fn ($state) => $state.' '.Plural::ru((int) $state, 'час', 'часа', 'часов')),
 
                             Tables\Columns\IconColumn::make('is_visible')
                                 ->boolean()

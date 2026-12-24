@@ -16,8 +16,10 @@ class BeginnerPilotOffer
         if ($lesson) {
             foreach ([$lesson->rutube_url, $lesson->youtube_url] as $candidate) {
                 $host = parse_url((string) $candidate, PHP_URL_HOST);
+                $shortYoutube = $host === 'youtu.be'
+                    && preg_match('~^/[A-Za-z0-9_-]{11}$~D', (string) parse_url((string) $candidate, PHP_URL_PATH));
                 if (parse_url((string) $candidate, PHP_URL_SCHEME) === 'https'
-                    && in_array($host, ['rutube.ru', 'www.youtube.com', 'youtube.com'], true)) {
+                    && (in_array($host, ['rutube.ru', 'www.youtube.com', 'youtube.com'], true) || $shortYoutube)) {
                     $previewUrl = $candidate;
                     break;
                 }
@@ -26,7 +28,7 @@ class BeginnerPilotOffer
 
         $videoId = (string) config('beginner_pilot.preview_youtube_id');
         $clipUrl = $lesson && preg_match('/^[A-Za-z0-9_-]{11}$/', $videoId)
-            && $lesson->youtube_url === 'https://www.youtube.com/embed/'.$videoId
+            && self::matchesPinnedYoutube($lesson->youtube_url, $videoId)
             ? 'https://www.youtube-nocookie.com/embed/'.$videoId.'?start='.(int) config('beginner_pilot.preview_start_seconds').'&end='.(int) config('beginner_pilot.preview_end_seconds').'&rel=0'
             : null;
 
@@ -48,6 +50,28 @@ class BeginnerPilotOffer
                     .'–'.$schedule->end->timezone('Europe/Moscow')->format('H:i').' мск'
                 : null,
         ];
+    }
+
+    private static function matchesPinnedYoutube(?string $url, string $videoId): bool
+    {
+        if ($url === 'https://www.youtube.com/embed/'.$videoId) {
+            return true;
+        }
+
+        $parts = parse_url((string) $url);
+        if (($parts['scheme'] ?? null) === 'https'
+            && ($parts['host'] ?? null) === 'youtu.be') {
+            return ($parts['path'] ?? null) === '/'.$videoId;
+        }
+        if (($parts['scheme'] ?? null) !== 'https'
+            || ! in_array($parts['host'] ?? null, ['www.youtube.com', 'youtube.com'], true)
+            || ($parts['path'] ?? null) !== '/watch') {
+            return false;
+        }
+
+        parse_str($parts['query'] ?? '', $query);
+
+        return ($query['v'] ?? null) === $videoId;
     }
 
     public static function supportAvailable(): bool

@@ -146,8 +146,9 @@
     @endif
 
     <form method="POST" action="{{ route('marathon.register') }}"
+          id="marathon-form"
           x-data="{ track: '{{ $paidSupportAvailable ? old('track', 'free') : 'free' }}' }"
-          class="bg-[#111622] rounded-[18px] border border-[#1F2636] shadow-lg shadow-black/20 p-6 md:p-8 space-y-6">
+          class="scroll-mt-24 bg-[#111622] rounded-[18px] border border-[#1F2636] shadow-lg shadow-black/20 p-6 md:p-8 space-y-6">
         @csrf
 
         <div>

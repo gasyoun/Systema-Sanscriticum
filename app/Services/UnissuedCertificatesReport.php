@@ -35,10 +35,9 @@ use Illuminate\Support\Facades\DB;
  *    при выключенной автоматике документ числится положенным — выдача руками
  *    через веху/карточку курса остаётся зоной куратора.
  *
- * Техника запроса — та же, что у {@see DebtorsReport::query()}: пары
- * вычисляются в PHP (переиспользуется вся логика права из Issuer), затем
- * инлайнятся в SQL через UNION ALL-подзапрос и joinSub к users, поэтому
- * поиск/сортировки/экспорт Filament работают как над обычным Eloquent-запросом.
+ * Пары вычисляются в PHP (логика права из Issuer) и передаются в SQL как
+ * табличный набор. Поиск, сортировки и экспорт Filament работают поверх
+ * Eloquent-запроса, без ограничения числа строк до фильтрации.
  */
 class UnissuedCertificatesReport
 {
@@ -107,23 +106,26 @@ class UnissuedCertificatesReport
      * Eloquent-запрос строк отчёта: users, обогащённые колонками пары
      * d.* (milestone_id, occurrence, course_id, document_type,
      * milestone_title, group_id, group_name, trigger_date). Имён этих колонок
-     * в users нет — коллизий с users.* не возникает.
+     * в выбранных полях users нет — коллизий не возникает.
+     *
+     * @param  Collection<int, array<string, mixed>>|null  $tuples
      */
-    public function query(): Builder
+    public function query(?Collection $tuples = null): Builder
     {
-        $tuples = $this->tuples();
+        $tuples ??= $this->tuples();
 
-        if ($tuples->isEmpty()) {
-            return User::query()->whereRaw('1 = 0');
-        }
-
-        [$sql, $bindings] = $this->buildTuplesInlineSql($tuples);
+        [$sql, $bindings] = $this->tuplesSql($tuples);
         $sub = DB::query()->fromRaw('('.$sql.') AS d', $bindings);
 
         return User::query()
             ->joinSub($sub, 'd', 'd.user_id', '=', 'users.id')
             ->select([
-                'users.*',
+                'users.id',
+                'users.name',
+                'users.email',
+                'users.phone',
+                'users.telegram_id',
+                'users.vk_id',
                 'd.milestone_id',
                 'd.occurrence',
                 'd.course_id',
@@ -132,17 +134,19 @@ class UnissuedCertificatesReport
                 'd.group_id',
                 'd.group_name',
                 'd.trigger_date',
-            ]);
+            ])
+            ->addSelect(['course_title' => Course::query()->select('title')->whereColumn('courses.id', 'd.course_id')]);
     }
 
     /**
-     * Названия курсов строк отчёта — для Filament-колонки и экспорта.
+     * Названия курсов строк отчёта — для фильтра Filament.
      *
+     * @param  Collection<int, array<string, mixed>>|null  $tuples
      * @return array<int, string>
      */
-    public function courseTitles(): array
+    public function courseTitles(?Collection $tuples = null): array
     {
-        $courseIds = $this->tuples()->pluck('course_id')->unique()->values()->all();
+        $courseIds = ($tuples ?? $this->tuples())->pluck('course_id')->unique()->values()->all();
 
         if ($courseIds === []) {
             return [];
@@ -171,10 +175,72 @@ class UnissuedCertificatesReport
         return $issuer->readyOccurrences($target->milestone, $target->group, $today)[$target->occurrence] ?? null;
     }
 
+    /** @param Collection<int, array<string, mixed>> $tuples */
+    private function tuplesSql(Collection $tuples): array
+    {
+        if ($tuples->isEmpty()) {
+            // Preserve the report's filterable aliases even when there are no rows.
+            return [<<<'SQL'
+                SELECT NULL AS user_id, NULL AS milestone_id, NULL AS occurrence,
+                    NULL AS course_id, NULL AS document_type, NULL AS milestone_title,
+                    NULL AS group_id, NULL AS group_name, NULL AS trigger_date
+                WHERE 1 = 0
+                SQL, []];
+        }
+
+        $connection = DB::connection();
+        $driver = $connection->getDriverName();
+        // Omit null-valued keys: a missing path is SQL NULL, including on MySQL
+        // versions that reject JSON null in JSON_TABLE.
+        $json = fn (): string => json_encode(
+            $tuples->map(fn (array $row): array => array_filter($row, fn ($value): bool => $value !== null))->values()->all(),
+            JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE,
+        );
+
+        if ($driver === 'sqlite') {
+            return [<<<'SQL'
+                SELECT
+                    CAST(json_extract(value, '$.user_id') AS INTEGER) AS user_id,
+                    CAST(json_extract(value, '$.milestone_id') AS INTEGER) AS milestone_id,
+                    CAST(json_extract(value, '$.occurrence') AS INTEGER) AS occurrence,
+                    CAST(json_extract(value, '$.course_id') AS INTEGER) AS course_id,
+                    CAST(json_extract(value, '$.document_type') AS TEXT) AS document_type,
+                    CAST(json_extract(value, '$.milestone_title') AS TEXT) AS milestone_title,
+                    CAST(json_extract(value, '$.group_id') AS INTEGER) AS group_id,
+                    CAST(json_extract(value, '$.group_name') AS TEXT) AS group_name,
+                    CAST(json_extract(value, '$.trigger_date') AS TEXT) AS trigger_date
+                FROM json_each(?)
+                SQL, [$json()]];
+        }
+
+        if (in_array($driver, ['mysql', 'mariadb'], true)) {
+            $version = $connection->getPdo()->getAttribute(\PDO::ATTR_SERVER_VERSION);
+            $mariaDb = stripos($version, 'MariaDB') !== false;
+            $version = preg_replace('/^5\.5\.5-/', '', $version);
+            if (version_compare($version, $mariaDb ? '10.6.1' : '8.0.4', '>=')) {
+                return [<<<'SQL'
+                    SELECT report_rows.* FROM JSON_TABLE(?, '$[*]' COLUMNS (
+                        user_id BIGINT PATH '$.user_id',
+                        milestone_id BIGINT PATH '$.milestone_id',
+                        occurrence INTEGER PATH '$.occurrence',
+                        course_id BIGINT PATH '$.course_id',
+                        document_type VARCHAR(255) PATH '$.document_type',
+                        milestone_title VARCHAR(255) PATH '$.milestone_title',
+                        group_id BIGINT PATH '$.group_id',
+                        group_name VARCHAR(255) PATH '$.group_name',
+                        trigger_date DATE PATH '$.trigger_date'
+                    )) AS report_rows
+                    SQL, [$json()]];
+            }
+        }
+
+        return $this->buildTuplesInlineSql($tuples);
+    }
+
     /**
      * Инлайн-SQL вычисленных пар — та же техника literal-SELECT'ов, что
      * DebtorsReport::buildReferenceInlineSql(): работает одинаково на sqlite
-     * (тесты) и MySQL (прод).
+     * (тесты) и MySQL. Используется только при отсутствии JSON_TABLE.
      *
      * @param  Collection<int, array<string, mixed>>  $tuples
      * @return array{0: string, 1: list<mixed>}

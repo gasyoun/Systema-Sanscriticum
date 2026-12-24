@@ -3,24 +3,43 @@
             // Лайтбокс для скриншотов (картинок).
             lightboxOpen: false,
             lightboxMedia: '',
+            lightboxTrigger: null,
+            openLightbox(url, trigger) {
+                this.lightboxMedia = url;
+                this.lightboxTrigger = trigger;
+                this.lightboxOpen = true;
+                this.$nextTick(() => this.$refs.lightboxClose?.focus());
+            },
+            closeLightbox() {
+                if (!this.lightboxOpen) return;
+                const trigger = this.lightboxTrigger;
+                this.lightboxOpen = false;
+                this.lightboxMedia = '';
+                this.lightboxTrigger = null;
+                this.$nextTick(() => trigger?.focus({preventScroll: true}));
+            },
 
             // Видео: выбор плеера + запоминание выбора (как в карусели на главной).
             videoOpen: false,
             embedUrl: '',
             chooserOptions: [],
+            videoTrigger: null,
             cookieName: 'preferredVideoPlatform',
             getPref() {
                 const prefix = this.cookieName + '=';
                 const pair = document.cookie.split(';').map(s => s.trim()).find(s => s.startsWith(prefix));
-                return pair ? decodeURIComponent(pair.substring(prefix.length)) : null;
+                if (!pair) return null;
+                try { return decodeURIComponent(pair.substring(prefix.length)); }
+                catch (e) { return null; }
             },
             savePref(platform) {
                 const d = new Date();
                 d.setTime(d.getTime() + 365 * 24 * 60 * 60 * 1000);
                 document.cookie = this.cookieName + '=' + encodeURIComponent(platform) + ';expires=' + d.toUTCString() + ';path=/;SameSite=Lax';
             },
-            open(options) {
+            open(options, trigger = null) {
                 if (!options || options.length === 0) return;
+                this.videoTrigger = trigger;
                 if (options.length === 1) {
                     this.embedUrl = options[0].embed;
                     this.chooserOptions = [];
@@ -36,16 +55,22 @@
                     }
                 }
                 this.videoOpen = true;
+                if (trigger) this.$nextTick(() => this.$refs.videoClose?.focus());
             },
             pick(opt) {
                 this.savePref(opt.platform);
                 this.embedUrl = opt.embed;
                 this.chooserOptions = [];
+                if (this.videoTrigger) this.$nextTick(() => this.$refs.videoClose?.focus());
             },
             closeVideo() {
+                if (!this.videoOpen) return;
+                const trigger = this.videoTrigger;
                 this.videoOpen = false;
                 this.embedUrl = '';
                 this.chooserOptions = [];
+                this.videoTrigger = null;
+                if (trigger) this.$nextTick(() => trigger.focus({preventScroll: true}));
             }
          }"
          @keydown.escape.window="closeVideo()">
@@ -65,20 +90,32 @@
             </div>
 
             {{-- Кнопки (Десктоп) --}}
+            @if(!empty($data['reviews']))
             <div class="hidden lg:flex gap-3 absolute right-0 bottom-0 top-0 items-center">
-                <button @click="$refs.slider.scrollBy({left: -380, behavior: 'smooth'})"
+                <button type="button" aria-label="Предыдущие отзывы" @click="$refs.slider.scrollBy({left: -380, behavior: 'smooth'})"
                         class="w-12 h-12 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-brand hover:border-brand hover:text-white hover:shadow-[0_4px_12px_rgba(232,92,36,0.3)] transition-all bg-white shadow-sm">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" /></svg>
+                    <svg aria-hidden="true" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" /></svg>
                 </button>
-                <button @click="$refs.slider.scrollBy({left: 380, behavior: 'smooth'})"
+                <button type="button" aria-label="Следующие отзывы" @click="$refs.slider.scrollBy({left: 380, behavior: 'smooth'})"
                         class="w-12 h-12 rounded-full border border-gray-200 flex items-center justify-center text-gray-400 hover:bg-brand hover:border-brand hover:text-white hover:shadow-[0_4px_12px_rgba(232,92,36,0.3)] transition-all bg-white shadow-sm">
-                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" /></svg>
+                    <svg aria-hidden="true" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" /></svg>
                 </button>
             </div>
+            @endif
         </div>
 
         {{-- СЛАЙДЕР С КАРТОЧКАМИ --}}
         @if(!empty($data['reviews']))
+        @php
+            $screenshotIds = collect($data['reviews'])
+                ->flatMap(fn ($review) => $review['images'] ?? [])
+                ->filter(fn ($image) => is_numeric($image))
+                ->unique()
+                ->values();
+            $screenshotMedia = $screenshotIds->isNotEmpty()
+                ? \Awcodes\Curator\Models\Media::query()->whereIn('id', $screenshotIds->all())->get()
+                : collect();
+        @endphp
         <div class="relative">
             <div class="absolute top-0 left-0 w-12 h-full bg-gradient-to-r from-[#F9FAFB] to-transparent z-20 pointer-events-none md:hidden"></div>
             <div class="absolute top-0 right-0 w-12 h-full bg-gradient-to-l from-[#F9FAFB] to-transparent z-20 pointer-events-none md:hidden"></div>
@@ -157,7 +194,8 @@
                             {{-- ВИДЕООТЗЫВ — реальный постер + выбор плеера (как на главной) --}}
                             @if(!empty($options))
                                 <button type="button"
-                                        @click="open(@js($options))"
+                                        aria-label="Смотреть видеоотзыв {{ $review['name'] ?? '' }}"
+                                        @click="open(@js($options), $el)"
                                         class="relative w-full h-48 mb-5 rounded-2xl overflow-hidden bg-gray-900 group/video cursor-pointer shadow-sm border border-gray-100 block">
 
                                     {{-- Постер: кадр ролика (YouTube) либо темный fallback --}}
@@ -199,8 +237,20 @@
                             {{-- ТЕКСТ ОТЗЫВА --}}
                             @if(!empty($review['text']))
                                 <div class="relative mb-6 flex-grow"
-                                     x-data="{ expanded: false, showButton: false }" 
-                                     x-init="$nextTick(() => { showButton = $refs.textNode.scrollHeight > $refs.textNode.clientHeight })">
+                                     x-data="{
+                                         expanded: false,
+                                         showButton: false,
+                                         syncDisclosure() {
+                                             if (this.expanded) return;
+                                             const text = this.$refs.textNode;
+                                             if (text) this.showButton = text.scrollHeight > text.clientHeight;
+                                         }
+                                     }"
+                                     x-init="$nextTick(() => {
+                                         syncDisclosure();
+                                         if (document.fonts) document.fonts.ready.then(() => syncDisclosure());
+                                     })"
+                                     @resize.window.debounce.350ms="syncDisclosure()">
                                     
                                     <div class="text-gray-600 text-[15px] leading-relaxed overflow-hidden transition-all duration-300"
                                          :class="expanded ? '' : 'line-clamp-4'"
@@ -211,7 +261,7 @@
                                     <div x-show="!expanded && showButton" class="absolute bottom-6 left-0 w-full h-10 bg-gradient-to-t from-white to-transparent pointer-events-none"></div>
 
                                     <button x-show="showButton" 
-                                            @click="expanded = !expanded"
+                                            @click="expanded = !expanded; $nextTick(() => syncDisclosure())"
                                             class="text-brand text-[11px] font-extrabold uppercase tracking-widest mt-2 hover:text-[#d6501f] transition-colors focus:outline-none">
                                         <span x-text="expanded ? 'Свернуть' : 'Читать полностью'"></span>
                                     </button>
@@ -227,22 +277,23 @@
                                             
                                             // Проверяем: это цифра от Куратора или старый путь?
                                             if (is_numeric($image)) {
-                                                $imageUrl = \Awcodes\Curator\Models\Media::find($image)?->url;
+                                                $imageUrl = $screenshotMedia->firstWhere('id', $image)?->url;
                                             } else {
                                                 $imageUrl = Storage::url($image);
                                             }
                                         @endphp
 
                                         @if($imageUrl)
-                                            <div class="shrink-0 cursor-zoom-in group/img"
-                                                 @click="lightboxOpen = true; lightboxMedia = '{{ $imageUrl }}'">
-                                                <div class="w-16 h-16 rounded-xl overflow-hidden border border-gray-100 relative">
-                                                    <img src="{{ $imageUrl }}" class="w-full h-full object-cover group-hover/img:scale-110 transition-transform duration-500">
-                                                    <div class="absolute inset-0 bg-black/20 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
+                                            <button type="button" class="shrink-0 cursor-zoom-in group/img focus-visible:outline-2 focus-visible:outline-brand rounded-xl"
+                                                 aria-label="Увеличить скриншот отзыва {{ $review['name'] ?? '' }} ({{ $loop->parent->iteration }}.{{ $loop->iteration }})"
+                                                 x-on:click="openLightbox(@js($imageUrl), $el)">
+                                                <span class="block w-16 h-16 rounded-xl overflow-hidden border border-gray-100 relative">
+                                                    <img src="{{ $imageUrl }}" alt="" class="w-full h-full object-cover group-hover/img:scale-110 transition-transform duration-500">
+                                                    <span class="absolute inset-0 bg-black/20 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
                                                         <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" /></svg>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                                    </span>
+                                                </span>
+                                            </button>
                                         @endif
                                     @endforeach
                                 </div>
@@ -262,15 +313,17 @@
          x-transition.opacity.duration.300ms
          class="fixed inset-0 z-[9999] flex items-center justify-center bg-[#101010]/95 p-4 sm:p-8 backdrop-blur-md"
          style="display: none;"
-         @keydown.escape.window="lightboxOpen = false; lightboxMedia = ''">
+         role="dialog" aria-modal="true" aria-label="Скриншот отзыва"
+         @keydown.escape.window="closeLightbox()"
+         @keydown.tab.prevent="$refs.lightboxClose.focus()">
 
-        <button @click="lightboxOpen = false; lightboxMedia = ''" class="absolute top-6 right-6 w-12 h-12 bg-white/10 hover:bg-brand text-white rounded-full flex items-center justify-center transition-colors z-[10000]">
+        <button type="button" x-ref="lightboxClose" aria-label="Закрыть скриншот" @click="closeLightbox()" class="absolute top-6 right-6 w-12 h-12 bg-white/10 hover:bg-brand text-white rounded-full flex items-center justify-center transition-colors z-[10000]">
             <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
 
-        <div @click.outside="lightboxOpen = false; lightboxMedia = ''" class="relative max-w-5xl w-full flex justify-center items-center rounded-2xl overflow-hidden mx-auto transition-all duration-300">
+        <div @click.outside="closeLightbox()" class="relative max-w-5xl w-full flex justify-center items-center rounded-2xl overflow-hidden mx-auto transition-all duration-300">
             <template x-if="lightboxOpen">
-                <img :src="lightboxMedia" class="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl">
+                <img :src="lightboxMedia" alt="Скриншот отзыва" class="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl">
             </template>
         </div>
     </div>
@@ -288,7 +341,7 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0">
 
-            <button type="button" @click="closeVideo()" aria-label="Закрыть"
+            <button type="button" @click="closeVideo()" x-ref="videoClose" aria-label="Закрыть"
                     class="fixed top-4 right-4 md:top-6 md:right-6 w-11 h-11 bg-white/15 hover:bg-brand text-white rounded-full flex items-center justify-center backdrop-blur-sm transition-colors z-[10000]">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
@@ -325,7 +378,7 @@
             {{-- 2. Плеер --}}
             <template x-if="!!embedUrl">
                 <div class="relative w-full max-w-5xl bg-black rounded-2xl md:rounded-[2rem] overflow-hidden shadow-2xl aspect-video">
-                    <iframe :src="embedUrl" class="w-full h-full border-0 absolute inset-0"
+                    <iframe :src="embedUrl" title="Видеоотзыв" class="w-full h-full border-0 absolute inset-0"
                             allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
                 </div>
             </template>

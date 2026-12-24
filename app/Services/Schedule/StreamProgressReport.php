@@ -47,10 +47,10 @@ final class StreamProgressReport
         $now = $now !== null ? Carbon::instance($now) : now();
 
         $recent = $this->lessons()
-            ->with(['course', 'group.courses'])
+            ->with(['course:id,title', 'group:id,name', 'group.courses:courses.id,courses.title'])
             ->whereBetween('start', [$now->copy()->subDays(self::WINDOW_DAYS), $now->copy()->addDays(self::WINDOW_DAYS)])
             ->orderBy('start')
-            ->get();
+            ->get(['id', 'group_id', 'course_id', 'title', 'start', 'end']);
 
         if ($recent->isEmpty()) {
             return [];
@@ -144,6 +144,7 @@ final class StreamProgressReport
     {
         return Schedule::query()
             ->where('is_overview', 0)
+            ->where(fn (Builder $q) => $q->whereNotNull('group_id')->orWhereNotNull('course_id'))
             ->whereNotNull('start');
     }
 

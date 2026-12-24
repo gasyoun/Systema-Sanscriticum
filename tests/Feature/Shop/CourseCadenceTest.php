@@ -82,6 +82,54 @@ class CourseCadenceTest extends TestCase
     }
 
     /** @test */
+    public function an_overview_does_not_create_a_recurring_slot(): void
+    {
+        $course = Course::factory()->create(['format' => 'enrolling', 'is_visible' => true]);
+        Schedule::create([
+            'title' => 'Вводный вебинар',
+            'course_id' => $course->id,
+            'start' => Carbon::parse('2026-08-22 19:00:00'),
+            'end' => Carbon::parse('2026-08-22 21:00:00'),
+            'is_overview' => true,
+        ]);
+
+        $cadence = CourseCadence::for($course);
+        $this->assertNull($cadence->slotLabel());
+        $this->assertSame(0, $cadence->total());
+        $this->assertFalse($cadence->hasStarted());
+        $this->assertNull($cadence->hours());
+
+        $this->get(route('shop.course.show', $course->slug))
+            ->assertOk()
+            ->assertSee('Обзорное занятие —')
+            ->assertDontSee('по субботам в 19:00');
+    }
+
+    /** @test */
+    public function phase_counts_only_regular_sessions_at_the_starting_boundary(): void
+    {
+        $course = Course::factory()->create(['format' => 'live', 'is_visible' => true]);
+        for ($i = -4; $i < 12; $i++) {
+            Schedule::create([
+                'title' => 'Учебное занятие '.$i,
+                'course_id' => $course->id,
+                'start' => now()->addDays($i)->addHour(),
+            ]);
+        }
+        Schedule::create([
+            'title' => 'Обзорная встреча',
+            'course_id' => $course->id,
+            'start' => now()->subDays(5),
+            'is_overview' => true,
+        ]);
+        $cadence = CourseCadence::for($course);
+        $this->assertSame(4, $cadence->past());
+        $this->assertSame(12, $cadence->remaining());
+        $this->assertSame('starting', $cadence->phase());
+        $this->assertSame('Начало', $cadence->phaseLabel());
+    }
+
+    /** @test */
     public function progress_counts_what_is_left_not_what_was_promised(): void
     {
         $cadence = CourseCadence::for($this->gitaCourse());
@@ -325,8 +373,11 @@ class CourseCadenceTest extends TestCase
     {
         $this->assertSame('ending', CourseCadence::for($this->courseWithPastLessons(13))->phase());
         $this->assertSame('Конец', CourseCadence::for($this->courseWithPastLessons(13))->phaseLabel());
-        // Осталось ровно 4 — это ещё середина, не «Конец».
-        $this->assertNull(CourseCadence::for($this->courseWithPastLessons(12))->phase());
+        // «Осталось 4 и меньше» — граница включительная и на конце (MG 14-12-2026):
+        // четвёртое с конца занятие уже «Конец».
+        $this->assertSame('Конец', CourseCadence::for($this->courseWithPastLessons(12))->phaseLabel());
+        // Осталось 5 — это ещё середина, плашки нет.
+        $this->assertNull(CourseCadence::for($this->courseWithPastLessons(11))->phase());
     }
 
     /** @test */
@@ -385,7 +436,8 @@ class CourseCadenceTest extends TestCase
     /** @test */
     public function catalog_card_has_no_phase_badge_in_the_middle_of_the_course(): void
     {
-        $this->courseWithPastLessons(12);
+        // Осталось 5 занятий — это уже не «Начало» и ещё не «Конец».
+        $this->courseWithPastLessons(11);
 
         $html = $this->get(route('shop.index'))->assertOk()->getContent();
 

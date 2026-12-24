@@ -65,7 +65,10 @@ class BlocksRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->orderBy('number'))
+            // Course::blocks() keeps its usual ascending order elsewhere.
+            // In this table, let Filament apply the default or selected sort.
+            ->modifyQueryUsing(fn ($query) => $query->reorder())
+            ->defaultSort('number', 'asc')
             ->columns([
                 Tables\Columns\TextColumn::make('number')
                     ->label('№')

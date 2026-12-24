@@ -18,9 +18,9 @@
 
         <div class="flex items-center justify-between px-6 pt-6 pb-4">
             <h3 class="text-lg font-extrabold text-gray-900">Смена пароля</h3>
-            <button type="button" x-on:click="open = false"
+            <button type="button" x-on:click="open = false" aria-label="Закрыть окно смены пароля"
                     class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors text-gray-400">
-                <i class="fas fa-times"></i>
+                <i class="fas fa-times" aria-hidden="true"></i>
             </button>
         </div>
 

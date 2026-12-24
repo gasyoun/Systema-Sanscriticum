@@ -3,10 +3,11 @@
 @section('title', $page->title)
 
 @section('content')
-<div class="min-h-screen bg-[#0A0D14] text-white py-16 lg:py-24 relative overflow-hidden font-sans"
-     x-data="waitlistVote()">
+<div class="min-h-screen bg-[#0A0D14] text-white py-16 lg:py-24 relative overflow-hidden font-sans">
 
-    {{-- Голос учтён: кнопкой (после reload) или после входа/регистрации гостя (CastPendingWaitlistVote).
+    {{-- Голос учтён: тост показываем после входа/регистрации гостя
+         (CastPendingWaitlistVote) и на запасном пути без JS; при голосе
+         без перезагрузки блок ждуна сам меняется на «Голос учтен».
          Тот же тост инклюдится в каталоге и на странице курса. --}}
     @include('shop.partials.waitlist-voted-toast')
 
@@ -31,7 +32,11 @@
                  точные ссылки на идущие курсы и разница двух режимов.
                  MG 24-09-2026 (numbered lists): обе колонки — нумерованные
                  <ol class="list-decimal"> — слева ждун, справа «уже идут». --}}
-            @php $runningCount = $runningCourses->count(); @endphp
+            @php
+                $runningCount = $runningCourses->count();
+                $summaryItems = $items->filter(fn ($item) => filled($item->course_title));
+                $summaryTitleCounts = $summaryItems->countBy('course_title');
+            @endphp
             <div class="mt-8 max-w-3xl mx-auto text-left rounded-2xl bg-[#111622] border border-[#1F2636] p-5 md:p-6">
                 <p class="text-sm text-slate-400 leading-relaxed mb-4">
                     Два режима: <span class="font-bold text-slate-200">ждун</span> — будущая
@@ -45,16 +50,19 @@
                         <p class="text-sm text-slate-300 leading-relaxed">
                             {{ $zhdunCourseCount }} {{ \App\Support\Plural::ru($zhdunCourseCount, 'курс', 'курса', 'курсов') }} · {{ $zhdunTeacherCount }} {{ \App\Support\Plural::ru($zhdunTeacherCount, 'преподаватель', 'преподавателя', 'преподавателей') }} — будущие группы, которых ещё нет:
                         </p>
-                        @if($zhdunCourses->isNotEmpty())
+                        @if($summaryItems->isNotEmpty())
                             <ol class="text-sm mt-2 leading-relaxed list-decimal list-inside space-y-1">
-                                @foreach($zhdunCourses as $zhdun)
+                                @foreach($summaryItems as $item)
+                                    @php
+                                        // Если публичной страницы курса ещё нет, у строки уже есть своя карточка.
+                                        $summaryUrl = $item->course?->is_visible
+                                            ? route('shop.course.show', $item->course->slug)
+                                            : '#wl-'.$item->slug;
+                                    @endphp
                                     <li>
-                                        @if($zhdun['url'])
-                                            <a href="{{ $zhdun['url'] }}"
-                                               class="text-[#38BDF8] hover:text-[#7DD3FC] transition-colors">{{ $zhdun['title'] }}</a>
-                                        @else
-                                            {{ $zhdun['title'] }}
-                                        @endif
+                                        <a href="{{ $summaryUrl }}" class="text-[#38BDF8] hover:text-[#7DD3FC] transition-colors">
+                                            {{ $item->course_title }}@if($summaryTitleCounts->get($item->course_title) > 1 && filled($item->teacher_name)) — {{ $item->teacher_name }}@endif
+                                        </a>
                                     </li>
                                 @endforeach
                             </ol>
@@ -110,25 +118,22 @@
                         @foreach($section['items'] as $item)
                             @php
                                 $already = in_array($item->getKey(), $votedItemIds, true);
-                                $met = (int) $item->votes_count >= $item->min_payers;
-                                $remaining = max(0, $item->min_payers - (int) $item->votes_count);
-                                $showRemaining = ! $met && $remaining <= 4;
-                                $paymentOpen = $item->status === \App\Models\CourseWaitlistItem::STATUS_PAYMENT_OPEN;
                                 $teacherUrl = $itemTeacherUrls[$item->getKey()] ?? null;
                                 $myPref = $votedItemPrefs[$item->getKey()] ?? null; // H4206
-                                // Название курса кликабельно всегда: привязанный
-                                // курс → страница курса; без привязки → поиск каталога.
-                                $titleUrl = $item->course && $item->course->is_visible
+                                // Если публичной страницы курса ещё нет, оставить
+                                // название на карточке голосования, как в итогах шапки.
+                                $titleUrl = $item->course?->is_visible
                                     ? route('shop.course.show', $item->course->slug)
-                                    : ($item->course_title ? '/online/poisk/'.App\Support\ShopCatalogUrl::encodeWords($item->course_title) : null);
+                                    : null;
                                 // Обложка — та же плашка, что на карточке каталога,
                                 // баннером на всю ширину карточки: дизайнерский
                                 // баннер 4:3 → фолбэк image_path
                                 // (Course::catalogBadgeUrl()). Нет курса или обложки —
                                 // баннера нет, строка узнаваема названием.
                                 $itemCoverUrl = $item->course?->catalogBadgeUrl();
+                                $fullCoursePriceLabel = $item->confirmedFullCoursePriceLabel();
                             @endphp
-                            <div id="wl-{{ $item->slug }}" class="group flex flex-col rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 transition-all scroll-mt-24 overflow-hidden"
+                            <div id="wl-{{ $item->slug }}" tabindex="-1" class="group flex flex-col rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 transition-all scroll-mt-24 overflow-hidden"
                                  data-waitlist-row="{{ $item->slug }}">
                                 @if($itemCoverUrl)
                                     {{-- Обложка на всю ширину карточки — как на каталоге:
@@ -181,80 +186,29 @@
                                             @endif
                                         </p>
                                     </div>
-                                    @if($item->block_price_rub)
+                                    @if($item->block_price_rub && ! $fullCoursePriceLabel)
                                         <span class="text-xs font-bold text-slate-200 whitespace-nowrap bg-[#1F2636] rounded-lg px-2 py-1">
                                             {{ number_format($item->block_price_rub, 0, ',', ' ') }} ₽
                                         </span>
                                     @endif
                                 </div>
 
-                                <div class="flex items-center justify-between mt-auto pt-4">
-                                    <span class="text-xs font-semibold {{ $met ? 'text-emerald-400' : 'text-slate-400' }}"
-                                          data-waitlist-progress="{{ $item->slug }}">
-                                        @if($met)
-                                            <i class="fas fa-check-circle mr-1"></i>Кворум набран
-                                        @elseif($showRemaining)
-                                            Осталось доголосовать: <span data-waitlist-count>{{ $remaining }}</span>
-                                        @endif
-                                    </span>
+                                @if($fullCoursePriceLabel)
+                                    <p class="text-sm font-bold text-slate-200 mt-3" data-testid="waitlist-full-course-price">
+                                        {{ $fullCoursePriceLabel }}
+                                    </p>
+                                @endif
 
-                                    {{-- H5134 — сердечко «Избранное» рядом с кнопкой
-                                         голоса: курс есть → «c:{id}`, без карточки
-                                         курса → «w:{slug}`. Голос ждуна не трогает. --}}
-                                    @php
-                                        $heartKey = $item->course ? 'c:'.$item->course->id : 'w:'.$item->slug;
-                                    @endphp
-                                    <div class="flex items-center gap-3">
-                                        @include('shop.partials.favorite-heart', [
-                                            'favoriteKey' => $heartKey,
-                                            'favorited' => in_array($heartKey, $favoriteKeys, true),
-                                        ])
-
-                                        @if($already)
-                                        <button type="button"
-                                                data-waitlist-unvote="{{ $item->slug }}"
-                                                title="Отозвать голос"
-                                                class="text-xs font-bold text-emerald-400 hover:text-emerald-300 transition"
-                                                x-on:click="unvote('{{ $item->slug }}', $el)">
-                                            <i class="fas fa-check mr-1"></i>Голос учтен
-                                            @if($myPref)
-                                                · {{ \App\Models\WaitlistVote::SLOT_PREFERENCES[$myPref] ?? $myPref }}
-                                            @endif
-                                            <i class="fas fa-times ml-1 opacity-60"></i>
-                                        </button>
-                                    @elseif($paymentOpen)
-                                        @if($item->course)
-                                            <a href="{{ route('shop.course.show', $item->course->slug) }}"
-                                               class="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 transition rounded-lg px-3 py-1.5">
-                                                Открыта оплата — к курсу
-                                            </a>
-                                        @else
-                                            <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg">Открыта оплата — свяжитесь с куратором</span>
-                                        @endif
-                                    @else
-                                        {{-- H4206: пожелание времени — куратор подберет слот по голосам.
-                                             MG 24-09-2026: недельный слот уже известен (пн 18:00, сб 17:00, …)
-                                             — селект «Когда удобно?» не предлагаем, время решено. --}}
-                                        <div class="flex items-center gap-2">
-                                            @if(! $item->slot)
-                                            <select data-waitlist-pref="{{ $item->slug }}"
-                                                    title="Когда вам удобно?"
-                                                    class="text-xs font-semibold text-slate-300 bg-[#141A28] border border-[#1F2636] hover:border-brand/50 rounded-lg px-2 py-1.5">
-                                                <option value="">Когда удобно?</option>
-                                                @foreach(\App\Models\WaitlistVote::SLOT_PREFERENCES as $prefKey => $prefLabel)
-                                                    <option value="{{ $prefKey }}">{{ $prefLabel }}</option>
-                                                @endforeach
-                                            </select>
-                                            @endif
-                                            <button type="button"
-                                                    data-waitlist-vote="{{ $item->slug }}"
-                                                    class="text-xs font-bold text-white bg-brand hover:opacity-90 transition rounded-lg px-3 py-1.5"
-                                                    x-on:click="vote('{{ $item->slug }}', $el)">
-                                                Намерен участвовать
-                                            </button>
-                                        </div>
-                                    @endif
-                                    </div>
+                                {{-- Прогресс голосов + сердечко + голос/отзыв:
+                                     блок целиком перерисовывается с сервера
+                                     (regions.showcase) — страница не
+                                     перезагружается (MG 14-12-2026). --}}
+                                @include('shop.partials.waitlist-region-showcase', [
+                                    'item' => $item,
+                                    'voted' => $already,
+                                    'myPref' => $myPref,
+                                    'favorited' => in_array($item->course_id ? 'c:'.$item->course_id : 'w:'.$item->slug, $favoriteKeys, true),
+                                ])
                                 </div>
                                 </div>
                             </div>
@@ -276,69 +230,4 @@
 </div>
 
 @include('shop.partials.favorites-script')
-
-<script>
-function waitlistVote() {
-    return {
-        async vote(slug, el) {
-            el.disabled = true;
-            el.textContent = '...';
-            const row = el.closest('[data-waitlist-row]');
-            const pref = row?.querySelector('[data-waitlist-pref]')?.value || '';
-            try {
-                const resp = await fetch('{{ route('shop.waitlist.vote') }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
-                        'Accept': 'application/json',
-                    },
-                    body: JSON.stringify({ slug, slot_preference: pref || null }),
-                });
-                if (resp.status === 401 || resp.redirected || ! (resp.headers.get('content-type') || '').includes('application/json')) {
-                    // Гость: web-мидлвари отвечает редиректом, ведем на вход.
-                    window.location.href = '/login';
-                    return;
-                }
-                const data = await resp.json();
-                if (data.ok) {
-                    window.location.reload();
-                } else {
-                    el.disabled = false;
-                    el.textContent = 'Не получилось';
-                }
-            } catch (e) {
-                el.disabled = false;
-                el.textContent = 'Ошибка сети';
-            }
-        },
-        async unvote(slug, el) {
-            el.disabled = true;
-            try {
-                const resp = await fetch('{{ route('shop.waitlist.unvote') }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
-                        'Accept': 'application/json',
-                    },
-                    body: JSON.stringify({ slug }),
-                });
-                if (resp.status === 401 || resp.redirected || ! (resp.headers.get('content-type') || '').includes('application/json')) {
-                    window.location.href = '/login';
-                    return;
-                }
-                const data = await resp.json();
-                if (data.ok) {
-                    window.location.reload();
-                } else {
-                    el.disabled = false;
-                }
-            } catch (e) {
-                el.disabled = false;
-            }
-        },
-    };
-}
-</script>
 @endsection

@@ -1,0 +1,35 @@
+H8540 recovery window — offline snapshot receipt
+=================================================
+Taken: 2026-12-16 07:03 +0300, worktree Systema-Sanscriticum-h8540-35545
+Command: NKRYA_CLIENT_SRC=$HOME/Documents/GitHub/SanskritLexicography/RussianTranslation/src \
+  python3 scripts/nkrya_gloss_lint.py lemmas roots --offline
+Context: run-2 live pass concurrently in progress (PID 29518, nohup-detached,
+tee -> nkrya_h8540_live2.log); offline mode raises NkryaOffline before any HTTP,
+so the two passes share the raw cache read-only — no contention, no network.
+
+_evidence block (verbatim from the offline stdout):
+
+ "_evidence": {
+  "cached_keys": 293,
+  "live_lookups": 14,
+  "offline_misses": 836,
+  "http_429_backoffs": 0
+ }
+
+Reading of the counters (verified against sources this window):
+- cached_keys = len(ev.rows): evidence-TSV rows + rows merged in from the raw
+  cache during this pass — NOT the raw-cache file count (~212 files on disk).
+- live_lookups = keys served from the RAW CACHE in offline mode (NkryaOffline
+  raised on true misses; no HTTP possible offline) = 14.
+- offline_misses = 836 — THE exact remaining count for the fail= park record
+  (baseline at PR #2807 was 865).
+- The 4 regenerated lint TSVs committed beside this receipt are this exact
+  snapshot.
+
+Run-2 note: ~2 live lookups/min observed (12 files / 6 min), i.e. well under
+the 5/min account ceiling; ETA for the remaining misses ≈ 7-14 h.
+
+Run-1 death diagnosis (close-report finding): pmset -g log contains ZERO
+"Entering Sleep" events — this Mac never sleeps. Run-1 died 15-12-2026
+19:33 +0300 WITH its parent session (SIGHUP), not by system sleep. All
+relaunches must be nohup-detached with tee capture (run-2 recipe).

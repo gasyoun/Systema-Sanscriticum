@@ -38,7 +38,14 @@
     <h1>Книжный клуб — оплата доставки</h1>
     <p class="lead">Книги уже оплачены вами на planeta. Здесь — только доставка: заполните адрес
         и данные заказа, оплатите доставку, и мы отправим книги.</p>
-    @if (config('features.book_club_shop'))
+    <nav aria-label="Доставка и презентация книги">
+        <ul>
+            <li><a href="https://planeta.ru/campaigns/zazaz/news/147315">Новость о доставке на Planeta</a></li>
+            <li><a href="/aaz">Запись на презентацию</a> · <a href="https://planeta.ru/campaigns/zazaz/news/147314">Анонс на Planeta</a></li>
+        </ul>
+    </nav>
+
+    @if ($showBookShopLink)
         <p class="note">Хотите купить книгу без участия в кампании?
             <a href="{{ route('book-club.shop') }}">Магазин «Книжного клуба»</a>.</p>
     @endif
@@ -123,19 +130,22 @@
                 </div>
             </div>
 
+            @include('book-club.partials.pvz-widget')
+
             <div class="grid">
                 <div class="field">
                     <label for="city">Город *</label>
                     <input type="text" id="city" name="city" required value="{{ old('city') }}">
                 </div>
                 <div class="field">
-                    <label for="postal_code">Почтовый индекс *</label>
-                    <input type="text" id="postal_code" name="postal_code" required value="{{ old('postal_code') }}">
+                    <label for="postal_code">Почтовый индекс</label>
+                    <input type="text" id="postal_code" name="postal_code" value="{{ old('postal_code') }}">
+                    <div class="hint">Нужен при домашнем адресе; при выборе ПВЗ на карте — не обязателен.</div>
                 </div>
             </div>
 
             <div class="field">
-                <label for="address_line">Адрес (ПВЗ Ozon / Яндекс или улица, дом, квартира) *</label>
+                <label for="address_line">Пункт выдачи или адрес (ПВЗ Ozon / Яндекс или улица, дом, квартира) *</label>
                 <input type="text" id="address_line" name="address_line" required value="{{ old('address_line') }}">
             </div>
 
@@ -206,6 +216,7 @@
             var abroad = select.value !== 'RU';
             extra.classList.toggle('visible', abroad);
             btn.textContent = abroad ? 'Отправить заявку на доставку' : 'Перейти к оплате';
+            if (window.__pvzSync) { __pvzSync(!abroad); }
         }
         select.addEventListener('change', sync);
         sync();
