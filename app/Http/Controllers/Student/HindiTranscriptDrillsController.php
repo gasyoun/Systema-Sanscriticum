@@ -8,13 +8,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Services\HindiAttachmentDrills;
+use App\Services\HindiAttachmentTextExtractor;
 use App\Services\HindiProgrammePlaylist;
 use App\Services\HindiTranscriptDrillExtractor;
 use App\Services\HindiTranscriptDrills;
 use App\Support\HindiMySrsDeck;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * H2443 + H2444 — student Hindi drills from transcript and/or lesson files.
@@ -54,6 +57,42 @@ class HindiTranscriptDrillsController extends Controller
             'lessonUrl' => route('student.lesson', [$course->slug, $lesson->id]),
             'playlistEnabled' => (bool) config('features.hindi_programme_playlist', false),
             'srsDeckEnabled' => HindiMySrsDeck::enabled() || $teacherPreview,
+        ]);
+    }
+
+    /**
+     * Раздатка урока. Тот же доступ, что у страницы drills: файл не должен
+     * открываться по прямому /storage без входа и оплаты.
+     */
+    public function handout(
+        Request $request,
+        string $slug,
+        int $lessonId,
+        string $file,
+        HindiTranscriptDrills $transcript,
+        HindiAttachmentTextExtractor $files,
+    ): StreamedResponse {
+        $user = $request->user();
+        abort_unless($user !== null, 403);
+
+        [, $lesson] = $this->resolveLesson($slug, $lessonId);
+        abort_unless($transcript->isHindiLesson($lesson), 404);
+        abort_unless($transcript->userCanAccess($user, $lesson), 404);
+
+        $stored = null;
+        foreach ($files->listedPaths($lesson) as $row) {
+            if (basename($row['path']) === $file) {
+                $stored = $row['path'];
+                break;
+            }
+        }
+        abort_if($stored === null, 404);
+
+        $diskName = $files->diskFor($stored);
+        abort_if($diskName === null, 404);
+
+        return Storage::disk($diskName)->response($stored, $file, [
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
