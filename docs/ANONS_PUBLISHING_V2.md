@@ -59,7 +59,7 @@ Validation is fail-closed: relative asset paths, UTM inside `cta_url`, a caption
 | `php artisan anons:ops archive-search --query="осенний"` | Find evergreen assets without rescanning Telegram |
 | `php artisan anons:plan-occasions [--kind=…] [--json]` | Шаг 0 минта кампании: отбор поводов анонса по виду занятия — `обзорное \| разовое \| обычное`, без флага все виды (H6329) |
 
-HTTP API (auth:sanctum personal token): `POST /api/anons` (draft/validate), `POST /api/anons/preview`, `POST /api/anons/publish`, `GET /api/anons/{key}`, `POST /api/anons/{key}/metrics`, `POST /api/anons/{key}/rollback`.
+HTTP API (auth:sanctum personal token of an admin-like user; `manifest_path` is CLI-only): `POST /api/anons` (draft/validate), `POST /api/anons/preview`, `POST /api/anons/publish`, `GET /api/anons/{key}`, `POST /api/anons/{key}/metrics`, `POST /api/anons/{key}/rollback`.
 
 ## Safe staging procedure (no private test account configured yet)
 

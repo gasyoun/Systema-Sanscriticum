@@ -283,11 +283,21 @@
              return text.toLowerCase().includes(this.searchQuery.toLowerCase());
          },
 
+         escapeHtml(text) {
+             return String(text)
+                 .replace(/&/g, '\x26amp;')
+                 .replace(/</g, '\x26lt;')
+                 .replace(/>/g, '\x26gt;')
+                 .replace(/\x22/g, '\x26quot;')
+                 .replace(/'/g, '\x26#39;');
+         },
+
          highlight(text) {
-             if (this.searchQuery === '') return text;
-             let safeQuery = this.searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+             const escaped = this.escapeHtml(text);
+             if (this.searchQuery === '') return escaped;
+             let safeQuery = this.escapeHtml(this.searchQuery).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
              let regex = new RegExp(`(${safeQuery})`, 'gi');
-             return text.replace(regex, '<mark class=\'bg-yellow-300 text-yellow-900 rounded px-1 shadow-sm font-bold\'>$1</mark>');
+             return escaped.replace(regex, '<mark class=\'bg-yellow-300 text-yellow-900 rounded px-1 shadow-sm font-bold\'>$1</mark>');
          },
 
          seekTo(sec) {

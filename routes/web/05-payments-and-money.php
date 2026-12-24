@@ -197,6 +197,12 @@ Route::get('/admin/lesson-materials/transcripts', function (TranscriptArchiver $
 Route::get('/admin/lessons/{lesson}/transcript', function (Lesson $lesson) {
     abort_unless(RoleGate::any(Roles::ADMIN, Roles::TEACHER), 403);
 
+    $user = auth()->user();
+    if ($user?->isTeacher()) {
+        $lesson->loadMissing('course.teachers');
+        abort_unless($lesson->course?->isTaughtBy($user->teacher_id) === true, 403);
+    }
+
     $path = (string) $lesson->transcript_file;
     // Абсолютный URL опубликованной лекции — не наш файл (как в GatedAssetController).
     abort_if($path === '' || preg_match('#^https?://#i', $path) === 1 || str_starts_with($path, '/'), 404);
