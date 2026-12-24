@@ -28,10 +28,10 @@
     <div class="container mx-auto px-4 max-w-3xl py-10 md:py-14">
 
         {{-- Хлебная крошка --}}
-        <nav class="mb-6 text-sm text-gray-500">
+        <nav aria-label="Хлебные крошки" class="mb-6 text-sm text-gray-500">
             <a href="{{ url('/') }}" class="hover:text-brand transition-colors">Главная</a>
             <span class="mx-2 text-gray-300">/</span>
-            <span class="text-gray-700">Почему проверяет человек</span>
+            <span class="text-gray-700" aria-current="page">Почему проверяет человек</span>
         </nav>
 
         <h1 class="text-2xl md:text-3xl font-extrabold text-[#101010] leading-tight mb-4">
