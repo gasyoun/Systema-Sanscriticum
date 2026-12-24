@@ -80,6 +80,36 @@ class HindiAttachmentDrillsTest extends TestCase
             ->assertJson(['ok' => true, 'item_id' => $translate['id']]);
     }
 
+    public function test_handout_download_requires_lesson_access_and_reads_private_disk(): void
+    {
+        config([
+            'features.hindi_attachment_drills' => true,
+            'features.hindi_transcript_drills' => false,
+        ]);
+        [$user, $course, $lesson] = $this->seedHindiLesson();
+        $path = 'lesson_materials/private-handout.txt';
+        Storage::fake('local');
+        Storage::disk('local')->put($path, 'private handout body');
+        $lesson->forceFill(['attachments' => [$path]])->saveQuietly();
+
+        $url = route('student.lesson.handout', [$course->slug, $lesson->id, 'private-handout.txt']);
+
+        $this->get($url)->assertRedirect(route('login'));
+
+        $this->actingAs(User::factory()->create())
+            ->get($url)
+            ->assertNotFound();
+
+        $this->actingAs($user)
+            ->get($url)
+            ->assertOk()
+            ->assertHeader('content-disposition');
+
+        $this->actingAs($user)
+            ->get(route('student.lesson.handout', [$course->slug, $lesson->id, 'other.txt']))
+            ->assertNotFound();
+    }
+
     public function test_malformed_attachment_entries_do_not_break_drill_page(): void
     {
         config([
@@ -120,7 +150,10 @@ class HindiAttachmentDrillsTest extends TestCase
             ->filter('[data-testid="hindi-attachment-handout-link"]');
         $this->assertCount(2, $links);
         $this->assertSame(
-            [asset('storage/'.$first), asset('storage/'.$second)],
+            [
+                route('student.lesson.handout', [$course->slug, $lesson->id, basename($first)]),
+                route('student.lesson.handout', [$course->slug, $lesson->id, basename($second)]),
+            ],
             $links->each(fn (Crawler $link): ?string => $link->attr('href'))
         );
         $this->assertSame([
