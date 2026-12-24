@@ -159,11 +159,11 @@
                 <button @click="prevPage" 
                         :disabled="page === 1"
                         :class="page === 1 ? 'opacity-50 cursor-not-allowed text-gray-400 border-gray-200' : 'text-gray-700 hover:text-white hover:bg-[#101010] hover:border-[#101010] border-gray-300'"
-                        class="w-10 h-10 flex items-center justify-center rounded-full border transition-all bg-white shadow-sm">
+                        class="w-10 h-10 shrink-0 flex items-center justify-center rounded-full border transition-all bg-white shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
                 </button>
 
-                <div class="flex gap-2">
+                <div class="flex min-w-0 flex-wrap justify-center gap-2">
                     <template x-for="p in totalPages" :key="p">
                         <button @click="page = p"
                                 :class="page === p ? 'bg-brand text-white border-brand shadow-[0_4px_10px_rgba(232,92,36,0.3)]' : 'bg-white text-gray-700 border-gray-300 hover:bg-[#101010] hover:border-[#101010] hover:text-white'"
@@ -176,7 +176,7 @@
                 <button @click="nextPage" 
                         :disabled="page === totalPages"
                         :class="page === totalPages ? 'opacity-50 cursor-not-allowed text-gray-400 border-gray-200' : 'text-gray-700 hover:text-white hover:bg-[#101010] hover:border-[#101010] border-gray-300'"
-                        class="w-10 h-10 flex items-center justify-center rounded-full border transition-all bg-white shadow-sm">
+                        class="w-10 h-10 shrink-0 flex items-center justify-center rounded-full border transition-all bg-white shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
                 </button>
             </div>
