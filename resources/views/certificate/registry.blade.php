@@ -32,9 +32,9 @@
                 </a>
             @endforeach
 
-            <form method="GET" action="{{ route('certificate.registry') }}" class="flex flex-wrap items-center gap-2 ml-auto">
+            <form method="GET" action="{{ route('certificate.registry') }}" class="flex min-w-0 max-w-full flex-wrap items-center gap-2 ml-auto">
                 <input type="hidden" name="sort" value="{{ $sort }}">
-                <select name="course" aria-label="Курс" class="bg-[#111622] border border-[#1F2636] text-slate-300 text-sm rounded-xl px-3 py-2">
+                <select name="course" aria-label="Курс" class="min-w-0 max-w-full bg-[#111622] border border-[#1F2636] text-slate-300 text-sm rounded-xl px-3 py-2">
                     <option value="">Все курсы</option>
                     @foreach($courses as $course)
                         <option value="{{ $course->slug }}" @selected($filters['course'] === $course->slug)>{{ $course->title }}</option>
