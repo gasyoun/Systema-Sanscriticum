@@ -93,10 +93,10 @@
   if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
 
   if (!window.MatchExercise || typeof window.MatchExercise.mount !== "function") {
-    var status = document.getElementById("match-load-status");
+    var loadStatus = document.getElementById("match-load-status");
     var retry = document.getElementById("match-retry");
-    status.textContent = localize("loadFailed");
-    status.hidden = false;
+    loadStatus.textContent = localize("loadFailed");
+    loadStatus.hidden = false;
     retry.textContent = localize("retry");
     retry.hidden = false;
     retry.addEventListener("click", function () { window.location.reload(); });
