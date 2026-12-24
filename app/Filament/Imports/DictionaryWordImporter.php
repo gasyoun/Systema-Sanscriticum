@@ -16,7 +16,15 @@ class DictionaryWordImporter extends Importer
         return [
             ImportColumn::make('dictionary_id')
                 ->requiredMapping()
-                ->numeric()
+                ->castStateUsing(static function (mixed $state): mixed {
+                    // Keep exact whole-number spreadsheet spellings without stripping
+                    // punctuation or text from a malformed dictionary ID.
+                    if (! is_string($state) || preg_match('/\A\+?([0-9]+)(?:\.0+)?\z/', $state, $parts) !== 1) {
+                        return $state;
+                    }
+
+                    return ltrim($parts[1], '0') ?: '0';
+                })
                 ->rules(['required', 'integer']),
             ImportColumn::make('devanagari')
                 ->label('Деванагари (Скрипт)'),
