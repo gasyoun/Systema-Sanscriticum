@@ -1,4 +1,4 @@
-_Created: 23-09-2026 · Last updated: 23-12-2026 (sheet 8 cut — the strict-rare tail generation pass: 2 rule-7 cards, vote pending; §sheet-8 detail in the history companion; executor OxAlpha GLM 5.3 Flash `zai-coding-plan/glm-5.3-flash`)_
+_Created: 23-09-2026 · Last updated: 24-12-2026 (sheet 8 voted 23-12-2026 — 2 approve / 0 reject / 0 defer — and applied 24-12-2026: WhitneyRoots #128 + fixture/lint regen, delta exactly 2 rows; §sheet-8 detail in the history companion; executor OxAlpha GLM 5.3 Flash `zai-coding-plan/glm-5.3-flash`)_
 
 # НКРЯ-линт русских переводов в колодах для начинающих: отчёт первого прохода (H5285)
 
