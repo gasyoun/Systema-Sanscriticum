@@ -35,7 +35,7 @@ final class MembershipPublicFeed
     /** @return Collection<int,array<string,mixed>> */
     private function membershipOffers(): Collection
     {
-        $course = Course::query()->where('slug', (string) config('membership.club.course_slug', 'club'))->first();
+        $course = Course::query()->where('slug', (string) config('membership.club.course_slug', 'club'))->first(['id', 'title', 'slug']);
         if (! $course) {
             return collect();
         }
@@ -88,7 +88,7 @@ final class MembershipPublicFeed
                 ->where('is_active', true)
                 ->whereNull('membership_months')
                 ->orderBy('price')])
-            ->get()
+            ->get(['id', 'title', 'slug'])
             ->flatMap(function (Course $course): Collection {
                 $group = $course->groups
                     ->filter(fn (Group $candidate): bool => $candidate->effectiveStartDate() !== null)
