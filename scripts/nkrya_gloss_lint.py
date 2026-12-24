@@ -44,6 +44,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -292,7 +293,8 @@ def is_name(token, lem):
 
 def lint_gloss(gloss, lem, ev):
     """Return a dict of lint fields for one gloss string."""
-    g = (gloss or "").strip()
+    # Analyse canonical Cyrillic spellings without changing the source gloss.
+    g = unicodedata.normalize("NFC", (gloss or "").strip())
     out = {"status": "", "flags": [], "gloss_lemma": "", "tokens": [], "min_cat": None,
            "rare_lemmas": []}
     if not g:
