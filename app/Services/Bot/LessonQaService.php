@@ -171,7 +171,15 @@ final class LessonQaService
     {
         $text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
 
-        return mb_strlen($text) <= $maxChars ? $text : rtrim(mb_substr($text, 0, $maxChars)).'…';
+        if (mb_strlen($text) <= $maxChars) {
+            return $text;
+        }
+
+        // Do not turn a quoted Sanskrit letter into a different form by
+        // cutting off its combining marks. Keep the existing codepoint cap.
+        $prefix = grapheme_extract($text, $maxChars, GRAPHEME_EXTR_MAXCHARS);
+
+        return rtrim($prefix === false ? mb_substr($text, 0, $maxChars) : $prefix).'…';
     }
 
     private function pinKey(User $user): string
