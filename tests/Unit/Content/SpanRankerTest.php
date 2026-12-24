@@ -34,6 +34,18 @@ class SpanRankerTest extends TestCase
         $this->assertGreaterThan(0, count($ranked));
     }
 
+    public function test_picks_the_highest_scoring_spans_and_returns_them_in_playback_order(): void
+    {
+        $intro = ['start_seconds' => 0, 'end_seconds' => 12, 'title' => 'Вступление'];
+        $earlier = ['start_seconds' => 100, 'end_seconds' => 160, 'title' => 'Спряжение'];
+        $strongest = ['start_seconds' => 240, 'end_seconds' => 300, 'title' => 'Разбор падежей и склонений с примерами'];
+        $closing = ['start_seconds' => 390, 'end_seconds' => 400, 'title' => 'Итоги'];
+        $spans = [$intro, $earlier, $strongest, $closing];
+
+        $this->assertSame([$strongest], SpanRanker::rank($spans, 1));
+        $this->assertSame([$earlier, $strongest], SpanRanker::rank($spans, 2));
+    }
+
     public function test_default_n_is_five_from_config(): void
     {
         config(['content.clip_rank_n' => 3]);
