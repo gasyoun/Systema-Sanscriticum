@@ -25,7 +25,11 @@
     <form wire:submit="submit" class="mt-6 space-y-6">
         @foreach ($questions as $index => $question)
             @php($qid = $question['id'])
-            <fieldset class="rounded-xl bg-white p-4 ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">
+            @php($errorId = 'mastery-error-'.$this->getId().'-'.$qid)
+            <fieldset
+                class="rounded-xl bg-white p-4 ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10"
+                @error('answers.'.$qid) aria-describedby="{{ $errorId }}" @enderror
+            >
                 <legend class="text-sm font-semibold text-gray-900 dark:text-white">
                     {{ $index + 1 }}. {{ $question['prompt'] }}
                 </legend>
@@ -38,7 +42,7 @@
                     @endforeach
                 </div>
                 @error('answers.'.$qid)
-                    <p class="mt-2 text-sm text-danger-600">{{ $message }}</p>
+                    <p id="{{ $errorId }}" class="mt-2 text-sm text-danger-600">{{ $message }}</p>
                 @enderror
 
                 @if ($result)
