@@ -21,6 +21,11 @@ class EditCourse extends EditRecord
         return $data;
     }
 
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        return CourseResource::withoutAdminFamilyField($data);
+    }
+
     protected function afterSave(): void
     {
         CourseResource::syncCoTeachers($this->record, $this->data['co_teachers'] ?? []);
