@@ -58,6 +58,6 @@ class UnissuedCertificatesEmptyFiltersTest extends TestCase
         Livewire::test(UnissuedCertificates::class)
             ->filterTable('document_type', 'certificate')
             ->assertSuccessful()
-            ->assertSee('Невыданных документов нет');
+            ->assertSee('По выбранным условиям ничего не найдено');
     }
 }
