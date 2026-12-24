@@ -2,9 +2,11 @@
 
 @section('title', 'Гид преподавателя — бот «Почтальон» в чате группы | ОРС')
 @section('meta_description', 'Как управлять ботом @zapisi_ORSbot в учебном чате обычными фразами: остановить («стоп»), каникулы, отмена и перенос занятий. Кнопки, права, частые вопросы.')
+@section('og_title', $__env->yieldContent('title'))
+@section('og_description', $__env->yieldContent('meta_description'))
 
 @section('content')
-<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<main class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
 
     <div class="bg-white rounded-3xl border border-brand/15 shadow-sm p-6 md:p-8 mb-8 text-center">
         @if ($html === null)
@@ -33,7 +35,7 @@
         </div>
     @endif
 
-</div>
+</main>
 @endsection
 
 @push('styles')
