@@ -35,6 +35,7 @@ final class QuotePolicy
 
     public static function sentenceCount(string $text): int
     {
-        return preg_match_all('/[.!?]+/u', trim($text));
+        // Treat Sanskrit danda/double danda like the existing runs of end punctuation.
+        return preg_match_all('/[.!?\x{0964}\x{0965}]+/u', trim($text));
     }
 }
