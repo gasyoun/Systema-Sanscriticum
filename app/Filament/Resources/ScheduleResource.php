@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Actions\RemindPaymentInChatAction;
 use App\Filament\Resources\ScheduleResource\Pages;
 use App\Models\Course;
+use App\Models\Group;
 use App\Models\Schedule;
 use App\Services\ClassAttendanceService;
 use App\Services\OpenLessonCards\OpenLessonCardBuilder;
@@ -164,13 +165,65 @@ class ScheduleResource extends Resource
                         ->rule(fn () => Course::teacherCourseValidationRule())
                         ->searchable()
                         ->preload()
+                        ->live()
+                        ->afterStateUpdated(fn (Forms\Set $set) => $set('group_id', null))
                         ->placeholder('Без привязки')
                         ->required(fn (): bool => (bool) auth()->user()?->isTeacher())
                         ->helperText('Преподаватель видит и правит только события своих курсов.'),
 
                     Forms\Components\Select::make('group_id')
-                        ->relationship('group', 'name')
+                        ->relationship(
+                            name: 'group',
+                            titleAttribute: 'name',
+                            modifyQueryUsing: function (Builder $query, Forms\Get $get): void {
+                                $courseId = $get('course_id');
+                                $user = auth()->user();
+
+                                if ($courseId) {
+                                    $query->whereHas('courses', fn (Builder $course) => $course->whereKey($courseId));
+                                    if ($user?->isTeacher()) {
+                                        $query->whereHas('courses', fn (Builder $course) => $course->forTeacher($user->teacher_id));
+                                    }
+
+                                    return;
+                                }
+
+                                // Пустая группа открывает занятие всем ученикам.
+                                // Преподаватель выбирает группу своего курса.
+                                if ($user?->isTeacher()) {
+                                    $query->whereRaw('1 = 0');
+                                }
+                            },
+                        )
                         ->label('Для группы (Пусто = для всех)')
+                        ->helperText(fn (): ?string => auth()->user()?->isTeacher()
+                            ? 'Выберите группу своего курса. Пустая группа открывает занятие всем ученикам.'
+                            : null)
+                        ->required(fn (): bool => auth()->user()?->isTeacher() === true)
+                        ->rule(fn (Forms\Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                            $user = auth()->user();
+                            if (! $user?->isTeacher()) {
+                                return;
+                            }
+
+                            if ($value === null || $value === '') {
+                                $fail('Выберите группу курса.');
+
+                                return;
+                            }
+
+                            $courseId = $get('course_id');
+                            $belongs = filled($courseId) && Group::query()
+                                ->whereKey($value)
+                                ->whereHas('courses', fn (Builder $course) => $course
+                                    ->whereKey($courseId)
+                                    ->forTeacher($user->teacher_id))
+                                ->exists();
+
+                            if (! $belongs) {
+                                $fail('Эта группа не относится к выбранному курсу.');
+                            }
+                        })
                         ->searchable()
                         ->preload(),
 
