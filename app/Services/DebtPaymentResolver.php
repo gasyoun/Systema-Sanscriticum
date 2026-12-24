@@ -26,6 +26,12 @@ use Illuminate\Support\Collection;
  */
 class DebtPaymentResolver
 {
+    /** На сколько дней вперёд студент может сам отсрочить платёж по плоскому долгу. */
+    public const SELF_DEFER_MAX_DAYS = 14;
+
+    /** Дата по умолчанию в форме отсрочки (пользователь может её изменить). */
+    private const SELF_DEFER_DEFAULT_DAYS = 7;
+
     /**
      * @param  object  $debt  строка из StudentDebtsService::forUser()
      * @return array{
@@ -37,6 +43,7 @@ class DebtPaymentResolver
      *   blocks?: list<array{number: int, title: string, url: string, amount: float}>,
      *   unpriced_blocks?: list<int>,
      *   club_gate?: array{message: string, url: string, blocks: list<int>, whole: bool}|null,
+     *   self_defer?: array{url: string, amount: float, min_date: string, max_date: string, default_date: string}|null,
      * }
      */
     public function optionsFor(object $debt, ?User $user = null): array
@@ -253,6 +260,33 @@ class DebtPaymentResolver
             ];
         }
 
+        // Самостоятельная отсрочка плоского долга: только для тарифного
+        // долга за ОДИН блок (оплата одиночного обещания открывает ровно один
+        // блок; многоблочный долг — через бандл/куратора), только когда есть
+        // реальный block-тариф (его цена — ровно то, что заплатит checkout:
+        // персональная скидка, докупка и депозит уже учтены в
+        // calculateFinalPriceForUser; debt_amount эти скидки не видит), без
+        // активного обещания и клубного гейта, не для «неблагонадёжных».
+        // Создаёт обещание контроллер — резолвер только показывает форму.
+        $selfDefer = null;
+        $selfDeferAmount = count($blockOptions) === 1 ? (float) $blockOptions[0]['amount'] : 0.0;
+        if (config('features.student_self_deferral')
+            && $type === 'tariff'
+            && count($debtBlocks) === 1
+            && count($blockOptions) === 1
+            && $clubGate === null
+            && ! ($user?->is_unreliable ?? false)
+            && $selfDeferAmount > 0) {
+            $today = now()->startOfDay();
+            $selfDefer = [
+                'url' => route('student.debt.course.self-defer', $courseId),
+                'amount' => $selfDeferAmount,
+                'min_date' => $today->copy()->addDay()->toDateString(),
+                'max_date' => $today->copy()->addDays(self::SELF_DEFER_MAX_DAYS)->toDateString(),
+                'default_date' => $today->copy()->addDays(self::SELF_DEFER_DEFAULT_DAYS)->toDateString(),
+            ];
+        }
+
         return [
             'type' => $type,
             'full' => $full,
@@ -260,6 +294,7 @@ class DebtPaymentResolver
             'unpriced_blocks' => $unpriced,
             'bundle' => $bundle,
             'club_gate' => $clubGate,
+            'self_defer' => $selfDefer,
         ];
     }
 }

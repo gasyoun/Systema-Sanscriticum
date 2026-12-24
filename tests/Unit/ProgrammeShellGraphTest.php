@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Services\HindiProgrammePlaylist;
 use App\Services\ProgrammeShellGraph;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -51,11 +52,24 @@ class ProgrammeShellGraphTest extends TestCase
         $a->refresh();
         $b->refresh();
 
-        $started = microtime(true);
-        $ids = app(ProgrammeShellGraph::class)->walkFrom($b)->pluck('id')->all();
-        $elapsed = microtime(true) - $started;
+        // This two-course cycle has only one unloaded predecessor. Fail on
+        // repeated reads during the walk, independent of database latency.
+        $db = DB::connection();
+        $fromCourses = 'from '.strtolower($db->getQueryGrammar()->wrapTable('courses'));
+        $reads = 0;
+        $walking = true;
+        $db->beforeExecuting(static function (string $sql) use ($fromCourses, &$reads, &$walking): void {
+            if ($walking && str_contains(strtolower($sql), $fromCourses)) {
+                self::assertLessThanOrEqual(1, ++$reads, 'cycle must not revisit courses already in the walk');
+            }
+        });
 
-        $this->assertLessThan(1.0, $elapsed, 'cycle walk must terminate quickly');
+        try {
+            $ids = app(ProgrammeShellGraph::class)->walkFrom($b)->pluck('id')->all();
+        } finally {
+            $walking = false;
+        }
+
         $this->assertCount(2, $ids);
         $this->assertSame(array_values(array_unique($ids)), $ids);
         $this->assertEqualsCanonicalizing([$a->id, $b->id], $ids);
