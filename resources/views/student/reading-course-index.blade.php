@@ -23,8 +23,8 @@
         @foreach($packs as $entry)
             <li>
                 <a href="{{ route('student.reading.course.pack', [$course, $entry['slug']]) }}"
-                   class="flex items-baseline justify-between gap-4 px-4 py-3 rounded-xl bg-[#161b28] border border-gray-700/60 hover:border-brand/50 transition-colors">
-                    <span class="text-gray-200">
+                   class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 rounded-xl bg-[#161b28] border border-gray-700/60 hover:border-brand/50 transition-colors">
+                    <span class="min-w-0 text-gray-200 wrap-anywhere">
                         @if(count($packs) > 1)
                             <span class="text-gray-400 mr-2">{{ $entry['position'] }}.</span>
                         @endif
