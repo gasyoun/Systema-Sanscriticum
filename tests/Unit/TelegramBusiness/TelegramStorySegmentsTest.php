@@ -34,4 +34,17 @@ final class TelegramStorySegmentsTest extends TestCase
         self::assertTrue(TelegramStorySegments::isTruncated(601));
         self::assertFalse(TelegramStorySegments::isTruncated(600));
     }
+
+    public function test_segment_and_truncation_boundaries_use_the_same_millisecond_precision(): void
+    {
+        $fullParts = [
+            ['offset' => 0, 'duration' => 60.0],
+            ['offset' => 60, 'duration' => 60.0],
+        ];
+
+        self::assertSame($fullParts, TelegramStorySegments::plan(120.0004));
+        self::assertSame([...$fullParts, ['offset' => 120, 'duration' => 0.001]], TelegramStorySegments::plan(120.0006));
+        self::assertFalse(TelegramStorySegments::isTruncated(600.0004));
+        self::assertTrue(TelegramStorySegments::isTruncated(600.0006));
+    }
 }
