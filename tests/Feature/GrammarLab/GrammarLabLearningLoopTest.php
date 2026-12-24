@@ -155,6 +155,33 @@ class GrammarLabLearningLoopTest extends GrammarLabTestCase
         $this->assertSame(1, GrammarLabSrsDeck::deckFor($user)->cards()->count());
     }
 
+    public function test_mastery_state_is_localized_on_topic_and_practice_pages(): void
+    {
+        $this->enableLab();
+        $this->importFixture();
+        $exercise = GrammarExercise::query()->where('exercise_id', 'ex:grammar-lab:ablaut-grades')->firstOrFail();
+        $user = $this->entitledStudent();
+
+        foreach ([
+            GrammarMastery::UNSEEN => 'Не изучено',
+            GrammarMastery::LEARNING => 'В процессе',
+            GrammarMastery::MASTERED => 'Освоено',
+        ] as $state => $label) {
+            GrammarMastery::query()->updateOrCreate([
+                'user_id' => $user->id,
+                'topic_id' => $exercise->topic_id,
+            ], ['state' => $state]);
+            foreach (['/dvaram/grammar-lab/t/ablaut-grades', '/dvaram/grammar-lab/t/ablaut-grades/practice'] as $url) {
+                $this->actingAs($user)->get($url)
+                    ->assertOk()
+                    ->assertSee('Освоение: '.$label)
+                    ->assertDontSee('Освоение: '.$state);
+            }
+            $this->assertDatabaseHas('grammar_mastery', ['user_id' => $user->id, 'topic_id' => $exercise->topic_id, 'state' => $state]);
+        }
+        $this->assertDatabaseCount('grammar_attempts', 0);
+    }
+
     public function test_interpretive_cannot_be_forced_visible_without_approval(): void
     {
         $this->importFixture();

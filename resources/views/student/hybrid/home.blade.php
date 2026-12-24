@@ -26,7 +26,7 @@
         <h2 class="text-3xl md:text-4xl font-extrabold text-[#101010] tracking-tight mb-1">
             Добро пожаловать, {{ auth()->user()->name }}!
         </h2>
-        <p class="text-gray-500 text-base">{{ now()->timezone(config('app.timezone'))->translatedFormat('l, d F') }}</p>
+        <p class="text-gray-500 text-base">{{ now(auth()->user()->effectiveTimezone() ?? config('app.timezone'))->translatedFormat('l, d F') }}</p>
         <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
             {{-- H4463: повторный показ welcome-тура (тот же гейт, что у партиала) --}}
             @if (config('features.cabinet_tour') && ! \App\Support\Impersonation::isActive())
@@ -66,6 +66,8 @@
     @unless ($suppressOffers)
         @include('student.partials.guest-seats')
     @endunless
+
+    @include('student.partials.guest-recordings')
 
     @include('student.partials.hindi-programme-playlist-card', ['hindiPlaylist' => $hindiPlaylist ?? null])
 
@@ -219,6 +221,7 @@
                     @endif
                 </div>
                 <a href="{{ route('student.course', $course->slug) }}"
+                   aria-label="Открыть курс: {{ $course->title }}"
                    class="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 text-sm font-bold text-gray-700 hover:border-brand hover:text-brand">
                     Открыть курс
                 </a>

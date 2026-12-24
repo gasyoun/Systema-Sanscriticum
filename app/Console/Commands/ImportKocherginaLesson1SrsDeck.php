@@ -152,7 +152,14 @@ class ImportKocherginaLesson1SrsDeck extends Command
         }
 
         $rows = [];
+        $rowNumber = 1; // Header is the first CSV record.
         while (($raw = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+            $rowNumber++;
+            if (count($raw) > 2) {
+                fclose($handle);
+
+                throw new RuntimeException("Unexpected column count in {$path} at CSV row {$rowNumber} — expected col_a,col_b");
+            }
             $iast = trim((string) ($raw[0] ?? ''));
             $gloss = trim((string) ($raw[1] ?? ''));
             if ($iast === '') {

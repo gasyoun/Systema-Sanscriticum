@@ -2,13 +2,15 @@
 
 @section('title', 'Как сдавать домашние задания — FAQ')
 @section('meta_description', 'Инструкция для учеников ОРС: где сдавать ДЗ в кабинете, лимиты файлов, статусы, как исправить ошибочный файл.')
+@section('og_title', 'Как сдавать домашние задания — FAQ')
+@section('og_description', 'Инструкция для учеников ОРС: где сдавать ДЗ в кабинете, лимиты файлов, статусы, как исправить ошибочный файл.')
 
 @push('head')
     <meta name="robots" content="index, follow">
 @endpush
 
 @section('content')
-<div class="container mx-auto px-4 max-w-3xl py-10 md:py-14 font-nunito">
+<main class="container mx-auto px-4 max-w-3xl py-10 md:py-14 font-nunito">
 
     <nav class="mb-6 text-sm text-gray-500">
         <a href="{{ url('/') }}" class="hover:text-brand transition-colors">Главная</a>
@@ -65,9 +67,9 @@
         </figure>
     </div>
     <figure class="mb-3">
-        <video src="{{ asset('images/faq/dz-example-phone.mp4') }}" controls playsinline preload="none"
+        <video src="{{ asset('images/faq/dz-example-phone.mp4') }}" controls playsinline preload="none" aria-labelledby="homework-demo-video-caption"
                class="w-full max-w-[300px] mx-auto rounded-2xl border border-gray-200 shadow-sm"></video>
-        <figcaption class="text-sm text-gray-500 mt-2 text-center">
+        <figcaption id="homework-demo-video-caption" class="text-sm text-gray-500 mt-2 text-center">
             Видео: заполняем форму с телефона
         </figcaption>
     </figure>
@@ -100,21 +102,22 @@
     <h2 class="text-xl font-bold text-gray-900 mb-3">Статусы</h2>
     <div class="overflow-hidden rounded-2xl border border-gray-200 mb-8 bg-white shadow-sm">
         <table class="w-full text-sm">
+            <caption class="sr-only">Статусы домашних заданий</caption>
             <tbody class="divide-y divide-gray-100">
                 <tr class="bg-gray-50/80">
-                    <td class="px-2 py-3 sm:px-4 font-bold text-gray-800">Черновик</td>
+                    <th scope="row" class="px-2 py-3 sm:px-4 font-bold text-gray-800 text-left">Черновик</th>
                     <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">Сохранили, но еще не отправили</td>
                 </tr>
                 <tr>
-                    <td class="px-2 py-3 sm:px-4 font-bold text-blue-700">На проверке</td>
+                    <th scope="row" class="px-2 py-3 sm:px-4 font-bold text-blue-700 text-left">На проверке</th>
                     <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">У куратора; можно дописать или удалить свой ошибочный файл</td>
                 </tr>
                 <tr class="bg-gray-50/80">
-                    <td class="px-2 py-3 sm:px-4 font-bold text-red-700">На доработку</td>
+                    <th scope="row" class="px-2 py-3 sm:px-4 font-bold text-red-700 text-left">На доработку</th>
                     <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">Прочитайте замечания и отправьте снова</td>
                 </tr>
                 <tr>
-                    <td class="px-2 py-3 sm:px-4 font-bold text-emerald-700">Принято</td>
+                    <th scope="row" class="px-2 py-3 sm:px-4 font-bold text-emerald-700 text-left">Принято</th>
                     <td class="px-2 py-3 sm:px-4 text-gray-600 wrap-anywhere">Зачтено — менять нельзя</td>
                 </tr>
             </tbody>
@@ -153,5 +156,5 @@
             <i class="fas fa-arrow-right text-xs"></i>
         </a>
     </p>
-</div>
+</main>
 @endsection

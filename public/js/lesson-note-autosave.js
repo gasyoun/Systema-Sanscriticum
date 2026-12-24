@@ -57,12 +57,17 @@
         var savedAt = null;
         var timer = null;
         var inFlight = false;
+        var pendingText = null;
         var queued = false;
         var lastError = null;
+        var confirmationNeeded = false;
         var destroyed = false;
 
         function isDirty() {
-            return getText() !== lastSaved;
+            // Undo can return to lastSaved while a different value is still
+            // on its way to the server. Keep the navigation guard until the
+            // pending write has settled and the intended text is confirmed.
+            return confirmationNeeded || getText() !== lastSaved || (inFlight && pendingText !== lastSaved);
         }
 
         function emit() {
@@ -115,11 +120,12 @@
                 return Promise.resolve(false);
             }
             var snapshot = getText();
-            if (snapshot === lastSaved && !lastError) {
+            if (snapshot === lastSaved && !lastError && !confirmationNeeded) {
                 emit();
                 return Promise.resolve(true);
             }
             inFlight = true;
+            pendingText = snapshot;
             lastError = null;
             emit();
 
@@ -140,8 +146,10 @@
                         if (res && res.ok) {
                             lastSaved = snapshot;
                             savedAt = now();
+                            confirmationNeeded = false;
                         } else {
                             lastError = { status: res && res.status ? res.status : 0 };
+                            confirmationNeeded = true;
                         }
                         settle();
                     },
@@ -151,6 +159,7 @@
                         }
                         // Сетевой сбой: текст не трогаем, остаётся dirty.
                         lastError = { status: 0 };
+                        confirmationNeeded = true;
                         settle();
                     }
                 );
@@ -158,6 +167,7 @@
 
         function settle() {
             inFlight = false;
+            pendingText = null;
             // После успеха: если за время полёта снова набирали текст —
             // немедленно отправляем свежий. После ошибки авто-ретраев нет
             // (не долбим мёртвую сеть/419): ждём ввода или кнопку «Повторить».
@@ -224,9 +234,14 @@
                 body: body.toString(),
                 credentials: 'same-origin',
             }).then(function (res) {
-                // 2xx (в т.ч. JSON {saved:true}) — успех; 419/403/422/5xx —
-                // неуспех, текст остаётся dirty.
-                return { ok: res.ok, status: res.status };
+                // The note endpoint acknowledges autosave with JSON {saved:true}.
+                // A redirected login page or other 2xx response cannot confirm a write.
+                if (!res.ok || res.redirected) return { ok: false, status: res.status };
+                return res.json().then(function (data) {
+                    return { ok: !!(data && data.saved === true), status: res.status };
+                }, function () {
+                    return { ok: false, status: res.status };
+                });
             });
         }
 

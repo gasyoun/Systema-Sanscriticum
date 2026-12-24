@@ -15,16 +15,15 @@ function hindiKostinaDictDrills() {
             body.append('_token', this.csrf);
             body.append('item_id', itemId);
             body.append('answer', answer);
-            const res = await fetch(this.checkUrl, {
+            const data = await fetch(this.checkUrl, {
                 method: 'POST',
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf },
                 body,
-            });
-            if (!res.ok) {
+            }).then(res => res.ok ? res.json() : null).catch(() => null);
+            if (typeof data?.ok !== 'boolean') {
                 this.results[itemId] = { status: 'err', message: 'Не удалось проверить. Попробуйте еще раз.' };
                 return;
             }
-            const data = await res.json();
             this.results[itemId] = data.ok
                 ? { status: 'ok', message: 'Верно' }
                 : { status: 'err', message: data.correct_answer ? ('Неверно. Правильно: ' + data.correct_answer) : 'Неверно' };
@@ -92,7 +91,7 @@ function hindiKostinaDictDrills() {
                     Перевод
                 @endif
             </div>
-            <p class="text-lg font-bold text-gray-900 mb-4 leading-snug">{{ $item['prompt'] }}</p>
+            <p id="hindi-drill-prompt-{{ $item['id'] }}" class="text-lg font-bold text-gray-900 mb-4 leading-snug">{{ $item['prompt'] }}</p>
 
             @if($item['type'] === 'vocab_pick' && !empty($item['choices']))
                 <div class="flex flex-wrap gap-2 mb-3">
@@ -112,6 +111,7 @@ function hindiKostinaDictDrills() {
                            autocomplete="off"
                            class="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold focus:ring-2 focus:ring-brand outline-none"
                            data-testid="hindi-drill-answer"
+                           aria-labelledby="hindi-drill-prompt-{{ $item['id'] }}"
                            placeholder="Ответ">
                     <button type="submit"
                             class="px-5 py-2.5 rounded-xl bg-brand text-white text-sm font-extrabold hover:bg-brand/90"

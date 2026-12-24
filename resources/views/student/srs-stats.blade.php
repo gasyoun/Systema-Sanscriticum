@@ -31,7 +31,10 @@
                     </div>
 
                     {{-- Прогресс-бар --}}
-                    <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden mb-6">
+                    <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden mb-6"
+                         role="progressbar" aria-label="Прогресс колоды {{ $s['deck']->name }}"
+                         aria-valuemin="0" aria-valuenow="{{ $s['reviewed_cards'] }}"
+                         aria-valuemax="{{ $s['total_cards'] }}">
                         <div class="h-full bg-brand rounded-full transition-all"
                              style="width: {{ $s['progress_pct'] }}%"></div>
                     </div>
@@ -63,11 +66,11 @@
                             <ul class="space-y-2">
                                 @foreach($s['errors'] as $log)
                                     @php $f = $log->card->fields ?? []; @endphp
-                                    <li class="flex items-center justify-between text-sm bg-gray-50/60 rounded-xl px-4 py-2">
-                                        <span class="font-bold text-gray-900">
+                                    <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm bg-gray-50/60 rounded-xl px-4 py-2">
+                                        <span class="font-bold text-gray-900 wrap-anywhere">
                                             {{ $f['devanagari'] ?? $f['iast'] ?? $f['cyrillic'] ?? '—' }}
                                         </span>
-                                        <span class="text-gray-500">{{ $f['translation'] ?? '' }}</span>
+                                        <span class="text-gray-500 wrap-anywhere">{{ $f['translation'] ?? '' }}</span>
                                     </li>
                                 @endforeach
                             </ul>

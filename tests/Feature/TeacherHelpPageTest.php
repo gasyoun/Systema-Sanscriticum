@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\PublicTeacherHelpController;
 use App\Services\Telegram\AnnounceRescheduleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -26,6 +27,18 @@ class TeacherHelpPageTest extends TestCase
 
         $this->assertFileExists($path);
         $this->assertNotSame('', trim((string) file_get_contents($path)));
+    }
+
+    public function test_public_guide_has_one_main_heading_and_preserves_its_link(): void
+    {
+        $html = $this->get(route('help.teacher'))->assertOk()->getContent();
+        $page = new Crawler($html);
+        $headings = $page->filter('h1');
+
+        $this->assertCount(1, $headings);
+        $this->assertStringContainsString('Гид преподавателя: бот «Почтальон» в чате группы', $headings->text());
+        $this->assertSame('гид-преподавателя-бот-почтальон-в-чате-группы', $headings->attr('id'));
+        $this->assertGreaterThan(1, $page->filter('.teacher-help h2')->count());
     }
 
     public function test_route_renders_stop_phrases(): void

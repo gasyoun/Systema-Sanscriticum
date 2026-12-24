@@ -58,29 +58,57 @@ class SyncPedagogyExportFromSgTest extends TestCase
             json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
         );
 
-        $target = resource_path('data/rq4_item_bank.json');
-        $backup = is_file($target) ? file_get_contents($target) : null;
+        // A parallel Rq4StudyTest worker reads the checked-in item bank. A
+        // write-and-restore fixture still exposes this one-item bank to it.
+        $originalBase = base_path();
+        $originalResource = resource_path();
+        $originalStorage = storage_path();
+        $originalBootstrap = $this->app->bootstrapPath();
+        $originalLang = $this->app->langPath();
+        $originalTarget = resource_path('data/rq4_item_bank.json');
+        $originalHash = hash_file('sha256', $originalTarget);
+        $isolatedBase = $exportDir.DIRECTORY_SEPARATOR.'isolated-app';
+        $target = $isolatedBase.DIRECTORY_SEPARATOR.'resources'.DIRECTORY_SEPARATOR.'data'.DIRECTORY_SEPARATOR.'rq4_item_bank.json';
 
         try {
+            $this->app->setBasePath($isolatedBase);
+            $this->assertSame($isolatedBase, base_path());
+            $this->assertSame($target, resource_path('data/rq4_item_bank.json'));
+            $this->assertSame(resource_path(), $this->app->make('path.resources'));
+            $this->assertSame(storage_path(), $this->app->make('path.storage'));
             $code = Artisan::call('pedagogy:sync-sg-export', [
                 '--path' => $exportDir,
             ]);
             $this->assertSame(0, $code, Artisan::output());
             $this->assertFileExists($target);
+            $this->assertSame($originalHash, hash_file('sha256', $originalTarget), 'Shared tracked bank must remain unchanged during the synthetic sync.');
 
             $loaded = json_decode((string) file_get_contents($target), true);
             $this->assertSame('yat', $loaded['sets']['pre_test'][0]['slp1']);
             $this->assertFalse(config('features.rq4_study'));
         } finally {
-            if ($backup !== null) {
-                file_put_contents($target, $backup);
-            } elseif (is_file($target) && str_contains($exportDir, 'sg_pedagogy_export_')) {
-                // leave production bank alone if we overwrote from fixture — restore if backup existed
-            }
+            $this->app->setBasePath($originalBase);
+            $this->app->useBootstrapPath($originalBootstrap);
+            $this->app->useLangPath($originalLang);
+            @unlink($target);
+            @rmdir(dirname($target));
+            @rmdir(dirname($target, 2));
+            @rmdir($isolatedBase);
             @unlink($exportDir.DIRECTORY_SEPARATOR.'export_manifest.json');
             @unlink($exportDir.DIRECTORY_SEPARATOR.'rq4_item_bank.json');
             @rmdir($exportDir);
         }
+
+        $this->assertSame($originalBase, base_path());
+        $this->assertSame($originalResource, resource_path());
+        $this->assertSame($originalStorage, storage_path());
+        $this->assertSame($originalBootstrap, $this->app->bootstrapPath());
+        $this->assertSame($originalLang, $this->app->langPath());
+        $this->assertSame($originalBase, $this->app->make('path.base'));
+        $this->assertSame($originalResource, $this->app->make('path.resources'));
+        $this->assertSame($originalStorage, $this->app->make('path.storage'));
+        $this->assertSame($originalHash, hash_file('sha256', $originalTarget));
+        $this->assertDirectoryDoesNotExist($exportDir);
     }
 
     public function test_schema_major_mismatch_fails(): void

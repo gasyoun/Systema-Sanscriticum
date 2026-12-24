@@ -59,25 +59,29 @@ class OnboardingChecklist
      */
     public static function for(User $user): array
     {
-        $courseIds = Course::query()
+        $activeCourses = Course::query()
             ->where('is_active', true)
-            ->whereHas('groups', fn ($q) => $q->whereIn('groups.id', $user->groups->pluck('id')))
-            ->pluck('id');
+            ->whereHas('groups', fn ($q) => $q->whereIn('groups.id', $user->groups->pluck('id')));
 
-        $primaryCourse = Course::query()
-            ->whereIn('id', $courseIds)
+        // A homework lesson can belong to any active course, not just the link's destination.
+        $homeworkLesson = Lesson::query()
+            ->selectRaw('1')
+            ->whereIn('course_id', (clone $activeCourses)->select('courses.id'))
+            ->where('homework_enabled', true)
+            ->limit(1);
+
+        $primaryCourse = $activeCourses
+            ->select(['id', 'slug'])
+            ->addSelect(['onboarding_has_homework' => $homeworkLesson])
             ->orderBy('id')
-            ->first(['id', 'slug']);
+            ->first();
 
         $courseUrl = $primaryCourse
             ? route('student.course', $primaryCourse->slug)
             : null;
 
-        $hasHomeworkLessons = Lesson::query()
-            ->whereIn('course_id', $courseIds)
-            ->where('homework_enabled', true)
-            ->exists();
-        $submittedHomework = $user->homeworkSubmissions()
+        $hasHomeworkLessons = (bool) ($primaryCourse?->onboarding_has_homework ?? false);
+        $submittedHomework = $hasHomeworkLessons && $user->homeworkSubmissions()
             ->where('status', '!=', HomeworkSubmission::STATUS_DRAFT)
             ->exists();
 
@@ -101,7 +105,7 @@ class OnboardingChecklist
             [
                 'key' => 'homework',
                 'label' => 'Сдайте домашнее задание',
-                'hint' => 'Даже черновик — потом дополните по комментариям куратора.',
+                'hint' => 'Отправьте работу, даже если это черновой вариант: сохранённый черновик не засчитывается.',
                 'icon' => 'fa-pen-to-square',
                 'done' => ! $hasHomeworkLessons || $submittedHomework,
                 'url' => $courseUrl,

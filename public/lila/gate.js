@@ -109,10 +109,11 @@
     ov.className = "sgx-gate";
     ov.setAttribute("role", "dialog");
     ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-labelledby", "sgx-gate-title");
     ov.innerHTML =
       '<div class="sgx-gate-card">' +
         '<div class="sgx-gate-om" aria-hidden="true">🕉</div>' +
-        '<h2>Понравилось?</h2>' +
+        '<h2 id="sgx-gate-title">Понравилось?</h2>' +
         '<p>Пять игр в этой серии — бесплатно. ' +
         'Чтобы продолжить и открыть все тренажёры, ' +
         'заведите бесплатный кабинет ученика.</p>' +
@@ -121,6 +122,17 @@
       '</div>';
     document.body.appendChild(ov);
     document.body.style.overflow = "hidden";
+    var links = ov.querySelectorAll("a[href]");
+    var first = links[0], last = links[links.length - 1];
+    first.focus();
+    document.addEventListener("keydown", function (e) {
+      if (!ov.isConnected || e.key !== "Tab") return;
+      var active = document.activeElement;
+      if (!ov.contains(active) || (e.shiftKey ? active === first : active === last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    }, true);
   }
 
   // Once a family's budget is spent, intercept any further play action -> wall.

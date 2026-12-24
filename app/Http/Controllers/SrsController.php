@@ -40,7 +40,8 @@ class SrsController extends Controller
         abort_unless((bool) config('srs.enabled'), 404);
 
         if ($request->filled('lang')) {
-            $legacyLang = strtolower((string) $request->query('lang'));
+            $rawLang = $request->query('lang');
+            $legacyLang = is_string($rawLang) ? strtolower($rawLang) : 'sa';
             $legacyWord = $legacyLang === 'sa' ? null : array_search($legacyLang, self::PUBLIC_LANG_WORDS, true);
 
             $filters = array_filter($this->activeTaxonomy($request));
@@ -53,6 +54,7 @@ class SrsController extends Controller
         $lang = $word !== null ? self::PUBLIC_LANG_WORDS[$word] : 'sa';
 
         $decks = SrsDeck::query()
+            ->select(['id', 'slug', 'name', 'language', 'topic', 'size_tier', 'difficulty'])
             ->whereIn('visibility', ['system', 'public'])
             ->whereDoesntHave('children') // H7966: сегменты мега-деков вместо пустого родителя
             ->tap(fn ($q) => $this->applyLanguageFilter($q, $lang))
@@ -101,6 +103,7 @@ class SrsController extends Controller
         $lang = $this->resolveLanguageFilter($request);
 
         $decks = SrsDeck::query()
+            ->select(['id', 'slug', 'name', 'language', 'topic', 'size_tier', 'difficulty'])
             ->where(function ($q) use ($userId) {
                 $q->whereIn('visibility', ['system', 'public'])
                     ->orWhere('user_id', $userId);
@@ -215,7 +218,10 @@ class SrsController extends Controller
                     'deck' => $deck,
                     'total_cards' => $totalCards,
                     'reviewed_cards' => $reviewedCards,
-                    'progress_pct' => $totalCards > 0 ? (int) round($reviewedCards / $totalCards * 100) : 0,
+                    // Never display a full bar while any card remains unreviewed.
+                    'progress_pct' => $totalCards > 0
+                        ? min($reviewedCards < $totalCards ? 99 : 100, (int) round($reviewedCards / $totalCards * 100))
+                        : 0,
                     'total_reviews' => $totalReviews,
                     'correct' => $correct,
                     'incorrect' => $incorrect,

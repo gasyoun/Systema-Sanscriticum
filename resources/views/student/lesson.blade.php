@@ -142,6 +142,9 @@
     $kinescopeEmbedUrl = $recordingAllowed ? ($kinescopeEmbedUrl ?? null) : null;
     $kinescopePilotActive = !empty($kinescopeEmbedUrl);
     $gateKinescope = $kinescopePilotActive ? $gateUrl('kinescope') : null;
+    // Показываем только выбранный плеер уже в серверном HTML: до запуска
+    // Alpine (или без JS страницы) другие iframe и плейсхолдер не перекрывают его.
+    $initialPlayer = $kinescopePilotActive ? 'kinescope' : ($hasRutube ? 'rutube' : ($hasYoutube ? 'youtube' : ($hasVk ? 'vk' : 'none')));
 
     // --- ПАРСЕР ТАЙМКОДОВ ---
     // function_exists-guard: вью включается дважды в одном PHP-процессе (например,
@@ -185,7 +188,7 @@
 <div class="lesson-layout relative"
      data-lesson-ai-scope
      x-data="{
-         player: '{{ $kinescopePilotActive ? 'kinescope' : ($hasRutube ? 'rutube' : ($hasYoutube ? 'youtube' : ($hasVk ? 'vk' : 'none'))) }}',
+         player: '{{ $initialPlayer }}',
          currentTime: 0,
          videoDuration: {{ $resumeDuration ?? 'null' }},
          videoResumeEnabled: {{ $videoResumeEnabled ? 'true' : 'false' }},
@@ -199,6 +202,27 @@
              if (this.player === 'youtube') return 'youtube-player';
              if (this.player === 'rutube') return 'rutube-player';
              return null;
+         },
+
+         selectPlayer(next) {
+             if (next === this.player) return;
+             const incoming = document.getElementById(next + '-player');
+             if (!incoming) return;
+
+             // x-show не останавливает скрытый iframe. Выгружаем его,
+             // а при возврате снова открываем те же ворота записи.
+             const outgoing = document.getElementById(this.player + '-player');
+             const previousSrc = outgoing?.getAttribute('src');
+             if (previousSrc && previousSrc !== 'about:blank') {
+                 outgoing.dataset.recordingSource = previousSrc;
+                 outgoing.setAttribute('src', 'about:blank');
+             }
+
+             this.player = next;
+             if (incoming.dataset.recordingSource) {
+                 incoming.setAttribute('src', incoming.dataset.recordingSource);
+                 delete incoming.dataset.recordingSource;
+             }
          },
 
          init() {
@@ -259,11 +283,21 @@
              return text.toLowerCase().includes(this.searchQuery.toLowerCase());
          },
 
+         escapeHtml(text) {
+             return String(text)
+                 .replace(/&/g, '\x26amp;')
+                 .replace(/</g, '\x26lt;')
+                 .replace(/>/g, '\x26gt;')
+                 .replace(/\x22/g, '\x26quot;')
+                 .replace(/'/g, '\x26#39;');
+         },
+
          highlight(text) {
-             if (this.searchQuery === '') return text;
-             let safeQuery = this.searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+             const escaped = this.escapeHtml(text);
+             if (this.searchQuery === '') return escaped;
+             let safeQuery = this.escapeHtml(this.searchQuery).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
              let regex = new RegExp(`(${safeQuery})`, 'gi');
-             return text.replace(regex, '<mark class=\'bg-yellow-300 text-yellow-900 rounded px-1 shadow-sm font-bold\'>$1</mark>');
+             return escaped.replace(regex, '<mark class=\'bg-yellow-300 text-yellow-900 rounded px-1 shadow-sm font-bold\'>$1</mark>');
          },
 
          seekTo(sec) {
@@ -308,6 +342,7 @@
                 @if($hasYoutube)
                     <iframe x-show="player === 'youtube'"
                             id="youtube-player"
+                            @style(['display: none' => $initialPlayer !== 'youtube'])
                             src="{{ $gateYoutube }}"
                             class="w-full h-full absolute inset-0"
                             allowfullscreen
@@ -318,6 +353,7 @@
                 @if($hasRutube)
                     <iframe x-show="player === 'rutube'"
                             id="rutube-player"
+                            @style(['display: none' => $initialPlayer !== 'rutube'])
                             src="{{ $gateRutube }}"
                             class="w-full h-full absolute inset-0"
                             allowfullscreen
@@ -328,6 +364,7 @@
                 @if($hasVk)
                     <iframe x-show="player === 'vk'"
                             id="vk-player"
+                            @style(['display: none' => $initialPlayer !== 'vk'])
                             src="{{ $gateVk }}"
                             class="w-full h-full absolute inset-0"
                             allowfullscreen
@@ -338,6 +375,7 @@
                 @if($kinescopePilotActive)
                     <iframe x-show="player === 'kinescope'"
                             id="kinescope-player"
+                            @style(['display: none' => $initialPlayer !== 'kinescope'])
                             src="{{ $gateKinescope }}"
                             class="w-full h-full absolute inset-0"
                             allowfullscreen
@@ -367,7 +405,7 @@
                     </div>
                 @endif
 
-                <div x-show="player === 'none'" class="absolute inset-0 flex items-center justify-center bg-[#19191C] px-6">
+                <div x-show="player === 'none'" @style(['display: none' => $initialPlayer !== 'none']) class="absolute inset-0 flex items-center justify-center bg-[#19191C] px-6">
                     @if(!$recordingAllowed)
                         <div class="text-center text-white max-w-lg px-6" data-membership-recording-gate>
                             <i class="fas fa-lock text-4xl text-brand mb-4"></i>
@@ -414,22 +452,22 @@
                 </div>
                 <div class="flex gap-2 flex-wrap">
                     @if($kinescopePilotActive)
-                        <button type="button" @click="player = 'kinescope'" :class="player === 'kinescope' ? 'bg-brand text-white shadow-[0_0_15px_rgba(232,92,36,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
+                        <button type="button" @click="selectPlayer('kinescope')" :class="player === 'kinescope' ? 'bg-brand text-white shadow-[0_0_15px_rgba(232,92,36,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
                             <i class="fas fa-film mr-2 text-sm"></i> Kinescope
                         </button>
                     @endif
                     @if($hasRutube && ($hasYoutube || $kinescopePilotActive))
-                        <button type="button" @click="player = 'rutube'" :class="player === 'rutube' ? 'bg-[#0057b7] text-white shadow-[0_0_15px_rgba(0,87,183,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
+                        <button type="button" @click="selectPlayer('rutube')" :class="player === 'rutube' ? 'bg-[#0057b7] text-white shadow-[0_0_15px_rgba(0,87,183,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
                             <img src="https://rutube.ru/favicon.ico" :class="player === 'rutube' ? '' : 'opacity-50 grayscale'" class="w-3.5 h-3.5 mr-2 transition-all"> RuTube
                         </button>
                     @endif
                     @if($hasVk && ($hasYoutube || $hasRutube || $kinescopePilotActive))
-                        <button type="button" @click="player = 'vk'" :class="player === 'vk' ? 'bg-[#0077FF] text-white shadow-[0_0_15px_rgba(0,119,255,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
+                        <button type="button" @click="selectPlayer('vk')" :class="player === 'vk' ? 'bg-[#0077FF] text-white shadow-[0_0_15px_rgba(0,119,255,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
                             <img src="https://vk.com/images/icons/favicons/fav_logo_2x.ico" :class="player === 'vk' ? '' : 'opacity-50 grayscale'" class="w-3.5 h-3.5 mr-2 transition-all" alt=""> VK Видео
                         </button>
                     @endif
                     @if($hasYoutube && ($hasRutube || $kinescopePilotActive || $hasVk))
-                        <button type="button" @click="player = 'youtube'" :class="player === 'youtube' ? 'bg-[#ff0000] text-white shadow-[0_0_15px_rgba(255,0,0,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
+                        <button type="button" @click="selectPlayer('youtube')" :class="player === 'youtube' ? 'bg-[#ff0000] text-white shadow-[0_0_15px_rgba(255,0,0,0.4)]' : 'bg-[#252529] text-gray-400 hover:text-white'" class="flex items-center px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300">
                             <i class="fab fa-youtube mr-2 text-sm" :class="player === 'youtube' ? 'text-white' : 'text-gray-500'"></i> YouTube
                         </button>
                     @endif
@@ -501,7 +539,7 @@
 
             {{-- === КНОПКА: Завершить / Пройден (мини-курсы: с переходом дальше) === --}}
             @php
-                $isLessonCompleted = auth()->user()->completedLessons->contains($lesson->id);
+                $isLessonCompleted = isset($completedLessonIds[$lesson->id]);
                 // Следующий урок по списку курса — среди открытых текущему студенту
                 // (то же правило доступа, что у карточек на странице курса:
                 // бесплатный/превью — открыт всем, остальное по оплаченным ключам).
@@ -593,7 +631,7 @@
                         // Проверяем доступ к уроку (та же логика, что в контроллере)
                         $isUnlocked = $hasFull || $unlockedBlocksSet->contains((string)$l->block_number);
                         $isCurrent = $l->id === $lesson->id;
-                        $isCompleted = auth()->user()->completedLessons->contains($l->id);
+                        $isCompleted = isset($completedLessonIds[$l->id]);
                     @endphp
 
                     @if($isUnlocked && !$isCurrent)

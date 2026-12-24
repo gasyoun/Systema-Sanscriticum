@@ -1,31 +1,17 @@
 <div class="font-nunito max-w-3xl mx-auto px-4 py-8"
      x-data="{
         revealed: @entangle('revealed'),
-        speedSeconds: @entangle('speedSeconds'),
         mode: @js($mode),
-        timer: null,
-        startSpeed() {
-            if (this.mode !== 'speed' || this.timer) return;
-            this.timer = setInterval(() => {
-                if (this.speedSeconds <= 0) {
-                    clearInterval(this.timer);
-                    this.timer = null;
-                    $wire.speedTimeout();
-                    return;
-                }
-                this.speedSeconds = this.speedSeconds - 1;
-            }, 1000);
-        },
-        stopSpeed() {
-            if (this.timer) { clearInterval(this.timer); this.timer = null; }
-        }
      }"
-     x-init="if (mode === 'speed') startSpeed(); $watch('mode', v => { stopSpeed(); if (v === 'speed') startSpeed(); })"
      @keydown.window="
-        if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return;
+        if ($event.defaultPrevented || $event.repeat || $event.isComposing || $event.ctrlKey || $event.metaKey || $event.altKey || $event.shiftKey) return;
+        if ($event.target.isContentEditable || $event.target.closest?.('input, textarea, select, button, a, audio, video, summary')) return;
         if (mode === 'classic' || mode === 'speed' || mode === 'difficult') {
-            if (event.key === ' ' || event.key === 'Enter') { if (!revealed) { event.preventDefault(); $wire.reveal(); } }
-            else if (['1','2','3','4'].includes(event.key)) { if (revealed) { event.preventDefault(); $wire.grade(parseInt(event.key)); } }
+            if ($event.key === ' ' || $event.key === 'Enter') { if (!revealed) { $event.preventDefault(); $wire.reveal(); } }
+            else if (revealed && ['1','2','3','4'].includes($event.key)) {
+                const button = $el.querySelector(`[data-srs-grade='${$event.key}']:enabled`);
+                if (button) { $event.preventDefault(); button.click(); }
+            }
         }
      ">
 
@@ -72,6 +58,9 @@
                         @php
                             $deckSegment = \App\Livewire\SrsReview::deckPathSegment($d);
                             $deckUrl = url((($isGuest || request()->routeIs('srs.*')) ? '/koloda/' : '/dvaram/koloda/').$deckSegment);
+                            if (! $isGuest && $mode !== 'classic') {
+                                $deckUrl .= '?mode='.rawurlencode($mode);
+                            }
                         @endphp
                         <option value="{{ $deckUrl }}" @selected((int) $d->id === (int) ($deck?->id))>{{ $d->name }}</option>
                     @endforeach
@@ -121,8 +110,22 @@
             <span>Осталось на сегодня: <span class="text-gray-700">{{ $remaining }}</span></span>
         @endif
 
-        @if($mode === 'speed' && ($card || false))
-            <span class="ml-auto inline-flex items-center gap-1 text-brand"
+        @if($mode === 'speed' && $card && ! $speedPaused)
+            <span wire:key="speed-clock-{{ $card->id }}"
+                  class="ml-auto inline-flex items-center gap-1 text-brand"
+                  x-data="{
+                      speedSeconds: {{ (int) $speedSeconds }},
+                      timer: null,
+                      init() {
+                          this.timer = setInterval(() => {
+                              if (document.hidden) return;
+                              if (--this.speedSeconds > 0) return;
+                              clearInterval(this.timer);
+                              $wire.speedTimeout({{ (int) $card->id }});
+                          }, 1000);
+                      },
+                      destroy() { clearInterval(this.timer); }
+                  }"
                   x-text="'⏱ ' + speedSeconds + ' с'"></span>
         @endif
     </div>
@@ -173,6 +176,13 @@
         @endif
 
     {{-- ===== CARD MODES (classic / mc / typing / speed / difficult) ===== --}}
+    @elseif($card && $speedPaused)
+        <div class="text-center">
+            <p role="status">Время вышло. Карточка вернется на повторение.</p>
+            <button type="button" wire:click="resumeSpeed" class="mt-4 rounded-xl bg-brand px-5 py-3 font-bold text-white">
+                Продолжить
+            </button>
+        </div>
     @elseif($card)
         <div wire:key="card-{{ $card->id }}-{{ $mode }}"
              class="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
@@ -183,12 +193,12 @@
                     $audioUrl = $this->mediaUrl($f['audio'] ?? null);
                     $imageUrl = $this->mediaUrl($f['image'] ?? null);
                 @endphp
-                @if(!empty($f['devanagari']))
+                @if(filled($f['devanagari'] ?? null))
                     <div class="text-6xl sm:text-7xl font-bold text-[#E3122C] font-sanskrit mb-2">{{ $f['devanagari'] }}</div>
-                    @if(!empty($f['iast']))
+                    @if(filled($f['iast'] ?? null))
                         <div class="text-xl font-semibold text-gray-600 mt-1">{{ $f['iast'] }}</div>
                     @endif
-                @elseif(!empty($f['iast']))
+                @elseif(filled($f['iast'] ?? null))
                     <div class="text-5xl font-bold text-gray-900 mb-2">{{ $f['iast'] }}</div>
                 @elseif($promptText !== '')
                     <div class="text-4xl font-bold text-gray-900 mb-2">{{ $promptText }}</div>
@@ -220,28 +230,31 @@
             {{-- MC choices --}}
             @if($mode === 'mc')
                 <div class="px-6 sm:px-10 py-6 border-t border-gray-100 space-y-3">
-                    <p class="text-sm font-bold text-gray-400 text-center mb-2">Выберите перевод</p>
-                    @foreach($mcChoices as $i => $choice)
+                    @forelse($mcChoices as $i => $choice)
+                        @if($loop->first)
+                            <p class="text-sm font-bold text-gray-700 text-center mb-2">Выберите перевод</p>
+                        @endif
                         <button type="button"
-                                wire:click="chooseMc({{ $i }})"
+                                wire:click="chooseMc({{ $i }}, {{ $card->id }})"
+                                wire:loading.attr="disabled"
                                 class="w-full text-left px-5 py-4 rounded-2xl border border-gray-100 bg-white hover:border-brand hover:bg-orange-50 font-semibold text-gray-800 transition-colors">
                             {{ $choice['text'] }}
                         </button>
-                    @endforeach
-                    @if(count($mcChoices) === 0)
-                        <p class="text-center text-gray-500 text-sm">Нужно больше карточек в колоде для вариантов ответа.</p>
+                    @empty
+                        <p class="text-center text-gray-600 text-sm">Не удалось подобрать варианты ответа.</p>
                         <button type="button" wire:click="setMode('classic')"
                                 class="w-full py-3 text-brand font-bold">Перейти в классику</button>
-                    @endif
+                    @endforelse
                 </div>
             @endif
 
             {{-- Typing --}}
             @if($mode === 'typing')
                 <div class="px-6 sm:px-10 py-6 border-t border-gray-100">
-                    <label for="srs-typed" class="block text-sm font-bold text-gray-400 mb-2 text-center">Введите перевод (или IAST / кириллицу)</label>
-                    <form wire:submit.prevent="submitTyping" class="space-y-3">
+                    <label for="srs-typed" class="block text-sm font-bold text-gray-700 mb-2 text-center">Введите ответ</label>
+                    <form wire:submit.prevent="submitTyping({{ $card->id }})" class="space-y-3">
                         <input id="srs-typed"
+                               aria-describedby="srs-typing-hint"
                                type="text"
                                wire:model="typedAnswer"
                                autocomplete="off"
@@ -253,7 +266,7 @@
                             Проверить
                         </button>
                     </form>
-                    <p class="text-xs text-gray-400 text-center mt-3">P2b: пока без экранной клавиатуры деванагари — принимаем транслит и кириллицу.</p>
+                    <p id="srs-typing-hint" class="text-sm text-gray-600 text-center mt-3">Регистр букв не важен. Варианты написания зависят от карточки.</p>
                 </div>
             @endif
 
@@ -269,10 +282,10 @@
                         </div>
                     @endif
                     <div class="flex items-center justify-center gap-3 flex-wrap mb-4">
-                        @if(!empty($f['iast']) && empty($f['devanagari']))
+                        @if(filled($f['iast'] ?? null) && blank($f['devanagari'] ?? null))
                             <span class="text-xl font-bold text-gray-900">{{ $f['iast'] }}</span>
                         @endif
-                        @if(!empty($f['cyrillic']))
+                        @if(filled($f['cyrillic'] ?? null))
                             <span class="text-sm font-medium text-gray-500 bg-gray-50 px-2 py-1 rounded-md">[{{ $f['cyrillic'] }}]</span>
                         @endif
                     </div>
@@ -299,7 +312,7 @@
                             ];
                         @endphp
                         @foreach($buttons as $val => $b)
-                            <button type="button" wire:click="grade({{ $val }})"
+                            <button type="button" data-srs-grade="{{ $val }}" wire:click="grade({{ $val }}, {{ $card->id }})"
                                     class="flex flex-col items-center py-3 px-2 rounded-2xl border {{ $b[2] }} {{ $b[1] }} font-bold transition-colors">
                                 <span class="text-[10px] font-bold text-gray-400 mb-1">{{ $val }}</span>
                                 <span>{{ $b[0] }}</span>
@@ -342,7 +355,7 @@
                 <p class="text-gray-500">Карточки попадают сюда после ошибок (lapses &gt; 0). Повторите колоду в классике.</p>
             @else
                 <h3 class="text-xl font-bold text-gray-900 mb-2">На сегодня все!</h3>
-                <p class="text-gray-500">Вы повторили все карточки, которые были готовы. Загляните позже.</p>
+                <p class="text-gray-600">Сейчас нет карточек для повторения. Загляните позже.</p>
             @endif
         </div>
     @endif

@@ -261,13 +261,18 @@ class SrsDeckEditor extends Component
 
         DB::transaction(function () use ($lines, $deck, &$created): void {
             foreach ($lines as $line) {
-                $line = trim($line);
-                if ($line === '' || str_starts_with($line, '#')) {
+                $content = ltrim($line);
+                if ($content === '' || str_starts_with($content, '#')) {
                     continue;
                 }
 
-                $parts = preg_split('/\t|\s*\|\s*|\s*;\s*/', $line) ?: [];
-                $parts = array_values(array_filter(array_map('trim', $parts), fn (string $p): bool => $p !== ''));
+                // Preserve column positions and delimiters inside the translation.
+                $delimiter = match (true) {
+                    str_contains($line, "\t") => "\t",
+                    str_contains($line, '|') => '|',
+                    default => ';',
+                };
+                $parts = array_map('trim', explode($delimiter, $line));
                 if (count($parts) < 2) {
                     continue;
                 }
@@ -293,7 +298,8 @@ class SrsDeckEditor extends Component
                     ],
                 };
 
-                if ($fields['translation'] === '') {
+                $hasFront = $fields['devanagari'] !== '' || $fields['iast'] !== '' || $fields['cyrillic'] !== '';
+                if (! $hasFront || $fields['translation'] === '') {
                     continue;
                 }
 

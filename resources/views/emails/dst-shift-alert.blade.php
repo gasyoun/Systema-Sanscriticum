@@ -1,5 +1,5 @@
 {{-- H4434 — текстовая ветка DST-алерта (Mailable::text view). --}}
-{{ $messageText }}
+{!! $messageText !!}
 
 --
 Общество ревнителей санскрита · samskrte.ru

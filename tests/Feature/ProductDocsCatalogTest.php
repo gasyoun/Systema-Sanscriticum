@@ -9,13 +9,19 @@ use App\Filament\Resources\ProductDocResource;
 use App\Filament\Resources\ProductDocResource\Pages\CreateProductDoc;
 use App\Models\ProductDoc;
 use App\Models\User;
+use App\Support\MarkdownGuide;
 use App\Support\ProductDocSearch;
 use App\Support\Roles;
 use Database\Seeders\ProductDocSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class ProductDocsCatalogTest extends TestCase
@@ -51,6 +57,36 @@ class ProductDocsCatalogTest extends TestCase
                 ->assertSee('Как пользоваться кабинетом', false)
                 ->assertSee('Как работать бухгалтеру', false);
         }
+    }
+
+    public function test_manual_links_have_distinct_accessible_names(): void
+    {
+        $this->panel();
+        $books = collect([
+            ProductDoc::factory()->create(['title' => 'Руководство "А" & <пример>', 'url_path' => '/admin', 'faq_fragment' => 'faq-a', 'quiz_audience' => 'student']),
+            ProductDoc::factory()->create(['title' => 'Руководство Б', 'url_path' => '/admin', 'faq_fragment' => 'faq-b', 'quiz_audience' => 'student']),
+            ProductDoc::factory()->create(['title' => 'Руководство В', 'url_path' => '/admin', 'faq_fragment' => null, 'quiz_audience' => null]),
+        ]);
+
+        $response = $this->actingAs($this->user(Roles::ADMIN))->get(DocumentationCatalog::getUrl())->assertOk();
+        $page = new Crawler($response->getContent());
+        $allNames = [];
+        foreach ($books as $book) {
+            $links = collect([
+                'Открыть' => $book->href(),
+                'FAQ' => $book->faqHref(),
+                'Проверка' => $book->quizHref(),
+            ])->filter();
+            foreach ($links as $label => $href) {
+                $name = $label.': '.$book->title;
+                $link = $page->filter('a[aria-label]')->reduce(fn ($node) => $node->attr('aria-label') === $name);
+                $this->assertCount(1, $link);
+                $this->assertSame($href, $link->attr('href'));
+                $this->assertSame($label, $link->text());
+                $allNames[] = $name;
+            }
+        }
+        $this->assertCount(7, array_unique($allNames));
     }
 
     public function test_admin_does_not_see_super_meta(): void
@@ -148,6 +184,41 @@ class ProductDocsCatalogTest extends TestCase
             $hits->contains(fn (array $hit): bool => $hit['doc']->slug === 'homework'
                 || mb_stripos($hit['heading'], 'домашн') !== false),
         );
+    }
+
+    public function test_duplicate_heading_search_links_reach_each_actual_guide_section(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        $this->seedCatalog();
+        $this->panel();
+        $this->actingAs($this->user(Roles::ADMIN));
+
+        $catalog = new Crawler($this->get(DocumentationCatalog::getUrl().'?q='.urlencode('Шаги'))
+            ->assertOk()->getContent());
+        foreach (['student', 'teacher', 'curator'] as $slug) {
+            $book = ProductDoc::query()->where('slug', $slug)->firstOrFail();
+            $guideHtml = $slug === 'student'
+                ? MarkdownGuide::html($book->source_path)
+                : $this->get($book->href())->assertOk()->getContent();
+            $this->assertNotNull($guideHtml);
+
+            $expected = (new Crawler($guideHtml))->filter('h3[id]')->reduce(
+                fn (Crawler $heading): bool => trim($heading->text()) === 'Шаги',
+            )->each(fn (Crawler $heading): string => $book->href().'#'.$heading->attr('id'));
+            $this->assertGreaterThan(1, count($expected), $slug);
+            $this->assertCount(count($expected), array_unique($expected), $slug);
+            $links = $catalog->filter('a[href]')->reduce(
+                fn (Crawler $link): bool => trim($link->text()) === 'Шаги'
+                    && str_starts_with($link->attr('href'), $book->href().'#'),
+            )->each(fn (Crawler $link): string => $link->attr('href'));
+            $this->assertSame($expected, $links, $slug);
+        }
+        Mail::assertNothingSent();
+        Notification::assertNothingSent();
+        Queue::assertNothingPushed();
     }
 
     public function test_source_path_jail_rejects_env(): void

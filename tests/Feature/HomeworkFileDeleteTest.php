@@ -87,6 +87,33 @@ class HomeworkFileDeleteTest extends TestCase
         $this->assertStringContainsString('Удалён файл', (string) $note->body);
     }
 
+    public function test_deleting_a_draft_attachment_does_not_replace_the_answer_with_the_audit_note(): void
+    {
+        $course = Course::factory()->create();
+        $lesson = Lesson::factory()->for($course)->free()->create([
+            'homework_enabled' => true,
+            'homework_prompt' => 'Сделайте упражнение',
+        ]);
+        $student = User::factory()->create();
+        $lessonUrl = route('student.lesson', [$course->slug, $lesson->id]);
+
+        $this->actingAs($student)->from($lessonUrl)
+            ->post(route('student.homework.store', [$course->slug, $lesson->id]), [
+                'action' => 'draft',
+                'body' => 'Мой сохранённый ответ',
+                'files' => [UploadedFile::fake()->create('wrong.pdf', 80, 'application/pdf')],
+            ])->assertRedirect($lessonUrl);
+
+        $submission = $student->homeworkSubmissions()->where('lesson_id', $lesson->id)->firstOrFail();
+        $file = $submission->comments()->firstOrFail()->files()->firstOrFail();
+        $this->from($lessonUrl)->delete(route('homework.file.destroy', $file))->assertRedirect($lessonUrl);
+
+        $html = $this->get($lessonUrl)->assertOk()->assertSee('Удалён файл')->getContent();
+        preg_match('/<textarea name="body"[^>]*>(.*?)<\/textarea>/su', $html, $answer);
+        $this->assertSame('Мой сохранённый ответ', $answer[1] ?? null);
+        $this->assertSame(HomeworkSubmission::STATUS_DRAFT, $submission->fresh()->status);
+    }
+
     /** @test */
     public function teacher_can_delete_student_file(): void
     {

@@ -22,6 +22,7 @@
 
     <div class="flex flex-col sm:flex-row gap-2 mb-5">
         <input type="text" readonly value="{{ $referralLink }}"
+               aria-label="Личная ссылка-приглашение"
                x-ref="link"
                class="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-700 text-sm font-mono outline-none">
         <button type="button"

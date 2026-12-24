@@ -11,6 +11,7 @@ use App\Models\ReferralReward;
 use App\Models\User;
 use App\Support\Badges;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -74,6 +75,30 @@ class BadgesTest extends TestCase
         $this->assertTrue($byKey['mentor']['earned']);
         $this->assertFalse($byKey['ambassador']['earned']);
         $this->assertTrue($byKey['generous']['earned']);
+    }
+
+    public function test_locked_badge_never_displays_full_progress_before_threshold(): void
+    {
+        config(['features.cabinet_hybrid' => false, 'prana.enabled' => true]);
+        foreach ([995 => 99, 999 => 99, 1000 => 100, 1001 => 100] as $value => $percentage) {
+            $user = User::factory()->create(['lifetime_prana' => $value]);
+            $badge = Badges::for($user)->keyBy('key')['prana_keeper'];
+            $this->assertSame($value >= 1000, $badge['earned']);
+            $this->assertSame($percentage, $badge['progress']);
+
+            $response = $this->actingAs($user)->get(route('student.dashboard'))->assertOk();
+            $page = new Crawler($response->getContent());
+            $card = $page->filter('[title="Накоплено 1000 праны"]');
+            $this->assertCount(1, $card);
+            if ($value < 1000) {
+                $this->assertCount(1, $card->filter('[style="width: 99%"]'));
+                $this->assertStringContainsString($value.' / 1000', $card->text());
+                $this->assertStringNotContainsString('Получено', $card->text());
+            } else {
+                $this->assertStringContainsString('Получено', $card->text());
+                $this->assertCount(0, $card->filter('[style*="width:"]'));
+            }
+        }
     }
 
     /** @test */

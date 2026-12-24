@@ -5,10 +5,11 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 const source = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8');
-const shell = 'ors-cabinet-shell-v2';
+const shell = 'ors-cabinet-shell-v3';
 const content = 'systema-offline-spike-encrypted-v1';
 
-function worker(stores) {
+function worker(stores, fetchAsset = async () => { throw new Error("offline"); }) {
+  const key = (req) => typeof req === "string" ? req : new URL(req.url).pathname + new URL(req.url).search;
   const events = new Map();
   const caches = {
     keys: async () => [...stores.keys()],
@@ -18,10 +19,11 @@ function worker(stores) {
       const entries = stores.get(name);
       return {
         addAll: async (paths) => paths.forEach((path) => entries.set(path, 'shell:' + path)),
+        put: async (req, response) => entries.set(key(req), response),
       };
     },
     match: async (req, options) => {
-      const path = typeof req === 'string' ? req : new URL(req.url).pathname;
+      const path = key(req);
       assert.equal(options?.cacheName, shell);
       return stores.get(options.cacheName)?.get(path);
     },
@@ -32,7 +34,7 @@ function worker(stores) {
     skipWaiting: async () => {},
     clients: { claim: async () => { claimed = true; } },
   };
-  runInNewContext(source, { self, caches, URL, fetch: async () => { throw new Error('offline'); } });
+  runInNewContext(source, { self, caches, URL, fetch: fetchAsset });
 
   return async function dispatch(name, request) {
     let pending;
@@ -49,7 +51,8 @@ test('activation retires only older numbered shells and preserves downloaded byt
   const stores = new Map([
     [content, new Map([['lesson', encrypted]])],
     ['ors-cabinet-shell-v1', new Map()],
-    ['ors-cabinet-shell-v3', new Map()],
+    ['ors-cabinet-shell-v2', new Map([['/manifest.webmanifest?retry-test=1', new Response('temporary error', { status: 503 })]])],
+    ['ors-cabinet-shell-v4', new Map()],
     ['ors-cabinet-shell-v0-preview', new Map()],
     ['other-app', new Map()],
   ]);
@@ -57,7 +60,7 @@ test('activation retires only older numbered shells and preserves downloaded byt
   await dispatch('install');
   await dispatch('activate');
   assert.deepEqual([...stores.keys()].sort(), [
-    shell, content, 'ors-cabinet-shell-v3', 'ors-cabinet-shell-v0-preview', 'other-app',
+    shell, content, 'ors-cabinet-shell-v4', 'ors-cabinet-shell-v0-preview', 'other-app',
   ].sort());
   assert.deepEqual([...stores.get(content).get('lesson')], [0x18, 0xc7, 0x32]);
 });
@@ -72,4 +75,26 @@ test('offline navigation and asset lookups are scoped to the active shell', asyn
   assert.equal(await dispatch('fetch', icon), 'shell:/favicon.ico');
   assert.equal(await dispatch('fetch', { ...nav, method: 'POST' }), undefined);
   assert.equal(await dispatch('fetch', { ...icon, url: nav.url }), undefined);
+});
+
+test('temporary shell asset errors are not cached and recovery is cached', async () => {
+  let healthy = false;
+  let requests = 0;
+  const stores = new Map();
+  const dispatch = worker(stores, async () => {
+    requests++;
+    return healthy ? new Response('manifest', { status: 200 }) : new Response('temporary error', { status: 503 });
+  });
+  await dispatch('install');
+  const req = { method: 'GET', mode: 'same-origin', url: 'https://example.test/manifest.webmanifest?retry-test=1' };
+  const failed = await dispatch('fetch', req);
+  assert.equal(failed.status, 503);
+  await new Promise(resolve => setImmediate(resolve));
+  healthy = true;
+  const recovered = await dispatch('fetch', req);
+  assert.equal(recovered.status, 200);
+  assert.equal(await recovered.text(), 'manifest');
+  const cached = await dispatch('fetch', req);
+  assert.equal(cached.status, 200);
+  assert.equal(requests, 2);
 });

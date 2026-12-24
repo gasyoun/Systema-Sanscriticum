@@ -24,6 +24,16 @@
         </div>
 
         @if(!empty($data['stories']))
+        @php
+            $avatarIds = collect($data['stories'])
+                ->map(fn ($story) => $story['avatar'] ?? null)
+                ->filter(fn ($avatar) => $avatar && is_numeric($avatar))
+                ->unique()
+                ->values();
+            $avatarMedia = $avatarIds->isNotEmpty()
+                ? \Awcodes\Curator\Models\Media::query()->whereIn('id', $avatarIds->all())->get()
+                : collect();
+        @endphp
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 max-w-6xl mx-auto">
 
             @foreach($data['stories'] as $story)
@@ -33,7 +43,7 @@
                     $avatarUrl = null;
                     if ($rawAvatar) {
                         $avatarUrl = is_numeric($rawAvatar)
-                            ? \Awcodes\Curator\Models\Media::find($rawAvatar)?->url
+                            ? $avatarMedia->firstWhere('id', $rawAvatar)?->url
                             : \Illuminate\Support\Facades\Storage::url($rawAvatar);
                     }
                 @endphp

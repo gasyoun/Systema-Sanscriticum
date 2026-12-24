@@ -41,10 +41,11 @@ final class GrammarLabSearch
             return [];
         }
 
+        $querySlp1 = GrammarLabNormalizer::fold($query, preserveCase: true);
+
         $topics = GrammarTopic::query()
             ->where('status', 'published')
-            ->with('sources')
-            ->get();
+            ->get(['id', 'topic_id', 'slug', 'title_ru', 'summary_ru', 'cluster', 'aliases']);
         if ($topics->isEmpty()) {
             return [];
         }
@@ -91,7 +92,7 @@ final class GrammarLabSearch
                 $bm25 += $idf * (($freq * (self::K1 + 1.0)) / $denom);
             }
 
-            $match = $this->aliasMatch($topic, $queryFold);
+            $match = $this->aliasMatch($topic, $queryFold, $querySlp1);
             $lexical = $bm25;
             if ($match === 'exact') {
                 $lexical += $exactBoost;
@@ -113,6 +114,11 @@ final class GrammarLabSearch
 
             if ($score <= 0.0) {
                 continue;
+            }
+
+            // Keep the existing source relation for hits, but skip it on misses.
+            if ($scored === []) {
+                $topics->load('sources:id,grammar_topic_id,family,anchor_type');
             }
 
             $scored[] = [
@@ -201,27 +207,30 @@ final class GrammarLabSearch
         return $query;
     }
 
-    private function aliasMatch(GrammarTopic $topic, string $queryFold): string
+    private function aliasMatch(GrammarTopic $topic, string $queryFold, string $querySlp1): string
     {
         if ($queryFold === '') {
             return 'none';
         }
-        $surfaces = [GrammarLabNormalizer::fold($topic->title_ru)];
-        foreach ($topic->aliases ?? [] as $list) {
+        $surfaces = [[GrammarLabNormalizer::fold($topic->title_ru), $queryFold]];
+        foreach ($topic->aliases ?? [] as $script => $list) {
             if (! is_array($list)) {
                 continue;
             }
+            // In SLP1, q and Q represent different sounds, not capitalization.
+            $preserveCase = $script === 'slp1';
+            $needle = $preserveCase ? $querySlp1 : $queryFold;
             foreach ($list as $alias) {
-                $surfaces[] = GrammarLabNormalizer::fold((string) $alias);
+                $surfaces[] = [GrammarLabNormalizer::fold((string) $alias, $preserveCase), $needle];
             }
         }
-        foreach ($surfaces as $surface) {
-            if ($surface !== '' && $surface === $queryFold) {
+        foreach ($surfaces as [$surface, $needle]) {
+            if ($surface !== '' && $surface === $needle) {
                 return 'exact';
             }
         }
-        foreach ($surfaces as $surface) {
-            if ($surface !== '' && (str_starts_with($surface, $queryFold) || str_starts_with($queryFold, $surface))) {
+        foreach ($surfaces as [$surface, $needle]) {
+            if ($surface !== '' && (str_starts_with($surface, $needle) || str_starts_with($needle, $surface))) {
                 return 'prefix';
             }
         }

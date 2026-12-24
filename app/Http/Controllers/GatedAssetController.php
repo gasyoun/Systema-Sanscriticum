@@ -8,6 +8,8 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\User;
 use App\Services\Access\LessonGate;
+use App\Services\Membership\BuhlerPupilSupplements;
+use App\Support\BuhlerLessonPages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -33,7 +35,8 @@ class GatedAssetController extends Controller
         $path = (string) $lesson->transcript_file;
 
         // Абсолютный URL (опубликованная лекция) — не наш файл.
-        if ($path === '' || preg_match('#^https?://#i', $path) || str_starts_with($path, '/')) {
+        if ($path === '' || preg_match('#^https?://#i', $path) || str_starts_with($path, '/')
+            || BuhlerPupilSupplements::isReservedStoredPath($path)) {
             abort(404);
         }
 
@@ -51,9 +54,40 @@ class GatedAssetController extends Controller
 
     public function material(Request $request, string $slug, int $lessonId, string $file): StreamedResponse
     {
+        if (in_array($file, [BuhlerPupilSupplements::FILENAME, BuhlerPupilSupplements::SECOND_FILENAME], true)) {
+            // No generic/public fallback for reserved supplement names. XXXII has
+            // its own cabinet card; it has no matching lesson row on the live site.
+            abort_unless($slug === BuhlerLessonPages::COURSE_SLUG && $lessonId === BuhlerPupilSupplements::LESSON_ID
+                && $file === BuhlerPupilSupplements::FILENAME, 404);
+
+            return $this->supplementResponse($request, 31);
+        }
+
         [$course, $lesson] = $this->resolveAccessible($request, $slug, $lessonId);
 
         return $this->streamListedFile((array) ($lesson->attachments ?? []), $file);
+    }
+
+    public function pupilSupplement(Request $request, int $chapter): StreamedResponse
+    {
+        abort_unless($chapter === 32, 404);
+
+        return $this->supplementResponse($request, $chapter);
+    }
+
+    private function supplementResponse(Request $request, int $chapter): StreamedResponse
+    {
+        $release = app(BuhlerPupilSupplements::class)->downloadFor($request->user(), $chapter);
+        abort_if($release === null, 404);
+
+        // Stream exactly the verified bytes, never reopen the source path.
+        return response()->streamDownload(static function () use ($release): void {
+            echo $release['bytes'];
+        }, $release['filename'], [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function homeworkRef(Request $request, string $slug, int $lessonId, string $file): StreamedResponse
@@ -82,7 +116,7 @@ class GatedAssetController extends Controller
             }
         }
 
-        if ($stored === null) {
+        if ($stored === null || BuhlerPupilSupplements::isReservedStoredPath($stored)) {
             abort(404);
         }
 

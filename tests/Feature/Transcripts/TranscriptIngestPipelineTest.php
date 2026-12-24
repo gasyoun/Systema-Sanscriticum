@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Transcripts;
 
 use App\Jobs\DispatchLectureClipExtractionJob;
+use App\Jobs\TagLessonMaterialJob;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Teacher;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -133,6 +135,49 @@ class TranscriptIngestPipelineTest extends TestCase
         )->assertStatus(422);
 
         $this->assertNull($lesson->fresh()->transcript_file);
+    }
+
+    public function test_both_n8n_wrappers_still_accept_valid_words(): void
+    {
+        Bus::fake();
+        $deepgram = $this->deepgram();
+        foreach ([[$deepgram], [['json' => $deepgram]]] as $payload) {
+            $lesson = $this->publishedLessonWithVideo();
+            $this->postJson(
+                "/api/lessons/{$lesson->id}/transcript",
+                ['transcript' => $payload, 'quiet' => 1],
+                ['X-Secret-Key' => self::SECRET],
+            )->assertOk()->assertJson(['status' => 'success', 'sentences' => 2]);
+            Storage::disk('local')->assertExists('transcripts/lesson-'.$lesson->id.'.json');
+        }
+    }
+
+    #[DataProvider('malformedWordLists')]
+    public function test_malformed_word_lists_are_refused_before_any_transcript_is_saved(mixed $words): void
+    {
+        Bus::fake();
+        $lesson = $this->publishedLessonWithVideo();
+
+        $this->postJson(
+            "/api/lessons/{$lesson->id}/transcript",
+            ['transcript' => ['results' => ['channels' => [['alternatives' => [['words' => $words]]]]]], 'quiet' => 1],
+            ['X-Secret-Key' => self::SECRET],
+        )->assertStatus(422);
+
+        $this->assertNull($lesson->fresh()->transcript_file);
+        Storage::disk('local')->assertMissing('transcripts/lesson-'.$lesson->id.'.json');
+        Bus::assertNotDispatched(TagLessonMaterialJob::class);
+    }
+
+    public static function malformedWordLists(): array
+    {
+        return [
+            'scalar words' => ['not an array'],
+            'empty word record' => [[[]]],
+            'non-text token' => [[['punctuated_word' => ['not a string']]]],
+            'blank text token' => [[['word' => '   ']]],
+            'mixed valid and invalid records' => [[['word' => 'Мы'], ['word' => '']]],
+        ];
     }
 
     /** @return array<string, mixed> */
