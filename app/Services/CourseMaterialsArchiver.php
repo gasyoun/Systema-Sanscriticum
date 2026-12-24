@@ -111,6 +111,23 @@ class CourseMaterialsArchiver
     }
 
     /**
+     * The public-disk fallback can open any stored relative path. Keep lecture
+     * transcripts and student homework files out of the course archive.
+     */
+    private function archivePathAllowed(string $path): bool
+    {
+        $path = str_replace('\\', '/', trim($path));
+        if ($path === '' || str_starts_with($path, '/') || str_contains($path, '..')) {
+            return false;
+        }
+        if (str_starts_with($path, 'homework/') || str_starts_with($path, 'transcripts/')) {
+            return false;
+        }
+
+        return ! BuhlerPupilSupplements::isReservedStoredPath($path);
+    }
+
+    /**
      * Создаёт ZIP-архив через nelexa/zip — корректная UTF-8 поддержка имён.
      *
      * @param  array<int, array<string, true>>  $privatePaths
@@ -151,7 +168,7 @@ class CourseMaterialsArchiver
 
                 foreach ($lesson->attachments as $item) {
                     $relativePath = $this->attachmentPath($item);
-                    if (BuhlerPupilSupplements::isReservedStoredPath($relativePath)) {
+                    if (! $this->archivePathAllowed($relativePath)) {
                         continue;
                     }
                     $absolutePath = isset($privatePaths[$lesson->id][$relativePath])
