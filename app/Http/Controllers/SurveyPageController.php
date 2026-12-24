@@ -98,9 +98,14 @@ class SurveyPageController extends Controller
         $answers = [];
         foreach ($definition['questions'] as $question) {
             $id = $question['id'];
+            // An unanswered scale is not a zero rating.
+            if ($question['type'] === 'scale' && ! isset($validated[$id])) {
+                continue;
+            }
+
             $value = match ($question['type']) {
                 'checkboxes' => array_values(array_map('strval', (array) $request->input($id, []))),
-                'scale' => (int) $request->input($id, 0),
+                'scale' => (int) $validated[$id],
                 default => trim((string) $request->input($id, '')),
             };
             if (($question['numeric'] ?? false) && $value !== '' && $value !== []) {
