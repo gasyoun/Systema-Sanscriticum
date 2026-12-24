@@ -26,7 +26,8 @@ final class ExerciseValidator
         $risk = (string) ($exercise['risk_class'] ?? '');
         $answer = (string) ($exercise['answer'] ?? '');
         $normalized = (string) ($exercise['answer_normalized'] ?? '');
-        $prompt = (string) ($exercise['prompt_ru'] ?? '');
+        $prompt = $exercise['prompt_ru'] ?? null;
+        $promptIast = $exercise['prompt_iast'] ?? null;
 
         if ($id === '' || ! str_starts_with($id, 'ex:grammar-lab:')) {
             $errors[] = 'id';
@@ -37,8 +38,11 @@ final class ExerciseValidator
         if (! in_array($risk, ['deterministic', 'interpretive'], true)) {
             $errors[] = 'risk_class';
         }
-        if (mb_strlen($prompt) < 8) {
+        if (! is_string($prompt) || mb_strlen($prompt) < 8 || $this->normalize($prompt) === '') {
             $errors[] = 'prompt_ru';
+        }
+        if ($promptIast !== null && ! is_string($promptIast)) {
+            $errors[] = 'prompt_iast';
         }
         $foldedAnswer = $this->normalize($answer);
         $foldedNormalized = $this->normalize($normalized);
