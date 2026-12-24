@@ -189,6 +189,38 @@ class CourseLibraryAccessTest extends TestCase
             ->assertDontSee('Хрестоматия закрытого урока');
     }
 
+    public function test_other_group_lesson_materials_stay_hidden(): void
+    {
+        config()->set('features.course_library', true);
+
+        $course = Course::factory()->create(['is_active' => true]);
+        $own = Group::create(['name' => 'own']);
+        $other = Group::create(['name' => 'other']);
+        $course->groups()->attach([$own->id, $other->id]);
+        $user = User::factory()->create();
+        $user->groups()->attach($own->id);
+
+        $foreign = Lesson::factory()->for($course)->create([
+            'title' => 'Чужой поток',
+            'group_id' => $other->id,
+            'is_free' => true,
+            'is_published' => true,
+        ]);
+        CourseMaterial::create([
+            'course_id' => $course->id,
+            'lesson_id' => $foreign->id,
+            'title' => 'Хрестоматия чужого потока',
+            'source_url' => 'https://example.org/other-group.pdf',
+            'is_visible' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('student.course.library', $course->slug))
+            ->assertOk()
+            ->assertDontSee('Хрестоматия чужого потока')
+            ->assertDontSee('other-group.pdf');
+    }
+
     public function test_inactive_course_gets_404(): void
     {
         config()->set('features.course_library', true);

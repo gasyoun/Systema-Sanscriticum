@@ -14,6 +14,7 @@ use App\Support\RoleGate;
 use App\Support\Roles;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * H5773 — защищённый экран gold-ревью 100 сообщений (residual H5709).
@@ -83,6 +84,10 @@ class SupportQuestionsGoldReview extends Page
     public function getSamplesProperty(): array
     {
         return SupportQuestionReviewSample::query()
+            ->withCount([
+                'items as history_total',
+                'items as history_labeled' => fn (Builder $items): Builder => $items->has('label'),
+            ])
             ->latest('id')
             ->limit(10)
             ->get()
@@ -95,7 +100,10 @@ class SupportQuestionsGoldReview extends Page
                 // идущее ревью под старой версией остаётся размечаемым.
                 'stale' => $s->classifier_version !== QuestionMessageClassifier::VERSION
                     && $s->status === SupportQuestionReviewSample::STATUS_COMPLETED,
-                'progress' => $this->service->progress($s),
+                'progress' => [
+                    'total' => (int) $s->history_total,
+                    'labeled' => (int) $s->history_labeled,
+                ],
             ])
             ->all();
     }

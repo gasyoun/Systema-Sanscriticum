@@ -27,6 +27,8 @@ class CourseDatePropagationTest extends TestCase
     {
         parent::setUp();
 
+        config(['services.n8n.schedule_sheet_webhook' => '']);
+
         // Фиксированное «сейчас» (конвенция репо против CI-timebomb):
         // канарейка-модель — субботы блока #39 17.10.2026 … #74 19.06.2027.
         Carbon::setTestNow(Carbon::parse('2026-10-10 12:00:00', 'Europe/Moscow'));
@@ -75,6 +77,8 @@ class CourseDatePropagationTest extends TestCase
         $s1 = $this->createSession($block, '2026-10-17 09:00:00', '2026-10-17 11:00:00');
         $s2 = $this->createSession($block, '2026-10-24 09:00:00', '2026-10-24 11:00:00');
         $s3 = $this->createSession($block, '2026-10-31 09:00:00', '2026-10-31 11:00:00');
+        // Занятие другого курса в том же слоте не входит в область сдвига.
+        $otherSession = $this->createSession($this->blockWithSessions(), '2026-10-24 09:00:00', '2026-10-24 11:00:00');
 
         $originalStarts = collect([$s1, $s2, $s3])->mapWithKeys(
             fn (Schedule $s): array => [$s->id => $s->start->copy()]
@@ -91,6 +95,10 @@ class CourseDatePropagationTest extends TestCase
             $past->refresh()->start->format('Y-m-d H:i:s'),
             'прошедшее занятие не трогается'
         );
+
+        $otherSession->refresh();
+        $this->assertSame('2026-10-24 09:00:00', $otherSession->start->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-10-24 11:00:00', $otherSession->end->format('Y-m-d H:i:s'));
 
         foreach ([$s1, $s2, $s3] as $session) {
             $this->assertSame(

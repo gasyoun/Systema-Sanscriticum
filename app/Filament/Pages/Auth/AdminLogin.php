@@ -6,7 +6,6 @@ use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Component;
 use Filament\Notifications\Notification;
-use Filament\Pages\Auth\Login;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\HtmlString;
@@ -18,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  * are RU too (H3674 follow-up). Failed-login copy and «Forgot password?»
  * too: APP_LOCALE stays en.
  */
-class AdminLogin extends Login
+class AdminLogin extends GuardedPanelLogin
 {
     public function getTitle(): string|Htmlable
     {
