@@ -15,16 +15,15 @@ function hindiKostinaDictDrills() {
             body.append('_token', this.csrf);
             body.append('item_id', itemId);
             body.append('answer', answer);
-            const res = await fetch(this.checkUrl, {
+            const data = await fetch(this.checkUrl, {
                 method: 'POST',
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf },
                 body,
-            });
-            if (!res.ok) {
+            }).then(res => res.ok ? res.json() : null).catch(() => null);
+            if (typeof data?.ok !== 'boolean') {
                 this.results[itemId] = { status: 'err', message: 'Не удалось проверить. Попробуйте еще раз.' };
                 return;
             }
-            const data = await res.json();
             this.results[itemId] = data.ok
                 ? { status: 'ok', message: 'Верно' }
                 : { status: 'err', message: data.correct_answer ? ('Неверно. Правильно: ' + data.correct_answer) : 'Неверно' };
