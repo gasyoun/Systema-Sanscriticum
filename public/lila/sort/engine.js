@@ -258,14 +258,25 @@
 
     zones.concat([tray]).forEach(function (zone) {
       var bucket = zone.parentElement.classList.contains("bucket") ? zone.parentElement : null;
-      zone.addEventListener("dragover", function (e) {
-        e.preventDefault(); e.dataTransfer.dropEffect = "move";
-        if (bucket) bucket.classList.add("over");
-      });
-      zone.addEventListener("dragleave", function () { if (bucket) bucket.classList.remove("over"); });
-      zone.addEventListener("drop", function (e) {
-        e.preventDefault(); if (bucket) bucket.classList.remove("over");
-        if (dragged) place(dragged, zone);
+      var handlers = {
+        dragover: function (e) {
+          e.preventDefault(); e.dataTransfer.dropEffect = "move";
+          if (bucket) bucket.classList.add("over");
+        },
+        dragleave: function (e) {
+          if (bucket && !bucket.contains(e.relatedTarget)) bucket.classList.remove("over");
+        },
+        drop: function (e) {
+          e.preventDefault(); if (bucket) bucket.classList.remove("over");
+          if (dragged) place(dragged, zone);
+        }
+      };
+      Object.keys(handlers).forEach(function (type) {
+        zone.addEventListener(type, handlers[type]);
+        // The inner drop zone already handled events that bubble from it.
+        if (bucket) bucket.addEventListener(type, function (e) {
+          if (!zone.contains(e.target)) handlers[type](e);
+        });
       });
     });
     // Tap the bucket or activate its native button with Enter/Space.
