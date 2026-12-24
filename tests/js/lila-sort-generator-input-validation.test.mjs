@@ -151,3 +151,76 @@ test('generator reports nonblank line without card text instead of silently omit
     assert.equal(Object.hasOwn(config,'validationError'),false);
     assert.deepEqual(config.groups[1].items.at(-1),{text:'देवी',hint:'goddess | feminine'});
 });
+
+test('generator disables outdated exports until the author rebuilds the edited exercise', () => {
+    const { ids } = fixture();
+    const available = (expected) => {
+        assert.equal(!ids.download.disabled, expected);
+        assert.equal(!ids['copy-json'].disabled, expected);
+        if (!expected) assert.match(ids.status.textContent, /Настройки изменились.*Собрать и показать/);
+    };
+
+    ids['load-example'].click();
+    available(true);
+    const previous = ids.preview.children[0];
+
+    ids['f-task'].value = 'Новое задание';
+    ids['f-task'].oninput?.();
+    available(false);
+    assert.equal(ids.preview.children[0], previous);
+    ids.build.click();
+    available(true);
+    assert.equal(ids.preview.querySelector('.task').textContent, 'Новое задание');
+
+    const items = ids.groups.querySelector('.g-items');
+    items.value += '\nदेवः';
+    ids.groups.oninput?.({ target: items });
+    available(false);
+    ids.build.click();
+    available(true);
+    assert.equal(ids.preview.querySelectorAll('.card').length, 10);
+
+    ids.groups.querySelectorAll('.group-card').at(-1).querySelector('.remove').click();
+    available(false);
+    ids.build.click();
+    available(true);
+    assert.equal(ids.preview.querySelectorAll('.card').length, 7);
+
+    ids['add-group'].click();
+    available(false);
+    ids.build.click();
+    available(true);
+    assert.equal(ids.preview.querySelectorAll('.card').length, 7);
+});
+
+test('generator rejects a named empty group while preserving unused blank placeholders', async () => {
+    const { ids, intervals, copied } = fixture();
+    ids['load-example'].click();
+    const previous = ids.preview.children[0];
+    ids['add-group'].click();
+    const label = ids.groups.querySelectorAll('.g-label').at(-1);
+    const items = ids.groups.querySelectorAll('.g-items').at(-1);
+    label.value = 'Синтетическая пустая группа';
+    ids.build.click();
+    assert.match(ids.status.textContent, /Синтетическая пустая группа.*хотя бы один элемент/);
+    assert.equal(ids.download.disabled, true);
+    assert.equal(ids['copy-json'].disabled, true);
+    assert.equal(ids.preview.children[0], previous);
+    assert.equal(intervals.size, 1);
+    label.value = '';
+    ids.build.click();
+    assert.match(ids.status.textContent, /3 групп, 9 элементов/);
+    assert.equal(ids.preview.querySelectorAll('.bucket').length, 3);
+    assert.equal(ids.download.disabled, false);
+    label.value = 'Синтетическая группа';
+    items.value = 'fixture';
+    ids.build.click();
+    assert.match(ids.status.textContent, /4 групп, 10 элементов/);
+    assert.equal(ids.preview.querySelectorAll('.bucket').length, 4);
+    assert.equal(ids.preview.querySelectorAll('.card').length, 10);
+    assert.equal(ids.download.disabled, false);
+    ids['copy-json'].click();
+    await Promise.resolve();
+    assert.equal(JSON.parse(copied.at(-1)).groups.length, 4);
+    assert.equal(intervals.size, 1);
+});

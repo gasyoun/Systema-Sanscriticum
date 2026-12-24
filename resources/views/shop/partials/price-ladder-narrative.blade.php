@@ -22,10 +22,10 @@
                 'availability' => 'https://schema.org/InStock',
                 'url' => $ladder['catalogUrl'].'/format/recorded',
             ] : null,
-            $ladder['minBlockPrice'] ? [
+            $ladder['minLiveBlockPrice'] ? [
                 '@type' => 'AggregateOffer',
                 'name' => 'Живой курс санскрита — оплата по блокам',
-                'lowPrice' => number_format((float) $ladder['minBlockPrice'], 2, '.', ''),
+                'lowPrice' => number_format((float) $ladder['minLiveBlockPrice'], 2, '.', ''),
                 'priceCurrency' => 'RUB',
                 'availability' => 'https://schema.org/InStock',
                 'url' => $ladder['catalogUrl'].'/format/live',
@@ -109,8 +109,8 @@
             <div class="md:w-64 shrink-0 mb-4 md:mb-0 relative">
                 <span class="text-[10px] font-black uppercase tracking-widest text-brand">Живой курс</span>
                 <h3 class="text-xl font-bold text-white mt-1">С преподавателем</h3>
-                @if ($ladder['minBlockPrice'])
-                    <div class="text-sm font-bold text-white mt-2">от {{ number_format($ladder['minBlockPrice'], 0, '.', ' ') }} ₽ за блок</div>
+                @if ($ladder['minLiveBlockPrice'])
+                    <div class="text-sm font-bold text-white mt-2">от {{ number_format($ladder['minLiveBlockPrice'], 0, '.', ' ') }} ₽ за блок</div>
                 @endif
             </div>
             <div class="flex-1 relative">

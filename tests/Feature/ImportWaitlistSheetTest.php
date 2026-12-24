@@ -18,12 +18,28 @@ class ImportWaitlistSheetTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var list<string> */
+    private array $fixturePaths = [];
+
     private function writeCsv(string $body): string
     {
-        $path = tempnam(sys_get_temp_dir(), 'wl_').'.csv';
+        $path = tempnam(sys_get_temp_dir(), 'wl_');
+        $this->assertIsString($path);
+        $this->fixturePaths[] = $path;
         file_put_contents($path, $body);
 
         return $path;
+    }
+
+    protected function tearDown(): void
+    {
+        try {
+            foreach ($this->fixturePaths as $path) {
+                @unlink($path);
+            }
+        } finally {
+            parent::tearDown();
+        }
     }
 
     public function test_imports_rows_and_autolinks_returning_students(): void
@@ -53,8 +69,6 @@ class ImportWaitlistSheetTest extends TestCase
         $petr = WaitlistEntry::where('name', 'Пётр Смирнов')->first();
         $this->assertSame('continuing', $petr->level);
         $this->assertNull($petr->user_id, 'Нет аккаунта с таким хэндлом — остаётся несматченным.');
-
-        @unlink($csv);
     }
 
     public function test_reimport_updates_instead_of_duplicating(): void
@@ -71,8 +85,6 @@ class ImportWaitlistSheetTest extends TestCase
 
         $this->assertSame(1, WaitlistEntry::where('telegram_username', 'anna_i')->count(),
             'Повторный прогон обновляет строку по хэндлу, а не дублирует.');
-
-        @unlink($csv);
     }
 
     public function test_column_order_is_resolved_by_header_names(): void
@@ -88,7 +100,5 @@ class ImportWaitlistSheetTest extends TestCase
         $this->assertNotNull($entry, 'Колонки матчатся по имени заголовка, а не позиции.');
         $this->assertSame('mixed', $entry->telegram_username);
         $this->assertSame('continuing', $entry->level);
-
-        @unlink($csv);
     }
 }
