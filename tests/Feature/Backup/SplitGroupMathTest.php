@@ -142,4 +142,30 @@ class SplitGroupMathTest extends TestCase
             'no timestamp' => ['backup.zip', null],
         ];
     }
+
+    public function test_newest_complete_entry_ignores_non_zip_and_malformed_split_names(): void
+    {
+        $invalid = [
+            ['name' => 'synthetic-note.txt', 'timestamp' => 200, 'bytes' => 99],
+            ['name' => '2026-01-02-01-00-00.part-broken.zip', 'timestamp' => 300, 'bytes' => 100],
+            ['name' => 'synthetic.zip.tmp', 'timestamp' => 400, 'bytes' => 101],
+        ];
+        $standalone = ['name' => 'synthetic-legacy.zip', 'timestamp' => 100, 'bytes' => 5];
+
+        $this->assertNull(SplitGroupMath::newestCompleteEntry([]));
+        $this->assertNull(SplitGroupMath::newestCompleteEntry($invalid));
+        $this->assertSame(
+            ['timestamp' => 100, 'bytes' => 5],
+            SplitGroupMath::newestCompleteEntry([$standalone, ...$invalid]),
+        );
+        $this->assertSame(
+            ['timestamp' => 150, 'bytes' => 30],
+            SplitGroupMath::newestCompleteEntry([
+                $standalone,
+                ...$invalid,
+                ['name' => '2026-01-03-01-00-00.part-01-of-02.zip', 'timestamp' => 140, 'bytes' => 10],
+                ['name' => '2026-01-03-01-00-00.part-02-of-02.zip', 'timestamp' => 150, 'bytes' => 20],
+            ]),
+        );
+    }
 }
