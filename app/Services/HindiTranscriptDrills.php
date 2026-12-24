@@ -190,15 +190,18 @@ final class HindiTranscriptDrills
     private function cachedPayload(Lesson $lesson): ?array
     {
         $path = $lesson->transcript_file;
-        if (! is_string($path) || $path === '' || ! Storage::disk('public')->exists($path)) {
+        $diskName = is_string($path) && $path !== ''
+            ? app(HindiAttachmentTextExtractor::class)->diskFor($path)
+            : null;
+        if (! is_string($path) || $path === '' || $diskName === null) {
             return null;
         }
 
-        $mtime = Storage::disk('public')->lastModified($path);
-        $cacheKey = 'hindi_transcript_drills:v8:'.hash('sha256', $path).':'.$mtime;
+        $mtime = Storage::disk($diskName)->lastModified($path);
+        $cacheKey = 'hindi_transcript_drills:v8:'.hash('sha256', $diskName.':'.$path).':'.$mtime;
 
-        return Cache::rememberForever($cacheKey, function () use ($path): array {
-            $raw = Storage::disk('public')->get($path);
+        return Cache::rememberForever($cacheKey, function () use ($path, $diskName): array {
+            $raw = Storage::disk($diskName)->get($path);
             $data = json_decode((string) $raw, true);
             $source = is_array($data) ? (data_get($data, 'metadata.source', '') ?? '') : '';
             if (! is_string($source)) {
