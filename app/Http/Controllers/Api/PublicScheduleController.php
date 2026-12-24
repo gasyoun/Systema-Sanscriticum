@@ -14,8 +14,9 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Публичный read-only фид расписания (H1427, wave 1b) для встраиваемого виджета.
  *
- * Отдаёт ближайшие занятия по всем видимым (`is_visible = true`) курсам, с
- * необязательными фильтрами `direction` (слаг категории) и `teacher` (имя
+ * Отдаёт ближайшие занятия по видимым курсам, которые активны или ещё стоят
+ * на витрине ждуна. Архивный курс без открытой позиции ждуна в фид не входит.
+ * Необязательные фильтры: `direction` (слаг категории) и `teacher` (имя
  * преподавателя). Переиспользует `Course::upcomingSchedules()` (тот же union
  * course_id / group_id, что и в кабинете) — по решению плана «profile before
  * choosing», без преждевременного переписывания рабочего метода.
@@ -57,6 +58,10 @@ class PublicScheduleController extends Controller
     {
         $courses = Course::query()
             ->where('is_visible', true)
+            ->where(function ($query): void {
+                $query->where('is_active', true)
+                    ->orWhereHas('waitlistItems', fn ($waitlist) => $waitlist->onShowcase());
+            })
             ->when($direction !== null, function ($query) use ($direction): void {
                 $query->whereHas('categories', fn ($c) => $c->where('slug', $direction));
             })
