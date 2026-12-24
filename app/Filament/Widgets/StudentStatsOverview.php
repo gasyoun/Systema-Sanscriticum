@@ -22,7 +22,8 @@ class StudentStatsOverview extends BaseWidget
     protected function getStats(): array
     {
         // Считаем только студентов (не админов)
-        $studentsCount = User::where('is_admin', false)->count() ?: 1;
+        $studentsCount = User::where('is_admin', false)->count();
+        $studentsDivisor = max(1, $studentsCount);
 
         // Считаем все успешные платежи (как у тебя в модели: success или paid).
         // Исключаем выплаты ЗП преподавателям — это отток, а не выручка.
@@ -31,7 +32,7 @@ class StudentStatsOverview extends BaseWidget
             ->sum('amount');
 
         // Считаем LTV
-        $ltv = round($totalRevenue / $studentsCount);
+        $ltv = round($totalRevenue / $studentsDivisor);
 
         // Подключили бота (TG или VK) — среди студентов (не админов).
         $botConnected = User::where('is_admin', false)
@@ -39,7 +40,7 @@ class StudentStatsOverview extends BaseWidget
                 $q->whereNotNull('telegram_id')->orWhereNotNull('vk_id');
             })
             ->count();
-        $botPercent = round($botConnected / $studentsCount * 100);
+        $botPercent = round($botConnected / $studentsDivisor * 100);
 
         // Оплат в месяц: считаем по завершённым календарным месяцам за последний год
         // (текущий незакрытый месяц не включаем, чтобы не занижать среднее).

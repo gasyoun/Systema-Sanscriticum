@@ -9,6 +9,8 @@ use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\User;
+use App\Support\Roles;
+use App\Support\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
@@ -49,6 +51,35 @@ class MobileApiTest extends TestCase
     }
 
     /** @test */
+    public function staff_login_without_second_factor_does_not_mint_a_token(): void
+    {
+        config(['security.two_factor_enforced' => true]);
+        $admin = User::factory()->create([
+            'email' => 'admin@example.test',
+            'password' => Hash::make('secret123'),
+            'role' => Roles::ADMIN,
+        ]);
+        $secret = Totp::randomSecret();
+        $admin->forceFill([
+            'two_factor_secret' => $secret,
+            'two_factor_confirmed_at' => now(),
+        ])->save();
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'admin@example.test',
+            'password' => 'secret123',
+        ])->assertForbidden()->assertJsonPath('two_factor', 'required');
+
+        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $admin->id]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'admin@example.test',
+            'password' => 'secret123',
+            'code' => Totp::code($secret),
+        ])->assertOk()->assertJsonStructure(['token']);
+    }
+
+    /** @test */
     public function login_rejects_wrong_password(): void
     {
         User::factory()->create(['email' => 'a@example.test', 'password' => Hash::make('secret123')]);
@@ -64,6 +95,37 @@ class MobileApiTest extends TestCase
     {
         $this->getJson('/api/v1/auth/me')->assertUnauthorized();
         $this->getJson('/api/v1/courses')->assertUnauthorized();
+        $this->getJson('/api/user')->assertUnauthorized();
+    }
+
+    /** @test */
+    public function api_user_returns_allowlisted_fields_only(): void
+    {
+        $user = User::factory()->create(['note' => 'internal staff note']);
+        $user->forceFill([
+            'two_factor_secret' => 'JBSWY3DPEHPK3PXP',
+            'two_factor_recovery_codes' => ['recovery-one'],
+            'telegram_auth_token' => 'tg-bind-token',
+            'vk_auth_token' => 'vk-bind-token',
+        ])->save();
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/user')
+            ->assertOk()
+            ->assertExactJson([
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'prana_balance' => (int) $user->prana_balance,
+            ]);
+
+        $serialized = $user->fresh()->toArray();
+        $this->assertArrayNotHasKey('two_factor_secret', $serialized);
+        $this->assertArrayNotHasKey('two_factor_recovery_codes', $serialized);
+        $this->assertArrayNotHasKey('telegram_auth_token', $serialized);
+        $this->assertArrayNotHasKey('vk_auth_token', $serialized);
+        $this->assertArrayNotHasKey('password', $serialized);
     }
 
     /** @test */
