@@ -63,7 +63,8 @@ ACTION = {
 def gold_form_defect(form: str) -> str:
     if " / " in form or "/" in form:
         return "variant reading in form field"
-    if " " in form.strip():
+    # A form with an internal Unicode whitespace separator is multi-word.
+    if len(form.split()) > 1:
         return "multi-word form field"
     if len(form) > 1 and form.endswith("h") and form[-2] in VOWELS:
         return "ASCII h typed for visarga ḥ"

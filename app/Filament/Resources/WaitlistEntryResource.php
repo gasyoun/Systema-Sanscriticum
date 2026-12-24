@@ -152,11 +152,20 @@ class WaitlistEntryResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('student.groups', 'student.paymentPromises'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('intake:id,label', 'student.groups', 'student.paymentPromises'))
             ->groups([
                 TableGroup::make('intake.label')
+                    ->column('intake_id')
                     ->label('Набор')
-                    ->getTitleFromRecordUsing(fn (WaitlistEntry $r): string => $r->intake?->label ?? 'Без набора'),
+                    ->getTitleFromRecordUsing(fn (WaitlistEntry $r): string => $r->intake !== null
+                        ? $r->intake->label.' · №'.$r->intake->id
+                        : 'Без набора')
+                    ->orderQueryUsing(fn (Builder $query, string $direction): Builder => $query
+                        ->orderBy(
+                            Intake::query()->select('intakes.label')->whereColumn('intakes.id', 'waitlist_entries.intake_id'),
+                            $direction,
+                        )
+                        ->orderBy('waitlist_entries.intake_id', $direction)),
             ])
             ->defaultGroup('intake.label')
             ->columns([
