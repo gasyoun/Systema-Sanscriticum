@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Services\Calendar\IcsFeedBuilder;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
+use Sabre\VObject\Reader;
 use Tests\TestCase;
 
 class CalendarFeedTest extends TestCase
@@ -60,7 +62,119 @@ class CalendarFeedTest extends TestCase
         return [$user, $group];
     }
 
-    /** @test */
+    public function test_invalid_end_uses_default_duration_and_keeps_lesson_until_that_end(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $start = Carbon::parse('2026-08-11 00:30:00', 'Europe/Moscow');
+        $schedule = Schedule::create([
+            'title' => 'Занятие после полуночи',
+            'start' => $start,
+            'end' => $start->copy()->subHour(),
+            'group_id' => $group->id,
+        ]);
+
+        $path = route('student.calendar.feed', [
+            'user' => $user->id,
+            'token' => $user->calendarFeedToken()->token,
+        ]);
+        $uid = 'UID:schedule-'.$schedule->id.'@';
+        $expectedEnd = $start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS)->utc()->format('Ymd\THis\Z');
+
+        $before = $this->get($path)->assertOk()->getContent();
+        $this->assertStringContainsString($uid, $before);
+        $this->assertStringContainsString('DTSTART:20260810T213000Z', $before);
+        $this->assertStringContainsString('DTEND:'.$expectedEnd, $before);
+
+        Carbon::setTestNow($start->copy()->addMinutes(30));
+        $schedule->update(['end' => $start]);
+        $ongoing = $this->get($path)->assertOk()->getContent();
+        $this->assertStringContainsString($uid, $ongoing);
+        $this->assertStringContainsString('DTEND:'.$expectedEnd, $ongoing);
+
+        Carbon::setTestNow($start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS)->addSecond());
+        $expired = $this->get($path)->assertOk()->getContent();
+        $this->assertStringNotContainsString($uid, $expired);
+    }
+
+    public function test_single_day_course_block_preserves_local_date_across_utc_midnight(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $course = Course::factory()->create();
+        $group->courses()->attach($course->id);
+        CourseBlock::factory()->for($course)->create([
+            'starts_at' => Carbon::parse('2027-01-01 00:30:00', 'Europe/Moscow'),
+            'ends_at' => null,
+        ]);
+
+        $response = $this->get(route('student.calendar.feed', [
+            'user' => $user->id,
+            'token' => $user->calendarFeedToken()->token,
+        ]))->assertOk();
+
+        $this->assertStringContainsString("DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102", $response->getContent());
+    }
+
+    public function test_calendar_reader_preserves_a_folded_lesson_url_in_both_fields(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $url = 'https://zoom.us/j/61?lang=ru&name=A%26B&ref='.str_repeat('abc', 24);
+        Schedule::create([
+            'title' => 'Практика',
+            'group_id' => $group->id,
+            'start' => now()->addDay(),
+            'zoom_join_url' => $url,
+        ]);
+
+        $ics = app(IcsFeedBuilder::class)->build($user);
+        $this->assertMatchesRegularExpression('/LOCATION:[^\r\n]+\r\n /', $ics);
+        $event = Reader::read($ics)->VEVENT;
+        $this->assertSame($url, (string) $event->LOCATION);
+        $this->assertSame('Zoom: '.$url, (string) $event->DESCRIPTION);
+    }
+
+    public function test_calendar_reader_imports_a_new_year_lesson_and_its_reminder(): void
+    {
+        $this->travelTo(Carbon::parse('2030-12-31 15:00', 'Europe/Moscow'));
+        [$user, $group] = $this->studentInGroup();
+        $start = today()->setTime(23, 30);
+        $title = str_repeat('अЯ', 20).", урок; часть 1\\n\rРазбор";
+        Schedule::create(['title' => $title, 'group_id' => $group->id, 'start' => $start, 'end' => $start]);
+
+        $calendar = Reader::read(app(IcsFeedBuilder::class)->build($user));
+        $this->assertCount(1, $calendar->select('VEVENT'));
+        $event = $calendar->VEVENT;
+        $decoded = str_replace("\r", "\n", $title);
+        $this->assertSame($decoded, (string) $event->SUMMARY);
+        $this->assertSame('20301231T203000Z', (string) $event->DTSTART);
+        $this->assertSame('20301231T223000Z', (string) $event->DTEND);
+        $localEnd = $event->DTEND->getDateTime()->setTimezone(new \DateTimeZone('Europe/Moscow'));
+        $this->assertSame('2031-01-01 01:30', $localEnd->format('Y-m-d H:i'));
+        $this->assertCount(1, $event->select('VALARM'));
+        $this->assertSame('DISPLAY', (string) $event->VALARM->ACTION);
+        $this->assertSame('-PT10M', (string) $event->VALARM->TRIGGER);
+        $this->assertSame('Через 10 минут: '.$decoded, (string) $event->VALARM->DESCRIPTION);
+    }
+
+    public function test_multiline_titles_round_trip_through_utf8_folding(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $prefix = str_repeat('Я', 33).'अ';
+        Schedule::create([
+            'title' => $prefix."\rЧтение\r\nРазбор\nИтоги",
+            'start' => now()->addDay(),
+            'group_id' => $group->id,
+        ]);
+
+        $body = app(IcsFeedBuilder::class)->build($user);
+        foreach (explode("\r\n", $body) as $line) {
+            $this->assertLessThanOrEqual(75, strlen($line));
+            $this->assertTrue(mb_check_encoding($line, 'UTF-8'));
+        }
+        $unfolded = str_replace("\r\n ", '', $body);
+        $this->assertContains('SUMMARY:'.$prefix.'\nЧтение\nРазбор\nИтоги', explode("\r\n", $unfolded));
+    }
+
+    #[Test]
     public function feed_returns_valid_vcalendar_with_schedule_events_in_utc(): void
     {
         [$user, $group] = $this->studentInGroup();
@@ -90,7 +204,26 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('zoom.us/j/123456', $body);
     }
 
-    /** @test */
+    public function test_zero_titles_survive_in_event_summaries_and_alarms(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $course = Course::factory()->create(['title' => 'Санскрит']);
+        $group->courses()->attach($course->id);
+        Schedule::create(['title' => '0', 'start' => now()->addDay(), 'group_id' => $group->id]);
+        CourseBlock::factory()->for($course)->withDates(now()->addDay(), now()->addDays(2))->create(['title' => '0']);
+
+        $response = $this->get(route('student.calendar.feed', [
+            'user' => $user->id,
+            'token' => $user->calendarFeedToken()->token,
+        ]))->assertOk();
+        $lines = explode("\r\n", $response->getContent());
+        $this->assertContains('SUMMARY:0', $lines);
+        $this->assertContains('DESCRIPTION:Через 10 минут: 0', $lines);
+        $this->assertContains('SUMMARY:Санскрит — 0', $lines);
+        $this->assertContains('DESCRIPTION:Санскрит — 0', $lines);
+    }
+
+    #[Test]
     public function feed_includes_course_block_date_ranges_as_all_day_events(): void
     {
         [$user, $group] = $this->studentInGroup();
@@ -114,7 +247,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('Санскрит для начинающих', $body);
     }
 
-    /** @test */
+    #[Test]
     public function revoked_token_returns_404(): void
     {
         [$user] = $this->studentInGroup();
@@ -126,7 +259,7 @@ class CalendarFeedTest extends TestCase
         $response->assertNotFound();
     }
 
-    /** @test */
+    #[Test]
     public function wrong_token_returns_404(): void
     {
         [$user] = $this->studentInGroup();
@@ -137,7 +270,7 @@ class CalendarFeedTest extends TestCase
         $response->assertNotFound();
     }
 
-    /** @test */
+    #[Test]
     public function regenerate_revokes_old_token_and_issues_a_new_one(): void
     {
         [$user] = $this->studentInGroup();
@@ -162,7 +295,7 @@ class CalendarFeedTest extends TestCase
     // H6347 — преподавательский фид + VALARM + токен для teacher/admin
     // ==========================================
 
-    /** @test */
+    #[Test]
     public function feed_includes_schedules_of_groups_where_user_teaches(): void
     {
         [$user, $group] = $this->teacherLedGroup();
@@ -188,7 +321,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('DTSTART:20261017T060000Z', $body);
     }
 
-    /** @test */
+    #[Test]
     public function student_feed_does_not_gain_foreign_teacher_groups(): void
     {
         // Регресс-сторож: расширение под преподавателей не должно раздать
@@ -212,7 +345,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringNotContainsString('Чужое занятие', $body);
     }
 
-    /** @test */
+    #[Test]
     public function every_vevent_carries_valarm_minus_pt10m(): void
     {
         [$user, $group] = $this->studentInGroup();
@@ -244,7 +377,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('TRIGGER:'.IcsFeedBuilder::VALARM_TRIGGER, $body);
     }
 
-    /** @test */
+    #[Test]
     public function teacher_calendar_page_issues_feed_token_for_teacher_user(): void
     {
         [$user, $group] = $this->teacherLedGroup();
@@ -262,7 +395,7 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString('BEGIN:VCALENDAR', $body);
     }
 
-    /** @test */
+    #[Test]
     public function teacher_calendar_page_serves_admin_and_redirects_plain_students(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -276,7 +409,7 @@ class CalendarFeedTest extends TestCase
             ->assertRedirect(route('student.calendar'));
     }
 
-    /** @test */
+    #[Test]
     public function teacher_calendar_regenerate_route_revokes_old_token(): void
     {
         [$user] = $this->teacherLedGroup();

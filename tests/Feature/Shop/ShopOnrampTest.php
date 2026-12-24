@@ -9,6 +9,7 @@ use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -30,6 +31,22 @@ class ShopOnrampTest extends TestCase
             ->assertSee('data-analytics="product-ladder"', false)
             ->assertSee('data-analytics="levels-explainer"', false)
             ->assertSee('data-analytics="trust-strip"', false);
+    }
+
+    public function test_start_page_offers_manual_level_choice_without_javascript(): void
+    {
+        $html = $this->get('/online/s-chego-nachat')->assertOk()->getContent();
+        $page = new Crawler($html);
+        $quiz = $page->filter('[data-analytics="onramp-quiz"]');
+        $this->assertCount(1, $quiz->filter('[x-data][x-cloak]'));
+        $this->assertCount(1, $quiz->filter('noscript a[href="#course-levels"]'));
+        $levels = $page->filter('#course-levels');
+        $this->assertCount(1, $levels);
+        $this->assertSame('Какой у вас уровень?', $levels->filter('h2')->text());
+        $this->assertCount(3, $levels->filter('a'));
+        foreach (['beginner', 'continuing', 'advanced'] as $level) {
+            $this->assertCount(1, $levels->filter('a[href="'.route('shop.index', ['level' => $level]).'"]'));
+        }
     }
 
     /** @test */

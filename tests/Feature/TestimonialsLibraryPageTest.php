@@ -48,6 +48,20 @@ class TestimonialsLibraryPageTest extends TestCase
             ->assertDontSee('fa-star', false);
     }
 
+    public function test_empty_and_hidden_only_library_show_an_empty_state(): void
+    {
+        $message = 'Пока нет опубликованных отзывов.';
+        $this->get('/otzyvy')->assertOk()->assertSee($message);
+        $this->make('Скрытый Автор', ['is_visible' => false]);
+        $html = $this->get('/otzyvy')->assertOk()->assertSee($message)->assertDontSee('Скрытый Автор')->getContent();
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+        $this->assertSame(0, $xpath->query('//*[@data-glx-source]/*')->length);
+        $this->make('Видимый Автор');
+        $this->get('/otzyvy')->assertOk()->assertSee('Видимый Автор')->assertDontSee($message);
+    }
+
     public function test_featured_first_then_newest_review_date(): void
     {
         $this->make('Старый Отзыв', ['reviewed_at' => '2025-01-10']);

@@ -28,7 +28,7 @@
         {{-- Лучшая попытка до отправки --}}
         @if (! $result && $bestAttempt)
             <div class="mt-4 rounded-2xl px-4 py-3 text-sm font-bold {{ $bestAttempt->passed ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-900' }}">
-                Прошлая попытка: {{ $bestAttempt->score }} из {{ $bestAttempt->total }}
+                Лучшая попытка: {{ $bestAttempt->score }} из {{ $bestAttempt->total }}
                 {{ $bestAttempt->passed ? '— зачёт ✅' : '— можно перепройти.' }}
             </div>
         @endif

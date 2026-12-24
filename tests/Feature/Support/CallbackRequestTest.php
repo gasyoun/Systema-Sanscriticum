@@ -8,6 +8,9 @@ use App\Models\FollowUpTask;
 use App\Models\User;
 use App\Support\Telephony\CallEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -60,6 +63,33 @@ class CallbackRequestTest extends TestCase
             'phone' => '+79001234567',
             'consent' => '1',
         ])->assertRedirect(route('login'));
+    }
+
+    public function test_callback_page_associates_validation_errors_and_announces_status(): void
+    {
+        $this->enable();
+        $student = User::factory()->create(['phone' => null]);
+        $errors = (new ViewErrorBag)->put('default', new MessageBag([
+            'phone' => ['Синтетическая ошибка телефона'],
+        ]));
+        $response = $this->actingAs($student)->withSession(['errors' => $errors])
+            ->get(route('student.support.callback'))->assertOk();
+        $page = new Crawler($response->getContent());
+        $summary = $page->filter('#callback-errors[role="alert"]');
+        $this->assertCount(1, $summary);
+        $this->assertStringContainsString('Синтетическая ошибка телефона', $summary->text());
+        $phone = $page->filter('#callback-phone');
+        $this->assertSame('true', $phone->attr('aria-invalid'));
+        $this->assertSame('callback-errors', $phone->attr('aria-describedby'));
+        $this->assertCount(0, $page->filter('#callback-note[aria-invalid], input[name="consent"][aria-invalid]'));
+        $this->assertCount(1, $page->filter('input[name="consent"][required]:not([checked])'));
+
+        $response = $this->withSession(['errors' => new ViewErrorBag, 'callback_request_status' => 'Синтетическое подтверждение'])
+            ->get(route('student.support.callback'))->assertOk();
+        $page = new Crawler($response->getContent());
+        $this->assertCount(1, $page->filter('[role="status"]')->reduce(fn ($node) => $node->text() === 'Синтетическое подтверждение'));
+        $this->assertCount(0, $page->filter('#callback-errors, #callback-phone[aria-invalid]'));
+        $this->assertDatabaseMissing('follow_up_tasks', ['type' => FollowUpTask::TYPE_CALL]);
     }
 
     /** @test */

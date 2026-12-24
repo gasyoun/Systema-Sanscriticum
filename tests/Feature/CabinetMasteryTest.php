@@ -11,7 +11,10 @@ use App\Support\CabinetMastery;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class CabinetMasteryTest extends TestCase
@@ -142,6 +145,43 @@ class CabinetMasteryTest extends TestCase
         $this->assertNotNull($row);
         $this->assertTrue($row->passed);
         $this->assertSame(CabinetMastery::AUDIENCE_STUDENT, $row->audience);
+    }
+
+    public function test_student_get_after_validation_preserves_only_previously_selected_answers(): void
+    {
+        $student = User::factory()->create();
+        $questions = CabinetMastery::questionsForDisplay(CabinetMastery::AUDIENCE_STUDENT, (int) $student->id);
+        $selected = [
+            $questions[0]['id'] => array_key_first($questions[0]['options']),
+            $questions[1]['id'] => array_key_last($questions[1]['options']),
+        ];
+        $errors = new ViewErrorBag;
+        $errors->put('default', new MessageBag([
+            'answers.'.$questions[2]['id'] => 'Отметьте вариант.',
+        ]));
+
+        $response = $this->actingAs($student)
+            ->withSession(['_old_input' => ['answers' => $selected], 'errors' => $errors])
+            ->get(route('student.cabinet-mastery'))
+            ->assertOk()
+            ->assertSee('Отметьте вариант.');
+        $page = new Crawler($response->getContent());
+        $this->assertCount(32, $page->filter('input[type="radio"][required]'));
+        $errorId = 'mastery-error-'.$questions[2]['id'];
+        $fieldset = $page->filter('fieldset[aria-describedby="'.$errorId.'"]');
+        $this->assertCount(1, $fieldset);
+        $this->assertCount(4, $fieldset->filter('input[type="radio"][aria-invalid="true"]'));
+        $this->assertCount(1, $page->filter('[id="'.$errorId.'"]'));
+        $this->assertSame('Отметьте вариант.', $page->filter('[id="'.$errorId.'"]')->text());
+        $checked = $page->filter('input[type="radio"][checked]');
+        $this->assertCount(2, $checked);
+        foreach ($selected as $id => $answer) {
+            $radio = $page->filter('input[name="answers['.$id.']"][checked]');
+            $this->assertCount(1, $radio);
+            $this->assertSame($answer, $radio->attr('value'));
+        }
+        $this->assertCount(0, $page->filter('input[name="answers['.$questions[2]['id'].']"][checked]'));
+        $this->assertDatabaseCount('cabinet_mastery_attempts', 0);
     }
 
     public function test_dashboard_links_to_the_student_quiz(): void

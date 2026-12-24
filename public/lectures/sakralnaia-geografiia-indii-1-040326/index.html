@@ -453,8 +453,8 @@
     </p>
   </header>
 
-  <nav class="toc" id="toc-nav">
-    <h2 class="toc-title">Содержание</h2>
+  <nav class="toc" id="toc-nav" aria-labelledby="lecture-toc-heading">
+    <h2 class="toc-title" id="lecture-toc-heading">Содержание</h2>
     <ul class="toc-list">
       <li class="toc-h2"><a href="#s1">Вступление и повтор прошлой лекции</a> <a class="yt-toc" href="https://youtu.be/PlXhBTiZfCw?t=29" title="0:29" target="_blank">YT</a><span class="link-sep">/</span><a class="rt-toc" href="https://rutube.ru/video/private/6a6adb22b1c500adc5490c716b147e6e/?p=LzXd2wPNCqOVXnwnpOGbqg&t=29" title="0:29" target="_blank">RT</a><span class="link-sep">/</span><a class="audio-toc" href="?t=29" title="0:29">AU</a></li>
       <li class="toc-h3"><a href="#s1_1">Метафора тела как основа сакральной географии</a> <a class="yt-toc" href="https://youtu.be/PlXhBTiZfCw?t=222" title="3:42" target="_blank">YT</a><span class="link-sep">/</span><a class="rt-toc" href="https://rutube.ru/video/private/6a6adb22b1c500adc5490c716b147e6e/?p=LzXd2wPNCqOVXnwnpOGbqg&t=222" title="3:42" target="_blank">RT</a><span class="link-sep">/</span><a class="audio-toc" href="?t=222" title="3:42">AU</a></li>
@@ -1658,8 +1658,8 @@
 
 
 
-  <nav class="slides-toc" id="slides-toc-nav">
-    <h2 class="slides-toc-title">Список слайдов</h2>
+  <nav class="slides-toc" id="slides-toc-nav" aria-labelledby="lecture-slides-toc-heading">
+    <h2 class="slides-toc-title" id="lecture-slides-toc-heading">Список слайдов</h2>
     <ol class="slides-toc-list">
         <li class="slides-toc-item">
           <a href="#slide-1">
@@ -2483,6 +2483,13 @@
     if (!autoscrollActive) return;
     var scrollEl = getScrollEl();
     scrollEl.scrollTop += autoscrollSpeed;
+    if (scrollEl.scrollTop >= scrollEl.scrollHeight - scrollEl.clientHeight - 0.5) {
+      autoscrollActive = false;
+      autoscrollBtn.classList.remove('active');
+      autoscrollLbl.textContent = '⏩ Авто';
+      autoscrollRaf = null;
+      return;
+    }
     autoscrollRaf = requestAnimationFrame(autoscrollStep);
   }
 

@@ -149,6 +149,8 @@
                         <button type="button"
                                 @click="slide = {{ $i }}"
                                 aria-label="Страница {{ $i + 1 }}"
+                                aria-current="{{ $i === 0 ? 'true' : 'false' }}"
+                                x-bind:aria-current="slide === {{ $i }} ? 'true' : 'false'"
                                 class="h-2 rounded-full transition-all duration-300"
                                 x-bind:class="slide === {{ $i }} ? 'w-6 {{ $dotActive }}' : 'w-2 {{ $dotIdle }}'"></button>
                     @endfor

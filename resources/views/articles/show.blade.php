@@ -185,20 +185,16 @@ document.addEventListener('click', function(e) {
     const link = e.target.closest('.article-body a.article-cta__btn, .article-body a[href*="/ku"]');
     if (!link) return;
 
-    e.preventDefault();
-    
-if (typeof window.sendGoal === 'function') {
-    window.sendGoal('article_cta_click');
-}
-    // Триггерим модалку через Alpine — ищем body и обновляем стейт
-    const bodyEl = document.body;
-    if (bodyEl && typeof window.Alpine !== 'undefined') {
-        // Через Alpine.$data() можно дернуть реактивный стейт
-        const data = window.Alpine.$data(bodyEl);
-        if (data) {
-            data.isTrialModalOpen = true;
-        }
+    if (typeof window.sendGoal === 'function') {
+        window.sendGoal('article_cta_click');
     }
+    // If Alpine did not initialize, preserve the original link as the fallback.
+    const bodyEl = document.body;
+    if (!bodyEl || !window.Alpine || typeof window.Alpine.$data !== 'function') return;
+    const data = window.Alpine.$data(bodyEl);
+    if (!data || typeof data.isTrialModalOpen !== 'boolean') return;
+    e.preventDefault();
+    data.isTrialModalOpen = true;
 });
     // ── Прогресс-бар чтения ──
     const bar = document.getElementById('readingProgress');
@@ -242,7 +238,13 @@ if (typeof window.sendGoal === 'function') {
     const items = [];
     headings.forEach(function(h, idx) {
         if (!h.id) {
-            h.id = 's' + (idx + 1);
+            const base = 's' + (idx + 1);
+            let id = base;
+            let suffix = 2;
+            while (document.getElementById(id)) {
+                id = base + '-' + suffix++;
+            }
+            h.id = id;
         }
         const li = document.createElement('li');
         const a = document.createElement('a');

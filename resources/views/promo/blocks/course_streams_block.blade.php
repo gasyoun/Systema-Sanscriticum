@@ -19,7 +19,7 @@
 @endphp
 
 @if($streams->isNotEmpty())
-<section class="py-16 lg:py-24 bg-[#F9FAFB] relative font-nunito overflow-hidden" id="streams">
+<section class="py-16 lg:py-24 bg-[#F9FAFB] relative font-nunito overflow-hidden" @once('promo-course-streams-anchor') id="streams" @endonce>
 
     {{-- Легкий фоновый декор --}}
     <div class="absolute top-1/4 right-0 w-96 h-96 bg-orange-100/50 rounded-full blur-[100px] translate-x-1/2 pointer-events-none z-0"></div>

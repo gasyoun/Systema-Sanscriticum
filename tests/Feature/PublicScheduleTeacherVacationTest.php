@@ -9,8 +9,11 @@ use App\Models\Course;
 use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\Teacher;
+use App\Services\TeacherVacation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
@@ -107,5 +110,66 @@ class PublicScheduleTeacherVacationTest extends TestCase
 
         $this->assertTrue($row['group']['is_on_vacation']);
         $this->assertSame('2026-09-30', $row['group']['vacation_resume_date']);
+    }
+
+    public function test_primary_teachers_load_in_one_query_and_public_vacation_fields_stay_correct(): void
+    {
+        Http::preventStrayRequests();
+        $group = Group::create(['name' => 'Синтетическая группа каникул', 'min_size' => null]);
+        $courses = [];
+        $primaryIds = [];
+        foreach (range(1, 8) as $number) {
+            $primary = Teacher::create(['name' => 'Синтетический преподаватель '.$number]);
+            $primaryIds[] = $primary->id;
+            $course = Course::factory()->create([
+                'title' => 'Синтетический курс '.$number,
+                'teacher_id' => $primary->id,
+                'is_visible' => true,
+            ]);
+            $course->groups()->attach($group->id);
+            $courses[] = $course;
+        }
+        $co = Teacher::create(['name' => 'Синтетический со-преподаватель']);
+        $co->forceFill([
+            'on_vacation_from' => now()->subDay()->toDateString(),
+            'on_vacation_until' => now()->addDays(5)->toDateString(),
+        ])->save();
+        $courses[0]->teachers()->attach($co->id);
+        $courses[1]->teachers()->attach($co->id); // duplicated co-teacher still listed once.
+        $schedule = Schedule::create([
+            'title' => 'Синтетическое занятие',
+            'course_id' => $courses[0]->id,
+            'group_id' => $group->id,
+            'start' => now()->addDays(2)->setTime(18, 0),
+        ]);
+
+        $expectedOrder = $group->fresh()->courses
+            ->flatMap(fn ($course) => $course->allTeachers())
+            ->unique('id')->values()->pluck('id')->all();
+        $loaded = $group->fresh();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $ids = TeacherVacation::teachersOf($loaded)->pluck('id')->all();
+            $this->assertTrue(TeacherVacation::covers($loaded, $schedule->start));
+            $this->assertSame(now()->addDays(5)->toDateString(), TeacherVacation::resumeDate($loaded, $schedule->start)?->toDateString());
+            $primaryQueries = collect(DB::getQueryLog())->filter(function ($entry): bool {
+                $sql = str_replace(['"', chr(96)], '', $entry['query']);
+
+                return preg_match('/\bfrom\s+teachers\b/i', $sql) === 1 && ! str_contains($sql, 'course_teacher');
+            });
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+        $this->assertEqualsCanonicalizing([...$primaryIds, $co->id], $ids);
+        $this->assertSame($expectedOrder, $ids);
+        $this->assertCount(1, $primaryQueries);
+
+        // A real synthetic guest API GET, only the first primary's course matches.
+        $response = $this->getJson('/api/public/schedule?'.http_build_query(['teacher' => 'Синтетический преподаватель 1']))->assertOk();
+        $response->assertJsonPath('data.0.course.slug', $courses[0]->slug);
+        $response->assertJsonPath('data.0.group.is_on_vacation', true);
+        $response->assertJsonPath('data.0.group.vacation_resume_date', now()->addDays(5)->toDateString());
     }
 }

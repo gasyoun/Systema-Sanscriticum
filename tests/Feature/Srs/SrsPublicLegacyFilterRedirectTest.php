@@ -7,6 +7,7 @@ namespace Tests\Feature\Srs;
 use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class SrsPublicLegacyFilterRedirectTest extends TestCase
@@ -73,6 +74,22 @@ class SrsPublicLegacyFilterRedirectTest extends TestCase
         foreach (['sa' => '/koloda', 'hi' => '/koloda/yazyk/hindi', 'all' => '/koloda/yazyk/vse'] as $lang => $url) {
             $this->get('/koloda?lang='.$lang)->assertStatus(301)->assertRedirect($url);
         }
+    }
+
+    public function test_malformed_legacy_language_falls_back_without_losing_valid_taxonomy(): void
+    {
+        Http::preventStrayRequests();
+        foreach (['lang%5B%5D=hi', 'lang%5Bkey%5D=hi', 'lang=unknown'] as $lang) {
+            $this->get('/koloda?'.$lang.'&difficulty=beginner&topic=unknown')
+                ->assertStatus(301)
+                ->assertRedirect('/koloda?difficulty=beginner');
+        }
+        $this->get('/koloda?lang=HI&difficulty=beginner')
+            ->assertStatus(301)
+            ->assertRedirect('/koloda/yazyk/hindi?difficulty=beginner');
+        $this->get('/koloda?lang=all&topic=roots&size=small&difficulty=beginner')
+            ->assertStatus(301)
+            ->assertRedirect('/koloda/yazyk/vse?topic=roots&size=small&difficulty=beginner');
     }
 
     private function makeDeck(

@@ -11,7 +11,8 @@ use Illuminate\Http\Request;
  *
  * Канонический URL — path-style /poisk/{q} (вердикт MG 01-11-2026:
  * query-string плох для SEO); GET /poisk?q=… из no-JS-формы редиректится
- * сюда же 301-м.
+ * сюда же 301-м. Запрос со слешем остаётся в ?q=: %2F в path-сегменте
+ * декодируется до матчинга маршрута.
  *
  * Корпус — SearchIndexBuilder::build(), тот же, что у клиентского индекса
  * шапки: выдача дропдауна и полная страница видят одинаковые данные.
@@ -23,13 +24,19 @@ class SearchController extends Controller
     public function form(Request $request)
     {
         // No-JS форма шлёт GET /poisk?q=… — отдаём канонический path-style.
-        $q = trim((string) $request->query('q', ''));
+        $query = $request->query('q', '');
+        $q = is_string($query) ? trim($query) : '';
 
-        if ($q !== '') {
-            return $this->canonicalRedirect($q);
+        if ($q === '') {
+            return view('search.form');
         }
 
-        return view('search.form');
+        // Browsers resolve literal dot segments before sending the request.
+        if (str_contains($q, '/') || $q === '.' || $q === '..') {
+            return $this->results($request, $q);
+        }
+
+        return $this->canonicalRedirect($q);
     }
 
     public function results(Request $request, string $q)
@@ -40,9 +47,10 @@ class SearchController extends Controller
             return redirect()->route('search.form');
         }
 
-        $terms = preg_split('/[\s\p{Z}]+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $searchQuery = $this->normalizeSearchText($q);
+        $terms = preg_split('/[\s\p{Z}]+/u', $searchQuery, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $matched = collect(app(SearchIndexBuilder::class)->build())
-            ->filter(fn (array $item): bool => $this->matches($item, $q) || $this->matchesCourseTerms($item, $terms));
+            ->filter(fn (array $item): bool => $this->matches($item, $searchQuery) || $this->matchesCourseTerms($item, $terms));
 
         return view('search.results', [
             'q' => $q,
@@ -56,12 +64,21 @@ class SearchController extends Controller
     {
         foreach (['title', 'hint'] as $field) {
             $haystack = $item[$field] ?? null;
-            if (is_string($haystack) && $haystack !== '' && mb_stripos($haystack, $q) !== false) {
+            if (is_string($haystack) && $haystack !== '' && mb_stripos($this->normalizeSearchText($haystack), $q) !== false) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private function normalizeSearchText(string $text): string
+    {
+        if (class_exists(\Normalizer::class)) {
+            return \Normalizer::normalize($text, \Normalizer::FORM_C) ?: $text;
+        }
+
+        return $text;
     }
 
     /** @param  list<string>  $terms */

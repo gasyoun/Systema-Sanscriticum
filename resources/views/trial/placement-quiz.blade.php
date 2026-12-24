@@ -35,7 +35,9 @@
                      result: null,
                      saving: false,
                      saved: false,
+                     saveFailed: false,
                      answer(next) {
+                         if (this.saving) return;
                          if (this.quiz.results[next]) {
                              this.result = this.quiz.results[next];
                              this.save(this.result.rung);
@@ -43,9 +45,18 @@
                              this.step = next;
                          }
                      },
-                     restart() { this.result = null; this.step = this.quiz.first; this.saved = false; },
+                     restart() {
+                         if (this.saving) return;
+                         this.result = null;
+                         this.step = this.quiz.first;
+                         this.saved = false;
+                         this.saveFailed = false;
+                     },
                      async save(rung) {
+                         if (this.saving) return;
                          this.saving = true;
+                         this.saved = false;
+                         this.saveFailed = false;
                          try {
                              const r = await fetch(@js(route('placement.quiz.store')), {
                                  method: 'POST',
@@ -57,7 +68,10 @@
                                  },
                                  body: JSON.stringify({ rung }),
                              });
-                             this.saved = r.ok;
+                             this.saved = r.ok && (await r.json()).ok === true;
+                             this.saveFailed = !this.saved;
+                         } catch {
+                             this.saveFailed = true;
                          } finally {
                              this.saving = false;
                          }
@@ -95,11 +109,16 @@
                                class="inline-flex items-center px-5 py-3 rounded-xl text-xs font-bold bg-[#141A28] border border-[#1F2636] hover:border-brand/60 text-slate-200 transition-all">
                                 Подобрать курс по уровню →
                             </a>
-                            <span class="text-[11px] text-slate-500" x-show="saving">Сохраняем…</span>
-                            <span class="text-[11px] text-emerald-400" x-show="saved && !saving">Уровень сохранен</span>
+                            <span class="text-[11px] text-slate-300" role="status" x-show="saving">Сохраняем…</span>
+                            <span class="text-[11px] text-emerald-400" role="status" x-show="saved && !saving">Уровень сохранен</span>
                         </div>
-                        <button type="button" @click="restart()"
-                                class="text-xs font-bold text-slate-500 hover:text-brand transition-colors cursor-pointer">
+                        <div x-show="saveFailed && !saving" class="mb-4 text-sm">
+                            <p role="alert" class="text-slate-200">Не удалось сохранить уровень.</p>
+                            <button type="button" @click="save(result.rung)"
+                                    class="mt-2 text-[#38BDF8] font-bold underline">Повторить сохранение</button>
+                        </div>
+                        <button type="button" @click="restart()" :disabled="saving"
+                                class="text-xs font-bold text-slate-500 hover:text-brand transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                             ← Пройти заново
                         </button>
                     </div>

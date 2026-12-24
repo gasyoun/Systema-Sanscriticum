@@ -17,6 +17,45 @@ class PublicSchedulePageTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_future_schedule_linked_only_through_a_group_is_listed(): void
+    {
+        config(['features.schedule_full_post' => true]);
+
+        $course = Course::factory()->create(['title' => 'Курс с расписанием группы', 'slug' => 'group-only']);
+        $group = Group::factory()->create();
+        $course->groups()->attach($group->id);
+        Schedule::create(['title' => 'Занятие', 'start' => now()->addDay(), 'group_id' => $group->id]);
+
+        $this->get('/raspisanie')
+            ->assertOk()
+            ->assertViewHas('courses', fn ($rows) => $rows->pluck('course.slug')->contains($course->slug))
+            ->assertSee('/k/group-only');
+    }
+
+    public function test_ongoing_final_lesson_stays_listed_until_effective_end(): void
+    {
+        config(['features.schedule_full_post' => true]);
+
+        $this->travelTo(now()->startOfHour());
+        $course = Course::factory()->create(['title' => 'Курс с текущим занятием', 'slug' => 'still-running']);
+        $lesson = Schedule::create([
+            'title' => 'Последнее занятие',
+            'course_id' => $course->id,
+            'start' => now()->subMinutes(30),
+            'end' => now()->addMinutes(30),
+        ]);
+
+        $this->get('/raspisanie')->assertOk()
+            ->assertViewHas('courses', fn ($rows) => $rows->pluck('course.slug')->contains($course->slug));
+
+        $lesson->update(['end' => null]);
+        $this->get('/raspisanie')->assertOk()
+            ->assertViewHas('courses', fn ($rows) => $rows->pluck('course.slug')->contains($course->slug));
+
+        $this->travel(Schedule::DEFAULT_DURATION_HOURS)->hours();
+        $this->get('/raspisanie')->assertOk()->assertDontSee($course->title);
+    }
+
     /** @test */
     public function it_renders_all_course_schedules_when_flag_on(): void
     {

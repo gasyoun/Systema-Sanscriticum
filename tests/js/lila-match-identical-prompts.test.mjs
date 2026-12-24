@@ -41,6 +41,7 @@ function check(pairedIds, acceptIdenticalLeftText) {
         itemStats: {},
         feedback: { classList: { toggle(_name, shown) { solved = shown; } } },
         clearMark() {},
+        updateCardName() {},
         timerStop() {},
         exposeRoundResult() { recorded = true; },
     });

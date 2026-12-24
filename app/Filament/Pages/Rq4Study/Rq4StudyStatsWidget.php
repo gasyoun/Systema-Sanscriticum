@@ -43,7 +43,7 @@ class Rq4StudyStatsWidget extends StatsOverviewWidget
         $preTestDone = (int) $counts->pre_test_done;
         $postTestDone = (int) $counts->post_test_done;
         $retentionDone = (int) $counts->retention_done;
-        $retentionAwaited = (int) $counts->retention_awaited;
+        $retentionExpected = $retentionDone + (int) $counts->retention_awaited;
         $retentionDueNow = (int) $counts->retention_due_now;
 
         return [
@@ -57,7 +57,7 @@ class Rq4StudyStatsWidget extends StatsOverviewWidget
                 ->description($preTestDone > 0 ? round(100 * $postTestDone / $preTestDone).'% от прошедших 1-й' : '—')
                 ->color('info'),
             Stat::make('Прошли тест через 4 недели', (string) $retentionDone)
-                ->description($retentionAwaited > 0 ? "{$retentionDone} из ".($retentionDone + $retentionAwaited).' ожидаемых' : 'пока никто не должен')
+                ->description($retentionExpected > 0 ? "{$retentionDone} из {$retentionExpected} ожидаемых" : 'пока никто не должен')
                 ->color($retentionDone > 0 ? 'success' : 'gray'),
             Stat::make('Ожидают напоминания сейчас', (string) $retentionDueNow)
                 ->description('срок настал, напоминание ещё не отправлено')

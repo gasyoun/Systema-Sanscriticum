@@ -125,7 +125,7 @@ class CourseDesignAssets extends Page implements HasTable
     {
         return $table
             ->query(Course::query()
-                ->with(['designAssets.uploader'])
+                ->with(['designAssets.uploader:id,name'])
                 // Суммы считает БД, а не PHP по загруженной связи: так колонка
                 // «Объём» ещё и сортируется, и это не ломается на большом списке.
                 ->withSum('designAssets as design_image_bytes', 'size')

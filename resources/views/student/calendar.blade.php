@@ -6,7 +6,7 @@
 @php
     // H4434 — эффективная зона ученика (null = МСК); dual-display для нон-МСК.
     $tz = $userTz ?? null;
-    $isNonMsk = $tz !== null && $tz !== 'Europe/Moscow';
+    $isNonMsk = filled($tz) && $tz !== 'Europe/Moscow';
 @endphp
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 font-nunito">
 
@@ -42,6 +42,7 @@
             <p class="text-gray-500 text-xs md:text-sm">
                 Занятия и даты курса будут появляться автоматически в Google Calendar, Apple Calendar и других приложениях.
             </p>
+            <p id="student-calendar-copy-status" role="status" class="text-gray-700 text-xs md:text-sm [&:not(:empty)]:mt-1"></p>
             @if(session('feed_token_status'))
                 <p class="text-green-600 text-xs md:text-sm mt-1">{{ session('feed_token_status') }}</p>
             @endif
@@ -52,8 +53,8 @@
                 <i class="far fa-calendar-plus"></i>
                 Добавить в календарь
             </a>
-            <button type="button"
-                    onclick="navigator.clipboard.writeText('{{ $feedUrl }}'); this.dataset.copied = 1; this.querySelector('span').textContent = 'Скопировано!';"
+            <button type="button" id="student-calendar-copy-link"
+                    data-feed-url="{{ $feedUrl }}"
                     class="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-xs md:text-sm font-bold rounded-xl transition-all whitespace-nowrap">
                 <i class="far fa-copy"></i>
                 <span>Скопировать ссылку</span>
@@ -89,9 +90,11 @@
                     @foreach($events as $event)
                         @php
                             /** @var \App\Models\Schedule $event */
-                            $isLive = $event->isLive();
-                            $start  = \Carbon\Carbon::parse($event->start);
-                            $end    = $event->end ? \Carbon\Carbon::parse($event->end) : $start->copy()->addHours(\App\Models\Schedule::DEFAULT_DURATION_HOURS);
+                            $start = $event->start;
+                            $end = $event->end?->gt($start)
+                                ? $event->end
+                                : $start->copy()->addHours(\App\Models\Schedule::DEFAULT_DURATION_HOURS);
+                            $isLive = now()->betweenIncluded($start, $end);
                             // Гостевое место (01-12-2026): занятие чужого курса, куда
                             // студент занял место. Такие карточки живут только в
                             // кабинете — напоминаний гостям не отправляем.
@@ -150,7 +153,7 @@
 
                             {{-- Название --}}
                             <h3 class="text-base md:text-lg font-bold text-[#101010] group-hover:text-brand transition-colors leading-tight mb-2 line-clamp-2">
-                                {{ $event->title ?? ($event->course->title ?? 'Событие') }}
+                                {{ filled($event->title) ? $event->title : (filled($event->course?->title) ? $event->course->title : 'Событие') }}
                             </h3>
 
                             {{-- Описание --}}
@@ -280,3 +283,5 @@
     </div>
 </div>
 @endsection
+
+@include('student.partials.calendar-copy-link-script')

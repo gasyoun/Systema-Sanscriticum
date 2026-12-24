@@ -65,6 +65,27 @@ final class MyMaterialsDisplayTest extends TestCase
         $this->assertSame(['Не подано'], $states[$never->title] ?? null);
     }
 
+    public function test_teacher_can_distinguish_courses_with_long_matching_title_prefixes(): void
+    {
+        $teacher = Teacher::factory()->create();
+        $user = User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]);
+        $prefix = 'Синтетический курс санскрита: подробный практикум по чтению классических текстов';
+        $first = Course::factory()->create(['teacher_id' => $teacher->id, 'title' => $prefix.' — группа А']);
+        $second = Course::factory()->create(['teacher_id' => $teacher->id, 'title' => $prefix.' — группа Б']);
+
+        $response = $this->actingAs($user)->get('/admin/my-materials')->assertOk();
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+        $xpath = new DOMXPath($dom);
+        $titles = array_map(
+            static fn ($cell): string => trim((string) preg_replace('/\s+/u', ' ', $cell->textContent)),
+            iterator_to_array($xpath->query('//tbody/tr/td')),
+        );
+
+        $this->assertContains($first->title, $titles);
+        $this->assertContains($second->title, $titles);
+    }
+
     private function submission(Course $course, User $user, string $status): void
     {
         CourseMaterialSubmission::create([

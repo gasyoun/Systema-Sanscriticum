@@ -57,9 +57,11 @@ class KocherginaExerciseSource
         }
 
         // Конец занятия — следующий заголовок ЛЮБОГО занятия, иначе конец файла.
+        // Даже ошибочный римский номер остаётся границей, чтобы его текст не
+        // попал в предыдущее занятие.
         $end = count($lines);
         for ($i = $start + 1; $i < count($lines); $i++) {
-            if ($this->romanOnLine($lines[$i]) !== null) {
+            if ($this->romanOnLine($lines[$i], requireCanonical: false) !== null) {
                 $end = $i;
                 break;
             }
@@ -154,11 +156,17 @@ class KocherginaExerciseSource
      * Ведущие `#` и `>` markdown-разметки снимаются: оцифровка их не ставит,
      * но правка источника может, и заголовок от этого заголовком быть не перестаёт.
      */
-    private function romanOnLine(string $line): ?int
+    private function romanOnLine(string $line, bool $requireCanonical = true): ?int
     {
         $normalized = $this->normalize($line);
 
         if (! preg_match('/^Занятие\s+([IVXL]+)$/u', $normalized, $m)) {
+            return null;
+        }
+
+        // Выбирать занятие можно только по канонической записи I..XL:
+        // например, IIII не должно подменять IV, а IIX — X.
+        if ($requireCanonical && ! preg_match('/^(?:XL|X{0,3}(?:IX|IV|V?I{0,3}))$/D', $m[1])) {
             return null;
         }
 
@@ -172,7 +180,7 @@ class KocherginaExerciseSource
         // NBSP и прочие пробельные из docx-конверсии + markdown-префиксы.
         $line = str_replace("\u{00A0}", ' ', $line);
 
-        return trim(preg_replace('/^[>#\s]+/u', '', $line) ?? $line);
+        return trim(preg_replace('/^[>#\s]+|\s+$/u', '', $line) ?? $line);
     }
 
     private function fromRoman(string $roman): int

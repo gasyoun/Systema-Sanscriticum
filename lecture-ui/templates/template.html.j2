@@ -456,8 +456,8 @@
   </header>
 
   {# ═══════════════════════════════ ОГЛАВЛЕНИЕ ═══════════════════════════ #}
-  <nav class="toc" id="toc-nav">
-    <h2 class="toc-title">Содержание</h2>
+  <nav class="toc" id="toc-nav" aria-labelledby="lecture-toc-heading">
+    <h2 class="toc-title" id="lecture-toc-heading">Содержание</h2>
     <ul class="toc-list">
     {% for section in lecture.sections %}
       {% if section.title %}
@@ -514,8 +514,8 @@
   {% endfor %}
 
   {# ═══════════════════════ ОГЛАВЛЕНИЕ СЛАЙДОВ ════════════════════════════ #}
-  <nav class="slides-toc" id="slides-toc-nav">
-    <h2 class="slides-toc-title">Список слайдов</h2>
+  <nav class="slides-toc" id="slides-toc-nav" aria-labelledby="lecture-slides-toc-heading">
+    <h2 class="slides-toc-title" id="lecture-slides-toc-heading">Список слайдов</h2>
     <ol class="slides-toc-list">
     {% for section in lecture.sections %}
       {% for block in section.content %}
@@ -1206,6 +1206,13 @@
     if (!autoscrollActive) return;
     var scrollEl = getScrollEl();
     scrollEl.scrollTop += autoscrollSpeed;
+    if (scrollEl.scrollTop >= scrollEl.scrollHeight - scrollEl.clientHeight - 0.5) {
+      autoscrollActive = false;
+      autoscrollBtn.classList.remove('active');
+      autoscrollLbl.textContent = '⏩ Авто';
+      autoscrollRaf = null;
+      return;
+    }
     autoscrollRaf = requestAnimationFrame(autoscrollStep);
   }
 

@@ -70,6 +70,29 @@ class CalendarWidgetTest extends TestCase
         $this->assertNotContains($outOfRange->id, $ids, 'Событие вне видимого диапазона не отдаём.');
     }
 
+    public function test_calendar_uses_a_title_for_blank_events_but_keeps_zero(): void
+    {
+        [$teacher, $user] = $this->makeTeacher('calendar-titles@example.test');
+        $course = Course::factory()->create(['teacher_id' => $teacher->id]);
+        $expected = [];
+        foreach ([['', 'Событие'], ['  ', 'Событие'], ['0', '0'], ['Занятие', 'Занятие']] as $i => [$title, $label]) {
+            $event = $this->makeEvent($course, Carbon::parse('2027-01-15 10:00')->addHours($i), $title);
+            $expected[$event->id] = $label;
+        }
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($user);
+        $events = Livewire::test(ScheduleCalendarWidget::class)
+            ->instance()
+            ->fetchEvents([
+                'start' => '2027-01-15T00:00:00+03:00',
+                'end' => '2027-01-16T00:00:00+03:00',
+                'timezone' => 'Europe/Moscow',
+            ]);
+
+        $this->assertSame($expected, array_intersect_key(array_column($events, 'title', 'id'), $expected));
+    }
+
     public function test_events_overlap_the_visible_week_in_calendar_time(): void
     {
         [$teacher, $user] = $this->makeTeacher('calendar@example.test');

@@ -80,6 +80,22 @@ class SrsReviewTest extends TestCase
         ]);
     }
 
+    public function test_review_keeps_zero_alongside_transliteration_and_after_reveal(): void
+    {
+        $deck = $this->makeSystemDeck(false);
+        $deck->cards()->create([
+            'direction' => 'front_back',
+            'fields' => ['devanagari' => '0', 'iast' => 'śūnya', 'cyrillic' => '0', 'translation' => 'ноль'],
+        ]);
+
+        Livewire::actingAs(User::factory()->create())->test(SrsReview::class)
+            ->assertSeeHtml('>0</div>')
+            ->assertSee('śūnya')
+            ->call('reveal')
+            ->assertSeeHtml('>[0]</span>')
+            ->assertSee('ноль');
+    }
+
     public function test_empty_state_when_deck_has_no_cards(): void
     {
         $user = User::factory()->create();

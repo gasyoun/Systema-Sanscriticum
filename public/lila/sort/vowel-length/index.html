@@ -52,7 +52,10 @@
   <div id="locale-toggle"></div>
   <p class="eyebrow">संस्कृतम् · स्वराः</p>
   <h1>Краткие и долгие гласные</h1>
-  <div id="app"></div>
+  <div id="app">
+    <p id="exercise-load-status" role="status" hidden>Не удалось загрузить упражнение.</p>
+    <button id="exercise-load-retry" type="button" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     24 слога — по 3 согласных (k, t, n) на каждый из 4 гласных (a, i, u, ṛ) в
     краткой и долгой форме. Распределите слоги по длительности гласного.
@@ -65,6 +68,14 @@
 <script src="/lila/locale.js"></script>
 <script src="../engine.js"></script>
 <script>
+  (function () {
+    if (!window.SortExercise || typeof window.SortExercise.mount !== "function") {
+      document.getElementById("exercise-load-status").hidden = false;
+      var retry = document.getElementById("exercise-load-retry");
+      retry.hidden = false;
+      retry.addEventListener("click", function () { window.location.reload(); });
+      return;
+    }
   var I18N = {
     ru: {
       task: "Распределите слоги по длительности гласного: краткий или долгий. " +
@@ -78,11 +89,12 @@
     }
   };
 
-  SgxLocale.renderToggle(document.getElementById("locale-toggle"));
+  var locale = window.SgxLocale;
+  if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
 
   SortExercise.mount(document.getElementById("app"), {
-    task: SgxLocale.pick(I18N, "task"),
-    feedback: SgxLocale.pick(I18N, "feedback"),
+    task: locale ? locale.pick(I18N, "task") : I18N.ru.task,
+    feedback: locale ? locale.pick(I18N, "feedback") : I18N.ru.feedback,
     perRound: 6,
     groups: [
       {
@@ -122,9 +134,10 @@
     ]
   });
   var instruction = document.querySelector("#app .task");
-  if (instruction && SgxLocale.get() === "en" && instruction.textContent === I18N.en.task) {
+  if (instruction && locale && locale.get() === "en" && instruction.textContent === I18N.en.task) {
     instruction.setAttribute("lang", "en");
   }
+  })();
 </script>
 </body>
 </html>

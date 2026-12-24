@@ -1,11 +1,15 @@
 @php
+    $ctaHref = $januaryRegistrationHref ?? null;
+    $ctaTag = $ctaHref !== null ? 'a' : 'button';
+
     // Соц. доказательство: авто-счет (база + реальные лиды) или ручной текст.
     $registeredNote = null;
     if (! empty($data['registered_dynamic']) && isset($page)) {
         $regN = (int) ($data['registered_base'] ?? 0) + $page->leads()->count();
-        $spotsLeft = (intdiv($regN, 10) + 1) * 10 - $regN; // до ближайшей десятки
-        $registeredNote = 'Уже зарегистрировались '.$regN.' '.\App\Support\Plural::ru($regN, 'человек', 'человека', 'человек')
-            .'. Еще '.$spotsLeft.' '.\App\Support\Plural::ru($spotsLeft, 'место', 'места', 'мест').' доступно';
+        // Без подтверждённой вместимости нельзя вычислять оставшиеся места.
+        if ($regN > 0) {
+            $registeredNote = 'Уже зарегистрировались '.$regN.' '.\App\Support\Plural::ru($regN, 'человек', 'человека', 'человек');
+        }
     } elseif (! empty($data['registered_note'])) {
         $registeredNote = $data['registered_note'];
     }
@@ -72,14 +76,16 @@
             <div class="flex flex-col items-center text-center mt-4">
                 {{-- Кнопка (отключаемая через тумблер «Показывать кнопку»; у старых лендингов ключа нет → показываем) --}}
                 @if($data['show_button'] ?? true)
-                <div class="transform transition-all duration-700 delay-500 translate-y-8 opacity-0"
-                     :class="loaded ? '!translate-y-0 !opacity-100' : ''">
-                    <button type="button" @click.prevent="$dispatch('open-order-form')"
+                <div @if($ctaHref === null)
+                     class="transform transition-all duration-700 delay-500 translate-y-8 opacity-0"
+                     :class="loaded ? '!translate-y-0 !opacity-100' : ''"
+                     @endif>
+                    <{{ $ctaTag }} @if($ctaHref !== null) href="{{ $ctaHref }}" @else type="button" @click.prevent="$dispatch('open-order-form')" @endif
                        class="group relative inline-flex items-center justify-center text-white font-bold text-lg uppercase tracking-wider py-5 px-16 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1"
                        style="background: linear-gradient(135deg, #E85C24 0%, #f0733b 100%); box-shadow: 0 12px 35px rgba(232,92,36,.35), 0 4px 12px rgba(232,92,36,.2);">
-                        <div class="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-shimmer"></div>
+                        <span class="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-shimmer"></span>
                         <span class="relative z-10">{{ $data['button_text'] ?? 'Записаться сейчас' }}</span>
-                    </button>
+                    </{{ $ctaTag }}>
                 </div>
                 @endif
 
@@ -90,7 +96,7 @@
                         @php
                             $badges = !empty($data['badges'])
                                 ? collect($data['badges'])->pluck('text')->filter()->values()->all()
-                                : ['Старт потока скоро', 'Места ограничены', 'Онлайн формат'];
+                                : ['Старт потока скоро', 'Онлайн формат'];
                         @endphp
                         @foreach($badges as $badge)
                             <div class="flex items-center gap-2 group cursor-default transition-colors hover:text-gray-600">

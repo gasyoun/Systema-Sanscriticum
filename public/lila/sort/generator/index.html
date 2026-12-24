@@ -127,24 +127,28 @@
   var dlBtn = document.getElementById("download");
   var jsonBtn = document.getElementById("copy-json");
   var lastConfig = null;
+  var previewApi = null;
+  var groupSeq = 0;
 
   function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
   function groupBlock(data) {
     data = data || {};
+    var id = "sort-group-" + (++groupSeq);
     var wrap = document.createElement("div");
     wrap.className = "group-card";
     wrap.innerHTML =
       '<div class="ghead"><b class="gname">Группа</b>' +
       '<button class="btn small danger remove" type="button">Удалить</button></div>' +
       '<div class="row2">' +
-        '<div><label>Название группы</label><input type="text" class="g-label" value="' + esc(data.label||"") + '"></div>' +
-        '<div><label>Подзаголовок (необязательно)</label><input type="text" class="g-sub" value="' + esc(data.sub||"") + '"></div>' +
+        '<div><label for="' + id + '-label">Название группы</label><input id="' + id + '-label" type="text" class="g-label" value="' + esc(data.label||"") + '"></div>' +
+        '<div><label for="' + id + '-sub">Подзаголовок (необязательно)</label><input id="' + id + '-sub" type="text" class="g-sub" value="' + esc(data.sub||"") + '"></div>' +
       '</div>' +
-      '<label>Элементы (по одному в строке)</label>' +
-      '<textarea class="g-items" placeholder="देवः | devaḥ · бог">' + esc(data.itemsText||"") + '</textarea>';
+      '<label for="' + id + '-items">Элементы (по одному в строке)</label>' +
+      '<textarea id="' + id + '-items" class="g-items" placeholder="देवः | devaḥ · бог">' + esc(data.itemsText||"") + '</textarea>';
     wrap.querySelector(".remove").addEventListener("click", function () {
       wrap.remove(); renumber();
+      markPreviewStale();
     });
     groupsEl.appendChild(wrap);
     renumber();
@@ -156,14 +160,17 @@
     });
   }
 
-  function parseItems(text) {
-    return text.split("\n").map(function (line) {
+  function parseItems(text, invalidLines) {
+    return text.split("\n").map(function (line, i) {
       line = line.trim();
       if (!line) return null;
       var parts = line.split("|");
       var t = parts[0].trim();
       var h = parts.slice(1).join("|").trim();
-      if (!t) return null;
+      if (!t) {
+        if (invalidLines) invalidLines.push(i + 1);
+        return null;
+      }
       return h ? { text: t, hint: h } : { text: t };
     }).filter(Boolean);
   }
@@ -176,10 +183,14 @@
     };
     var pr = parseInt(document.getElementById("f-perround").value, 10);
     if (pr > 0) cfg.perRound = pr;
-    [].forEach.call(groupsEl.querySelectorAll(".group-card"), function (g) {
+    [].forEach.call(groupsEl.querySelectorAll(".group-card"), function (g, i) {
       var label = g.querySelector(".g-label").value.trim();
       var sub = g.querySelector(".g-sub").value.trim();
-      var items = parseItems(g.querySelector(".g-items").value);
+      var invalidLines = [];
+      var items = parseItems(g.querySelector(".g-items").value, invalidLines);
+      if (!cfg.validationError && invalidLines.length) {
+        cfg.validationError = "Группа " + (i + 1) + ": отсутствует текст карточки в строке " + invalidLines[0] + ".";
+      }
       if (label || items.length) {
         var grp = { label: label || "Без названия", items: items };
         if (sub) grp.sub = sub;
@@ -190,6 +201,10 @@
   }
 
   function validate(cfg) {
+    if (cfg.validationError) return cfg.validationError;
+    for (var i = 0; i < cfg.groups.length; i++) {
+      if (!cfg.groups[i].items.length) return "Группа «" + cfg.groups[i].label + "»: добавьте хотя бы один элемент.";
+    }
     var real = cfg.groups.filter(function (g) { return g.items.length; });
     if (real.length < 2) return "Нужны минимум две группы, в каждой хотя бы один элемент.";
     return null;
@@ -200,15 +215,48 @@
     statusEl.className = "status" + (kind ? " " + kind : "");
   }
 
+  function markPreviewStale() {
+    if (!lastConfig) return;
+    dlBtn.disabled = jsonBtn.disabled = true;
+    setStatus("Настройки изменились. Нажмите «Собрать и показать» перед экспортом.");
+  }
+
+  var loadingEngine = false;
+  function retryEngine() {
+    if (loadingEngine) return;
+    loadingEngine = true;
+    setStatus("Загружаю движок упражнения…");
+    var script = document.createElement("script");
+    script.src = "../engine.js";
+    function finish() { loadingEngine = false; script.remove(); }
+    function failed() {
+      finish();
+      setStatus("Не удалось загрузить упражнение. Нажмите «Собрать и показать» ещё раз.", "err");
+    }
+    script.onload = function () {
+      if (!window.SortExercise || typeof window.SortExercise.mount !== "function") { failed(); return; }
+      finish();
+      build();
+    };
+    script.onerror = failed;
+    document.head.appendChild(script);
+  }
+
   function build() {
     var cfg = collect();
     var err = validate(cfg);
     if (err) { setStatus(err, "err"); dlBtn.disabled = jsonBtn.disabled = true; return; }
+    if (!window.SortExercise || typeof window.SortExercise.mount !== "function") {
+      dlBtn.disabled = jsonBtn.disabled = true;
+      retryEngine();
+      return;
+    }
     lastConfig = cfg;
+    if (previewApi && typeof previewApi.destroy === "function") previewApi.destroy();
     previewEl.innerHTML = "";
     var mountEl = document.createElement("div");
     previewEl.appendChild(mountEl);
-    SortExercise.mount(mountEl, cfg);
+    previewApi = SortExercise.mount(mountEl, cfg);
     dlBtn.disabled = jsonBtn.disabled = false;
     var n = cfg.groups.reduce(function (s, g) { return s + g.items.length; }, 0);
     setStatus("Готово: " + cfg.groups.length + " групп, " + n + " элементов.", "ok");
@@ -226,7 +274,7 @@
       '.page{max-width:1000px;margin:0 auto;padding:28px 20px 60px}\n</style>\n</head>\n<body>\n' +
       '<div class="page"><div id="app"></div></div>\n<script>\n' + js + '\n' +
       'SortExercise.mount(document.getElementById("app"), ' +
-      JSON.stringify(cfg, null, 2) + ');\n' + '<\/script>\n</body>\n</html>\n';
+      JSON.stringify(cfg, null, 2).replace(/</g, "\\u003c") + ');\n' + '<\/script>\n</body>\n</html>\n';
   }
 
   function readExportAsset(path) {
@@ -267,7 +315,13 @@
     } else { console.log(text); setStatus("JSON выведен в консоль (F12).", "ok"); }
   }
 
-  document.getElementById("add-group").addEventListener("click", function () { groupBlock(); });
+  ["f-task", "f-feedback", "f-perround", "groups"].forEach(function (id) {
+    document.getElementById(id).oninput = markPreviewStale;
+  });
+  document.getElementById("add-group").addEventListener("click", function () {
+    groupBlock();
+    markPreviewStale();
+  });
   document.getElementById("build").addEventListener("click", build);
   dlBtn.addEventListener("click", download);
   jsonBtn.addEventListener("click", copyJson);

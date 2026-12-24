@@ -51,8 +51,8 @@ final class LearnerErrorCorpusExtractor
             if ($body === '') {
                 continue;
             }
-            preg_match_all(self::TOKEN, $body, $m);
-            foreach ($m[0] as $token) {
+            preg_match_all(self::TOKEN, $body, $m, PREG_OFFSET_CAPTURE);
+            foreach ($m[0] as [$token, $byteOffset]) {
                 $lemma = mb_strtolower(trim($token), 'UTF-8');
                 if ($this->isPersonalShaped($lemma)) {
                     continue;
@@ -61,7 +61,8 @@ final class LearnerErrorCorpusExtractor
                 if (! $isDev && preg_match(self::IAST, $lemma) !== 1) {
                     continue;
                 }
-                $offset = mb_strpos($body, $token) ?: 0;
+                // Match offsets are bytes; the context window is measured in Unicode characters.
+                $offset = mb_strlen(substr($body, 0, $byteOffset), 'UTF-8');
                 $window = mb_substr($body, max(0, $offset - 180), 360, 'UTF-8');
                 $rows[] = [
                     'anon_id' => (string) ($record['anon_id'] ?? 'anon'),

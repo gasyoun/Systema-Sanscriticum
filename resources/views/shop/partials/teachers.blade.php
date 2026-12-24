@@ -36,7 +36,7 @@
                     @php
                         $bioHtml = filled($teacher->bio)
                             ? $teacher->bio
-                            : ($flagship['teacher_bio_html'] ?? null);
+                            : ($teacher->is($course->teacher) ? ($flagship['teacher_bio_html'] ?? null) : null);
                     @endphp
                     @if(filled($bioHtml))
                         <div class="prose prose-invert prose-sm max-w-none text-slate-400 leading-relaxed [&_a]:text-indigo-400 [&_a:hover]:text-indigo-300 [&_a]:underline">

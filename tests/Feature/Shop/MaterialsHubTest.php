@@ -70,6 +70,20 @@ class MaterialsHubTest extends TestCase
             ->assertSee('7 мин чтения');
     }
 
+    public function test_material_type_filters_expose_their_initial_pressed_state(): void
+    {
+        $this->makeArticle();
+        $this->makePreviewCourse();
+
+        $response = $this->get('/online/materialy')->assertOk();
+        $filters = (new Crawler($response->getContent()))->filter('[data-analytics="materials-filter"]');
+        $pressed = $filters->filter('button[aria-pressed="true"]');
+
+        $this->assertCount(1, $pressed);
+        $this->assertStringStartsWith('Все', $pressed->text());
+        $this->assertSame($filters->filter('button')->count() - 1, $filters->filter('button[aria-pressed="false"]')->count());
+    }
+
     /** @test */
     public function hub_renders_video_cards_from_open_lessons(): void
     {

@@ -10,6 +10,7 @@ use App\Models\Teacher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /** H7589: free-text поиск каталога матчит и преподавателя (title OR teachers.name). */
@@ -42,6 +43,40 @@ class CourseCatalogTeacherSearchTest extends TestCase
             ->assertSee('Ранние санскритские рукописи')
             ->set('search', 'Гагарин')
             ->assertDontSee('Ранние санскритские рукописи');
+    }
+
+    public function test_teacher_filter_includes_co_teachers_of_public_catalog_cards(): void
+    {
+        config([
+            'features.membership_private_archives' => true,
+            'membership.private_archives.archives' => ['fixture' => ['offer_course_slug' => 'private-fixture']],
+        ]);
+        $primary = Teacher::factory()->create(['name' => 'Primary fixture']);
+        $co = Teacher::factory()->create(['name' => 'Co-teacher fixture']);
+        $both = Teacher::factory()->create(['name' => 'Both fixture']);
+        $hidden = Teacher::factory()->create(['name' => 'Hidden fixture']);
+        $private = Teacher::factory()->create(['name' => 'Private fixture']);
+        $mirror = Teacher::factory()->create(['name' => 'Mirror fixture']);
+        $course = Course::factory()->create(['title' => 'Public fixture course', 'teacher_id' => $primary->id, 'is_visible' => true]);
+        $course->teachers()->attach($co);
+        $bothCourse = Course::factory()->create(['teacher_id' => $both->id, 'is_visible' => true]);
+        $bothCourse->teachers()->attach($both);
+        Course::factory()->create(['is_visible' => false])->teachers()->attach($hidden);
+        Course::factory()->create(['slug' => 'private-fixture', 'is_visible' => true])->teachers()->attach($private);
+        Course::factory()->create(['recording_of_course_id' => $course->id, 'is_visible' => true])->teachers()->attach($mirror);
+
+        $response = $this->get('/online')->assertOk();
+        $page = new Crawler($response->getContent());
+        $select = $page->filterXPath('//select[@*[name()="wire:model.live"]="teacherId"]');
+        $this->assertCount(1, $select);
+        foreach ([$primary, $co, $both] as $teacher) {
+            $this->assertCount(1, $select->filter('option[value="'.$teacher->id.'"]'));
+        }
+        foreach ([$hidden, $private, $mirror] as $teacher) {
+            $this->assertCount(0, $select->filter('option[value="'.$teacher->id.'"]'));
+        }
+        Livewire::test(CourseCatalog::class)->set('teacherId', (string) $co->id)
+            ->assertSee($course->title);
     }
 
     /** @test */
