@@ -95,7 +95,53 @@ class CertificateResource extends Resource
                 // 1. Выбор Студента (обязательно)
                 Forms\Components\Select::make('user_id')
                     ->label('Студент')
-                    ->relationship('user', 'name') // Ищем по имени в таблице users
+                    ->relationship(
+                        name: 'user',
+                        titleAttribute: 'name',
+                        // Преподаватель видит только студентов групп своих курсов.
+                        // Пока курс не выбран — студенты всех его курсов; после выбора —
+                        // только группы этого курса. Relationship-поиск иначе игнорирует where.
+                        modifyQueryUsing: function (Builder $query, Forms\Get $get): void {
+                            $user = auth()->user();
+                            if ($user?->isTeacher() !== true) {
+                                return;
+                            }
+
+                            $teacherId = $user->teacher_id ?: 0;
+                            $courseId = $get('course_id');
+                            $query->whereHas('groups', function (Builder $groups) use ($teacherId, $courseId): void {
+                                $groups->whereHas('courses', function (Builder $courses) use ($teacherId, $courseId): void {
+                                    $courses->forTeacher($teacherId);
+                                    if ($courseId) {
+                                        $courses->whereKey($courseId);
+                                    }
+                                });
+                            });
+                        },
+                    )
+                    // Filament-default Rule::exists для relationship-Select не накладывает where,
+                    // поэтому преподаватель может через POST передать чужой user_id.
+                    ->rule(fn (Forms\Get $get) => function (string $attribute, $value, \Closure $fail) use ($get): void {
+                        $user = auth()->user();
+                        if ($user?->isTeacher() !== true) {
+                            return;
+                        }
+
+                        $courseId = $get('course_id');
+                        $allowed = $courseId
+                            && Course::query()->forTeacher($user->teacher_id ?: 0)->whereKey($courseId)->exists()
+                            && User::query()
+                                ->whereKey($value)
+                                ->whereHas('groups', fn (Builder $groups) => $groups->whereHas(
+                                    'courses',
+                                    fn (Builder $courses) => $courses->whereKey($courseId),
+                                ))
+                                ->exists();
+
+                        if (! $allowed) {
+                            $fail('Этот студент не учится на выбранном курсе.');
+                        }
+                    })
                     ->searchable()
                     ->preload()
                     ->required() // <--- ВАЖНО: Не даст сохранить без выбора
