@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Support\ScheduleLabel;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -13,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  */
 class ScheduleLabelTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function strips_current_year_but_keeps_other_years(): void
     {
         $this->assertSame(
@@ -30,7 +31,7 @@ class ScheduleLabelTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function names_grammar_subject_and_number(): void
     {
         $this->assertSame(
@@ -47,7 +48,7 @@ class ScheduleLabelTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function abbreviates_weekdays(): void
     {
         $this->assertSame(
@@ -80,7 +81,7 @@ class ScheduleLabelTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function reorders_teacher_name(): void
     {
         $this->assertSame(
@@ -96,7 +97,7 @@ class ScheduleLabelTest extends TestCase
         $this->assertSame('Платон', ScheduleLabel::teacherDisplay('Платон'));
     }
 
-    /** @test */
+    #[Test]
     public function builds_next_and_progress_labels(): void
     {
         $next = Carbon::parse('2026-10-05 20:00'); // понедельник, 41-я неделя
@@ -106,5 +107,12 @@ class ScheduleLabelTest extends TestCase
         $this->assertSame('сейчас 1-е (нед. 41)', ScheduleLabel::progressLabel(0, $next));
         $this->assertNull(ScheduleLabel::nextLabel(null));
         $this->assertNull(ScheduleLabel::progressLabel(5, null));
+    }
+
+    public function test_next_label_keeps_the_sunday_weekday(): void
+    {
+        $next = Carbon::parse('2030-01-06 07:05:00', 'Europe/Moscow');
+
+        $this->assertSame('вс 07:05', ScheduleLabel::nextLabel($next));
     }
 }
