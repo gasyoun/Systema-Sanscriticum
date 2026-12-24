@@ -180,7 +180,7 @@ class KocherginaExerciseSource
         // NBSP и прочие пробельные из docx-конверсии + markdown-префиксы.
         $line = str_replace("\u{00A0}", ' ', $line);
 
-        return trim(preg_replace('/^[>#\s]+/u', '', $line) ?? $line);
+        return trim(preg_replace('/^[>#\s]+|\s+$/u', '', $line) ?? $line);
     }
 
     private function fromRoman(string $roman): int
