@@ -90,6 +90,7 @@
 </head>
 <body>
 <div class="wrap">
+    <main>
     <h1>Сайт не открывается?</h1>
     <p class="lead">
         Три шага. Сначала проверьте себя (интернет / VPN), потом напишите нам.
@@ -161,6 +162,8 @@ VPN: вкл / выкл
             <a href="https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/UPTIME_BETTERSTACK_MONITORING.md">EN для агентов</a>
         </p>
     </div>
+
+    </main>
 
     <footer>
         Если вы читаете эту страницу на <strong>samskrte.ru</strong> — сам сервер школы сейчас отвечает.
