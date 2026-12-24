@@ -347,9 +347,7 @@ class Fsrs
         $maxIvl = min($maxIvl, $this->maximumInterval);
         $minIvl = min($minIvl, $maxIvl);
 
-        $fuzzed = (mt_rand() / mt_getrandmax()) * ($maxIvl - $minIvl + 1) + $minIvl;
-
-        return min((int) round($fuzzed), $this->maximumInterval);
+        return mt_rand($minIvl, $maxIvl);
     }
 
     private function clampStability(float $stability): float
