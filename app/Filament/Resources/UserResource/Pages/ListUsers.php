@@ -4,6 +4,7 @@ namespace App\Filament\Resources\UserResource\Pages;
 
 use App\Filament\Exports\ConnectedBotUsersExporter;
 use App\Filament\Resources\UserResource;
+use App\Mail\StudentWelcomeMail;
 use App\Models\Group;
 use App\Models\User;
 use Filament\Actions;
@@ -16,7 +17,9 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ListUsers extends ListRecords
 {
@@ -119,14 +122,21 @@ class ListUsers extends ListRecords
                 $cleanEmail = trim($email);
                 $cleanName = trim($name);
 
-                // Создаем или находим
+                // Новый студент получает свой пароль и письмо. Общий пароль
+                // импорта больше не выдаётся и не принимается при входе.
+                $plainPassword = Str::password(12, symbols: false);
                 $user = User::firstOrCreate(
                     ['email' => $cleanEmail],
                     [
                         'name' => $cleanName,
-                        'password' => Hash::make('sanskrit108'),
+                        'password' => Hash::make($plainPassword),
                     ]
                 );
+
+                if ($user->wasRecentlyCreated) {
+                    $user->forceFill(['welcome_email_sent_at' => now()])->save();
+                    Mail::to($user->email)->send(new StudentWelcomeMail($user, $plainPassword));
+                }
 
                 if (! empty($data['group_id'])) {
                     $user->groups()->syncWithoutDetaching([$data['group_id']]);

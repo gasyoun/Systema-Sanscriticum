@@ -47,8 +47,8 @@
                     @error('body') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                 </div>
 
-                <div>
-                    <span class="block text-sm font-bold text-gray-700 mb-1">Оценка <span class="font-normal text-gray-400">(необязательно)</span></span>
+                <fieldset class="min-w-0">
+                    <legend class="block w-full text-sm font-bold text-gray-700 mb-1">Оценка <span class="font-normal text-gray-400">(необязательно)</span></legend>
                     <div class="flex gap-4">
                         @for ($i = 1; $i <= 5; $i++)
                             <label class="inline-flex items-center gap-1 text-sm text-gray-700">
@@ -59,7 +59,7 @@
                         @endfor
                     </div>
                     @error('rating') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
-                </div>
+                </fieldset>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
