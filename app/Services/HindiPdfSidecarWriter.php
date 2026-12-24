@@ -102,12 +102,14 @@ final class HindiPdfSidecarWriter
             return $base;
         }
 
-        $disk = Storage::disk('public');
-        if (! $disk->exists($path)) {
+        $diskName = app(HindiAttachmentTextExtractor::class)->diskFor($path);
+        if ($diskName === null) {
             $base['reason'] = self::REASON_MISSING;
 
             return $base;
         }
+
+        $disk = Storage::disk($diskName);
 
         $bytes = (int) $disk->size($path);
         $base['bytes'] = $bytes;
