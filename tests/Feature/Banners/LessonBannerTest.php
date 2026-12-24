@@ -13,6 +13,7 @@ use App\Models\Teacher;
 use App\Services\Banners\LessonBannerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -330,5 +331,73 @@ class LessonBannerTest extends TestCase
         imagedestroy($image);
 
         return $light;
+    }
+
+    public function test_api_due_projects_only_response_fields_and_preserves_delivery_filters(): void
+    {
+        $expected = [];
+        foreach ([
+            ['2026-09-24 19:00:00', LessonBanner::RENDERED, null, true],
+            ['2026-09-23 19:00:00', LessonBanner::RENDERED, LessonBanner::NO_FOLDER, false],
+            ['2026-09-23 19:00:00', LessonBanner::RENDERED, LessonBanner::DELIVERY_ERROR, true],
+            ['2026-09-23 19:00:00', LessonBanner::RENDERED, LessonBanner::DELIVERED, true],
+            ['2026-09-20 19:00:00', LessonBanner::RENDERED, null, true],
+            ['2026-09-24 19:00:00', LessonBanner::NO_TEMPLATE, null, true],
+        ] as $i => [$start, $renderStatus, $deliveryStatus, $hasImage]) {
+            $schedule = Schedule::withoutEvents(fn () => Schedule::create([
+                'title' => 'Fixture '.$i,
+                'start' => $start,
+                'description' => str_repeat('x', 32000),
+                'zoom_meeting_id' => $hasImage ? 'fixture-'.$i : null,
+                'zoom_start_url' => 'https://fixture.invalid/'.str_repeat('x', 1024),
+            ]));
+            $banner = LessonBanner::create([
+                'schedule_id' => $schedule->id,
+                'render_status' => $renderStatus,
+                'render_hash' => 'fixture-hash-'.$i,
+                'lesson_number' => $hasImage ? $i + 1 : null,
+                'drive_filename' => $hasImage ? 'fixture-'.$i.'.jpg' : null,
+                'image_disk' => $hasImage ? 'public' : null,
+                'image_path' => $hasImage ? 'fixtures/banner-'.$i.'.jpg' : null,
+                'delivery_status' => $deliveryStatus,
+                'delivery_error' => str_repeat('x', 2000),
+            ]);
+
+            if ($i < 3) {
+                $expected[] = [
+                    'id' => $banner->id,
+                    'schedule_id' => $schedule->id,
+                    'group_id' => null,
+                    'meeting_id' => $schedule->zoom_meeting_id,
+                    'start' => $schedule->start->toIso8601String(),
+                    'lesson_number' => $banner->lesson_number,
+                    'drive_filename' => $banner->drive_filename,
+                    'image_url' => $banner->imageUrl(),
+                    'render_hash' => $banner->render_hash,
+                    'previous_status' => $banner->delivery_status,
+                ];
+            }
+        }
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            $items = $this->getJson('/api/lesson-banners/due', ['X-Webhook-Secret' => self::SECRET])
+                ->assertOk()->json('items');
+            $queries = collect(DB::getQueryLog())->pluck('query')->map(
+                fn (string $sql): string => strtolower(str_replace(['"', chr(96)], '', $sql))
+            );
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $this->assertSame($expected, $items);
+        $bannerQuery = $queries->first(fn (string $sql): bool => str_contains($sql, ' from lesson_banners'));
+        $scheduleQuery = $queries->first(fn (string $sql): bool => str_contains($sql, ' from schedules') && ! str_contains($sql, ' from lesson_banners'));
+        $this->assertNotNull($bannerQuery);
+        $this->assertNotNull($scheduleQuery);
+        $this->assertStringStartsWith('select id, schedule_id, lesson_number, drive_filename, image_disk, image_path, render_hash, delivery_status from lesson_banners', $bannerQuery);
+        $this->assertStringStartsWith('select id, group_id, zoom_meeting_id, start from schedules', $scheduleQuery);
     }
 }

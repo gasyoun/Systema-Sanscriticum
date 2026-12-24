@@ -36,6 +36,9 @@ class ClubMembership extends Model
 
     public const SOURCE_REHEARSAL = 'rehearsal';
 
+    /** Промо-триал «Шикши» без платежа: доступ по датам, не по оплате. */
+    public const SOURCE_PROMO_TRIAL = 'promo_trial';
+
     /** H3643 guest /register — Free-tier, no payment row. */
     public const SOURCE_GUEST_REGISTER = 'guest_register';
 

@@ -11,6 +11,7 @@ use App\Models\SubscriberMagnet;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -185,14 +186,18 @@ class NewsletterSubscribeTest extends TestCase
     {
         SubscriberMagnet::create(['title' => 'Стартовый PDF', 'url' => 'https://example.com/a.pdf', 'is_active' => true, 'sort_order' => 1]);
         SubscriberMagnet::create(['title' => 'Скрытый', 'url' => 'https://example.com/b.pdf', 'is_active' => false, 'sort_order' => 2]);
+        SubscriberMagnet::create(['title' => 'Чтение «Налы»', 'url' => 'https://example.test/reading.pdf', 'is_active' => true, 'sort_order' => 3]);
 
         $user = User::factory()->create(['newsletter_subscribed_at' => now()]);
 
-        $this->actingAs($user)->get(route('student.dashboard'))
+        $response = $this->actingAs($user)->get(route('student.dashboard'))
             ->assertOk()
             ->assertSee('Полка подписчика')
             ->assertSee('Стартовый PDF')
             ->assertDontSee('Скрытый');
+        $links = (new Crawler($response->getContent()))->filter('.subscriber-shelf a');
+        $this->assertSame(['Скачать / открыть: Стартовый PDF', 'Скачать / открыть: Чтение «Налы»'], $links->each(fn ($link) => $link->attr('aria-label')));
+        $this->assertSame(['https://example.com/a.pdf', 'https://example.test/reading.pdf'], $links->each(fn ($link) => $link->attr('href')));
     }
 
     public function test_non_subscriber_does_not_see_shelf(): void

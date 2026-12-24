@@ -22,10 +22,10 @@
                         <td class="py-2 pr-3 text-right">{{ $row['ratio'] }}</td>
                         <td class="py-2 pr-3">
                             <span class="inline-flex items-center gap-1.5 whitespace-nowrap
-                                {{ $row['level'] === 'red' ? 'text-danger-600' : ($row['level'] === 'yellow' ? 'text-warning-500' : 'text-success-600') }}">
+                                {{ $row['level'] === 'red' ? 'text-danger-600' : ($row['level'] === 'yellow' ? 'text-warning-500' : ($row['level'] === 'unknown' ? 'text-gray-500' : 'text-success-600')) }}">
                                 <span class="inline-block w-2 h-2 rounded-full
-                                    {{ $row['level'] === 'red' ? 'bg-danger-500' : ($row['level'] === 'yellow' ? 'bg-warning-400' : 'bg-success-500') }}"></span>
-                                {{ $row['level'] === 'red' ? 'превышен' : ($row['level'] === 'yellow' ? 'внимание' : 'ок') }}
+                                    {{ $row['level'] === 'red' ? 'bg-danger-500' : ($row['level'] === 'yellow' ? 'bg-warning-400' : ($row['level'] === 'unknown' ? 'bg-gray-400' : 'bg-success-500')) }}"></span>
+                                {{ $row['level'] === 'red' ? 'превышен' : ($row['level'] === 'yellow' ? 'внимание' : ($row['level'] === 'unknown' ? 'неполные данные' : 'ок')) }}
                             </span>
                         </td>
                         <td class="py-2 pr-3 text-right whitespace-nowrap">{{ $row['growth'] }}</td>

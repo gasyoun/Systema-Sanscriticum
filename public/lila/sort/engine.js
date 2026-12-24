@@ -105,7 +105,11 @@
 
     // tray
     var trayWrap = el("div", "tray");
-    trayWrap.appendChild(el("p", "tray-label", "Карточки"));
+    var trayLabel = el("p", "tray-label");
+    var trayTarget = el("button", "group-target", "Карточки · вернуть выбранную");
+    trayTarget.type = "button";
+    trayLabel.appendChild(trayTarget);
+    trayWrap.appendChild(trayLabel);
     var tray = el("div", "drop");
     tray.dataset.gi = "tray";
     trayWrap.appendChild(tray);
@@ -155,17 +159,35 @@
       timerEl.textContent = timerText(now() - timerStart);
     }
 
+    function destroy() {
+      if (timerHandle !== null) {
+        clearInterval(timerHandle);
+        timerHandle = null;
+      }
+    }
+
     function clearSelection() {
-      if (selected) selected.classList.remove("selected");
+      if (selected) {
+        selected.classList.remove("selected");
+        selected.setAttribute("aria-pressed", "false");
+      }
       selected = null;
     }
     function selectCard(c) {
-      if (selected === c) { clearSelection(); return; }
+      if (selected === c) {
+        clearSelection();
+        placementStatus.textContent = "Выбор снят.";
+        return;
+      }
       clearSelection(); selected = c; c.classList.add("selected");
+      c.setAttribute("aria-pressed", "true");
+      placementStatus.textContent = "Карточка «" + c.querySelector(".word").textContent + "» выбрана. Выберите группу.";
     }
     function clearMark(c) {
       c.classList.remove("correct", "wrong");
       c.querySelector(".mark").textContent = "";
+      delete c.dataset.resultLabel;
+      updateCardName(c);
     }
     function place(card, drop, fromKeyboard) {
       // H4840 — first placement of this card is its "time to answer".
@@ -192,15 +214,24 @@
       });
     }
 
+    function updateCardName(card) {
+      var label = card.dataset.baseLabel;
+      if (card.dataset.hintLabel && container.classList.contains("show-hints")) label += " — " + card.dataset.hintLabel;
+      if (card.dataset.resultLabel) label += " — " + card.dataset.resultLabel;
+      card.setAttribute("aria-label", label);
+    }
+
     function makeCard(item, correctGi, qid) {
       var c = el("div", "card");
       c.setAttribute("draggable", "true");
       c.setAttribute("tabindex", "0");
       c.setAttribute("role", "button");
+      c.setAttribute("aria-pressed", "false");
       c.dataset.gi = correctGi;
       c.dataset.qid = qid;
-      var label = (item.text || "") + (item.hint ? (" — " + item.hint) : "");
-      c.setAttribute("aria-label", label);
+      c.dataset.baseLabel = item.text || "";
+      c.dataset.hintLabel = item.hint || "";
+      updateCardName(c);
       var html = '<span class="word">' + esc(item.text) + '</span>';
       if (item.hint) html += '<span class="hint">' + esc(item.hint) + '</span>';
       html += '<span class="mark" aria-hidden="true"></span>';
@@ -227,14 +258,25 @@
 
     zones.concat([tray]).forEach(function (zone) {
       var bucket = zone.parentElement.classList.contains("bucket") ? zone.parentElement : null;
-      zone.addEventListener("dragover", function (e) {
-        e.preventDefault(); e.dataTransfer.dropEffect = "move";
-        if (bucket) bucket.classList.add("over");
-      });
-      zone.addEventListener("dragleave", function () { if (bucket) bucket.classList.remove("over"); });
-      zone.addEventListener("drop", function (e) {
-        e.preventDefault(); if (bucket) bucket.classList.remove("over");
-        if (dragged) place(dragged, zone);
+      var handlers = {
+        dragover: function (e) {
+          e.preventDefault(); e.dataTransfer.dropEffect = "move";
+          if (bucket) bucket.classList.add("over");
+        },
+        dragleave: function (e) {
+          if (bucket && !bucket.contains(e.relatedTarget)) bucket.classList.remove("over");
+        },
+        drop: function (e) {
+          e.preventDefault(); if (bucket) bucket.classList.remove("over");
+          if (dragged) place(dragged, zone);
+        }
+      };
+      Object.keys(handlers).forEach(function (type) {
+        zone.addEventListener(type, handlers[type]);
+        // The inner drop zone already handled events that bubble from it.
+        if (bucket) bucket.addEventListener(type, function (e) {
+          if (!zone.contains(e.target)) handlers[type](e);
+        });
       });
     });
     // Tap the bucket or activate its native button with Enter/Space.
@@ -246,15 +288,21 @@
         }
       });
     });
-    board.addEventListener("keydown", function (e) {
+    function cancelSelection(e) {
       if (e.key !== "Escape" || !selected || !e.target.closest(".group-target")) return;
       e.preventDefault();
       var card = selected;
       clearSelection();
+      placementStatus.textContent = "Выбор снят.";
       card.focus();
-    });
+    }
+    board.addEventListener("keydown", cancelSelection);
+    trayWrap.addEventListener("keydown", cancelSelection);
     trayWrap.addEventListener("click", function (e) {
-      if (selected && !e.target.closest(".card")) place(selected, tray);
+      if (selected && !e.target.closest(".card")) {
+        var fromKeyboard = e.detail === 0 && e.target.closest(".group-target") !== null;
+        place(selected, tray, fromKeyboard);
+      }
     });
 
     function check() {
@@ -267,17 +315,21 @@
           if (card.dataset.gi === gi) {
             card.classList.add("correct");
             card.querySelector(".mark").textContent = "✓";
+            card.dataset.resultLabel = "Ответ верный";
             correct++;
           } else {
             card.classList.add("wrong");
             card.querySelector(".mark").textContent = "✕";
+            card.dataset.resultLabel = "Ответ неверный";
             // H4840 — a check that scored this card wrong is a difficulty signal.
             var st = itemStats[card.dataset.qid];
             if (st) st.wrong++;
           }
+          updateCardName(card);
         });
       });
       score.textContent = "Верно " + correct + " / " + totalItems;
+      placementStatus.textContent = score.textContent + ".";
       var solved = allPlaced && correct === totalItems;
       feedback.classList.toggle("show", solved);
       if (solved) {
@@ -340,12 +392,13 @@
       var on = container.classList.toggle("show-hints");
       hintBtn.setAttribute("aria-pressed", String(on));
       hintBtn.textContent = on ? "Скрыть подсказки" : "Показать подсказки";
+      Array.prototype.forEach.call(container.querySelectorAll(".card"), updateCardName);
     });
     checkBtn.addEventListener("click", check);
     resetBtn.addEventListener("click", build);
 
     build();
-    return { check: check, reset: build, element: container };
+    return { check: check, reset: build, element: container, destroy: destroy };
   }
 
   global.SortExercise = { mount: mount };

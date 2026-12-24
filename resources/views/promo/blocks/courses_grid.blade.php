@@ -1,7 +1,11 @@
 @php
     $title = $block['data']['title'] ?? 'Наши курсы';
     $subtitle = $block['data']['subtitle'] ?? 'Выберите курс для начала обучения.';
-    $perPage = $block['data']['limit'] ?? 6;
+    $rawLimit = $block['data']['limit'] ?? 6;
+    $numericLimit = is_numeric($rawLimit) ? (float) $rawLimit : 0.0;
+    $perPage = is_finite($numericLimit) && $numericLimit >= 1 && floor($numericLimit) === $numericLimit
+        ? (int) min($numericLimit, 24)
+        : 6;
 
     // Начинаем собирать запрос.
     // is_listed=false (страница записи и т.п.) в блок «Наши курсы» не показываем.
@@ -14,6 +18,11 @@
     }
 
     $landings = $query->orderBy('created_at', 'desc')->take(24)->get();
+    $rawImages = $landings->mapWithKeys(fn ($landing) => [$landing->id => $landing->image_path ?? $landing->showcase_image]);
+    $numericIds = $rawImages->filter(fn ($image) => $image && is_numeric($image))->unique()->values();
+    $coverMedia = $numericIds->isNotEmpty()
+        ? \Awcodes\Curator\Models\Media::query()->whereIn('id', $numericIds->all())->get()
+        : collect();
 @endphp
 
 <div class="py-12 md:py-20 bg-white relative font-nunito" 
@@ -55,9 +64,7 @@
                          x-transition:enter="transition ease-out duration-300"
                          x-transition:enter-start="opacity-0 translate-y-4"
                          x-transition:enter-end="opacity-100 translate-y-0"
-                         class="w-full h-full"
-                         style="display: none;" 
-                         x-init="$el.style.display = 'block'">
+                         class="w-full h-full">
                         
                         <a href="{{ url('/' . $landing->slug) }}" class="group block h-full relative transition-transform duration-300 hover:-translate-y-1">
     
@@ -75,13 +82,13 @@
         {{-- Блок изображения --}}
         <div class="relative w-full aspect-[4/5] bg-gray-50 overflow-hidden shrink-0">
             @php
-                $rawImage = $landing->image_path ?? $landing->showcase_image;
+                $rawImage = $rawImages->get($landing->id);
                 $imageUrl = null;
                 
                 if ($rawImage) {
                     // Если это ID из Curator (только цифры)
                     if (is_numeric($rawImage)) {
-                        $imageUrl = \Awcodes\Curator\Models\Media::find($rawImage)?->url;
+                        $imageUrl = $coverMedia->firstWhere('id', $rawImage)?->url;
                     } 
                     // Если это старый путь к файлу (например promo/image.jpg)
                     else {
@@ -152,11 +159,11 @@
                 <button @click="prevPage" 
                         :disabled="page === 1"
                         :class="page === 1 ? 'opacity-50 cursor-not-allowed text-gray-400 border-gray-200' : 'text-gray-700 hover:text-white hover:bg-[#101010] hover:border-[#101010] border-gray-300'"
-                        class="w-10 h-10 flex items-center justify-center rounded-full border transition-all bg-white shadow-sm">
+                        class="w-10 h-10 shrink-0 flex items-center justify-center rounded-full border transition-all bg-white shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path></svg>
                 </button>
 
-                <div class="flex gap-2">
+                <div class="flex min-w-0 flex-wrap justify-center gap-2">
                     <template x-for="p in totalPages" :key="p">
                         <button @click="page = p"
                                 :class="page === p ? 'bg-brand text-white border-brand shadow-[0_4px_10px_rgba(232,92,36,0.3)]' : 'bg-white text-gray-700 border-gray-300 hover:bg-[#101010] hover:border-[#101010] hover:text-white'"
@@ -169,7 +176,7 @@
                 <button @click="nextPage" 
                         :disabled="page === totalPages"
                         :class="page === totalPages ? 'opacity-50 cursor-not-allowed text-gray-400 border-gray-200' : 'text-gray-700 hover:text-white hover:bg-[#101010] hover:border-[#101010] border-gray-300'"
-                        class="w-10 h-10 flex items-center justify-center rounded-full border transition-all bg-white shadow-sm">
+                        class="w-10 h-10 shrink-0 flex items-center justify-center rounded-full border transition-all bg-white shadow-sm">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path></svg>
                 </button>
             </div>

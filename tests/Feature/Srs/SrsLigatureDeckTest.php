@@ -8,6 +8,7 @@ use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use Database\Seeders\SrsLigatureFrequencyDeckSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -29,7 +30,7 @@ class SrsLigatureDeckTest extends TestCase
         return SrsDeck::where('slug', 'sanskrit-ligatures-frequency')->firstOrFail();
     }
 
-    /** @test */
+    #[Test]
     public function seeder_creates_system_deck_with_200_cards_in_frequency_order(): void
     {
         $deck = $this->seedLigatureDeck();
@@ -48,7 +49,7 @@ class SrsLigatureDeckTest extends TestCase
         $this->assertSame(range(1, 200), $ranks, 'cards must be inserted rank ASC so FSRS queueFor() serves the most frequent ligatures first');
     }
 
-    /** @test */
+    #[Test]
     public function card_answer_is_the_reading_and_the_face_is_not_spoiled_by_an_iast_field(): void
     {
         $deck = $this->seedLigatureDeck();
@@ -63,7 +64,7 @@ class SrsLigatureDeckTest extends TestCase
         $deck->cards()->get()->each(fn (SrsCard $c) => $this->assertNotSame('', trim((string) $c->fields['meaning'])));
     }
 
-    /** @test */
+    #[Test]
     public function confusion_twins_point_at_real_deck_cards(): void
     {
         $deck = $this->seedLigatureDeck();
@@ -86,7 +87,7 @@ class SrsLigatureDeckTest extends TestCase
         $this->assertGreaterThan(0, $twinned, 'the interim deterministic rule is expected to yield confusion twins');
     }
 
-    /** @test */
+    #[Test]
     public function seeder_is_idempotent_and_updates_in_place(): void
     {
         $this->seedLigatureDeck();
@@ -95,7 +96,7 @@ class SrsLigatureDeckTest extends TestCase
         $this->assertSame(200, SrsDeck::where('slug', 'sanskrit-ligatures-frequency')->firstOrFail()->cards()->count());
     }
 
-    /** @test */
+    #[Test]
     public function fixture_is_regenerable_and_wellformed(): void
     {
         $path = database_path('seeders/data/ligatures_frequency.tsv');

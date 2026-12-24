@@ -8,8 +8,10 @@ use App\Models\Course;
 use App\Models\CourseBlock;
 use App\Support\CourseNameResolver;
 use Carbon\Carbon;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use ValueError;
 
 class ImportCourseBlocksFromCsv extends Command
 {
@@ -181,8 +183,14 @@ class ImportCourseBlocksFromCsv extends Command
 
     private function parseDate(string $value, bool $startOfDay): ?Carbon
     {
-        $carbon = Carbon::createFromFormat('d.m.Y', $value);
-        if ($carbon === false) {
+        try {
+            $carbon = Carbon::createFromFormat('d.m.Y', $value);
+        } catch (InvalidFormatException|ValueError) {
+            return null;
+        }
+        // PHP can normalize an impossible calendar date instead of rejecting it.
+        $errors = Carbon::getLastErrors();
+        if (! $carbon || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
             return null;
         }
 

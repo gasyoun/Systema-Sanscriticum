@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\WaitlistVote;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -283,6 +284,16 @@ class CourseFavoritesTest extends TestCase
         $resp->assertOk();
         $resp->assertSee('Избранное');
         $resp->assertSee('Грамматика Гасунса 2026');
+        $page = new Crawler($resp->getContent());
+        $button = $page->filter('#favorites-card button[data-favorite="c:'.$course->id.'"]');
+        $this->assertSame('Избранное: Грамматика Гасунса 2026', $button->attr('aria-label'));
+        $this->assertSame('true', $button->attr('aria-pressed'));
+
+        $this->waitlistItem();
+        CourseFavorite::create(['user_id' => $user->id, 'waitlist_slug' => self::WAITLIST_SLUG]);
+        $response = $this->actingAs($user)->get(route('student.dashboard'))->assertOk();
+        $cards = (new Crawler($response->getContent()))->filter('#favorites-card button[data-favorite]');
+        $this->assertEqualsCanonicalizing(['Избранное: Грамматика Гасунса 2026', 'Избранное: Космография'], $cards->each(fn ($node) => $node->attr('aria-label')));
     }
 
     public function test_dashboard_without_favorites_renders_no_section(): void

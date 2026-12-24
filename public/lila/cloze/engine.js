@@ -170,12 +170,15 @@
       score.textContent = "Заполнено " + answeredCount() + " / " + controls.length;
     }
 
+    function blankLabel(num, gloss) {
+      return "Пропуск " + num + (gloss && container.classList.contains("show-hints") ? (" — " + gloss) : "");
+    }
+
     function makeBlank(blank, num) {
       var wrap = el("span", "blank");
       var select = document.createElement("select");
       select.className = "cloze-select";
-      var lbl = "Пропуск " + num + (blank.gloss ? (" — " + blank.gloss) : "");
-      select.setAttribute("aria-label", lbl);
+      select.setAttribute("aria-label", blankLabel(num, blank.gloss));
 
       var ph = document.createElement("option");
       ph.value = ""; ph.textContent = "—"; ph.disabled = true; ph.selected = true;
@@ -203,6 +206,7 @@
       // made in this blank; wrong = checks that scored it incorrectly.
       var ct = {
         wrap: wrap, select: select, mark: mark,
+        num: num, gloss: blank.gloss,
         correct: correct,
         label: blank.gloss || correct,
         ms: null,
@@ -302,6 +306,9 @@
       var on = container.classList.toggle("show-hints");
       hintBtn.setAttribute("aria-pressed", String(on));
       hintBtn.textContent = on ? "Скрыть подсказки" : "Показать подсказки";
+      controls.forEach(function (ct) {
+        ct.select.setAttribute("aria-label", blankLabel(ct.num, ct.gloss));
+      });
     });
     checkBtn.addEventListener("click", check);
     resetBtn.addEventListener("click", build);

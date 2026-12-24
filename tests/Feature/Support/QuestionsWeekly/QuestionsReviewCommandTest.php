@@ -31,15 +31,20 @@ class QuestionsReviewCommandTest extends TestCase
     {
         parent::setUp();
         CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-10-02 12:00:00', 'Europe/Moscow'));
-        $this->sheet = storage_path('app/support-questions/test-review-sheet.tsv');
-        if (! is_dir(dirname($this->sheet))) {
-            mkdir(dirname($this->sheet), 0775, true);
-        }
+        // A private per-test directory avoids races with other parallel review suites.
+        $directory = storage_path('framework/testing/questions-review-'.bin2hex(random_bytes(16)));
+        mkdir($directory, 0700);
+        $this->sheet = $directory.'/review-sheet.tsv';
     }
 
     protected function tearDown(): void
     {
-        @unlink($this->sheet);
+        if (isset($this->sheet)) {
+            if (is_file($this->sheet)) {
+                unlink($this->sheet);
+            }
+            rmdir(dirname($this->sheet));
+        }
         CarbonImmutable::setTestNow();
         parent::tearDown();
     }

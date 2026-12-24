@@ -16,6 +16,7 @@ use App\Services\Support\SupportDmAutoReply;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
@@ -31,9 +32,13 @@ class SupportDmEnrollPayLinkTest extends TestCase
 
     private User $user;
 
+    private int $nextTelegramMessageId = 1;
+
     protected function setUp(): void
     {
         parent::setUp();
+        Http::preventStrayRequests();
+        Queue::fake();
         Carbon::setTestNow('2026-10-20 18:08:30');
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true], 200)]);
 
@@ -72,7 +77,7 @@ class SupportDmEnrollPayLinkTest extends TestCase
             'telegram_support_account_id' => $this->account->id,
             'telegram_support_chat_id' => $this->chat->id,
             'telegram_chat_id' => 571472245,
-            'telegram_message_id' => random_int(1, 1_000_000),
+            'telegram_message_id' => $this->nextTelegramMessageId++,
             'direction' => $direction,
             'responder_type' => $responder,
             'text' => $text,

@@ -5,6 +5,7 @@
      чтобы под него работал глобальный сдвиг под плавающую боковую форму.
      Кнопка CTA открывает ту же плавающую форму ($dispatch open-order-form).
 ============================================================== --}}
+@if(!empty($data['topics']) || !empty($data['subtitle']) || !empty($data['button_text']))
 <section class="py-10 lg:py-16 bg-[#F9FAFB]">
     <div class="container mx-auto px-4">
 
@@ -71,3 +72,4 @@
 
     </div>
 </section>
+@endif

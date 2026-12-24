@@ -37,18 +37,18 @@
                     @if(($cta['method'] ?? 'GET') === 'POST')
                         <form method="POST" action="{{ $cta['url'] }}">
                             @csrf
-                            <button type="submit" data-track-event="cabinet.continue.click" data-track-kind="{{ $trackKind }}" data-track-surface="continue-card" class="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-extrabold transition-colors shadow-sm">
+                            <button type="submit" data-track-event="cabinet.continue.click" data-track-kind="{{ $trackKind }}" data-track-surface="continue-card" class="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#A94D1F] hover:bg-[#8B3E19] text-white text-sm font-extrabold transition-colors shadow-sm">
                                 <span>{{ $cta['label'] }}</span>
                                 <i class="fas fa-arrow-right text-xs opacity-80"></i>
                             </button>
                         </form>
                     @elseif(($cta['method'] ?? 'GET') === 'TAB')
-                        <button type="button" @click="activeTab = 'debts'" data-track-event="cabinet.continue.click" data-track-kind="{{ $trackKind }}" data-track-surface="continue-card" class="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-extrabold transition-colors shadow-sm">
+                        <button type="button" @click="activeTab = 'debts'" data-track-event="cabinet.continue.click" data-track-kind="{{ $trackKind }}" data-track-surface="continue-card" class="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#A94D1F] hover:bg-[#8B3E19] text-white text-sm font-extrabold transition-colors shadow-sm">
                             <span>{{ $cta['label'] }}</span>
                             <i class="fas fa-arrow-right text-xs opacity-80"></i>
                         </button>
                     @else
-                        <a href="{{ $cta['url'] }}" data-track-event="cabinet.continue.click" data-track-kind="{{ $trackKind }}" data-track-surface="continue-card" class="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-extrabold transition-colors shadow-sm">
+                        <a href="{{ $cta['url'] }}" data-track-event="cabinet.continue.click" data-track-kind="{{ $trackKind }}" data-track-surface="continue-card" class="w-full lg:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#A94D1F] hover:bg-[#8B3E19] text-white text-sm font-extrabold transition-colors shadow-sm">
                             <span>{{ $cta['label'] }}</span>
                             <i class="fas fa-arrow-right text-xs opacity-80"></i>
                         </a>

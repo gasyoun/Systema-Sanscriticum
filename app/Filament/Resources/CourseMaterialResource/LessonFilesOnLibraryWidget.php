@@ -25,7 +25,7 @@ class LessonFilesOnLibraryWidget extends Widget
             ->with('course:id,title')
             ->orderByDesc('lesson_date')
             ->limit(40)
-            ->get();
+            ->get(['id', 'course_id', 'title', 'lesson_date', 'attachments']);
     }
 
     public function lessonEditUrl(Lesson $lesson): string

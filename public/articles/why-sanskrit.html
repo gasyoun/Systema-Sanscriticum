@@ -706,12 +706,12 @@
         }
 
         /* ========== FADE-IN ANIMATION ========== */
-        .fade-in {
+        .reveal-ready .fade-in {
             opacity: 0;
             transform: translateY(20px);
             transition: opacity .6s ease, transform .6s ease;
         }
-        .fade-in.visible {
+        .reveal-ready .fade-in.visible {
             opacity: 1;
             transform: translateY(0);
         }
@@ -1280,15 +1280,18 @@
     });
 
     // Fade-in on scroll
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(el => {
-            if (el.isIntersecting) {
-                el.target.classList.add('visible');
-                observer.unobserve(el.target);
-            }
-        });
-    }, { threshold: 0.1 });
-    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+    if (typeof IntersectionObserver === 'function') {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(el => {
+                if (el.isIntersecting) {
+                    el.target.classList.add('visible');
+                    observer.unobserve(el.target);
+                }
+            });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+        document.documentElement.classList.add('reveal-ready');
+    }
 
     // Active TOC link
     const sections = document.querySelectorAll('.article-section[id]');

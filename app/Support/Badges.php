@@ -38,7 +38,7 @@ class Badges
                     'earned' => $value >= $threshold,
                     'value' => $value,
                     'threshold' => $threshold,
-                    'progress' => $threshold > 0 ? min(100, (int) round($value / $threshold * 100)) : 100,
+                    'progress' => $threshold > 0 ? min($value >= $threshold ? 100 : 99, (int) round($value / $threshold * 100)) : 100,
                 ];
             })
             ->sortByDesc(fn (array $b) => [$b['earned'] ? 1 : 0, $b['progress']])

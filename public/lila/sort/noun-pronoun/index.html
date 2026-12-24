@@ -38,7 +38,10 @@
   <a class="back" href="../">Все упражнения-сортировки</a>
   <p class="eyebrow">संस्कृतम् · व्याकरणम्</p>
   <h1>Существительное и местоимение</h1>
-  <div id="app"></div>
+  <div id="app">
+    <p id="exercise-load-status" role="status" hidden>Не удалось загрузить упражнение.</p>
+    <button id="exercise-load-retry" type="button" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     Согласование в роде: каждое существительное заменяется местоимением 3&nbsp;л. ед.&nbsp;ч. —
     <b>सः</b>&nbsp;(м.), <b>सा</b>&nbsp;(ж.) или <b>तद्</b>&nbsp;(ср.). В каждом раунде показывается
@@ -49,6 +52,14 @@
 
 <script src="../engine.js"></script>
 <script>
+  (function () {
+    if (!window.SortExercise || typeof window.SortExercise.mount !== "function") {
+      document.getElementById("exercise-load-status").hidden = false;
+      var retry = document.getElementById("exercise-load-retry");
+      retry.hidden = false;
+      retry.addEventListener("click", function () { window.location.reload(); });
+      return;
+    }
   SortExercise.mount(document.getElementById("app"), {
     task: "Соедините существительное с соответствующим местоимением: распределите слова по местоимениям सः / सा / तद् согласно грамматическому роду. Перетащите карточку в столбец — или коснитесь карточки, затем столбца.",
     feedback: "Задание выполнено верно. Каждое существительное согласовано с местоимением.",
@@ -89,6 +100,7 @@
       }
     ]
   });
+  })();
 </script>
 </body>
 </html>

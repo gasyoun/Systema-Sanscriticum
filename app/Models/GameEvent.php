@@ -142,17 +142,24 @@ class GameEvent extends Model
         }
 
         $registered = 0;
-        foreach ($firstClicks as $anonId => $firstClick) {
-            $mergedIn = static::query()
-                ->where('anon_id', $anonId)
-                ->where('authenticated', true)
-                ->where('created_at', '>=', $firstClick)
-                ->where('created_at', '<=', Carbon::parse($firstClick)->addDays(7))
-                ->exists();
-
-            if ($mergedIn) {
-                $registered++;
+        // Batch the same indexed EXISTS probes without changing their individual time windows.
+        foreach ($firstClicks->chunk(100) as $batch) {
+            $parts = [];
+            $bindings = [];
+            foreach ($batch as $anonId => $firstClick) {
+                $probe = static::query()
+                    ->where('anon_id', $anonId)
+                    ->where('authenticated', true)
+                    ->where('created_at', '>=', $firstClick)
+                    ->where('created_at', '<=', Carbon::parse($firstClick)->addDays(7))
+                    ->selectRaw('1')
+                    ->toBase();
+                $parts[] = 'CASE WHEN EXISTS ('.$probe->toSql().') THEN 1 ELSE 0 END';
+                array_push($bindings, ...$probe->getBindings());
             }
+
+            $registered += (int) static::query()->getQuery()->getConnection()
+                ->query()->selectRaw(implode(' + ', $parts).' AS registered', $bindings)->value('registered');
         }
 
         return [

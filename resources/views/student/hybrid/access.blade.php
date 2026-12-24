@@ -41,6 +41,23 @@
                     @if (! empty($debt->debt_label))
                         <p class="text-sm text-gray-600 mt-1">{{ $debt->debt_label }}</p>
                     @endif
+                    @if ($debt->has_arrangement && ! $debt->is_installment && $debt->promise)
+                        {{-- Одиночное обещание: дата оплаты видна сразу, как в классической вкладке «Мои долги». --}}
+                        <div class="mt-3 rounded-xl border border-emerald-100 bg-emerald-50/60 px-4 py-3" data-testid="debt-promise-date">
+                            <div class="text-[10px] font-bold uppercase tracking-widest {{ $debt->promise_overdue ? 'text-red-600' : 'text-emerald-700' }}">
+                                {{ $debt->promise_overdue ? 'Срок оплаты прошел' : 'Договоренность' }}
+                            </div>
+                            <div class="text-sm font-semibold text-gray-800 mt-0.5">
+                                Оплата до {{ $debt->promise->promised_at?->format('d.m.Y') }}
+                                @if ($debt->promise->amount)
+                                    · {{ number_format((float) $debt->promise->amount, 0, ',', ' ') }} ₽
+                                @endif
+                            </div>
+                            @if ($debt->promise->note)
+                                <div class="text-xs text-gray-500 mt-1">{{ $debt->promise->note }}</div>
+                            @endif
+                        </div>
+                    @endif
                     @if ($debt->has_arrangement && $debt->is_installment)
                         {{-- Рассрочка: полный график платежей с отметками статуса — как во
                              вкладке «Мои долги» классического кабинета (dashboard.blade.php).
@@ -180,6 +197,24 @@
                                 <a href="https://t.me/rusamskrtam" target="_blank" rel="noopener noreferrer" class="text-brand underline hover:no-underline">куратора</a>.
                             </p>
                         @endif
+                    @endif
+
+                    @if (config('features.student_self_deferral') && is_array($opts) && ! empty($opts['self_defer']))
+                        {{-- Самостоятельная отсрочка плоского долга: дата ≤ 14 дней вперёд,
+                             создаётся одиночное обещание на сумму долга. Доступ не открывает. --}}
+                        <details class="mt-2 text-xs text-gray-500" data-testid="debt-self-defer">
+                            <summary class="cursor-pointer select-none hover:text-gray-700">Отсрочить платёж</summary>
+                            <form method="POST" action="{{ $opts['self_defer']['url'] }}" class="mt-2 flex gap-1.5">
+                                @csrf
+                                <input type="date" name="new_date" required
+                                       value="{{ $opts['self_defer']['default_date'] }}"
+                                       min="{{ $opts['self_defer']['min_date'] }}"
+                                       max="{{ $opts['self_defer']['max_date'] }}"
+                                       class="flex-1 rounded border-gray-300 text-xs">
+                                <button type="submit" class="px-2.5 py-1 border border-gray-300 hover:bg-gray-50 rounded-lg text-xs font-semibold">ОК</button>
+                            </form>
+                            <p class="mt-1 text-gray-400">Один раз, не более чем на 2 недели вперёд. Доступ откроется после оплаты.</p>
+                        </details>
                     @endif
 
                     {{-- Флаг hybrid_access_debt_actions: «Погасить всё» и «Перенести дату»,

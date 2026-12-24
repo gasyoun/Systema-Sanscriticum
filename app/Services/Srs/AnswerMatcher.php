@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Srs;
 
 use App\Models\SrsCard;
+use Normalizer;
 
 /**
  * Typing-mode answer check (Memrise P2 + P2b cheapest path: romanized-in + normalize).
@@ -47,7 +48,15 @@ final class AnswerMatcher
 
     public function normalize(string $s): string
     {
-        $s = mb_strtolower(trim($s));
+        $s = trim($s);
+        // IAST diacritics and Devanagari nukta may arrive as combining marks.
+        if (class_exists(Normalizer::class)) {
+            $nfc = Normalizer::normalize($s, Normalizer::FORM_C);
+            if ($nfc !== false) {
+                $s = $nfc;
+            }
+        }
+        $s = mb_strtolower($s);
         // Collapse internal whitespace; strip common punctuation noise.
         $s = preg_replace('/\s+/u', ' ', $s) ?? $s;
         $s = preg_replace('/[.,;:!?«»"\'()]+/u', '', $s) ?? $s;
@@ -55,7 +64,7 @@ final class AnswerMatcher
         // ё → е (Russian typing).
         $s = str_replace('ё', 'е', $s);
 
-        return $s;
+        return trim(preg_replace('/\s+/u', ' ', $s) ?? $s);
     }
 
     private function isSoftMatch(string $a, string $b): bool
