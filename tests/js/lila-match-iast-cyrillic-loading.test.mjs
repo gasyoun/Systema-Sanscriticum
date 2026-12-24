@@ -56,6 +56,11 @@ for (const language of ['ru', 'en', null]) {
         assert.equal(f.mounts, 1);
         assert.equal(f.config.pairs.length, 40);
         assert.equal(f.config.perRound, 10);
+        for (const side of ['left', 'right']) {
+            const faces = f.config.pairs.map(pair => pair[side].text.trim().normalize('NFC'));
+            assert.ok(faces.every(Boolean), side + ' cards need visible text');
+            assert.equal(new Set(faces).size, 40, side + ' cards must remain distinguishable');
+        }
         assert.equal(f.config.pairs[0].left.text, 'ajaḥ');
         assert.equal(f.config.pairs[0].right.text, 'аджах');
         assert.match(f.config.task, language === 'en' ? /^Match each Sanskrit/ : /^Соедините санскритское слово/);
