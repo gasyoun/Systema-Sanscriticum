@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Mail\GiftCertificateIssuedMail;
 use App\Mail\NewsletterMagnetsMail;
 use App\Mail\PasswordResetMail;
+use App\Models\Course;
+use App\Models\GiftCertificate;
+use App\Models\Group;
+use App\Models\Payment;
+use App\Models\Tariff;
 use App\Models\User;
 use App\Support\CanonicalUrl;
 use App\Support\Unsubscribe;
@@ -69,6 +75,57 @@ class PasswordResetHostGateTest extends TestCase
             return ($parts['host'] ?? null) === $configuredHost
                 && str_starts_with((string) ($parts['path'] ?? ''), '/magic/');
         });
+    }
+
+    public function test_gift_mail_keeps_the_configured_host_when_the_request_host_is_foreign(): void
+    {
+        Mail::fake();
+        config(['features.gift_certificates' => true]);
+
+        $course = Course::factory()->create();
+        $group = Group::factory()->create();
+        $course->groups()->attach($group->id);
+        $tariff = Tariff::factory()->for($course)->create(['price' => 6000]);
+        $buyer = User::factory()->create(['email' => 'gift-host@example.com']);
+
+        $this->withServerVariables([
+            'HTTP_HOST' => 'evil.example',
+            'SERVER_NAME' => 'evil.example',
+        ])->get('http://evil.example/login')->assertOk();
+
+        $payment = Payment::create([
+            'user_id' => $buyer->id,
+            'course_id' => $tariff->course_id,
+            'amount' => (float) $tariff->price,
+            'deposit_credit_applied' => 0.0,
+            'tariff' => 'gift',
+            'status' => 'pending',
+            'claim_meta' => [
+                'gift_tariff_key' => $tariff->accessKey(),
+                'gift_tariff_title' => (string) $tariff->title,
+                'gift_start_block' => null,
+                'gift_end_block' => null,
+            ],
+        ]);
+        $payment->update(['status' => 'paid']);
+
+        $certificate = GiftCertificate::query()->where('payment_id', $payment->id)->firstOrFail();
+        $content = (new GiftCertificateIssuedMail($buyer, $certificate, 'PROBE'))->content();
+        $html = view($content->view, $content->with)->render();
+        $configuredHost = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
+
+        preg_match_all('/href="([^"]+)"/', $html, $matches);
+        $hosts = [];
+        foreach ($matches[1] as $href) {
+            $host = parse_url(html_entity_decode($href), PHP_URL_HOST);
+            if (is_string($host) && $host !== '') {
+                $hosts[] = $host;
+            }
+        }
+
+        $this->assertNotSame([], $hosts);
+        $this->assertSame([$configuredHost], array_values(array_unique($hosts)));
+        $this->assertStringNotContainsString('evil.example', $html);
     }
 
     public function test_canonical_links_do_not_leave_the_request_root_forced(): void
