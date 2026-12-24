@@ -89,6 +89,7 @@
                         <div class="d-iast">{!! $highlight($word->iast) !!}</div>
                         <div class="d-raw-iast">{{ $word->iast }}</div>
                         <div class="d-cyrillic">[{!! $highlight($word->cyrillic) !!}]</div>
+                        <div class="d-raw-cyrillic">{{ $word->cyrillic }}</div>
                         <div class="d-trans">{!! $highlight($word->translation) !!}</div>
                         <div class="d-dict">{{ $word->dictionary->name ?? 'Словарь' }}</div>
                         <div class="d-page">{{ $word->page }}</div>
@@ -186,10 +187,17 @@
         playSanskritAudio(text);
     }
 
+    function dictionaryCopyText(dataDiv) {
+        if (!dataDiv) return '';
+        for (const selector of ['.d-raw-deva', '.d-raw-iast', '.d-raw-cyrillic']) {
+            const text = dataDiv.querySelector(selector)?.textContent || '';
+            if (text.trim()) return text;
+        }
+        return '';
+    }
+
     function triggerCopy(id, btn) {
-        let text = document.querySelector('#data-' + id + ' .d-raw-deva').textContent;
-        if (!text.trim()) text = document.querySelector('#data-' + id + ' .d-raw-iast').textContent;
-        copySanskritText(text, btn);
+        copySanskritText(dictionaryCopyText(document.getElementById('data-' + id)), btn);
     }
 
     // Глобальная переменная (ЗАЩИТА ОТ БАГА CHROME)
@@ -284,7 +292,7 @@
         document.getElementById('modal-dict-page').innerText = page ? ' • Стр. ' + page : '';
 
         window.currentModalAudioText = dataDiv.querySelector('.d-raw-deva').textContent;
-        window.currentModalCopyText = dataDiv.querySelector('.d-raw-deva').textContent || dataDiv.querySelector('.d-raw-iast').textContent;
+        window.currentModalCopyText = dictionaryCopyText(dataDiv);
 
         modal.showModal();
     }
