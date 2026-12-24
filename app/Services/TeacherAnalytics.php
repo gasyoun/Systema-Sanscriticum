@@ -19,6 +19,8 @@ use Illuminate\Support\Collection;
  */
 class TeacherAnalytics
 {
+    private ?Collection $courseIdSnapshot = null;
+
     public function __construct(private ?int $teacherId = null) {}
 
     public static function for(?int $teacherId): self
@@ -26,10 +28,19 @@ class TeacherAnalytics
         return new self($teacherId);
     }
 
+    /** Builds a fresh course scope for one dashboard render. */
+    public static function snapshotFor(?int $teacherId): self
+    {
+        $snapshot = self::for($teacherId);
+        $snapshot->courseIdSnapshot = $snapshot->courseIds();
+
+        return $snapshot;
+    }
+
     /** ID курсов преподавателя (или все, если teacherId не задан). */
     public function courseIds(): Collection
     {
-        return Course::query()
+        return $this->courseIdSnapshot ?? Course::query()
             ->when($this->teacherId !== null, fn ($q) => $q->where('teacher_id', $this->teacherId))
             ->pluck('id');
     }
