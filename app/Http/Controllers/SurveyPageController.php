@@ -163,11 +163,20 @@ class SurveyPageController extends Controller
             ->selectRaw('event, count(distinct session_key) as total')
             ->groupBy('event')
             ->pluck('total', 'event');
+        // Sent and completed count rows, irrespective of the presence or repetition of a session key.
+        $rowCounts = (clone $events)
+            ->whereIn('event', [SurveyEvent::SENT, SurveyEvent::COMPLETED])
+            ->selectRaw(
+                'count(case when event = ? then 1 end) as sent, count(case when event = ? then 1 end) as completed',
+                [SurveyEvent::SENT, SurveyEvent::COMPLETED],
+            )
+            ->toBase()
+            ->first();
         $counts = [
-            'sent' => (clone $events)->where('event', SurveyEvent::SENT)->count(),
+            'sent' => (int) $rowCounts->sent,
             'opened' => (int) ($uniqueByEvent[SurveyEvent::OPENED] ?? 0),
             'started' => (int) ($uniqueByEvent[SurveyEvent::STARTED] ?? 0),
-            'completed' => (clone $events)->where('event', SurveyEvent::COMPLETED)->count(),
+            'completed' => (int) $rowCounts->completed,
         ];
 
         // Доходили ли до страниц многостраничной анкеты: уникальные сессии на страницу.
