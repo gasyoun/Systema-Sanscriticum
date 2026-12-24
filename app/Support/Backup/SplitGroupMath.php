@@ -142,6 +142,10 @@ final class SplitGroupMath
             $base = basename($entry['name']);
 
             if (preg_match(self::PART_PATTERN, $base, $m) !== 1) {
+                if (! str_ends_with($base, '.zip') || str_contains($base, '.part-')) {
+                    continue;
+                }
+
                 if ($best === null || $entry['timestamp'] > $best['timestamp']) {
                     $best = ['timestamp' => $entry['timestamp'], 'bytes' => $entry['bytes']];
                 }
