@@ -61,30 +61,29 @@ final class TranscriptParser
      */
     private static function parseFromDisk(string $disk, string $path): array
     {
-        // Ключ кэша включает диск и mtime: при перезаливке файла кэш инвалидируется сам.
+        // Версия разбора, диск и mtime отделяют старую разбивку и перезалитые файлы.
         $mtime = Storage::disk($disk)->lastModified($path);
-        $cacheKey = 'transcript_sentences:'.$disk.':'.hash('sha256', $path).':'.$mtime;
+        $cacheKey = 'transcript_sentences:v3:'.$disk.':'.hash('sha256', $path).':'.$mtime;
 
         return Cache::rememberForever($cacheKey, function () use ($disk, $path): array {
             $data = json_decode(Storage::disk($disk)->get($path), true);
-            $words = self::wordsFrom(is_array($data) ? $data : []);
+            $words = array_values(self::wordsFrom(is_array($data) ? $data : []));
 
             $sentences = [];
             $currentSentence = '';
             $sentenceStart = 0;
             $sentenceEnd = 0;
 
-            foreach ($words as $wordData) {
+            foreach ($words as $index => $wordData) {
                 if (empty($currentSentence)) {
-                    $sentenceStart = $wordData['start'] ?? 0;
+                    $sentenceStart = (float) ($wordData['start'] ?? 0);
                 }
 
-                $word = $wordData['punctuated_word'] ?? $wordData['word'] ?? '';
+                $word = self::wordText($wordData);
                 $currentSentence .= $word.' ';
-                $sentenceEnd = $wordData['end'] ?? $sentenceStart;
+                $sentenceEnd = (float) ($wordData['end'] ?? $sentenceStart);
 
-                // Слово кончается точкой/вопросом/восклицанием — закрываем предложение.
-                if (preg_match('/[.!?]$/', trim($word))) {
+                if (self::endsSentence($word, $words, $index)) {
                     $sentences[] = self::makeSentence($sentenceStart, $sentenceEnd, $currentSentence);
                     $currentSentence = '';
                 }
@@ -97,6 +96,30 @@ final class TranscriptParser
 
             return $sentences;
         });
+    }
+
+    private static function wordText(mixed $word): string
+    {
+        return $word['punctuated_word'] ?? $word['word'] ?? '';
+    }
+
+    private static function endsSentence(string $word, array $words, int $index): bool
+    {
+        $word = trim($word);
+
+        if (preg_match('/[.!?]\z/', $word)) {
+            return true;
+        }
+
+        if (! preg_match('/[.!?][»›”’"\']+\z/u', $word)) {
+            return false;
+        }
+
+        // «Стой!» — крикнул он. Тире и строчная буква продолжают прямую речь словами автора.
+        $next = self::wordText($words[$index + 1] ?? []);
+        $afterNext = self::wordText($words[$index + 2] ?? []);
+
+        return ! preg_match('/^[—–-]\s*\p{Ll}/u', trim($next).' '.trim($afterNext));
     }
 
     /**
@@ -119,7 +142,32 @@ final class TranscriptParser
             $root = $root[0]['json'] ?? $root[0];
         }
 
-        return $root['results']['channels'][0]['alternatives'][0]['words'] ?? [];
+        $words = $root['results']['channels'][0]['alternatives'][0]['words'] ?? [];
+        if (! is_array($words)) {
+            return [];
+        }
+
+        // The ingest endpoint relies on this check before saving the transcript.
+        // Reject malformed records rather than silently persisting a partial/empty transcript.
+        foreach ($words as $word) {
+            if (! is_array($word)) {
+                return [];
+            }
+            $text = $word['punctuated_word'] ?? $word['word'] ?? null;
+            if (! is_string($text) || trim($text) === '') {
+                return [];
+            }
+            // Missing/null timestamps keep the historical fallback.
+            // n8n may encode numeric timestamps as strings; accept finite
+            // values only and convert at the sentence parser boundary.
+            foreach (['start', 'end'] as $timestamp) {
+                if (isset($word[$timestamp]) && (! is_numeric($word[$timestamp]) || ! is_finite((float) $word[$timestamp]))) {
+                    return [];
+                }
+            }
+        }
+
+        return $words;
     }
 
     /**

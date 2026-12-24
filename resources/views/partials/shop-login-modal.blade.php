@@ -35,7 +35,7 @@
 
             <div>
                 <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Пароль</label>
-                <input type="password" x-model="form.password" required autocomplete="current-password"
+                <input type="password" x-ref="passwordInput" x-model="form.password" required autocomplete="current-password"
                        placeholder="••••••••"
                        class="block w-full rounded-xl bg-[#0A0D14] border border-[#1F2636] text-white placeholder-slate-600 focus:border-brand focus:ring-1 focus:ring-brand py-3 px-4 transition">
             </div>
@@ -92,6 +92,18 @@
         async submit() {
             this.loading = true;
             this.error = null;
+
+            // H8902 — гонка автозаполнения: браузер может вставить email/пароль в
+            // поля БЕЗ события input (autofill/password-менеджеры), и x-model
+            // остаётся пустым, хотя поля ВИЗУАЛЬНО заполнены. Перед отправкой
+            // синхронизируем модель из DOM-refs — пустое значение подставляется
+            // только если поле реально пустое.
+            if (this.$refs.emailInput) {
+                this.form.email = this.$refs.emailInput.value;
+            }
+            if (this.$refs.passwordInput) {
+                this.form.password = this.$refs.passwordInput.value;
+            }
 
             try {
                 // H1774 — <meta name=csrf-token> is stale for the lifetime of the

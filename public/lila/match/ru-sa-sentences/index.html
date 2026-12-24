@@ -11,6 +11,11 @@
   :root[data-theme="dark"] body { background: #1c1712; }
   :root[data-theme="light"] body { background: #f3ecdb; }
   .page { max-width: 1000px; margin: 0 auto; padding: 28px 20px 60px; }
+  .catalog-back { display: inline-block; margin: 0 0 12px; color: #6b5d47; font: 13px system-ui, sans-serif; }
+  .catalog-back:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  @media (prefers-color-scheme: dark) { .catalog-back { color: #b3a488; } }
+  :root[data-theme="dark"] .catalog-back { color: #b3a488; }
+  :root[data-theme="light"] .catalog-back { color: #6b5d47; }
   .eyebrow {
     font-family: "Noto Sans Devanagari","Nirmala UI",serif;
     font-size: 13px; letter-spacing: .16em; color: #a8451f; font-weight: 600; margin: 0 0 6px;
@@ -31,9 +36,14 @@
 </head>
 <body>
 <div class="page">
+  <a class="catalog-back" href="../"><span aria-hidden="true">←</span> Упражнения на пары</a>
   <p class="eyebrow">संस्कृतम् · अनुवादः</p>
   <h1>Перевод с русского</h1>
-  <div id="app"></div>
+  <noscript><p class="about">Чтобы открыть карточки, включите JavaScript и обновите страницу.</p></noscript>
+  <div id="app">
+    <p class="about" id="match-load-status" role="status" hidden></p>
+    <button type="button" id="match-retry" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     9 предложений: русский ↔ санскрит. Соедините каждую пару.
     <!-- LearningApps source: https://learningapps.org/display?v=pmadaq8vt25 -->
@@ -45,6 +55,16 @@
 <script src="/lila/telemetry.js" data-drill="match" data-band="ru-sa-sentences" defer></script>
 <script src="../engine.js"></script>
 <script>
+(function () {
+  if (!window.MatchExercise || typeof window.MatchExercise.mount !== "function") {
+    var status = document.getElementById("match-load-status");
+    var retry = document.getElementById("match-retry");
+    status.textContent = "Не удалось загрузить карточки. Попробуйте ещё раз.";
+    status.hidden = false;
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
   MatchExercise.mount(document.getElementById("app"), {
     task: "Найдите пару: соедините русский перевод с санскритским предложением.",
     feedback: "Здорово, ты нашел правильное решение.",
@@ -63,6 +83,7 @@
       { left: { text: "Что расцветает? Тот лотос расцветает." }, right: { text: "किं विकसति। तत् कमलं विकसति" } }
     ]
   });
+})();
 </script>
 </body>
 </html>

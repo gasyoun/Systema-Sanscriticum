@@ -172,6 +172,33 @@ class SrsAuthoringTest extends TestCase
         $this->assertDatabaseHas('srs_cards', ['deck_id' => $deck->id]);
     }
 
+    public function test_paste_import_keeps_one_delimiter_and_preserves_empty_columns(): void
+    {
+        $deck = $this->makeDeck();
+        $page = new EditSrsDeck;
+
+        $created = $page->importPasteLines($deck, implode("\r\n", [
+            "धर्म\tдолг; закон | правило",
+            'राम | rāma | рама | Рама; герой',
+            'अग्नि | agni | огонь; пламя',
+            'योग ; yoga ; йога ; йога',
+            "शब्द\t\tшабда\tслово",
+            "\tvidyā\t\tзнание",
+            "फल\tphala\tпхала\t",
+            "\t\t\tперевод без лица",
+        ]));
+
+        $this->assertSame(6, $created);
+        $this->assertEquals([
+            ['devanagari' => 'धर्म', 'iast' => '', 'cyrillic' => '', 'translation' => 'долг; закон | правило'],
+            ['devanagari' => 'राम', 'iast' => 'rāma', 'cyrillic' => 'рама', 'translation' => 'Рама; герой'],
+            ['devanagari' => 'अग्नि', 'iast' => 'agni', 'cyrillic' => '', 'translation' => 'огонь; пламя'],
+            ['devanagari' => 'योग', 'iast' => 'yoga', 'cyrillic' => 'йога', 'translation' => 'йога'],
+            ['devanagari' => 'शब्द', 'iast' => '', 'cyrillic' => 'шабда', 'translation' => 'слово'],
+            ['devanagari' => '', 'iast' => 'vidyā', 'cyrillic' => '', 'translation' => 'знание'],
+        ], $deck->cards()->orderBy('id')->get()->pluck('fields')->all());
+    }
+
     public function test_student_deck_editor_gated_when_flag_disabled(): void
     {
         config(['srs.enabled' => false]);
@@ -286,6 +313,43 @@ class SrsAuthoringTest extends TestCase
             ->test(SrsDeckEditor::class)
             ->assertSet('deckId', null)
             ->assertDontSee('Private A');
+    }
+
+    public function test_student_paste_import_keeps_empty_columns_and_translation_delimiters(): void
+    {
+        $owner = User::factory()->create();
+        $deck = $this->makeDeck($owner, 'private');
+        $this->actingAs($owner)->get(route('student.srs.decks'))->assertOk()->assertSeeLivewire(SrsDeckEditor::class);
+        Livewire::actingAs($owner)
+            ->test(SrsDeckEditor::class)
+            ->assertSet('deckId', $deck->id)
+            ->set('pasteBulk', implode("\r\n", [
+                "धर्म\tдолг; закон | правило",
+                'राम | | рама | Рама; герой',
+                'अग्नि | agni | огонь; пламя',
+                'योग ; yoga ; йога ; йога',
+                "शब्द\t\tшабда\tслово",
+                "\tvidyā\t\tзнание",
+                '| | рама | Рама',
+                'फल | phala | пхала | ',
+                "फल\tphala\tпхала\t",
+                "\t\t\tперевод без лица",
+                ' | | | перевод без лица',
+                '  # комментарий',
+                'пропустить',
+            ]))
+            ->call('importPaste')
+            ->assertSee('Вставлено карточек: 7');
+
+        $this->assertSame([
+            ['devanagari' => 'धर्म', 'iast' => '', 'cyrillic' => '', 'translation' => 'долг; закон | правило'],
+            ['devanagari' => 'राम', 'iast' => '', 'cyrillic' => 'рама', 'translation' => 'Рама; герой'],
+            ['devanagari' => 'अग्नि', 'iast' => 'agni', 'cyrillic' => '', 'translation' => 'огонь; пламя'],
+            ['devanagari' => 'योग', 'iast' => 'yoga', 'cyrillic' => 'йога', 'translation' => 'йога'],
+            ['devanagari' => 'शब्द', 'iast' => '', 'cyrillic' => 'шабда', 'translation' => 'слово'],
+            ['devanagari' => '', 'iast' => 'vidyā', 'cyrillic' => '', 'translation' => 'знание'],
+            ['devanagari' => '', 'iast' => '', 'cyrillic' => 'рама', 'translation' => 'Рама'],
+        ], $deck->cards()->orderBy('id')->get()->pluck('fields')->all());
     }
 
     public function test_student_decks_route_ok_when_flag_on(): void

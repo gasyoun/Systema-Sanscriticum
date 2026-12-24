@@ -18,10 +18,16 @@ td.num{text-align:right;white-space:nowrap;color:#6b5d49}
 .slp1{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:#4a5a3f}
 .amb{color:#8b3b2f;font:700 11px system-ui}
 .note{color:#6b5d49;font-size:14px}
+.term-mobile-meta{display:none}
 details{margin:18px 0}
 summary{cursor:pointer;font-weight:bold;color:#8b3b2f}
 .back{display:inline-block;margin-bottom:14px;color:#8b3b2f;font-weight:bold}
-@media (max-width:640px){td:nth-child(4),th:nth-child(4),td:nth-child(5),th:nth-child(5){display:none}}
+@media (max-width:640px){
+    h1{font-size:clamp(1.65rem,7vw,2.5rem);overflow-wrap:anywhere}
+    th,td{overflow-wrap:anywhere}
+    td:nth-child(4),th:nth-child(4),td:nth-child(5),th:nth-child(5){display:none}
+    .term-mobile-meta{display:block;margin-top:4px}
+}
 </style></head>
 <body><main>
 <div class="seal">Тир Top · только для членов</div>
@@ -34,6 +40,10 @@ summary{cursor:pointer;font-weight:bold;color:#8b3b2f}
     @if($query !== '')<a class="back" href="{{ route('cabinet.teaching-glossary') }}">сброс</a>@endif
 </form>
 
+@if($hasMoreTerms)
+<p class="note">Показаны 1 500 самых частотных терминов. Уточните поиск, чтобы увидеть остальные.</p>
+@endif
+
 <table>
 <thead><tr><th>Форма</th><th>Словарная единица (SLP1)</th><th>Перевод / глосса</th><th>Частота</th><th>Курсы</th></tr></thead>
 <tbody>
@@ -41,7 +51,10 @@ summary{cursor:pointer;font-weight:bold;color:#8b3b2f}
 <tr>
     <td><strong>{{ $term->cyrillic_form }}</strong>@if($term->ambiguous_lemmas) <span class="amb">неск. лемм</span>@endif</td>
     <td class="slp1">{{ $term->lemma_slp1 }}</td>
-    <td>{{ $term->ru_gloss }}</td>
+    <td>
+        {{ $term->ru_gloss }}
+        <span class="note term-mobile-meta">Частота: {{ number_format($term->corpus_freq, 0, ',', ' ') }} · Курсы: {{ $term->n_courses }}</span>
+    </td>
     <td class="num">{{ number_format($term->corpus_freq, 0, ',', ' ') }}</td>
     <td class="num">{{ $term->n_courses }}</td>
 </tr>

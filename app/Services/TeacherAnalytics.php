@@ -19,6 +19,8 @@ use Illuminate\Support\Collection;
  */
 class TeacherAnalytics
 {
+    private ?Collection $courseIdSnapshot = null;
+
     public function __construct(private ?int $teacherId = null) {}
 
     public static function for(?int $teacherId): self
@@ -26,10 +28,19 @@ class TeacherAnalytics
         return new self($teacherId);
     }
 
+    /** Builds a fresh course scope for one dashboard render. */
+    public static function snapshotFor(?int $teacherId): self
+    {
+        $snapshot = self::for($teacherId);
+        $snapshot->courseIdSnapshot = $snapshot->courseIds();
+
+        return $snapshot;
+    }
+
     /** ID курсов преподавателя (или все, если teacherId не задан). */
     public function courseIds(): Collection
     {
-        return Course::query()
+        return $this->courseIdSnapshot ?? Course::query()
             ->when($this->teacherId !== null, fn ($q) => $q->where('teacher_id', $this->teacherId))
             ->pluck('id');
     }
@@ -71,46 +82,51 @@ class TeacherAnalytics
     {
         $courseIds = $this->courseIds();
 
-        $opened = LessonView::query()->whereIn('course_id', $courseIds)->distinct()->count('user_id');
-        $completedAny = LessonView::query()->whereIn('course_id', $courseIds)
-            ->where('is_completed', true)->distinct()->count('user_id');
-        $viewsCompleted = LessonView::query()->whereIn('course_id', $courseIds)
-            ->where('is_completed', true)->count();
+        $counts = LessonView::query()->whereIn('course_id', $courseIds)
+            ->selectRaw('COUNT(DISTINCT user_id) as opened')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN is_completed = ? THEN user_id END) as completed_any', [true])
+            ->selectRaw('COUNT(CASE WHEN is_completed = ? THEN 1 END) as views_completed', [true])
+            ->first();
         $lessonsTotal = Lesson::query()->whereIn('course_id', $courseIds)->count();
 
         return [
-            'opened' => $opened,
-            'completed_any' => $completedAny,
+            'opened' => (int) $counts->opened,
+            'completed_any' => (int) $counts->completed_any,
             'lessons_total' => $lessonsTotal,
-            'views_completed' => $viewsCompleted,
+            'views_completed' => (int) $counts->views_completed,
         ];
     }
 
     /**
-     * Прогресс каждого студента по курсам преподавателя (меньше всего прошедшие —
-     * сверху, чтобы преподаватель видел, кому нужна помощь).
+     * Прогресс по каждому начатому курсу преподавателя, от меньшего к большему.
      *
-     * @return Collection<int, array{user_id: int, name: string, completed: int, total: int, percent: int, last_seen: ?string}>
+     * @return Collection<int, array{user_id: int, name: string, course_title: string, completed: int, total: int, percent: int, last_seen: ?string}>
      */
     public function studentProgress(): Collection
     {
         $courseIds = $this->courseIds();
-        $totalLessons = Lesson::query()->whereIn('course_id', $courseIds)->count();
+        $lessonCounts = Lesson::query()->whereIn('course_id', $courseIds)
+            ->selectRaw('course_id, COUNT(*) as lesson_count')
+            ->groupBy('course_id')
+            ->pluck('lesson_count', 'course_id');
 
         return LessonView::query()
             ->whereIn('lesson_views.course_id', $courseIds)
             ->join('users', 'users.id', '=', 'lesson_views.user_id')
-            ->groupBy('lesson_views.user_id', 'users.name')
-            ->selectRaw('lesson_views.user_id as user_id, users.name as name')
+            ->join('courses', 'courses.id', '=', 'lesson_views.course_id')
+            ->groupBy('lesson_views.user_id', 'users.name', 'lesson_views.course_id', 'courses.title')
+            ->selectRaw('lesson_views.user_id as user_id, users.name as name, lesson_views.course_id, courses.title as course_title')
             ->selectRaw('SUM(lesson_views.is_completed) as completed')
             ->selectRaw('MAX(lesson_views.last_opened_at) as last_seen')
             ->get()
-            ->map(function ($row) use ($totalLessons): array {
+            ->map(function ($row) use ($lessonCounts): array {
                 $completed = (int) $row->completed;
+                $totalLessons = (int) ($lessonCounts[$row->course_id] ?? 0);
 
                 return [
                     'user_id' => (int) $row->user_id,
                     'name' => (string) $row->name,
+                    'course_title' => (string) $row->course_title,
                     'completed' => $completed,
                     'total' => $totalLessons,
                     'percent' => $totalLessons > 0 ? (int) round($completed / $totalLessons * 100) : 0,

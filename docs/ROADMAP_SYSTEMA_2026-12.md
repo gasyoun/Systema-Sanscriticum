@@ -1,6 +1,6 @@
 # ROADMAP — Systema-Sanscriticum (2026-12 window)
 
-_Created: 14-12-2026 · Last updated: 14-12-2026_
+_Created: 14-12-2026 · Last updated: 16-12-2026_
 
 _Dr. Mārcis Gasūns_
 
@@ -9,8 +9,8 @@ Programme view for the December 2026 `/ask-batch` slice. Index:
 
 | Wave | Content | Gate / trigger | State |
 |---|---|---|---|
-| W1a | Cabinet three-tier hygiene: Basic direct checkout link (S-F1), config-driven trial-request count (S-H1), manual §16 correction (S-H2) | queued handoff launched by a human | 🟡 queued |
-| W1b | Reader/games activation packet: probes, flip runbook, rollback, docs-align-at-flip checklist (S-F2) | queued handoff; prod flip is a separate human step | 🟡 queued |
+| W1a | Cabinet three-tier hygiene: Basic direct checkout link (S-F1), config-driven trial-request count (S-H1), manual §16 correction (S-H2) | Verify direct checkout, configured trial count and manual §16 together | 🟡 Verification pending |
+| W1b | Reader/games activation packet: probes, flip runbook, rollback, docs-align-at-flip checklist (S-F2) | Check current flags, prepare rollback and documentation; activation remains a separate human step | 🟡 Preparation only, no production activation |
 | W2 | Lesson-AI activation packet (S-F3) | recorded 01-01-2027 gate, then a human flip decision | ⏸ not minted |
 | W2 | Homework frame-gate activation + image-OCR census follow-up (S-F4) | school decision on the gate flag and OCR spend | ⏸ not minted |
 | — | PQC human residuals: secret rotation, internal hash lanes, n8n key length (S-F5) | human-owned runbook items | ⏸ outside agent waves |

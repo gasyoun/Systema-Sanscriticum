@@ -62,6 +62,7 @@ window.lessonAi = function (config) {
         cached: false,
         question: '',
         selection: '',
+        _lastExplain: '',
         notesBefore: null,
         flash: '',
         pick: { show: false, x: 0, y: 0, text: '' },
@@ -140,6 +141,7 @@ window.lessonAi = function (config) {
                 this.title = TITLES.explain;
                 return this.fail('explain', 'no-selection');
             }
+            this._lastExplain = t;
             this.start('explain', { text: t });
         },
         ask() { this.start('ask', { question: this.question.trim() }); },
@@ -173,8 +175,11 @@ window.lessonAi = function (config) {
                 return res.json().catch(function () { return { status: 'error', error: res.status === 419 ? 'session' : 'provider' }; });
             }).then(function (data) {
                 if (run !== self._run) return;
+                if (data && data.status === 'pending' && (typeof data.token !== 'string' || !data.token.trim())) {
+                    return self.fail(task, 'bad-answer');
+                }
                 self.handle(task, data);
-                if (data && data.status === 'pending' && data.token) self.poll(task, data.token, run, Date.now());
+                if (data && data.status === 'pending') self.poll(task, data.token, run, Date.now());
             }).catch(function () {
                 if (run === self._run) self.fail(task, 'network');
             });
@@ -183,11 +188,13 @@ window.lessonAi = function (config) {
         poll(task, token, run, startedAt) {
             var self = this;
             this._poll = setTimeout(function () {
+                if (run !== self._run) return;
+                if (Date.now() - startedAt >= 8 * 60 * 1000) return self.fail(task, 'timeout');
                 fetch(config.url + '/' + token, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
                     .then(function (res) { return res.json(); })
                     .then(function (data) {
                         if (run !== self._run) return;
-                        if (data.status === 'pending') {
+                        if (data && data.status === 'pending') {
                             if (Date.now() - startedAt > 8 * 60 * 1000) return self.fail(task, 'timeout');
                             return self.poll(task, token, run, startedAt);
                         }
@@ -228,7 +235,8 @@ window.lessonAi = function (config) {
                 if (code === 'limit' && this.trial) return this.fail(task, 'limit-trial');
                 return this.fail(task, code);
             }
-            if (data.status !== 'done') return;
+            if (data.status === 'pending') return;
+            if (data.status !== 'done') return this.fail(task, 'bad-answer');
             this.state = 'done';
             this.html = data.html || '';
             this.md = data.md || '';
@@ -254,7 +262,7 @@ window.lessonAi = function (config) {
         },
 
         retry() {
-            if (this.task === 'explain') return this.explain(this.selection);
+            if (this.task === 'explain') return this.explain(this._lastExplain || this.selection);
             if (this.task) this[this.task]();
         },
 

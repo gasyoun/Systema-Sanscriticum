@@ -18,6 +18,8 @@ use App\Services\OpenLessonCards\OpenLessonFunnelReport;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -94,6 +96,31 @@ class BotFunnelPageTest extends TestCase
             ->assertSee('заблокировали: 1');
     }
 
+    public function test_funnel_widget_reads_all_counters_in_one_query(): void
+    {
+        Http::preventStrayRequests();
+        $this->seedFunnel();
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            Livewire::test(BotFunnelStatsWidget::class)
+                ->assertSuccessful()
+                ->assertSee('/start: 3 · заблокировали: 1')
+                ->assertSee('50% от предыдущего шага')
+                ->assertSee('100% от предыдущего шага');
+
+            $reads = collect(DB::getQueryLog())->pluck('query')->filter(
+                fn (string $sql): bool => str_contains(strtolower($sql), 'bot_subscribers'),
+            );
+            $this->assertCount(1, $reads);
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+    }
+
     public function test_lessons_widget_counts_delivered_cards_and_answers(): void
     {
         $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
@@ -108,13 +135,29 @@ class BotFunnelPageTest extends TestCase
         OpenLessonRsvp::create(['schedule_id' => $lesson->id, 'chat_id' => '1', 'going_at' => now()]);
         OpenLessonRsvp::create(['schedule_id' => $lesson->id, 'chat_id' => '2', 'declined_at' => now()]);
 
-        Livewire::test(OpenLessonSendsWidget::class)
-            ->assertCanSeeTableRecords([$lesson])
-            ->assertCanNotSeeTableRecords(Schedule::query()->where('bot_card_enabled', false)->get())
-            ->assertTableColumnStateSet('announce_count', 3, $lesson->getKey())
-            ->assertTableColumnStateSet('morning_count', 0, $lesson->getKey())
-            ->assertTableColumnStateSet('going_count', 1, $lesson->getKey())
-            ->assertTableColumnStateSet('declined_count', 1, $lesson->getKey());
+        Http::preventStrayRequests();
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            Livewire::test(OpenLessonSendsWidget::class)
+                ->assertCanSeeTableRecords([$lesson])
+                ->assertCanNotSeeTableRecords(Schedule::query()->where('bot_card_enabled', false)->get())
+                ->assertTableColumnStateSet('announce_count', 3, $lesson->getKey())
+                ->assertTableColumnStateSet('morning_count', 0, $lesson->getKey())
+                ->assertTableColumnStateSet('going_count', 1, $lesson->getKey())
+                ->assertTableColumnStateSet('declined_count', 1, $lesson->getKey());
+            $queries = collect(DB::getQueryLog())->pluck('query')
+                ->map(fn (string $sql): string => strtolower(str_replace(['"', '`'], '', $sql)))
+                ->filter(fn (string $sql): bool => str_contains($sql, 'as announce_count') && str_contains($sql, 'as declined_count'));
+            $this->assertNotEmpty($queries);
+            foreach ($queries as $sql) {
+                $this->assertStringContainsString('select schedules.id, schedules.title, schedules.start', $sql);
+                $this->assertStringNotContainsString('schedules.*', $sql);
+            }
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
     }
 
     public function test_page_is_admin_only_and_read_only(): void

@@ -46,7 +46,7 @@
     root.classList.add("vm-root");
     root.innerHTML =
       '<p class="vm-hint" data-role="hint"></p>' +
-      '<div class="vm-strip" data-role="strip" role="tablist" aria-label="akṣara"></div>' +
+      '<div class="vm-strip" data-role="strip" role="group" aria-label="akṣara"></div>' +
       '<div class="vm-stage">' +
       '  <div class="vm-canvas" data-role="canvas" role="button" tabindex="0" aria-label="morph">' +
       '    <div class="vm-burst" aria-hidden="true"></div>' +
@@ -72,6 +72,7 @@
       "  </aside>" +
       "</div>" +
       '<p class="vm-progress" data-role="progress"></p>' +
+      '<p class="vm-stage-status" data-role="stage-status" role="status" aria-atomic="true"></p>' +
       // Same completion signal as sort/match: gate.js + telemetry watch `.feedback.show`.
       '<div class="feedback" data-role="feedback" hidden aria-live="polite"></div>';
 
@@ -96,6 +97,7 @@
       btnSay: root.querySelector('[data-role="btn-say"]'),
       btnNext: root.querySelector('[data-role="btn-next"]'),
       progress: root.querySelector('[data-role="progress"]'),
+      stageStatus: root.querySelector('[data-role="stage-status"]'),
       feedback: root.querySelector('[data-role="feedback"]')
     };
 
@@ -121,7 +123,6 @@
       chip.type = "button";
       chip.className = "vm-chip";
       chip.textContent = ak.devanagari;
-      chip.setAttribute("role", "tab");
       chip.setAttribute("aria-label", ak.iast);
       chip.dataset.idx = String(i);
       chip.addEventListener("click", function () {
@@ -233,7 +234,10 @@
       var ak = current();
       var chips = el.strip.querySelectorAll(".vm-chip");
       chips.forEach(function (c, i) {
-        c.classList.toggle("is-active", i === state.idx);
+        var active = i === state.idx;
+        c.classList.toggle("is-active", active);
+        if (active) c.setAttribute("aria-current", "true");
+        else c.removeAttribute("aria-current");
         c.classList.toggle("is-done", !!state.done[data.aksaras[i].id]);
       });
 
@@ -255,12 +259,23 @@
       });
 
       var showWord = state.stage >= 3;
+      var action = showWord ? t(locale, "Начать заново", "Start again") : t(locale, "Тронуть", "Poke");
+      el.canvas.setAttribute("aria-label", action + ": " + ak.iast);
+      el.btnPoke.setAttribute("aria-label", el.btnPoke.textContent + ": " + ak.iast + (showWord ? " — " + action : ""));
+      el.stageStatus.textContent = t(locale,
+        "Акшара " + ak.iast + ". Касаний: " + state.stage + " из 3. " + (showWord ? "Слово открыто." : "Слово закрыто."),
+        "Akṣara " + ak.iast + ". Taps: " + state.stage + " of 3. " + (showWord ? "Word unlocked." : "Word locked.")
+      );
       var isRive = state.renderMode === "rive";
       el.emoji.textContent = EMOJI[ak.id] || "✨";
       el.emoji.classList.toggle("is-show", !isRive && state.stage >= 2);
       applyRenderMode();
 
       el.card.classList.toggle("is-locked", !showWord);
+      [el.cardWord, el.cardMeta, el.cardGloss].forEach(function (node) {
+        if (showWord) node.removeAttribute("aria-hidden");
+        else node.setAttribute("aria-hidden", "true");
+      });
       el.cardEye.textContent = t(locale, "Акшара · слово", "Akṣara · word");
       el.cardSound.textContent =
         ak.devanagari + " · " + ak.iast + " · " + ak.cyrillic;

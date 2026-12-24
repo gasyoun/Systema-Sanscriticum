@@ -9,6 +9,7 @@ use App\Services\Support\Faq\FaqCorpusParser;
 use App\Support\FaqBodyHtml;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -109,6 +110,15 @@ class StudentFaqPageTest extends TestCase
         // Экранирование = payload виден как текст, но не исполняется:
         $response->assertSee('&lt;script&gt;alert(&#039;xss&#039;)&lt;/script&gt;', false);
         $response->assertSee('&lt;img src=x onerror=alert(1)&gt;', false);
+    }
+
+    public function test_faq_search_has_an_honest_no_javascript_fallback(): void
+    {
+        $response = $this->actingAs(User::factory()->create())->get(route('student.faq'))->assertOk();
+        $crawler = new Crawler($response->getContent());
+        $this->assertSame(1, $crawler->filter('#faq-filter[disabled]')->count());
+        $response->assertSee('Для поиска по вопросам включите JavaScript. Все вопросы ниже доступны без поиска.');
+        $this->assertGreaterThan(0, $crawler->filter('details[data-faq-item]:not([hidden]) > summary')->count());
     }
 
     public function test_support_route_is_reachable_from_the_faq_page(): void

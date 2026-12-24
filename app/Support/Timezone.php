@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
@@ -16,6 +17,15 @@ use Illuminate\Support\Carbon;
  */
 class Timezone
 {
+    public static function reminderDay(CarbonInterface $start): string
+    {
+        return match (true) {
+            $start->isToday() => 'сегодня',
+            $start->isTomorrow() => 'завтра',
+            default => $start->format('d.m.Y'),
+        };
+    }
+
     public const APP_TZ = 'Europe/Moscow';
 
     /**
@@ -32,6 +42,7 @@ class Timezone
             return '';
         }
 
+        $at = $at->copy();
         $msk = $at->timezone(self::APP_TZ)->format($format);
 
         if ($userTz === null || $userTz === '' || $userTz === self::APP_TZ) {
@@ -59,7 +70,7 @@ class Timezone
     {
         $tz = ($userTz !== null && $userTz !== '') ? $userTz : self::APP_TZ;
 
-        return $at->timezone($tz)->format($format);
+        return $at->copy()->timezone($tz)->format($format);
     }
 
     /**
@@ -73,7 +84,7 @@ class Timezone
 
         try {
             new \DateTimeZone($tz);
-        } catch (\Exception) {
+        } catch (\Exception|\ValueError) {
             return false;
         }
 

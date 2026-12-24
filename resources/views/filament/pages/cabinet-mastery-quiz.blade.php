@@ -25,20 +25,24 @@
     <form wire:submit="submit" class="mt-6 space-y-6">
         @foreach ($questions as $index => $question)
             @php($qid = $question['id'])
-            <fieldset class="rounded-xl bg-white p-4 ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10">
+            @php($errorId = 'mastery-error-'.$this->getId().'-'.$qid)
+            <fieldset
+                class="rounded-xl bg-white p-4 ring-1 ring-gray-950/5 dark:bg-white/5 dark:ring-white/10"
+                @error('answers.'.$qid) aria-describedby="{{ $errorId }}" @enderror
+            >
                 <legend class="text-sm font-semibold text-gray-900 dark:text-white">
                     {{ $index + 1 }}. {{ $question['prompt'] }}
                 </legend>
                 <div class="mt-3 space-y-2">
                     @foreach ($question['options'] as $key => $label)
                         <label class="flex cursor-pointer items-start gap-2 text-sm text-gray-700 dark:text-gray-200">
-                            <input type="radio" wire:model="answers.{{ $qid }}" value="{{ $key }}" class="mt-1">
+                            <input type="radio" name="answers[{{ $qid }}]" wire:model="answers.{{ $qid }}" value="{{ $key }}" class="mt-1">
                             <span>{{ $label }}</span>
                         </label>
                     @endforeach
                 </div>
                 @error('answers.'.$qid)
-                    <p class="mt-2 text-sm text-danger-600">{{ $message }}</p>
+                    <p id="{{ $errorId }}" class="mt-2 text-sm text-danger-600">{{ $message }}</p>
                 @enderror
 
                 @if ($result)

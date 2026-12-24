@@ -10,6 +10,7 @@ use App\Models\Lesson;
 use App\Models\MembershipAccessVerdict;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Access\StaffArchiveAccess;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
@@ -23,9 +24,17 @@ final class RecordingAccessPolicy
         Lesson $lesson,
         bool $hasLessonGrant = false,
         string $surface = 'web',
+        bool $recordVerdict = true,
     ): RecordingAccessDecision {
         if (! $this->hasRecording($lesson)) {
             return new RecordingAccessDecision(true, true, false, 'off', 'no_recording');
+        }
+
+        // Персонал с доступом к архиву (StaffArchiveAccess): запись открыта тем же
+        // правилом, что и урок, при любом режиме гейта членства; в телеметрию
+        // роллаута вердикт не пишем — это не решение о членстве.
+        if (StaffArchiveAccess::allows($user)) {
+            return new RecordingAccessDecision(true, true, false, $this->modeFor($user), 'staff_archive_access');
         }
 
         $openLectureAccess = $this->hasOpenLectureRecordingAccess($user, $course, $lesson);
@@ -93,7 +102,7 @@ final class RecordingAccessPolicy
         $shadow = in_array($mode, ['shadow', 'pilot-shadow'], true);
         $allowed = ! in_array($mode, ['pilot', 'full'], true) || $wouldAllow;
 
-        if ($mode !== 'off') {
+        if ($recordVerdict && $mode !== 'off') {
             MembershipAccessVerdict::create([
                 'user_id' => $user->id,
                 'course_id' => $course->id,

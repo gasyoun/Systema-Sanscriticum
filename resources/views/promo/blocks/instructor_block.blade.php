@@ -1,3 +1,19 @@
+@php
+    $mediaIds = collect([$data['image'] ?? null])
+        ->concat(collect($data['publications'] ?? [])->map(fn ($publication) => $publication['image'] ?? null))
+        ->filter(fn ($id) => !empty($id) && is_numeric($id))
+        ->unique()
+        ->values();
+    $publicationMedia = $mediaIds->isNotEmpty()
+        ? \Awcodes\Curator\Models\Media::query()->whereIn('id', $mediaIds->all())->get()
+        : collect();
+    $mediaUrl = fn ($id) => empty($id)
+        ? null
+        : (is_numeric($id)
+            ? $publicationMedia->firstWhere('id', $id)?->url
+            : \Awcodes\Curator\Models\Media::find($id)?->url);
+@endphp
+
 <section class="py-12 lg:py-20 bg-[#F9FAFB] font-nunito relative overflow-hidden">
     
     {{-- Скрытый фоновый блик --}}
@@ -19,7 +35,7 @@
         
         <div class="relative rounded-[2.5rem] overflow-hidden aspect-[4/5] z-10 bg-gray-100 shadow-[0_10px_30px_rgba(0,0,0,0.1)]">
             @php
-                $instructorImageUrl = !empty($data['image']) ? \Awcodes\Curator\Models\Media::find($data['image'])?->url : null;
+                $instructorImageUrl = $mediaUrl($data['image'] ?? null);
             @endphp
             
             @if($instructorImageUrl)
@@ -52,18 +68,18 @@
             <div class="grid grid-cols-3 gap-3 md:gap-5">
                 @foreach($data['publications'] as $pub)
                     @php
-                        $tag = !empty($pub['url']) ? 'a' : 'div';
                         // Хелпер: разрешаем только безопасные URL-схемы (anti-XSS: javascript: и data: запрещены).
                         $safeUrl = '';
                         if (!empty($pub['url']) && preg_match('#^https?://#i', $pub['url'])) {
                             $safeUrl = 'href="'.e($pub['url']).'" target="_blank" rel="noopener noreferrer"';
                         }
+                        $tag = $safeUrl !== '' ? 'a' : 'div';
                         $href = $safeUrl;
                         // Достаем картинку книги из Curator
-                        $pubImageUrl = !empty($pub['image']) ? \Awcodes\Curator\Models\Media::find($pub['image'])?->url : null;
+                        $pubImageUrl = $mediaUrl($pub['image'] ?? null);
                     @endphp
                     
-                    <{{ $tag }} {!! $href !!} class="group flex flex-col items-start {{ !empty($pub['url']) ? 'cursor-pointer' : 'cursor-default' }}">
+                    <{{ $tag }} {!! $href !!} class="flex flex-col items-start {{ $safeUrl !== '' ? 'group cursor-pointer' : 'cursor-default' }}">
                         
                         {{-- Вертикальная обложка --}}
                         <div class="w-full aspect-[2/3] bg-gray-200 rounded-lg overflow-hidden relative shadow-[4px_4px_10px_rgba(0,0,0,0.12)] border-l-2 border-white/60 mb-3 transition-all duration-300 group-hover:-translate-y-1.5 group-hover:shadow-[4px_10px_20px_rgba(232,92,36,0.25)]">
@@ -85,7 +101,7 @@
                                     {{ $pub['type'] }}
                                 </p>
                             @endif
-                            <h4 class="text-xs md:text-sm font-bold text-[#101010] leading-snug transition-colors line-clamp-3 group-hover:text-brand" title="{{ $pub['title'] ?? '' }}">
+                            <h4 class="text-xs md:text-sm font-bold text-[#101010] leading-snug transition-colors {{ \Illuminate\Support\Str::lower(trim($pub['type'] ?? '')) === 'книга' ? 'break-words' : 'line-clamp-3' }} group-hover:text-brand" title="{{ $pub['title'] ?? '' }}">
                                 {{ $pub['title'] ?? '' }}
                             </h4>
                         </div>

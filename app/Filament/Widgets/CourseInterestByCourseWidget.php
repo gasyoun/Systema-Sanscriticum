@@ -32,15 +32,25 @@ class CourseInterestByCourseWidget extends TableWidget
 
     public function table(Table $table): Table
     {
+        $counts = CourseInterestRequest::query()
+            ->whereNotNull('course_id')
+            ->select('course_id')
+            ->selectRaw(<<<'SQL'
+                COUNT(CASE WHEN intent = ? THEN 1 END) AS join_count,
+                COUNT(CASE WHEN intent = ? THEN 1 END) AS recording_count,
+                COUNT(CASE WHEN intent = ? THEN 1 END) AS revive_count
+                SQL, [
+                CourseInterestRequest::INTENT_JOIN,
+                CourseInterestRequest::INTENT_RECORDING,
+                CourseInterestRequest::INTENT_REVIVE,
+            ])
+            ->groupBy('course_id');
+
         return $table
             ->query(
                 Course::query()
-                    ->whereHas('courseInterestRequests')
-                    ->withCount([
-                        'courseInterestRequests as join_count' => fn ($q) => $q->where('intent', CourseInterestRequest::INTENT_JOIN),
-                        'courseInterestRequests as recording_count' => fn ($q) => $q->where('intent', CourseInterestRequest::INTENT_RECORDING),
-                        'courseInterestRequests as revive_count' => fn ($q) => $q->where('intent', CourseInterestRequest::INTENT_REVIVE),
-                    ])
+                    ->joinSub($counts, 'interest_counts', 'interest_counts.course_id', '=', 'courses.id')
+                    ->select('courses.id', 'courses.title', 'courses.revive_threshold', 'interest_counts.join_count', 'interest_counts.recording_count', 'interest_counts.revive_count')
                     ->orderByDesc('join_count')
             )
             ->paginated(false)

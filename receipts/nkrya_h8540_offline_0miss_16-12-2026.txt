@@ -1,0 +1,59 @@
+  lemmas: 100/1286 rows
+  lemmas: 200/1286 rows
+  lemmas: 300/1286 rows
+  lemmas: 400/1286 rows
+  lemmas: 500/1286 rows
+  lemmas: 600/1286 rows
+  lemmas: 700/1286 rows
+  lemmas: 800/1286 rows
+  lemmas: 900/1286 rows
+  lemmas: 1000/1286 rows
+  lemmas: 1100/1286 rows
+  lemmas: 1200/1286 rows
+  roots: 100/570 rows
+  roots: 200/570 rows
+  roots: 300/570 rows
+  roots: 400/570 rows
+  roots: 500/570 rows
+lemmas -> resources/data/nkrya_lint/lemmas_gloss_lint.tsv
+roots -> resources/data/nkrya_lint/roots_gloss_lint.tsv
+{
+ "lemmas": {
+  "source_rows": 1286,
+  "flag:inflected": 140,
+  "flag:inflected_ambiguous": 8,
+  "flag:name": 17,
+  "flag:not_russian": 34,
+  "flag:phrase": 46,
+  "flag:rare": 45,
+  "flag:soft_rare": 118,
+  "rows": 1286,
+  "status:empty": 431,
+  "status:flag": 270,
+  "status:not_russian": 34,
+  "status:ok": 551,
+  "synonym_proposals": 14
+ },
+ "roots": {
+  "source_rows": 570,
+  "flag:inflected": 1,
+  "flag:name": 8,
+  "flag:phrase": 57,
+  "flag:rare": 29,
+  "flag:soft_rare": 162,
+  "rows": 570,
+  "status:flag": 190,
+  "status:ok": 380,
+  "synonym_proposals": 19
+ },
+ "_band_queue": {
+  "file": "resources/data/nkrya_lint/band_queue.tsv",
+  "unmeasured_lemmas": 15
+ },
+ "_evidence": {
+  "cached_keys": 1071,
+  "live_lookups": 0,
+  "offline_misses": 0,
+  "http_429_backoffs": 0
+ }
+}

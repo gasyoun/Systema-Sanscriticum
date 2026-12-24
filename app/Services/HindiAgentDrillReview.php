@@ -33,44 +33,53 @@ final class HindiAgentDrillReview
      */
     public function lessons(): array
     {
-        $out = [];
-        foreach ($this->graph->orderedShells('hindi') as $course) {
-            $lessons = Lesson::query()
-                ->where('course_id', $course->id)
-                ->orderBy('sort_order')
-                ->orderBy('id')
-                ->get();
-            foreach ($lessons as $lesson) {
-                $tItems = $this->transcript->itemsFor($lesson, true);
-                $aItems = $this->attachments->itemsFor($lesson);
-                if ($tItems === [] && $aItems === []) {
-                    continue;
-                }
-                $source = $this->transcript->transcriptSource($lesson);
-                if ($source === '') {
-                    $source = $tItems !== [] ? 'zoom-or-n8n' : 'attachment';
-                }
-                $out[] = [
-                    'lesson_id' => (int) $lesson->id,
-                    'course_id' => (int) $course->id,
-                    'course' => (string) $course->title,
-                    'slug' => (string) $course->slug,
-                    'lesson' => (string) $lesson->title,
-                    'source' => $source,
-                    'items' => array_map(
-                        static fn (array $i): array => [
-                            'id' => (string) ($i['id'] ?? ''),
-                            'type' => (string) ($i['type'] ?? ''),
-                            'prompt' => (string) ($i['prompt'] ?? ''),
-                            'answer' => (string) ($i['answer'] ?? ''),
-                            'lemma' => (string) ($i['lemma'] ?? ''),
-                        ],
-                        array_merge($tItems, $aItems),
-                    ),
-                ];
-            }
+        $courses = $this->graph->orderedShells('hindi')->keyBy('id');
+        if ($courses->isEmpty()) {
+            return [];
         }
 
-        return $out;
+        $lessons = Lesson::query()
+            ->whereIntegerInRaw('course_id', $courses->keys()->all())
+            ->orderBy('course_id')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->select(['id', 'course_id', 'title', 'sort_order', 'transcript_file', 'attachments', 'homework_attachments'])
+            ->cursor();
+
+        $out = [];
+        foreach ($lessons as $lesson) {
+            $transcript = $this->transcript->itemsWithSourceFor($lesson, true);
+            $tItems = $transcript['items'];
+            $aItems = $this->attachments->itemsFor($lesson);
+            if ($tItems === [] && $aItems === []) {
+                continue;
+            }
+            $source = $transcript['source'];
+            if ($source === '') {
+                $source = $tItems !== [] ? 'zoom-or-n8n' : 'attachment';
+            }
+            $course = $courses[$lesson->course_id];
+            $out[$course->id][] = [
+                'lesson_id' => (int) $lesson->id,
+                'course_id' => (int) $course->id,
+                'course' => (string) $course->title,
+                'slug' => (string) $course->slug,
+                'lesson' => (string) $lesson->title,
+                'source' => $source,
+                'items' => array_map(
+                    static fn (array $i): array => [
+                        'id' => (string) ($i['id'] ?? ''),
+                        'type' => (string) ($i['type'] ?? ''),
+                        'prompt' => (string) ($i['prompt'] ?? ''),
+                        'answer' => (string) ($i['answer'] ?? ''),
+                        'lemma' => (string) ($i['lemma'] ?? ''),
+                    ],
+                    array_merge($tItems, $aItems),
+                ),
+            ];
+        }
+
+        // SQL groups lessons by course ID; the review follows the programme chain.
+        return $courses->keys()->flatMap(static fn (int $id): array => $out[$id] ?? [])->all();
     }
 }

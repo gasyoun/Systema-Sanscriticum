@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * H3206 — practice items from Kostina's module dictionaries.
@@ -45,12 +46,52 @@ final class HindiDictionaryDrills
      */
     public function itemsFor(string $module): array
     {
+        return $this->moduleIndex($module)['items'];
+    }
+
+    /** @return array{entries: array, items: array} */
+    public function moduleView(string $module): array
+    {
         $entries = $this->dictionary->entriesFor($module);
+
+        return ['entries' => $entries, 'items' => $this->moduleIndex($module, $entries)['items']];
+    }
+
+    /** @return array{items: array, positions: array} */
+    private function moduleIndex(string $module, ?array $entries = null): array
+    {
+        if (! $this->dictionary->isModule($module)) {
+            return ['items' => [], 'positions' => []];
+        }
+
+        // Only the 12 known module keys are ever written, never user answers or item IDs.
+        $key = 'hindi-kostina:drills:v3:'.$module;
+        $version = $this->dictionary->version();
+        $cached = Cache::get($key);
+        if (($cached['version'] ?? null) === $version) {
+            return $cached['index'];
+        }
+
+        $items = $this->buildItems($module, $entries ?? $this->dictionary->entriesFor($module));
+        $positions = [];
+        foreach ($items as $position => $item) {
+            $positions[$item['id']] ??= $position;
+        }
+        $index = ['items' => $items, 'positions' => $positions];
+        Cache::put($key, ['version' => $version, 'index' => $index], 3600);
+
+        return $index;
+    }
+
+    private function buildItems(string $module, array $entries): array
+    {
         if ($entries === []) {
             return [];
         }
         $items = [];
         $slice = array_slice($entries, 0, self::TRANSLATE_CAP);
+        $reverseGlosses = array_map(fn (array $entry): string => $this->shortGloss($entry['ru']), array_slice($slice, 0, self::REVERSE_CAP));
+        $glossCounts = array_count_values($reverseGlosses);
         foreach ($slice as $i => $entry) {
             $items[] = [
                 'id' => $entry['id'].'-tr',
@@ -65,7 +106,7 @@ final class HindiDictionaryDrills
                 $items[] = [
                     'id' => $entry['id'].'-rv',
                     'type' => HindiTranscriptDrillExtractor::TYPE_TRANSLATE,
-                    'prompt' => 'Как по-хинди: '.$this->shortGloss($entry['ru']),
+                    'prompt' => 'Как по-хинди: '.($glossCounts[$reverseGlosses[$i]] > 1 ? $entry['ru'] : $reverseGlosses[$i]),
                     'answer' => $entry['hindi'],
                     'lemma' => $entry['hindi'],
                     'choices' => null,
@@ -75,11 +116,25 @@ final class HindiDictionaryDrills
         }
         if (count($slice) >= 3) {
             $answer = $slice[0]['ru'];
-            $choices = [
-                $slice[0]['ru'],
-                $slice[1]['ru'],
-                $slice[2]['ru'],
-            ];
+            $choices = [$answer];
+            $seen = [];
+            foreach (array_slice($slice, 1) as $entry) {
+                $candidate = $entry['ru'];
+                $key = HindiTranscriptDrillExtractor::normalizeAnswer($candidate);
+                if ($key === '' || isset($seen[$key]) || self::answersMatch($answer, $candidate)) {
+                    continue;
+                }
+                $seen[$key] = true;
+                $choices[] = $candidate;
+                if (count($choices) === 3) {
+                    break;
+                }
+            }
+            // A multiple-choice card needs two distinct answers the same
+            // answer checker will actually treat as wrong.
+            if (count($choices) < 3) {
+                return $items;
+            }
             $items[] = [
                 'id' => $slice[0]['id'].'-pick',
                 'type' => HindiTranscriptDrillExtractor::TYPE_VOCAB_PICK,
@@ -99,13 +154,10 @@ final class HindiDictionaryDrills
      */
     public function findItem(string $module, string $itemId): ?array
     {
-        foreach ($this->itemsFor($module) as $item) {
-            if ($item['id'] === $itemId) {
-                return $item;
-            }
-        }
+        $index = $this->moduleIndex($module);
+        $position = $index['positions'][$itemId] ?? null;
 
-        return null;
+        return $position === null ? null : $index['items'][$position];
     }
 
     public static function answersMatch(string $expected, string $given): bool

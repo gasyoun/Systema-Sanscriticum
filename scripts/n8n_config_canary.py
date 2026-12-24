@@ -71,8 +71,11 @@ EXIT_ALERT = 2
 EXIT_ERROR = 3
 
 STICKY_TYPE = "n8n-nodes-base.stickyNote"
-# Node types that legitimately carry no parameters at all.
-NO_PARAM_OK = {"n8n-nodes-base.noOp", "n8n-nodes-base.start"}
+# Node types that legitimately carry no parameters at all. n8n-nodes-base.merge
+# runs its default append mode on empty parameters; toolThink is a built-in
+# agent tool that has no parameters by design (ZL6 adjudication, 16-12-2026).
+NO_PARAM_OK = {"n8n-nodes-base.noOp", "n8n-nodes-base.start",
+               "n8n-nodes-base.merge", "@n8n/n8n-nodes-langchain.toolThink"}
 
 _MISSING = object()
 
@@ -779,6 +782,36 @@ def selftest():
         check("positive: lint flags an expression referencing a missing node",
               rc == EXIT_ALERT and "LINT_EXPR_NODE_REF" in text,
               f"rc={rc} alert_has_LINT_EXPR_NODE_REF={'LINT_EXPR_NODE_REF' in text}")
+
+        def last_findings():
+            hist = sorted(glob.glob(os.path.join(state2, "history", "*.json")))
+            with open(hist[-1], encoding="utf-8") as fh:
+                return json.load(fh).get("findings", [])
+
+        defaultish = write_export("e6.json", {
+            "id": "wf-defaults", "name": "Defaults workflow", "active": True,
+            "triggerCount": 1,
+            "nodes": [
+                {"name": "Manual Trigger", "type": "n8n-nodes-base.manualTrigger",
+                 "typeVersion": 1, "parameters": {}},
+                {"name": "Merge", "type": "n8n-nodes-base.merge",
+                 "typeVersion": 3, "parameters": {}},
+                {"name": "Think", "type": "@n8n/n8n-nodes-langchain.toolThink",
+                 "typeVersion": 1, "parameters": {}},
+            ],
+            "connections": {"Manual Trigger": {"main": [[{"node": "Merge"}]]}},
+        })
+        state2 = os.path.join(tmp, "state2")
+        ns = argparse.Namespace(
+            export=defaultish, db=None, state_dir=state2, keep=None,
+            alert_cmd=alert_cmd, no_alert=True, accept=False,
+            json=False, quiet=True, selftest=False,
+        )
+        rc = run_once(ns)
+        codes = {f["code"] for f in last_findings()}
+        check("negative: default-parameter node types (merge, toolThink) are not flagged",
+              rc == 0 and "LINT_EMPTY_PARAMS" not in codes,
+              f"rc={rc} codes={sorted(codes)}")
 
         rot_state = os.path.join(tmp, "rot")
         for _ in range(5):

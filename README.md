@@ -252,6 +252,8 @@ C (warm paper, H1977); D (stepped, H1978) — доставлены, все че�
    (Telegram/VK/MAX) со своим вебхук-секретом.
 2. **Лид-магнит и прогрев.** Заявка с лендинга → доставка магнита через
    `/api/webhooks/{telegram|vk|max}-magnet` → шаги прогрева в n8n (`/api/webhooks/lead-step`).
+   Письмо-приглашение на вебинар от n8n не зависит: его рассылает планировщик
+   `webinar:send-invites` (раз в 5 минут, лидам с email, пока вебинар не начался).
 3. **Тарифы и ценообразование.** Блоки/половины блоков, тарифы `full | block_N | block_N_hH`,
    лояльные тиры (`MarketingSetting`), персональные скидки, депозиты-брони,
    промокоды — единый расчет в `Tariff`.
@@ -559,7 +561,7 @@ php artisan telegram-support:sync --payload=storage/app/support-sample.json
 | Lead-магнит Telegram (на лендинг) | `POST /api/webhooks/telegram-magnet/{webhookKey}` | header-секрет, бот резолвится по ключу |
 | Lead-магнит VK | `POST /api/webhooks/vk-magnet` | секрет в теле |
 | Lead-магнит MAX | `POST /api/webhooks/max-magnet/{secret}` | секрет в **path** (Max не поддерживает header/body) |
-| Lead-step (цепочки писем) | `POST /api/webhooks/lead-step` | — |
+| Lead-step (письма шагов; приглашение на вебинар уходит и без него — планировщик `webinar:send-invites`) | `POST /api/webhooks/lead-step` | — |
 
 **Чат поддержки** реализован поверх мессенджеров: Telegram/VK-бот → лог
 `ChatMessage` → AI-автоответ с историей → передача куратору («позови куратора») →

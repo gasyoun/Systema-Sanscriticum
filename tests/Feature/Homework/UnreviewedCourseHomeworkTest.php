@@ -158,6 +158,43 @@ class UnreviewedCourseHomeworkTest extends TestCase
         $this->assertStringNotContainsString('Работа у куратора', $html);
     }
 
+    public function test_unreviewed_form_does_not_promise_review_before_or_after_submission(): void
+    {
+        config(['features.homework_frame_gate' => true]);
+        [$course, $lesson] = $this->courseWithHomework('prodlenka-fixture-copy');
+        $lesson->update(['homework_prompt' => 'Разберите сандхи']);
+        $student = User::factory()->create();
+        $url = route('student.lesson', [$course->slug, $lesson->id]);
+        $this->actingAs($student)->get($url)->assertOk()
+            ->assertSee('Сохранить работу')
+            ->assertSee('Опишите решение…')
+            ->assertSee('Обязательно при сдаче работы')
+            ->assertDontSee('Отправить на проверку')
+            ->assertDontSee('комментарий для преподавателя');
+        HomeworkSubmission::create([
+            'user_id' => $student->id, 'course_id' => $course->id, 'lesson_id' => $lesson->id,
+            'status' => HomeworkSubmission::STATUS_SUBMITTED, 'last_activity_at' => now(),
+        ]);
+        $this->get($url)->assertOk()
+            ->assertSee('Работа сохранена — можно дополнить текст или файлы.')
+            ->assertSee('Обновить работу')
+            ->assertDontSee('Работа уже на проверке')
+            ->assertDontSee('Преподаватель увидит новое сообщение');
+        $reviewed = Course::factory()->create(['slug' => 'reviewed-fixture-copy', 'teacher_id' => $course->teacher_id]);
+        $reviewedLesson = Lesson::factory()->for($reviewed)->create(['homework_enabled' => true, 'homework_prompt' => 'Разберите сандхи', 'is_free' => true]);
+        $reviewedUrl = route('student.lesson', [$reviewed->slug, $reviewedLesson->id]);
+        $this->get($reviewedUrl)->assertOk()
+            ->assertSee('Отправить на проверку')->assertSee('комментарий для преподавателя')
+            ->assertSee('Обязательно при отправке на проверку');
+        HomeworkSubmission::create([
+            'user_id' => $student->id, 'course_id' => $reviewed->id, 'lesson_id' => $reviewedLesson->id,
+            'status' => HomeworkSubmission::STATUS_SUBMITTED, 'last_activity_at' => now(),
+        ]);
+        $this->get($reviewedUrl)->assertOk()->assertSee('Работа уже на проверке')->assertSee('Преподаватель увидит новое сообщение');
+        Mail::assertNothingSent();
+        Mail::assertNothingQueued();
+    }
+
     // ===================================================================
     // Открытие на непроверяемом курсе не проходит мимо человека (H3087)
     // ===================================================================

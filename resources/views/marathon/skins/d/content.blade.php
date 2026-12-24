@@ -74,7 +74,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('marathon.register') }}">
+        <form method="POST" action="{{ route('marathon.register') }}" id="marathon-form" class="scroll-mt-24">
             @csrf
 
             {{-- Step 1 — intent quiz only. --}}

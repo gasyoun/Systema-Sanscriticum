@@ -17,7 +17,15 @@
   </header>
   <div id="layout">
     <nav id="sidebar" aria-label="Содержание курса"></nav>
-    <main id="main"></main>
+    <main id="main">
+      <h1>Деванагари с нуля</h1>
+      <p class="lede" id="course-load-status" role="status">Если курс не открылся, обновите страницу.</p>
+      <button type="button" class="btn" id="course-load-retry" hidden>Повторить загрузку</button>
+      <noscript>
+        <p class="lede">Включите JavaScript, чтобы открыть справочник, искать слова по деванагари, IAST или переводу и выполнять упражнения.</p>
+      </noscript>
+      <p><a href="https://samskrtam.ru/faq/learn/devanagari/">Как начать читать деванагари: текстовое руководство</a></p>
+    </main>
   </div>
   <div id="modal-root"></div>
   <footer id="foot">
@@ -29,5 +37,15 @@
 <script src="scorm.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var status = document.getElementById("course-load-status");
+    if (!status) return;
+    status.textContent = "Не удалось загрузить курс. Попробуйте ещё раз.";
+    var retry = document.getElementById("course-load-retry");
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+  });
+</script>
 </body>
 </html>

@@ -13,8 +13,11 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Отправляет лиду письмо, когда он доходит до именованного шага бота (триггер —
- * входящий вызов из n8n). Идемпотентно: одно письмо на (lead, step).
+ * Отправляет лиду письмо именованного шага. Идемпотентно: одно письмо на (lead, step).
+ *
+ * webinar_invite — планировщик webinar:send-invites (с 16-12-2026; входящий
+ * вызов /api/webhooks/lead-step из n8n остался как совместимый второй вход),
+ * webinar_recording — планировщик webinar:deliver-recordings.
  *
  * Новый шаг = добавить ключ в STEPS и ветку в buildMailable().
  */

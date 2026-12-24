@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\CourseWaitlistItem;
+use App\Models\Tariff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -206,6 +207,18 @@ class CourseCardWaitlistTest extends TestCase
             ->assertDontSee('В данный момент запись на этот курс не ведется');
     }
 
+    public function test_waitlist_only_course_has_no_purchase_cta(): void
+    {
+        $item = $this->linkedItem();
+
+        $this->get(route('shop.course.show', $item->course->slug))
+            ->assertOk()
+            ->assertSee('Перейти к листу ожидания')
+            ->assertSee('Сейчас оплата не требуется.')
+            ->assertDontSee('Как проходит оплата')
+            ->assertDontSee('Готовы начать изучать санскрит?');
+    }
+
     public function test_course_page_lock_survives_without_waitlist(): void
     {
         $course = Course::factory()->create();
@@ -267,6 +280,7 @@ class CourseCardWaitlistTest extends TestCase
     public function test_course_hero_keeps_tariff_pair_without_waitlist(): void
     {
         $course = Course::factory()->create();
+        Tariff::factory()->for($course)->create();
 
         $this->get(route('shop.course.show', $course->slug))
             ->assertOk()

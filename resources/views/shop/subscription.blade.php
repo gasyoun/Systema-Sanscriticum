@@ -15,7 +15,23 @@
 @section('title', 'Подписка «в записи» — весь архив факультативов')
 
 @php
-    $metaDescription = 'Годовая подписка на архив факультативов «в записи»: '.$archiveCount.' записей — все курсы архива и все пополнение. Стандарт '.number_format((float) $standard->where('membership_months', 12)->first()?->price ?? 0, 0, '.', ' ').' ₽/год, Профессионал '.number_format((float) $professional->first()?->price ?? 0, 0, '.', ' ').' ₽/год, пробный квартал '.number_format((float) $standard->where('membership_months', 3)->first()?->price ?? 0, 0, '.', ' ').' ₽.';
+    $annual = $standard->where('membership_months', 12)->first();
+    $quarter = $standard->where('membership_months', 3)->first();
+    $pro = $professional->first();
+    $availableTerms = [];
+    if ($annual) {
+        $availableTerms[] = 'Стандарт '.number_format((float) $annual->price, 0, '.', ' ').' ₽/год';
+    }
+    if ($pro) {
+        $availableTerms[] = 'Профессионал '.number_format((float) $pro->price, 0, '.', ' ').' ₽/год';
+    }
+    if ($quarter) {
+        $availableTerms[] = 'пробный квартал '.number_format((float) $quarter->price, 0, '.', ' ').' ₽';
+    }
+    $metaDescription = ($annual || $pro ? 'Годовая подписка' : 'Подписка').' на архив факультативов «в записи»: '.$archiveCount.' записей — все курсы архива и все пополнение.';
+    if ($availableTerms !== []) {
+        $metaDescription .= ' '.implode(', ', $availableTerms).'.';
+    }
 @endphp
 @section('meta_description', $metaDescription)
 
@@ -33,7 +49,9 @@
         <p class="text-slate-400 text-sm mb-1">Стоимость всех записей по отдельности</p>
         <p class="text-3xl md:text-4xl font-black">
             <span class="line-through text-slate-500 mr-3">{{ number_format($anchorSum, 0, '.', ' ') }} ₽</span>
-            <span class="text-[#38BDF8]">от {{ number_format((float) $standard->where('membership_months', 3)->first()?->price ?? 0, 0, '.', ' ') }} ₽</span>
+            @if ($quarter)
+                <span class="text-[#38BDF8]">от {{ number_format((float) $quarter->price, 0, '.', ' ') }} ₽</span>
+            @endif
         </p>
         <p class="text-slate-400 text-sm mt-2">Честный анкор: сумма актуальных цен «весь курс» по {{ $archiveCount }} записям архива.</p>
     </div>
@@ -92,7 +110,7 @@
             </div>
             <div>
                 <h3 class="font-bold text-slate-100">Есть ли рассрочка?</h3>
-                <p>На запуске рассрочки нет. Есть пробный квартал — чтобы познакомиться с архивом без годового платежа.</p>
+                <p>На запуске рассрочки нет. @if ($quarter)Есть пробный квартал — чтобы познакомиться с архивом без годового платежа.@endif</p>
             </div>
         </div>
     </section>

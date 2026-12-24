@@ -74,7 +74,7 @@ final class RecordingsCatalog
                 'course' => $course,
                 'total_lessons' => $total,
                 'completed_lessons' => $done,
-                'percent' => (int) round($percent * 100),
+                'percent' => $total > 0 && $done >= $total ? 100 : min(99, (int) round($percent * 100)),
                 'has_homework' => $hasHomework,
                 'show_rail' => $isRecordingShape && ! $hasHomework && $total > 0,
                 'lessons' => $lessons,
@@ -83,7 +83,7 @@ final class RecordingsCatalog
                 'lapse' => $lapsed,
                 'ribbon' => $lapsed?->label,
                 'cta_url' => $lapsed?->renewal_url
-                    ?? ($total > 0
+                    ?? (! $lapsed || $total > 0
                         ? route('student.course', $course->slug)
                         : route('student.dashboard')),
                 'cta_label' => $lapsed ? 'Продлить доступ' : 'Открыть',
@@ -130,20 +130,17 @@ final class RecordingsCatalog
     }
 
     /**
-     * Courses the student has group membership for (active cabinet access).
+     * Courses open to the user in the cabinet (Course::scopeOpenInCabinet):
+     * group membership; staff with archive access also get every active
+     * course that has lessons.
      *
      * @return Collection<int, Course>
      */
     private function candidateCourses(User $user): Collection
     {
-        $groupIds = $user->groups->pluck('id');
-        if ($groupIds->isEmpty()) {
-            return collect();
-        }
-
         return Course::query()
-            ->where('is_active', true)
-            ->whereHas('groups', fn ($q) => $q->whereIn('groups.id', $groupIds))
+            ->select('id', 'title', 'slug', 'format', 'is_completed')
+            ->openInCabinet($user)
             ->with(['lessons' => function ($q) {
                 $q->select('id', 'course_id', 'title', 'group_id', 'sort_order', 'created_at', 'homework_enabled', 'homework_prompt')
                     ->orderBy('sort_order')

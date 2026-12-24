@@ -19,6 +19,7 @@ use App\Services\MilestoneIssueTarget;
 use App\Services\UnissuedCertificatesReport;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -102,6 +103,51 @@ class UnissuedCertificatesReportTest extends TestCase
     }
 
     /** @test */
+    public function sql_report_filters_and_paginates_over_five_hundred_rows(): void
+    {
+        $milestone = $this->milestone();
+        $students = User::factory()->count(501)->create();
+        $report = new class extends UnissuedCertificatesReport
+        {
+            public Collection $rows;
+
+            public function tuples(): Collection
+            {
+                return $this->rows;
+            }
+        };
+        $report->rows = $students->map(fn (User $student): array => [
+            'user_id' => $student->id,
+            'milestone_id' => $milestone->id,
+            'occurrence' => 1,
+            'course_id' => $this->course->id,
+            'document_type' => 'certificate',
+            'milestone_title' => "Деванагари \"группа\" '1'",
+            'group_id' => null,
+            'group_name' => null,
+            'trigger_date' => today()->toDateString(),
+        ]);
+
+        $page = $report->query()->where('d.document_type', 'certificate')
+            ->orderByDesc('users.id')->paginate(10, ['*'], 'page', 51);
+
+        $this->assertSame(501, $page->total());
+        $this->assertCount(1, $page->items());
+        $row = $page->items()[0];
+        $this->assertEqualsCanonicalizing([
+            'id', 'name', 'email', 'phone', 'telegram_id', 'vk_id',
+            'milestone_id', 'occurrence', 'course_id', 'document_type',
+            'milestone_title', 'group_id', 'group_name', 'trigger_date', 'course_title',
+        ], array_keys($row->getAttributes()));
+        $this->assertSame($students->first()->name, $row->name);
+        $this->assertSame($students->first()->email, $row->email);
+        $this->assertSame($this->course->title, $row->course_title);
+        $this->assertSame($students->first()->id, $row->id);
+        $this->assertSame($report->rows->first()['milestone_title'], $row->milestone_title);
+        $this->assertNull($row->group_id);
+    }
+
+    /** @test */
     public function lists_paid_students_of_a_matured_milestone_without_a_certificate(): void
     {
         $milestone = $this->milestone();
@@ -127,6 +173,7 @@ class UnissuedCertificatesReportTest extends TestCase
         $this->assertNotNull($row);
         $this->assertTrue($row->is($paid));
         $this->assertSame($milestone->id, $row->milestone_id);
+        $this->assertSame($this->course->title, $row->course_title);
         $this->assertSame('Санскрит с нуля', $report->courseTitles()[$this->course->id] ?? null);
 
         // Ничего не записано: отчёт только читает.
@@ -293,7 +340,8 @@ class UnissuedCertificatesReportTest extends TestCase
         $this->get('/admin/unissued-certificates')
             ->assertSuccessful()
             ->assertSee('Невыданные дипломы')
-            ->assertSee($student->name);
+            ->assertSee($student->name)
+            ->assertSee($this->course->title);
     }
 
     /**

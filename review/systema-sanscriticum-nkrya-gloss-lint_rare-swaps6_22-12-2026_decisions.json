@@ -1,0 +1,17 @@
+{
+  "sheet_id": "systema-sanscriticum-nkrya-gloss-lint_rare-swaps6_22-12-2026",
+  "decisions": [
+    {"id": "lemmas-subhashita-beginner-kaṅkaṇa-", "decision": "approve"},
+    {"id": "lemmas-subhashita-beginner-duh-", "decision": "approve"},
+    {"id": "lemmas-subhashita-beginner-snā-", "decision": "reject"},
+    {"id": "lemmas-subhashita-beginner-mālatī-", "decision": "approve"},
+    {"id": "roots-133", "decision": "approve"},
+    {"id": "roots-489", "decision": "approve"},
+    {"id": "roots-272", "decision": "approve"},
+    {"id": "roots-509", "decision": "approve"},
+    {"id": "roots-111", "decision": "approve"},
+    {"id": "roots-69", "decision": "reject"}
+  ],
+  "voted": "2026-12-22",
+  "vote_channel": "interactive chat (Orca), tally 8/2/0"
+}

@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Dictionary;
 use App\Models\DictionaryWord;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class DictionaryPageTest extends TestCase
@@ -80,6 +81,64 @@ class DictionaryPageTest extends TestCase
             ->assertSee('Словарь Кочергиной')
             ->assertSee('Словарь Моньер-Вильямса')
             ->assertSee('law, duty, righteousness, virtue and merit');
+    }
+
+    public function test_filtered_dictionary_link_targets_the_exact_entry_on_the_shared_headword_page(): void
+    {
+        $selected = $this->makeWord([
+            'dict' => 'Первый словарь',
+            'word' => ['iast' => 'dharma', 'translation' => 'закон'],
+        ]);
+        $other = $this->makeWord([
+            'dict' => 'Второй словарь',
+            'word' => ['iast' => 'dharma', 'translation' => 'долг, праведность, справедливость и порядок'],
+        ]);
+
+        $path = route('slovar.show', 'dharma');
+        $anchor = 'dictionary-entry-'.$selected->id;
+        $this->get(route('slovar.index', ['dict' => $selected->dictionary_id]))
+            ->assertOk()
+            ->assertSee('href="'.$path.'#'.$anchor.'"', false)
+            ->assertDontSee('href="'.$path.'#dictionary-entry-'.$other->id.'"', false);
+
+        $page = $this->get($path)->assertOk()
+            ->assertSee('<link rel="canonical" href="'.$path.'">', false)
+            ->assertViewHas('primary', fn (DictionaryWord $word): bool => $word->is($other));
+
+        $html = new \DOMDocument;
+        $html->loadHTML('<?xml encoding="UTF-8">'.$page->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $target = (new \DOMXPath($html))->query('//article[@id="'.$anchor.'"]')->item(0);
+        $this->assertNotNull($target);
+        $this->assertStringContainsString('Первый словарь', $target->textContent);
+        $this->assertStringContainsString('закон', $target->textContent);
+        $this->assertStringNotContainsString('Второй словарь', $target->textContent);
+    }
+
+    public function test_related_words_skip_random_query_when_warm_and_respect_deactivation(): void
+    {
+        $word = $this->makeWord();
+        $newDictionary = Dictionary::create(['name' => 'Другой словарь', 'is_active' => true]);
+        DictionaryWord::create(['dictionary_id' => $newDictionary->id, 'iast' => 'sat', 'translation' => 'truth']);
+        DictionaryWord::create(['dictionary_id' => $newDictionary->id, 'iast' => 'dharma', 'translation' => 'law']);
+
+        DB::enableQueryLog();
+        try {
+            $cold = $this->get('/slovar/sat')->assertOk()->viewData('related');
+            $this->assertSame(['dharma'], $cold->pluck('slug')->all());
+            $this->assertStringContainsString('random()', strtolower(implode(' ', array_column(DB::getQueryLog(), 'query'))));
+            DB::flushQueryLog();
+
+            $warm = $this->get('/slovar/sat')->assertOk()->viewData('related');
+            $this->assertSame(['dharma'], $warm->pluck('slug')->all());
+            $this->assertStringNotContainsString('random()', strtolower(implode(' ', array_column(DB::getQueryLog(), 'query'))));
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        $newDictionary->update(['is_active' => false]);
+        $this->get('/slovar/sat')->assertOk()->assertViewHas('related', fn ($words) => $words->isEmpty());
+        $word->dictionary->update(['is_active' => false]);
+        $this->get('/slovar/sat')->assertNotFound();
     }
 
     public function test_unknown_slug_is_404(): void

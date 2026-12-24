@@ -1,4 +1,4 @@
-_Created: 25-08-2026 · Last updated: 13-09-2026_
+_Created: 25-08-2026 · Last updated: 30-11-2026_
 
 # Changelog
 
@@ -6,7 +6,9 @@ All notable changes to this project are documented in this file.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+<!-- entries land in changelog_queue/ -- appended via tools/changelog_queue_consume.py, consumed by cut_release.py at release-cut (H3355); direct bullets here are hook-blocked -->
 
+## [0.3.2] - 2026-11-30
 ### Added
 
 - H4609 (OxAlpha): taxonomy v2 — planes `funnel_stage` {course, consultation, serve_only} (ключи 1:1 из ORS-FAQ регистра W0), `escalation` {calm, frustrated, churn_risk} (канал escalation.py), `resolution` {auto_answerable, faq_hit, needs_human} (выравнивание H4404: R3 refuse D/E, FAQ live-F); дети topic `refund/pause/deposit/installment` (payment_billing) и `access_window` (recording_access), ключи L2-scoped, родительство — в новом словаре соответствий [taxonomy/v1/mapping.md](https://github.com/gasyoun/message-intent-classifier/blob/main/taxonomy/v1/mapping.md) (MIC ↔ legacy SupportTopicRule A–F ↔ ORS topic ↔ funnel_stage). Оба лоадера расширены в паритете (7 плоскостей).

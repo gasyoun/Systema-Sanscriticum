@@ -86,9 +86,9 @@
                               hover:border-brand/60 hover:shadow-[0_0_25px_rgba(232,92,36,0.15)] hover:-translate-y-1
                               transition-all duration-300">
                         {{-- Фото или типографская заглушка с инициалом --}}
-                        <div class="relative aspect-[4/3] overflow-hidden border-b border-[#1F2636] bg-gradient-to-br from-slate-800 to-[#0A0D14]">
+                        <div aria-hidden="true" class="relative aspect-[4/3] overflow-hidden border-b border-[#1F2636] bg-gradient-to-br from-slate-800 to-[#0A0D14]">
                             @if($teacher->photo_path)
-                                <img src="{{ Storage::url($teacher->photo_path) }}" alt="{{ $teacher->name }}"
+                                <img src="{{ Storage::url($teacher->photo_path) }}" alt=""
                                      loading="lazy" decoding="async"
                                      class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90">
                                 <div class="absolute inset-0 bg-gradient-to-t from-[#111622] via-transparent to-transparent opacity-70"></div>
@@ -108,7 +108,7 @@
                                     {{ $teacher->page_role }}
                                 </div>
                             @endif
-                            <h2 class="text-xl font-bold text-white mb-3 group-hover:text-brand transition-colors">
+                            <h2 class="text-xl font-bold text-white mb-3 group-hover:text-brand transition-colors break-words">
                                 {{ $teacher->name }}
                             </h2>
                             @if($teacher->page_excerpt)

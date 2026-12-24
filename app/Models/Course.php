@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Access\StaffArchiveAccess;
 use App\Services\ExitSurveyAutoTrigger;
 use App\Support\CourseCadence;
 use App\Support\RichHtml;
@@ -97,7 +98,7 @@ class Course extends Model
         'meta_title',
         'meta_description',
         // Готовая фраза в вин. падеже для финального CTA (final-cta.blade.php);
-        // пусто = дефолт «санскрит».
+        // если пусто, витрина использует нейтральный заголовок.
         'cta_subject',
     ];
 
@@ -589,6 +590,26 @@ class Course extends Model
             $q->where('teacher_id', $teacherId)
                 ->orWhereHas('teachers', fn ($t) => $t->where('teachers.id', $teacherId));
         });
+    }
+
+    /**
+     * Курсы, открытые пользователю в кабинете: активные, где он состоит в группе
+     * (в том числе «вышедший» — это путь доступа). Персоналу с доступом к архиву
+     * ({@see StaffArchiveAccess}) открыты ещё и все активные курсы с уроками —
+     * будущие курсы подпадают сами. Выключенные (is_active = false) не видны никому.
+     */
+    public function scopeOpenInCabinet($query, User $user)
+    {
+        $groupIds = $user->groups->pluck('id')->all();
+
+        return $query
+            ->where('is_active', true)
+            ->where(function ($q) use ($user, $groupIds) {
+                $q->whereHas('groups', fn ($g) => $g->whereIn('groups.id', $groupIds));
+                if (StaffArchiveAccess::allows($user)) {
+                    $q->orWhereHas('lessons');
+                }
+            });
     }
 
     /** Ведёт ли курс данный преподаватель (основной или со-препод). */

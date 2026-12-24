@@ -42,7 +42,7 @@
                 <i class="fas fa-graduation-cap text-[#38BDF8]"></i>
                 Пробное занятие
             </h3>
-            <button type="button" x-on:click="open = false"
+            <button type="button" x-on:click="open = false" aria-label="Закрыть окно пробного занятия"
                     class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-[#1F2636] transition-colors">
                 <i class="fas fa-times text-slate-400"></i>
             </button>
@@ -92,15 +92,15 @@
             @guest
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Фамилия</label>
-                        <input type="text" name="surname" required minlength="2" maxlength="255"
+                        <label for="trial-surname" class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Фамилия</label>
+                        <input type="text" id="trial-surname" name="surname" required minlength="2" maxlength="255"
                                value="{{ old('surname') }}"
                                placeholder="Например, Иванов"
                                class="block w-full rounded-xl bg-[#0A0D14] border border-[#1F2636] text-white placeholder-slate-600 focus:border-[#38BDF8] focus:ring-1 focus:ring-[#38BDF8] py-3 px-4 transition">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Имя</label>
-                        <input type="text" name="name" required minlength="2" maxlength="255"
+                        <label for="trial-name" class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Имя</label>
+                        <input type="text" id="trial-name" name="name" required minlength="2" maxlength="255"
                                value="{{ old('name') }}"
                                placeholder="Например, Иван"
                                class="block w-full rounded-xl bg-[#0A0D14] border border-[#1F2636] text-white placeholder-slate-600 focus:border-[#38BDF8] focus:ring-1 focus:ring-[#38BDF8] py-3 px-4 transition">
@@ -108,24 +108,24 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Email <span class="text-slate-500 normal-case">(сюда придет доступ)</span></label>
-                    <input type="email" name="email" required maxlength="255"
+                    <label for="trial-email" class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Email <span class="text-slate-500 normal-case">(сюда придет доступ)</span></label>
+                    <input type="email" id="trial-email" name="email" required maxlength="255"
                            value="{{ old('email') }}"
                            placeholder="you@example.com"
                            class="block w-full rounded-xl bg-[#0A0D14] border border-[#1F2636] text-white placeholder-slate-600 focus:border-[#38BDF8] focus:ring-1 focus:ring-[#38BDF8] py-3 px-4 transition">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Город</label>
-                    <input type="text" name="city" required maxlength="255"
+                    <label for="trial-city" class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Город</label>
+                    <input type="text" id="trial-city" name="city" required maxlength="255"
                            value="{{ old('city') }}"
                            placeholder="Например, Москва"
                            class="block w-full rounded-xl bg-[#0A0D14] border border-[#1F2636] text-white placeholder-slate-600 focus:border-[#38BDF8] focus:ring-1 focus:ring-[#38BDF8] py-3 px-4 transition">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Откуда вы о нас узнали? <span class="text-slate-500 normal-case">(необязательно)</span></label>
-                    @include('partials.signup-source-select', ['dark' => true])
+                    <label for="trial-signup-source" class="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">Откуда вы о нас узнали? <span class="text-slate-500 normal-case">(необязательно)</span></label>
+                    @include('partials.signup-source-select', ['dark' => true, 'selectId' => 'trial-signup-source'])
                 </div>
 
                 {{-- 152-ФЗ: согласие на ПДн (обязательность — по флагу money-контура, путь оплаты);

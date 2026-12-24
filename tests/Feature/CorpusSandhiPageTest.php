@@ -102,6 +102,25 @@ class CorpusSandhiPageTest extends TestCase
         );
     }
 
+    public function test_guest_can_open_each_data_source_at_its_baked_revision(): void
+    {
+        config(['features.kosha_reader' => true]);
+        $this->assertGuest();
+
+        $layer = $this->layer();
+        $response = $this->get('/reading/sandhi')->assertOk();
+        $prefix = 'https://github.com/gasyoun/kosha/blob/';
+
+        $response->assertSee(
+            'href="'.$prefix.$layer['source']['commit'].'/data/sandhi/corpus_sandhi.tsv">corpus-sandhi</a>',
+            false,
+        );
+        $response->assertSee(
+            'href="'.$prefix.$layer['curriculum']['source']['commit'].'/data/sandhi/sandhi_curriculum.tsv">sandhi-curriculum</a>',
+            false,
+        );
+    }
+
     /** Teaching order: every baked frequency rule joins exactly once, curriculum order is total. */
     public function test_layer_teaching_order_joins_every_baked_rule(): void
     {

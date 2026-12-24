@@ -99,6 +99,17 @@ return [
             'prefix' => env('YANDEX_DISK_BACKUP_PATH', '/Backups/systema-sanscriticum'),
         ],
 
+        // Bühler only: provision separately; never fall back to the shared app directory.
+        'buhler-private' => [
+            'driver' => 'local',
+            'root' => '/var/lib/samskrte-buhler',
+            'visibility' => 'private',
+            'directory_visibility' => 'private',
+            'permissions' => ['file' => ['private' => 0600], 'dir' => ['private' => 0700]],
+            'serve' => false,
+            'throw' => true,
+        ],
+
     ],
 
     /*

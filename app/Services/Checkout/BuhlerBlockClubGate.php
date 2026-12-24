@@ -17,6 +17,10 @@ use Illuminate\Validation\ValidationException;
 /**
  * 14-12-2026: блоки 13+ курса Бюлера не продаём никому из учеников потока,
  * пока не оплачена «Шикша» или «Арий» до 19.12.2026. Иначе блок уходит в минус.
+ * 23-12-2026 (решение MG): вернули старое правило — промо-триал «Шикши» не
+ * считается оплатой. Вместо него у студента может быть персональное исключение
+ * users.buhler_block_club_gate_waiver; тумблер в его карточке в админке
+ * доступен только суперадмину.
  *
  * Правило привязано к slug курса и порогу блока, а НЕ к одному студенту.
  * Подарки не трогает: даритель доступ к блоку не получает.
@@ -28,30 +32,46 @@ final class BuhlerBlockClubGate
 {
     public function guard(?User $user, Tariff $tariff, bool $isGift = false): void
     {
+        $refusal = $this->refusal($user, $tariff, $isGift);
+
+        if ($refusal !== null) {
+            throw ValidationException::withMessages(['tariff_id' => $refusal]);
+        }
+    }
+
+    /**
+     * Причина отказа или null, если тариф студенту продаётся. Тот же расчёт,
+     * что в guard(), только без исключения: кабинету нужно показать пояснение
+     * вместо кнопки, которая молча возвращает назад (17-12-2026).
+     */
+    public function refusal(?User $user, Tariff $tariff, bool $isGift = false): ?string
+    {
         if ($isGift || ! (bool) config('features.buhler_block_club_gate')) {
-            return;
+            return null;
         }
 
         if ($user === null) {
-            return;
+            return null;
         }
 
         $course = $tariff->course;
         if (! $course instanceof Course || $course->slug !== BuhlerLessonPages::COURSE_SLUG) {
-            return;
+            return null;
         }
 
         if (! $this->unlocksFromMinBlock($tariff)) {
-            return;
+            return null;
+        }
+
+        if ($user->hasBuhlerBlockClubGateWaiver()) {
+            return null;
         }
 
         if ($this->hasTimelyPaidPlan($user)) {
-            return;
+            return null;
         }
 
-        throw ValidationException::withMessages([
-            'tariff_id' => 'Сначала оплатите подписку «Шикша» или «Арий» до 19.12.2026 — только после этого открывается оплата блока 13 и следующих блоков Бюлера.',
-        ]);
+        return 'Сначала оплатите подписку «Шикша» или «Арий» до 19.12.2026 — только после этого открывается оплата блока 13 и следующих блоков Бюлера.';
     }
 
     private function unlocksFromMinBlock(Tariff $tariff): bool
@@ -71,10 +91,12 @@ final class BuhlerBlockClubGate
 
     private function hasTimelyPaidPlan(User $user): bool
     {
+        // created_at пишется Eloquent в app.timezone (Europe/Moscow). Дедлайн
+        // тоже должен остаться в ней, без ->utc(): иначе срок сдвигается на 3 часа.
         $deadline = Carbon::parse(
             (string) config('membership.buhler_block_gate.deadline', '2026-12-19 23:59:59'),
             (string) config('app.timezone', 'Europe/Moscow'),
-        )->utc();
+        );
 
         $clubCourseId = Course::query()
             ->where('slug', (string) config('membership.club.course_slug', 'club'))

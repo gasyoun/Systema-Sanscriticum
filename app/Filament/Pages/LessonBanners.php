@@ -7,6 +7,7 @@ namespace App\Filament\Pages;
 use App\Models\Course;
 use App\Models\LessonBanner;
 use App\Models\LessonBannerTemplate;
+use App\Models\Schedule;
 use App\Services\Banners\LessonBannerRenderer;
 use App\Services\Banners\LessonBannerService;
 use App\Services\Banners\LessonBannerTemplateStore;
@@ -22,6 +23,9 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
@@ -39,7 +43,9 @@ use Illuminate\Support\Carbon;
  */
 class LessonBanners extends Page implements HasTable
 {
-    use InteractsWithTable;
+    use InteractsWithTable {
+        paginateTableQuery as protected paginateBannerTableQuery;
+    }
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -212,18 +218,34 @@ class LessonBanners extends Page implements HasTable
         ];
     }
 
+    protected function paginateTableQuery(Builder $query): Paginator|CursorPaginator
+    {
+        // The list needs the schedule time and group, not its meeting links or metadata.
+        return $this->paginateBannerTableQuery($query->with([
+            'schedule:id,start,group_id,deleted_at',
+            'schedule.group:id,name',
+        ]));
+    }
+
     public function table(Table $table): Table
     {
         return $table
             ->query(fn () => LessonBanner::query()
                 ->with(['schedule.group:id,name'])
                 ->whereHas('schedule', fn ($q) => $q->where('start', '>=', now()->subDay())))
-            ->defaultSort('id')
+            ->defaultSort('schedule.start', 'asc')
             ->columns([
                 TextColumn::make('schedule.start')
                     ->label('Занятие')
                     ->dateTime('d.m.Y H:i')
-                    ->sortable(),
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query
+                        ->orderBy(
+                            Schedule::query()->withTrashed()
+                                ->select('start')
+                                ->whereColumn('schedules.id', 'lesson_banners.schedule_id'),
+                            $direction,
+                        )
+                        ->orderBy('lesson_banners.id')),
                 TextColumn::make('schedule.group.name')
                     ->label('Группа')
                     ->searchable(),

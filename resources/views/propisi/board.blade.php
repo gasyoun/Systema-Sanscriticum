@@ -22,13 +22,21 @@
     {{-- Лениво грузимый чанк Excalidraw + React: основной кабинет его не тянет --}}
     @vite('resources/js/devanagari-board.js')
 
+    @php
+        $sceneParams = $lesson !== null ? ['lesson' => $lesson->id] : [];
+    @endphp
+
     <div id="devanagari-board-root"
          class="w-full bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
          style="height: calc(100dvh - 220px); min-height: 480px;"
-         data-scene-url="{{ route('student.propisi.scene.show', request()->query('lesson') ?: []) }}"
-         data-save-url="{{ route('student.propisi.scene.save', request()->query('lesson') ?: []) }}"
+         data-scene-url="{{ route('student.propisi.scene.show', $sceneParams) }}"
+         data-save-url="{{ route('student.propisi.scene.save', $sceneParams) }}"
          data-library-url="{{ asset('libraries/devanagari-stencils.excalidrawlib') }}"
-    ></div>
+    >
+        <p class="p-4 text-sm text-gray-600">
+            Если инструменты доски не появились, проверьте, включён ли JavaScript, и обновите страницу.
+        </p>
+    </div>
 
     <p class="text-xs text-gray-500">
         Трафареты букв — в панели Library (значок в правом нижнем углу). Загрузить другие трафареты:

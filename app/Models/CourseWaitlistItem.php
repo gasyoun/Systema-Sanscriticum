@@ -196,6 +196,28 @@ class CourseWaitlistItem extends Model
     }
 
     /**
+     * Copy for the confirmed complete-course quote, not the price of a
+     * purchasable tariff. If the offer changes, don't reuse its old scope.
+     */
+    public function confirmedFullCoursePriceLabel(): ?string
+    {
+        if ($this->status !== self::STATUS_COLLECTING
+            || $this->slug !== 'tsifrovaya-gramotnost'
+            || $this->block_price_rub !== 25_000) {
+            return null;
+        }
+
+        $course = $this->course;
+        if (! $course?->is_visible
+            || $course->slug !== 'cifrovaia-gramotnost'
+            || (int) $course->lessons_count !== 12) {
+            return null;
+        }
+
+        return number_format($this->block_price_rub, 0, '.', ' ').' ₽ за весь курс (12 занятий)';
+    }
+
+    /**
      * Позиции, которые сейчас стоят на витрине /online/zhdun: в списке и ещё
      * не закрыты / не запланированы. Тот же отбор, что у витрины и у
      * ждун-строки на странице курса.

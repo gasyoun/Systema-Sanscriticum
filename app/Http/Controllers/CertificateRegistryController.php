@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Models\Certificate;
 use App\Models\Course;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
@@ -57,9 +56,10 @@ class CertificateRegistryController extends Controller
                 ->orderByRaw("COALESCE(NULLIF(certificates.student_name, ''), users.name)"),
             'group' => $query
                 ->leftJoin('groups', 'groups.id', '=', 'certificates.group_id')
+                ->leftJoin('users', 'users.id', '=', 'certificates.user_id')
                 ->orderByRaw('groups.name IS NULL') // группы сначала, «—» в конец
                 ->orderBy('groups.name')
-                ->orderBy('certificates.student_name'),
+                ->orderByRaw("COALESCE(NULLIF(certificates.student_name, ''), users.name)"),
             default => $query
                 ->orderByDesc('certificates.issued_at')
                 ->orderByDesc('certificates.id'),
@@ -72,14 +72,14 @@ class CertificateRegistryController extends Controller
             ->orderBy('title')
             ->get(['id', 'slug', 'title']);
 
-        // Годы для фильтра — портируемо между MySQL (прод) и SQLite (тесты).
+        // issued_at — DATE (YYYY-MM-DD) в MySQL и SQLite; в PHP нужны только уникальные годы.
         $years = Certificate::query()
             ->whereNotNull('issued_at')
-            ->pluck('issued_at')
-            ->map(fn ($d) => Carbon::parse($d)->year)
-            ->unique()
-            ->sortDesc()
-            ->values();
+            ->selectRaw('SUBSTR(issued_at, 1, 4) as issue_year')
+            ->distinct()
+            ->orderByDesc('issue_year')
+            ->pluck('issue_year')
+            ->map(static fn ($year): int => (int) $year);
 
         return view('certificate.registry', [
             'certificates' => $certificates,

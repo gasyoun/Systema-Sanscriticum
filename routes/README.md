@@ -1,4 +1,4 @@
-_Created: 07-05-2026 · Last updated: 10-10-2026_
+_Created: 07-05-2026 · Last updated: 19-12-2026_
 
 # routes
 
@@ -40,8 +40,7 @@ _Created: 07-05-2026 · Last updated: 10-10-2026_
 | `GET /c/{slug}/materials/download` | Скачать архив материалов |
 | `GET /certificate/{id}/download` | Скачать сертификат (PDF; `/download/jpg` — JPG) |
 | `GET /calendar` | Расписание |
-| `GET /cabinet/payments` | История платежей |
-| `GET /cabinet/dictionary` | Словарь |
+| `GET /dvaram/kosha` | Словарь Kosha (клубные инструменты) |
 | `GET /telegram/connect` | Привязка Telegram |
 
 ### Admin-only (middleware: `auth`, `admin`)
@@ -70,7 +69,7 @@ Route::get('/{slug}', [PromoController::class, 'show'])
 | `POST /api/webhooks/tochka` | JWT (RSA) | Вебхук Точки Банка |
 | `POST /api/webhooks/zoom` | подпись Zoom | Вебхук Zoom (запись/посещаемость) |
 | `POST /api/heartbeat` | сессия кабинета (`auth`, web-guard) — маршрут объявлен в `routes/web/03-student-cabinet.php` | Хартбит урока |
-| `GET /api/user` | `auth:sanctum` | Текущий пользователь |
+| `GET /api/user` | `auth:sanctum` | Текущий пользователь (id, name, email, prana_balance) |
 
 ---
 

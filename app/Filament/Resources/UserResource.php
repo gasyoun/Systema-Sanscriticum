@@ -309,6 +309,16 @@ class UserResource extends Resource
                             ->onColor('success')
                             ->offColor('gray')
                             ->visible(fn () => RoleGate::isSuperAdmin()),
+
+                        // 23-12-2026: персональное исключение из правила «Шикша до
+                        // 19.12». Только суперадмин; гейт проверяет это поле.
+                        Toggle::make('buhler_block_club_gate_waiver')
+                            ->label('Блоки 13+ Бюлера без подписки')
+                            ->helperText('Разрешить этому студенту оплачивать блоки 13+ курса Бюлера без «Шикши»/«Ария». Только персональное исключение: клубных прав не даёт.')
+                            ->onColor('success')
+                            ->offColor('gray')
+                            ->visible(fn () => RoleGate::isSuperAdmin())
+                            ->dehydrated(fn () => RoleGate::isSuperAdmin()),
                     ])->columns(1),
 
                 Forms\Components\Section::make('🪷 Прана')
@@ -634,6 +644,7 @@ class UserResource extends Resource
             $total = $course->lessons()->forUserGroups($record)->count();
             $completed = $record->completedLessons()
                 ->where('lessons.course_id', $course->id)
+                ->forUserGroups($record)
                 ->count();
 
             return [

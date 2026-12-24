@@ -86,6 +86,8 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
         ->whereNumber('schedule')
         ->middleware('throttle:6,1')
         ->name('student.guest-seat.destroy');
+    Route::get('/dvaram/buhler/chapters/{chapter}/conditions', [GatedAssetController::class, 'pupilSupplement'])
+        ->where('chapter', '32')->name('student.buhler.pupil-supplement');
     Route::get('/dvaram', [StudentController::class, 'dashboard'])->name('student.dashboard');
 
     Route::get('/dvaram/proverka', [CabinetMasteryController::class, 'show'])
@@ -304,6 +306,10 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
     // lesson_first_concordance); не-клуб видит тизер с CTA, не 403.
     Route::get('/dvaram/lesson-first', LessonFirstController::class)
         ->name('student.lesson-first');
+    // H9063: обратный указатель «тема → уроки» — та же capability (D7),
+    // внутренние ссылки only (D6).
+    Route::get('/dvaram/lesson-first/topics', [LessonFirstController::class, 'topics'])
+        ->name('student.lesson-first-topics');
     Route::get('/dvaram/metodichki', [MetodichkaController::class, 'index'])
         ->name('student.metodichki');
     Route::get('/dvaram/metodichki/{slug}', [MetodichkaController::class, 'show'])
@@ -468,6 +474,10 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
         ->name('student.debt.course.pay-all');
     Route::post('/debt/course/{course}/pay-bundle', [DebtPaymentController::class, 'payBundle'])
         ->name('student.debt.course.pay-bundle');
+    // Самостоятельная отсрочка плоского долга «не продлил» (флаг
+    // features.student_self_deferral; без него контроллер отдаёт 404).
+    Route::post('/debt/course/{course}/self-defer', [DebtPaymentController::class, 'selfDefer'])
+        ->name('student.debt.course.self-defer');
 
     // P2P-перевод праны другому студенту (подарок).
     Route::post('/prana/transfer', [PranaTransferController::class, 'transfer'])

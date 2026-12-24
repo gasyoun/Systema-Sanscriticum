@@ -55,6 +55,7 @@ class StudentDictionary extends Component
      *
      * LIKE-фолбэк оставлен для:
      *   - не-MySQL драйверов (SQLite в тестах FULLTEXT не поддерживает);
+     *   - запросов с буквальными % _ !, которые FULLTEXT не сохраняет;
      *   - коротких запросов — MySQL FULLTEXT игнорирует токены короче
      *     innodb_ft_min_token_size (по умолчанию 3), а для санскритских корней
      *     двухсимвольные запросы обычны, и MATCH молча вернул бы пусто.
@@ -70,7 +71,8 @@ class StudentDictionary extends Component
         }
 
         $useFulltext = $words->getConnection()->getDriverName() === 'mysql'
-            && mb_strlen($term) >= 3;
+            && mb_strlen($term) >= 3
+            && strpbrk($term, '%_!') === false;
 
         if ($useFulltext) {
             $booleanTerm = $this->booleanFulltextTerm($term);
@@ -86,12 +88,7 @@ class StudentDictionary extends Component
             }
         }
 
-        $words->where(function ($query) use ($term) {
-            $query->where('devanagari', 'like', '%'.$term.'%')
-                ->orWhere('iast', 'like', '%'.$term.'%')
-                ->orWhere('cyrillic', 'like', '%'.$term.'%')
-                ->orWhere('translation', 'like', '%'.$term.'%');
-        });
+        $words->whereLiteralSubstring($term);
     }
 
     /**

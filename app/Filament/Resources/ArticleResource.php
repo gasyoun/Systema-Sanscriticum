@@ -526,9 +526,15 @@ HTML;
                         ->requiresConfirmation(),
                 ]),
             ])
-            ->emptyStateHeading('Статей пока нет')
-            ->emptyStateDescription('Создайте первую статью или запустите импорт из public/articles/.')
-            ->emptyStateIcon('heroicon-o-document-plus');
+            ->emptyStateHeading(fn (): string => $table->getLivewire()->hasTableSearch() || $table->isFiltered()
+                ? 'Статьи по выбранным условиям не найдены'
+                : 'Статей пока нет')
+            ->emptyStateDescription(fn (): string => $table->getLivewire()->hasTableSearch() || $table->isFiltered()
+                ? 'Измените поисковый запрос или сбросьте фильтры.'
+                : 'Создайте первую статью или запустите импорт из public/articles/.')
+            ->emptyStateIcon(fn (): string => $table->getLivewire()->hasTableSearch() || $table->isFiltered()
+                ? 'heroicon-o-magnifying-glass'
+                : 'heroicon-o-document-plus');
     }
 
     public static function getPages(): array

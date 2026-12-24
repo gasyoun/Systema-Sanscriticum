@@ -26,7 +26,7 @@
                 </div>
                 <div class="min-w-0">
                     <div class="text-[11px] font-black uppercase tracking-widest text-slate-500 mb-1">Преподаватель</div>
-                    <h3 class="text-xl font-bold text-white mb-3">
+                    <h3 class="text-xl font-bold text-white mb-3 break-words">
                         {{-- Есть публичная страница /prepodavately — ведём на неё,
                              иначе — фильтр каталога по этому преподавателю. --}}
                         <a href="{{ $teacher->publicPageUrl() ?? route('shop.index', ['teacher' => $teacher->id]) }}"
@@ -36,7 +36,7 @@
                     @php
                         $bioHtml = filled($teacher->bio)
                             ? $teacher->bio
-                            : ($flagship['teacher_bio_html'] ?? null);
+                            : ($teacher->is($course->teacher) ? ($flagship['teacher_bio_html'] ?? null) : null);
                     @endphp
                     @if(filled($bioHtml))
                         <div class="prose prose-invert prose-sm max-w-none text-slate-400 leading-relaxed [&_a]:text-indigo-400 [&_a:hover]:text-indigo-300 [&_a]:underline">

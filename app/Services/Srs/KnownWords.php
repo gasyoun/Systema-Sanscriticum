@@ -75,16 +75,38 @@ final class KnownWords
             return $cards;
         }
 
-        $mature = $this->matureShapeMap($user);
-        if ($mature === []) {
-            return $cards;
-        }
-
         $decks = SrsDeck::query()
             ->whereIn('id', $cards->pluck('deck_id')->filter()->unique()->all())
             ->with('noteType')
             ->get()
             ->keyBy('id');
+
+        $shapes = [];
+        $noteTypeIds = [];
+        $sourceWordIds = [];
+        $includeFronts = false;
+        foreach ($cards as $card) {
+            $deck = $decks->get($card->deck_id);
+            $shape = self::shapeKey($deck, $card->source_word_id, $card->fields);
+            if ($shape !== null) {
+                $shapes[$shape] = true;
+                $noteTypeIds[(int) $deck->note_type_id] = (int) $deck->note_type_id;
+                if ($card->source_word_id !== null) {
+                    $sourceWordIds[(int) $card->source_word_id] = (int) $card->source_word_id;
+                } else {
+                    $includeFronts = true;
+                }
+            }
+        }
+
+        if ($shapes === []) {
+            return $cards;
+        }
+
+        $mature = $this->matureShapeMap($user, $shapes, $noteTypeIds, $sourceWordIds, $includeFronts);
+        if ($mature === []) {
+            return $cards;
+        }
 
         return $cards->reject(function (SrsCard $card) use ($mature, $decks): bool {
             $shape = self::shapeKey($decks->get($card->deck_id), $card->source_word_id, $card->fields);
@@ -102,16 +124,30 @@ final class KnownWords
     }
 
     /**
+     * @param  array<string, bool>  $shapes
+     * @param  array<int, int>  $noteTypeIds
+     * @param  array<int, int>  $sourceWordIds
      * @return array<string, array<int, int>> ключ формы => id зрелых карточек
      */
-    private function matureShapeMap(User $user): array
+    private function matureShapeMap(User $user, array $shapes, array $noteTypeIds, array $sourceWordIds, bool $includeFronts): array
     {
         $map = [];
 
         SrsReviewState::query()
             ->where('user_id', $user->id)
+            ->whereNotNull('due')
+            ->whereNotNull('last_review')
+            ->whereHas('card', fn ($query) => $query
+                ->whereHas('deck', fn ($deck) => $deck->whereIntegerInRaw('note_type_id', array_values($noteTypeIds)))
+                ->where(function ($keys) use ($sourceWordIds, $includeFronts): void {
+                    $keys->whereIntegerInRaw('source_word_id', array_values($sourceWordIds));
+                    // PHP's exact mb_strtolower/trim/JSON rules are not equivalent to DB collations.
+                    if ($includeFronts) {
+                        $keys->orWhereNull('source_word_id');
+                    }
+                }))
             ->with('card.deck.noteType')
-            ->each(function (SrsReviewState $state) use (&$map): void {
+            ->eachById(function (SrsReviewState $state) use (&$map, $shapes): void {
                 if (! self::isMature($state)) {
                     return;
                 }
@@ -120,7 +156,7 @@ final class KnownWords
                     return;
                 }
                 $shape = self::shapeKey($card->deck, $card->source_word_id, $card->fields);
-                if ($shape !== null) {
+                if ($shape !== null && isset($shapes[$shape])) {
                     $map[$shape][$card->id] = $card->id;
                 }
             });

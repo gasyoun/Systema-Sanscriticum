@@ -8,6 +8,7 @@ use App\Models\CourseBlock;
 use App\Models\PaymentPromise;
 use App\Models\Tariff;
 use App\Models\User;
+use App\Services\Checkout\BuhlerBlockClubGate;
 use Illuminate\Support\Collection;
 
 /**
@@ -25,6 +26,12 @@ use Illuminate\Support\Collection;
  */
 class DebtPaymentResolver
 {
+    /** На сколько дней вперёд студент может сам отсрочить платёж по плоскому долгу. */
+    public const SELF_DEFER_MAX_DAYS = 14;
+
+    /** Дата по умолчанию в форме отсрочки (пользователь может её изменить). */
+    private const SELF_DEFER_DEFAULT_DAYS = 7;
+
     /**
      * @param  object  $debt  строка из StudentDebtsService::forUser()
      * @return array{
@@ -35,6 +42,8 @@ class DebtPaymentResolver
      *   full?: array{title: string, url: string}|null,
      *   blocks?: list<array{number: int, title: string, url: string, amount: float}>,
      *   unpriced_blocks?: list<int>,
+     *   club_gate?: array{message: string, url: string, blocks: list<int>, whole: bool}|null,
+     *   self_defer?: array{url: string, amount: float, min_date: string, max_date: string, default_date: string}|null,
      * }
      */
     public function optionsFor(object $debt, ?User $user = null): array
@@ -121,7 +130,7 @@ class DebtPaymentResolver
     }
 
     /**
-     * @return array{type: 'tariff'|'none', full: array|null, blocks: list<array>, unpriced_blocks: list<int>, bundle: array|null}
+     * @return array{type: 'tariff'|'none', full: array|null, blocks: list<array>, unpriced_blocks: list<int>, bundle: array|null, club_gate: array|null}
      */
     private function tariffOptions(object $debt, ?User $user = null): array
     {
@@ -130,13 +139,34 @@ class DebtPaymentResolver
         $debtBlocks = array_values(array_map('intval', $debt->debt_block_numbers ?? []));
 
         if (empty($debtBlocks)) {
-            return ['type' => 'none', 'full' => null, 'blocks' => [], 'unpriced_blocks' => [], 'bundle' => null];
+            return ['type' => 'none', 'full' => null, 'blocks' => [], 'unpriced_blocks' => [], 'bundle' => null, 'club_gate' => null];
         }
 
         $tariffs = Tariff::query()
             ->where('course_id', $courseId)
             ->where('is_active', true)
             ->get();
+
+        // 17-12-2026: гейт BuhlerBlockClubGate (блок 13+ Бюлера — только после
+        // оплаченной «Шикши»/«Ария»). Ссылки из full/bundle/blocks не прячем —
+        // напоминания и бот поддержки шлют их студенту, а отказ показывает
+        // чекаут, — но кабинету передаём, какие тарифы закрыты, чтобы вывести
+        // пояснение вместо кнопки, которая «просто перезагружает страницу».
+        $gate = app(BuhlerBlockClubGate::class);
+        $tariffs->loadMissing('course');
+        $gateMessage = null;
+        $gated = function (Tariff $tariff) use ($gate, $user, &$gateMessage): bool {
+            $refusal = $gate->refusal($user, $tariff);
+            if ($refusal !== null) {
+                $gateMessage ??= $refusal;
+
+                return true;
+            }
+
+            return false;
+        };
+        $gateBlocks = [];
+        $gateWhole = false;
 
         // «Полный курс» предлагаем только когда студент должен ВЕСЬ курс (классика
         // «без оплат»): иначе full переплачивает за уже оплаченные блоки. Считаем
@@ -151,6 +181,7 @@ class DebtPaymentResolver
                     'title' => (string) $fullTariff->title,
                     'url' => route('checkout.show', $fullTariff),
                 ];
+                $gateWhole = $gated($fullTariff);
             }
         }
 
@@ -173,6 +204,9 @@ class DebtPaymentResolver
                     'amount' => $blockAmount,
                 ];
                 $bundleAmount += $blockAmount;
+                if ($gated($tariff)) {
+                    $gateBlocks[] = $n;
+                }
             } else {
                 $unpriced[] = $n;
             }
@@ -201,16 +235,57 @@ class DebtPaymentResolver
                     'url' => route('checkout.show', $bundleTariff),
                     'method' => 'GET',
                 ];
+                $gateWhole = $gated($bundleTariff) || $gateWhole;
             } else {
                 $bundle = [
                     'amount' => $bundleAmount,
                     'url' => route('student.debt.course.pay-bundle', $courseId),
                     'method' => 'POST',
                 ];
+                // Фолбэк собирает цену из тех же блоковых тарифов: закрыт гейтом,
+                // если закрыт хотя бы один блок долга.
+                $gateWhole = $gateWhole || $gateBlocks !== [];
             }
         }
 
         $type = ($full !== null || ! empty($blockOptions)) ? 'tariff' : 'none';
+
+        $clubGate = null;
+        if ($gateBlocks !== [] || $gateWhole) {
+            $clubGate = [
+                'message' => (string) $gateMessage,
+                'url' => route('membership.landing'),
+                'blocks' => $gateBlocks,
+                'whole' => $gateWhole,
+            ];
+        }
+
+        // Самостоятельная отсрочка плоского долга: только для тарифного
+        // долга за ОДИН блок (оплата одиночного обещания открывает ровно один
+        // блок; многоблочный долг — через бандл/куратора), только когда есть
+        // реальный block-тариф (его цена — ровно то, что заплатит checkout:
+        // персональная скидка, докупка и депозит уже учтены в
+        // calculateFinalPriceForUser; debt_amount эти скидки не видит), без
+        // активного обещания и клубного гейта, не для «неблагонадёжных».
+        // Создаёт обещание контроллер — резолвер только показывает форму.
+        $selfDefer = null;
+        $selfDeferAmount = count($blockOptions) === 1 ? (float) $blockOptions[0]['amount'] : 0.0;
+        if (config('features.student_self_deferral')
+            && $type === 'tariff'
+            && count($debtBlocks) === 1
+            && count($blockOptions) === 1
+            && $clubGate === null
+            && ! ($user?->is_unreliable ?? false)
+            && $selfDeferAmount > 0) {
+            $today = now()->startOfDay();
+            $selfDefer = [
+                'url' => route('student.debt.course.self-defer', $courseId),
+                'amount' => $selfDeferAmount,
+                'min_date' => $today->copy()->addDay()->toDateString(),
+                'max_date' => $today->copy()->addDays(self::SELF_DEFER_MAX_DAYS)->toDateString(),
+                'default_date' => $today->copy()->addDays(self::SELF_DEFER_DEFAULT_DAYS)->toDateString(),
+            ];
+        }
 
         return [
             'type' => $type,
@@ -218,6 +293,8 @@ class DebtPaymentResolver
             'blocks' => $blockOptions,
             'unpriced_blocks' => $unpriced,
             'bundle' => $bundle,
+            'club_gate' => $clubGate,
+            'self_defer' => $selfDefer,
         ];
     }
 }

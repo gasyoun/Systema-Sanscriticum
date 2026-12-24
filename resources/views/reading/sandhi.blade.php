@@ -12,7 +12,11 @@
 @section('robots', 'noindex, follow')
 
 @section('content')
-    @php($stats = $layer['stats'])
+    @php
+        $stats = $layer['stats'];
+        $sourceUrl = static fn (array $source): string =>
+            'https://github.com/gasyoun/kosha/blob/'.$source['commit'].'/'.$source['path'];
+    @endphp
     <header class="text-center mb-10">
         <h1 class="text-3xl md:text-4xl font-extrabold text-brand tracking-tight">Сандхи по частоте</h1>
         <p class="mt-3 text-gray-400 text-sm max-w-2xl mx-auto">
@@ -39,7 +43,7 @@
 
     @foreach($bands as $band)
         <section class="mb-12">
-            <h2 class="text-lg font-bold text-gray-200 mb-1">
+            <h2 id="sandhi-frequency-{{ $band['cutoff'] }}" class="text-lg font-bold text-gray-200 mb-1">
                 @if($band['from'] === 0)
                     Первые {{ count($band['rules']) }} правил: половина всех стыков
                 @else
@@ -47,7 +51,7 @@
                 @endif
             </h2>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left text-gray-300">
+                <table aria-labelledby="sandhi-frequency-{{ $band['cutoff'] }}" class="w-full text-sm text-left text-gray-300">
                     <thead class="text-xs text-gray-500 border-b border-gray-700">
                         <tr>
                             <th class="py-2 pr-3">№</th>
@@ -85,7 +89,7 @@
         <h2 class="text-lg font-bold text-gray-200 mb-1" id="curriculum">Порядок изучения (учебная программа)</h2>
         <p class="text-xs text-gray-500 max-w-2xl mb-1">
             Те же {{ $stats['rules_baked'] }} правил, но в педагогическом порядке — из учебной программы kosha
-            «<a class="underline" href="{{ $curriculum['source']['repo'] }}">{{ $curriculum['source']['dataset'] }}</a>»:
+            «<a class="underline" href="{{ $sourceUrl($curriculum['source']) }}">{{ $curriculum['source']['dataset'] }}</a>»:
             приоритет = частота × класс × универсальность среды (решение MG 14-07-2026).
             Порядок по частоте выше не отменяется — это второй взгляд на тот же список.
         </p>
@@ -96,7 +100,7 @@
         @foreach($teachingGroups as $group)
             @php($pr = count($group['rules']))
             @php($prWord = $pr % 10 == 1 && $pr % 100 != 11 ? 'правило' : (in_array($pr % 10, [2, 3, 4]) && ($pr % 100 < 10 || $pr % 100 >= 20) ? 'правила' : 'правил'))
-            <h3 class="text-sm font-semibold text-gray-300 mt-6 mb-2">
+            <h3 id="sandhi-curriculum-{{ $group['lesson'] ?? 'tail' }}" class="text-sm font-semibold text-gray-300 mt-6 mb-2">
                 @if($group['lesson'] !== null)
                     Урок {{ $group['lesson'] }} <span class="text-gray-500 font-normal">({{ $pr }} {{ $prWord }})</span>
                 @else
@@ -104,7 +108,7 @@
                 @endif
             </h3>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left text-gray-300">
+                <table aria-labelledby="sandhi-curriculum-{{ $group['lesson'] ?? 'tail' }}" class="w-full text-sm text-left text-gray-300">
                     <thead class="text-xs text-gray-500 border-b border-gray-700">
                         <tr>
                             <th class="py-2 pr-3">№ в программе</th>
@@ -138,8 +142,9 @@
     </section>
 
     <footer class="mt-10 text-xs text-gray-500 max-w-2xl mx-auto text-center">
-        Данные: <a class="underline" href="{{ $layer['source']['repo'] }}">kosha</a>, набор
-        «{{ $layer['source']['dataset'] }}» ({{ $layer['source']['license'] }}), срез
+        Данные: kosha, набор
+        «<a class="underline" href="{{ $sourceUrl($layer['source']) }}">{{ $layer['source']['dataset'] }}</a>»
+        ({{ $layer['source']['license'] }}), срез
         {{ substr($layer['source']['commit'], 0, 9) }}. {{ $layer['source']['credit'] }}.<br>
         Порядок изучения: kosha «{{ $curriculum['source']['dataset'] }}», срез
         {{ substr($curriculum['source']['commit'], 0, 9) }} ({{ $curriculum['source']['license'] }}).

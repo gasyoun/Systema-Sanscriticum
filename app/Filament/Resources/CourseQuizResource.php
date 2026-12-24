@@ -178,10 +178,17 @@ class CourseQuizResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('course:id,title,teacher_id'))
             ->columns([
                 Tables\Columns\TextColumn::make('course.title')
                     ->label('Курс')
-                    ->sortable()
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query
+                        ->orderBy(
+                            Course::query()->select('title')->whereColumn('course_quizzes.course_id', 'courses.id'),
+                            $direction,
+                        )
+                        ->orderBy('course_quizzes.course_id')
+                        ->orderBy('course_quizzes.block_number'))
                     ->searchable(),
                 Tables\Columns\TextColumn::make('block_number')
                     ->label('Этап')

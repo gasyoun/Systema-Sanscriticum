@@ -57,7 +57,7 @@
       appearance: none;
       border: 0;
       border-radius: .75rem;
-      background: #E85C24;
+      background: #b84315;
       color: #fff;
       font-weight: 700;
       font-size: .95rem;
@@ -69,15 +69,15 @@
     .hint {
       margin-top: .85rem;
       font-size: .75rem;
-      color: #9ca3af;
+      color: #6b7280;
     }
   </style>
 </head>
 <body>
-  <main class="card" role="status" aria-live="polite">
+  <main class="card">
     <div class="mark" aria-hidden="true">!</div>
     <h1>Нет подключения</h1>
-    <p>Кабинет ОРС LMS сейчас недоступен без сети. Проверьте интернет и попробуйте снова.</p>
+    <p role="status" aria-live="polite">Кабинет ОРС LMS сейчас недоступен без сети. Проверьте интернет и попробуйте снова.</p>
     <button type="button" onclick="location.reload()">Обновить</button>
     <p class="hint">Сохранённые на устройстве материалы не кэшируются этим экраном — только оболочка.</p>
   </main>

@@ -153,9 +153,9 @@ class NextIntroSession
                 $q->where('start', '>=', $now);
             })
             ->with(['trialSchedule' => function ($q) {
-                $q->orderBy('start');
+                $q->select(['id', 'start'])->orderBy('start');
             }])
-            ->get()
+            ->get(['id', 'title', 'slug', 'trial_schedule_id', 'trial_price'])
             ->filter(fn (Course $c) => $c->trialSchedule?->start !== null)
             ->sortBy(fn (Course $c) => $c->trialSchedule->start->timestamp)
             ->first();
@@ -188,7 +188,7 @@ class NextIntroSession
             ->whereNotNull('webinar_date')
             ->where('webinar_date', '>=', $now)
             ->orderBy('webinar_date')
-            ->first();
+            ->first(['id', 'slug', 'title', 'webinar_date', 'webinar_label']);
 
         if ($landing === null || $landing->webinar_date === null) {
             return null;
@@ -315,11 +315,22 @@ class NextIntroSession
             return null;
         }
 
+        // An absolute URL in a shared cache may belong to a different request host.
+        // Recreate it from the cached source and slug; never use the legacy cached URL.
+        [$routeName, $slug] = match ($cached['source']) {
+            'trial_schedule' => ['shop.course.show', $cached['course_slug'] ?? null],
+            'landing_webinar' => ['promo.show', $cached['landing_slug'] ?? null],
+            default => ['shop.index', null],
+        };
+        $ctaUrl = is_string($slug) && trim($slug) !== ''
+            ? route($routeName, $slug)
+            : route('shop.index');
+
         return [
             'source' => $cached['source'],
             'starts_at' => Carbon::parse($cached['starts_at']),
             'date_label' => $cached['date_label'],
-            'cta_url' => $cached['cta_url'],
+            'cta_url' => $ctaUrl,
             'cta_label' => $cached['cta_label'],
             'is_free' => (bool) $cached['is_free'],
             'course_title' => $cached['course_title'] ?? null,

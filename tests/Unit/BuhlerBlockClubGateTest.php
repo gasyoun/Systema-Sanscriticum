@@ -76,6 +76,54 @@ final class BuhlerBlockClubGateTest extends TestCase
         $this->gate()->guard($this->student, $this->blockTariff(13));
     }
 
+    public function test_it_refuses_block_13_with_an_active_promo_trial(): void
+    {
+        $this->promoTrial();
+
+        $this->expectException(ValidationException::class);
+
+        $this->gate()->guard($this->student, $this->blockTariff(13));
+    }
+
+    public function test_it_allows_block_13_for_a_student_with_a_personal_waiver(): void
+    {
+        $this->student->forceFill(['buhler_block_club_gate_waiver' => true])->save();
+
+        $this->gate()->guard($this->student, $this->blockTariff(13));
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_personal_waiver_does_not_apply_to_another_student(): void
+    {
+        $this->student->forceFill(['buhler_block_club_gate_waiver' => true])->save();
+        $other = User::factory()->create();
+
+        $this->expectException(ValidationException::class);
+
+        $this->gate()->guard($other, $this->blockTariff(13));
+    }
+
+    public function test_personal_waiver_also_opens_bundle_and_full_course(): void
+    {
+        $this->student->forceFill(['buhler_block_club_gate_waiver' => true])->save();
+
+        $bundle = new Tariff(['type' => 'bundle', 'start_block' => 10, 'end_block' => 21]);
+        $bundle->setRelation('course', $this->buhler);
+        $full = new Tariff(['type' => 'full']);
+        $full->setRelation('course', $this->buhler);
+
+        $this->assertNull($this->gate()->refusal($this->student, $bundle));
+        $this->assertNull($this->gate()->refusal($this->student, $full));
+    }
+
+    public function test_it_allows_block_13_for_a_payment_created_late_on_the_deadline_day(): void
+    {
+        $this->payPlan('2026-12-19 23:00:00');
+
+        $this->gate()->guard($this->student, $this->blockTariff(13));
+        $this->addToAssertionCount(1);
+    }
+
     public function test_it_refuses_a_bundle_that_covers_block_13(): void
     {
         $tariff = new Tariff(['type' => 'bundle', 'start_block' => 10, 'end_block' => 21]);
@@ -124,6 +172,39 @@ final class BuhlerBlockClubGateTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function test_refusal_names_the_reason_that_guard_throws(): void
+    {
+        $refusal = $this->gate()->refusal($this->student, $this->blockTariff(13));
+
+        $this->assertIsString($refusal);
+        $this->assertStringContainsString('Шикша', $refusal);
+
+        try {
+            $this->gate()->guard($this->student, $this->blockTariff(13));
+            $this->fail('guard() должен был отказать.');
+        } catch (ValidationException $exception) {
+            $this->assertSame($refusal, $exception->errors()['tariff_id'][0]);
+        }
+    }
+
+    public function test_refusal_is_null_while_the_tariff_is_sold(): void
+    {
+        $this->payPlan('2026-12-18 12:00:00');
+
+        $this->assertNull($this->gate()->refusal($this->student, $this->blockTariff(13)));
+        $this->assertNull($this->gate()->refusal(null, $this->blockTariff(13)));
+    }
+
+    public function test_refusal_is_null_outside_the_gate_like_guard(): void
+    {
+        $this->assertNull($this->gate()->refusal($this->student, $this->blockTariff(12)));
+        $this->assertNull($this->gate()->refusal($this->student, $this->blockTariff(13), true));
+
+        config()->set('features.buhler_block_club_gate', false);
+
+        $this->assertNull($this->gate()->refusal($this->student, $this->blockTariff(13)));
+    }
+
     private function gate(): BuhlerBlockClubGate
     {
         return app(BuhlerBlockClubGate::class);
@@ -163,6 +244,21 @@ final class BuhlerBlockClubGateTest extends TestCase
             'ends_at' => now()->addMonth(),
             'grace_until' => now()->addMonth()->addDays(3),
             'source' => ClubMembership::SOURCE_OFFER_PAYMENT,
+        ]);
+    }
+
+    private function promoTrial(MembershipTier $tier = MembershipTier::Club): void
+    {
+        ClubMembership::create([
+            'user_id' => $this->student->id,
+            'payment_id' => null,
+            'tier_code' => $tier,
+            'term_months' => 1,
+            'starts_at' => now()->subDays(8),
+            'ends_at' => now()->addDays(7),
+            'grace_until' => now()->addDays(7),
+            'grace_days' => 0,
+            'source' => ClubMembership::SOURCE_PROMO_TRIAL,
         ]);
     }
 }

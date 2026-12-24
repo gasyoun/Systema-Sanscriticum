@@ -16,7 +16,7 @@
             <i class="fas fa-hourglass-half text-3xl text-amber-500"></i>
         </div>
 
-        <p class="text-[10px] font-bold uppercase tracking-widest text-brand mb-2">
+        <p class="text-[10px] font-bold uppercase tracking-widest text-[#A94D1F] mb-2">
             Урок {{ $lesson->block_number }} · {{ $course->title }}
         </p>
         <h1 class="text-2xl font-extrabold text-gray-900 leading-tight">{{ $lesson->title }}</h1>
@@ -36,7 +36,7 @@
 
         <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
             <a href="{{ route('student.course', $course->slug) }}"
-               class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand text-white font-extrabold hover:opacity-90">
+               class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#A94D1F] text-white font-extrabold hover:bg-[#8B3E19]">
                 <i class="fas fa-list-ul mr-1"></i> К списку уроков
             </a>
             <a href="{{ route('student.messages') }}"

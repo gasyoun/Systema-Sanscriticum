@@ -36,24 +36,22 @@ final class IastToSlp1
     /** IAST → SLP1, longest-key-first so aspirates/diphthongs (kh, ai) map as one phoneme. */
     public static function toSlp1(string $iast): string
     {
-        $out = '';
-        $chars = preg_split('//u', $iast, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $n = count($chars);
-        for ($i = 0; $i < $n;) {
-            if ($i + 1 < $n) {
-                $two = $chars[$i].$chars[$i + 1];
-                if (isset(self::SLP1[$two])) {
-                    $out .= self::SLP1[$two];
-                    $i += 2;
+        // A map-form strtr takes the longest token and never rescans replacements.
+        // Validate first to keep the empty result for malformed UTF-8.
+        return preg_match('//u', $iast) === 1 ? strtr($iast, self::SLP1) : '';
+    }
 
-                    continue;
-                }
-            }
-            $out .= self::SLP1[$chars[$i]] ?? $chars[$i];
-            $i++;
+    /** Decode an unaccented source key for display, keeping the canonical first spelling (M → ṃ). */
+    public static function iastForSlp1Key(string $source): ?string
+    {
+        $key = trim($source);
+        $inverse = array_flip(array_reverse(self::SLP1, true));
+
+        if ($key === '' || strtr($key, array_fill_keys(array_keys($inverse), '')) !== '') {
+            return null;
         }
 
-        return $out;
+        return strtr($key, $inverse);
     }
 
     /**
@@ -62,6 +60,8 @@ final class IastToSlp1
      *
      *  - NFC-normalise + trim + lower-case first (IAST proper-noun capitals like
      *    "Kṛṣṇa" would otherwise pass through as the WRONG SLP1 phoneme — 'K' is kh);
+     *  - null for unsupported IAST tokens (an unmapped letter like q would otherwise
+     *    masquerade as the valid but unrelated SLP1 phoneme ḍ);
      *  - null when the converted key contains anything outside SLP1's ASCII-letter
      *    alphabet. That excludes multi-word headwords, hyphens, digits — and the
      *    avagraha «'», which reproducibly 500s Cologne's getword.php on every
@@ -76,7 +76,12 @@ final class IastToSlp1
         if (class_exists(\Normalizer::class)) {
             $iast = \Normalizer::normalize($iast, \Normalizer::FORM_C) ?: $iast;
         }
-        $key = self::toSlp1(mb_strtolower($iast));
+        $iast = mb_strtolower($iast, 'UTF-8');
+        // Unlike the upstream transcoder, keyFor must not pass through unknown tokens.
+        if (strtr($iast, array_fill_keys(array_keys(self::SLP1), '')) !== '') {
+            return null;
+        }
+        $key = self::toSlp1($iast);
 
         return preg_match('/\A[a-zA-Z]+\z/', $key) === 1 ? $key : null;
     }

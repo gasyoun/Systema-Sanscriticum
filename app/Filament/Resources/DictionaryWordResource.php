@@ -11,6 +11,8 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Lexical stock CRUD for admins and teachers (H2050: Elena Trefilova main
@@ -65,6 +67,14 @@ class DictionaryWordResource extends Resource
         return ['devanagari', 'iast', 'cyrillic', 'translation'];
     }
 
+    /** @param DictionaryWord $record */
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        $headword = $record->headword();
+
+        return $headword !== '' ? $headword : static::getModelLabel();
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -117,6 +127,7 @@ class DictionaryWordResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('dictionary:id,name'))
             ->columns([
                 Tables\Columns\TextColumn::make('dictionary.name') // ИСПРАВЛЕНО: 'title' вместо 'name'
                     ->label('Словарь')
@@ -135,6 +146,9 @@ class DictionaryWordResource extends Resource
                     ->searchable()
                     ->color('gray'),
 
+                Tables\Columns\TextColumn::make('cyrillic')
+                    ->label('Кириллица')
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('translation')
                     ->label('Перевод')
                     ->wrap() // Если перевод длинный, он перенесется на новую строку, а не скроется
@@ -162,7 +176,8 @@ class DictionaryWordResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->paginationPageOptions([10, 25, 50, 100]);
     }
 
     public static function getRelations(): array

@@ -39,6 +39,29 @@ class LandingListingVisibilityTest extends TestCase
         $response->assertDontSee('hidden-record-page');
     }
 
+    public function test_homepage_defers_catalog_covers_and_keeps_a_no_script_fallback(): void
+    {
+        $landing = $this->landing('catalog-cover', true);
+        $landing->update(['image_path' => 'covers/catalog-cover.jpg']);
+        $src = 'src="'.asset('storage/covers/catalog-cover.jpg').'"';
+
+        $response = $this->get('/');
+        $response->assertOk()->assertSeeInOrder([
+            'id="all-courses"',
+            'href="'.url('/catalog-cover').'"',
+            '<template data-course-cover>',
+            '<img '.$src.' alt="Title catalog-cover"',
+            '</template>',
+            '<noscript>',
+            '<img '.$src.' alt="Title catalog-cover"',
+            '</noscript>',
+            '</details>',
+            '<script data-course-covers>',
+        ], false);
+
+        $this->assertSame(2, substr_count($response->getContent(), $src));
+    }
+
     /** @test */
     public function unlisted_landing_is_still_reachable_by_direct_url(): void
     {

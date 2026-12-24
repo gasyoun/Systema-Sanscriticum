@@ -10,6 +10,7 @@ use App\Support\StudentAvailability;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /** Окна доступности и OfferGate для новых офферов (рулинги 26-11-2026). */
@@ -36,6 +37,20 @@ class StudentAvailabilityTest extends TestCase
             'rrule' => 'FREQ=WEEKLY;BYDAY='.$day,
             'start_time' => $start, 'end_time' => $end, 'tzid' => 'Europe/Moscow',
         ], $extra));
+    }
+
+    public function test_every_availability_control_has_a_distinct_accessible_name(): void
+    {
+        $user = User::factory()->create();
+        $response = $this->actingAs($user)->get(route('student.availability'))->assertOk();
+        $page = new Crawler($response->getContent());
+        $controls = $page->filter('[name^="days["]');
+        $this->assertCount(112, $controls);
+        $labels = $controls->each(fn (Crawler $control) => $control->attr('aria-label'));
+        $this->assertCount(112, array_unique($labels));
+        $this->assertNotContains(null, $labels);
+        $this->assertSame('Понедельник, интервал 1: Включить интервал', $labels[0]);
+        $this->assertSame('Воскресенье, интервал 2: Дата начала цикла', $labels[111]);
     }
 
     public function test_no_rows_keeps_current_behavior(): void
@@ -161,6 +176,30 @@ class StudentAvailabilityTest extends TestCase
             'start_time' => '14:30', 'end_time' => '23:59', 'tzid' => 'Europe/Moscow',
         ]);
         $this->assertTrue($gate->allowsSlot($user, 'сб 15:00'));
+    }
+
+    public function test_availability_get_after_validation_preserves_checked_and_unchecked_windows(): void
+    {
+        $user = User::factory()->create();
+        $this->window($user, 'MO', '09:00', '11:00');
+        $stored = Window::query()->where('user_id', $user->id)->sole();
+        $html = $this->actingAs($user)->withSession(['_old_input' => ['days' => [
+            'MO' => [
+                ['start' => '09:00', 'end' => '11:00'],
+                ['enabled' => '1', 'start' => '14:30', 'end' => '13:00'],
+            ],
+        ]]])->get(route('student.availability'))->assertOk()->getContent();
+        $page = new Crawler($html);
+        $this->assertCount(0, $page->filter('input[name="days[MO][0][enabled]"][checked]'));
+        $this->assertCount(1, $page->filter('input[name="days[MO][1][enabled]"][checked]'));
+        $this->assertSame('14:30', $page->filter('input[name="days[MO][1][start]"]')->attr('value'));
+        $this->assertSame('13:00', $page->filter('input[name="days[MO][1][end]"]')->attr('value'));
+        $this->assertDatabaseCount('student_availability_windows', 1);
+        $this->assertSame($stored->getAttributes(), $stored->fresh()->getAttributes());
+
+        $fresh = new Crawler($this->withSession(['_old_input' => []])->get(route('student.availability'))->assertOk()->getContent());
+        $this->assertCount(1, $fresh->filter('input[name="days[MO][0][enabled]"][checked]'));
+        $this->assertCount(0, $fresh->filter('input[name="days[MO][1][enabled]"][checked]'));
     }
 
     public function test_student_can_save_cycle_from_cabinet(): void
