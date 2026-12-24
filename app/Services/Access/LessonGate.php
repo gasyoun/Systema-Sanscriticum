@@ -40,6 +40,11 @@ final class LessonGate
             return false;
         }
 
+        // Черновик не отдаём студенту даже при оплате, гранте или is_free.
+        if (! $lesson->isReleasedTo($user)) {
+            return false;
+        }
+
         $hasLessonGrant = LessonAccessGrant::userCanWatch($user, $lesson);
         $club = app(ClubEntitlement::class);
         $clubCovers = $club->coversCourse($user, $course);
