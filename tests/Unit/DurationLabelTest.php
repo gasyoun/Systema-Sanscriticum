@@ -6,11 +6,12 @@ namespace Tests\Unit;
 
 use App\Support\DurationLabel;
 use Carbon\Carbon;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class DurationLabelTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function uses_whole_days_only_under_a_week(): void
     {
         $now = Carbon::parse('2026-08-21 12:00:00');
@@ -21,7 +22,7 @@ class DurationLabelTest extends TestCase
         $this->assertSame('6 дней', DurationLabel::since($now->copy()->subDays(6)->subHours(6), $now));
     }
 
-    /** @test */
+    #[Test]
     public function switches_to_weeks_then_months_without_decimals(): void
     {
         $now = Carbon::parse('2026-08-21 12:00:00');
@@ -32,7 +33,19 @@ class DurationLabelTest extends TestCase
         $this->assertSame('1 год', DurationLabel::since($now->copy()->subDays(400), $now));
     }
 
-    /** @test */
+    public function test_month_and_year_units_change_only_at_complete_day_boundaries(): void
+    {
+        $now = Carbon::parse('2030-07-14 12:00:00', 'UTC');
+        $month = $now->copy()->subDays(30);
+        $year = $now->copy()->subDays(365);
+
+        $this->assertSame('4 недели', DurationLabel::since($month->copy()->addSecond(), $now));
+        $this->assertSame('1 месяц', DurationLabel::since($month, $now));
+        $this->assertSame('12 месяцев', DurationLabel::since($year->copy()->addSecond(), $now));
+        $this->assertSame('1 год', DurationLabel::since($year, $now));
+    }
+
+    #[Test]
     public function never_emits_a_fractional_day_string(): void
     {
         $now = Carbon::parse('2026-08-21 18:00:00');

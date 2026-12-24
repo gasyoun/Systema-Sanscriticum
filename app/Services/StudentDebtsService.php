@@ -203,8 +203,13 @@ class StudentDebtsService
                 ->sortBy('promised_at')
                 ->values();
 
-            $isInstallment = $promises->contains(fn (PaymentPromise $p) => $p->installment_group_id !== null)
-                || $promises->count() > 1;
+            // Рассрочка = среди НЕПОГАШЕННЫХ есть строка группы или их больше
+            // одной. Выполненные обещания прошлых блоков (даже старой группы
+            // рассрочки) не должны навсегда превращать новый одиночный долг в
+            // «рассрочку»: иначе после самостоятельной отсрочки карточка
+            // рисовала бы старую историю как график рассрочки.
+            $isInstallment = $unmet->contains(fn (PaymentPromise $p) => $p->installment_group_id !== null)
+                || $unmet->count() > 1;
 
             // Сумма, которую ещё предстоит внести по графику (неоплаченные обещания).
             $planRemaining = (float) $unmet->sum(fn (PaymentPromise $p) => (float) ($p->amount ?? 0));
