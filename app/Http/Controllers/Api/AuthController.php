@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\TwoFactorService;
+use App\Support\LegacyImportPassword;
 use App\Support\LoginThrottle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,12 @@ class AuthController extends Controller
 
             throw ValidationException::withMessages([
                 'email' => ['Неверный email или пароль.'],
+            ]);
+        }
+
+        if (LegacyImportPassword::matches($data['password'])) {
+            throw ValidationException::withMessages([
+                'email' => [LegacyImportPassword::MESSAGE],
             ]);
         }
 
