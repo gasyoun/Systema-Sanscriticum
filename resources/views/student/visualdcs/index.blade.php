@@ -4,6 +4,8 @@
 @section('header', $surface === 'verb' ? 'Глагол' : ($surface === 'nominal' ? 'Имя' : 'Пассаж'))
 
 @section('content')
+@php($paginationQuery = $q === '' ? null : $q)
+
 <div class="max-w-3xl mx-auto px-4 sm:px-6 pb-12">
     {{-- H2869: gray-600 и темные ссылки с фирменным подчеркиванием — кремовый
          фон кабинета (#F4F1EA) валит gray-500 (4.2:1) и оранжевый текст
@@ -31,7 +33,7 @@
         @if($total > 0)
             <p class="text-sm text-gray-600">На этой странице нет записей.
                 <a class="font-bold text-gray-900 underline decoration-brand decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                   href="{{ route('student.visualdcs.index', ['surface' => $surface, 'page' => 1, 'q' => $q ?: null]) }}">К первой странице</a>.
+                   href="{{ route('student.visualdcs.index', ['surface' => $surface, 'page' => 1, 'q' => $paginationQuery]) }}">К первой странице</a>.
             </p>
         @elseif($q !== '')
             <p class="text-sm text-gray-600">По запросу ничего не найдено.</p>
@@ -46,13 +48,13 @@
         <nav class="mt-6 flex items-center justify-between text-sm" aria-label="Страницы">
             @if($page > 1)
                 <a class="font-bold text-gray-900 underline decoration-brand decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                   href="{{ route('student.visualdcs.index', ['surface' => $surface, 'page' => $page - 1, 'q' => $q ?: null]) }}">← назад</a>
+                   href="{{ route('student.visualdcs.index', ['surface' => $surface, 'page' => $page - 1, 'q' => $paginationQuery]) }}">← назад</a>
             @else
                 <span></span>
             @endif
             @if(($page * $perPage) < $total)
                 <a class="font-bold text-gray-900 underline decoration-brand decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                   href="{{ route('student.visualdcs.index', ['surface' => $surface, 'page' => $page + 1, 'q' => $q ?: null]) }}">дальше →</a>
+                   href="{{ route('student.visualdcs.index', ['surface' => $surface, 'page' => $page + 1, 'q' => $paginationQuery]) }}">дальше →</a>
             @endif
         </nav>
     @endif
