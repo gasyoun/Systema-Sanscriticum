@@ -8,6 +8,8 @@ use App\Models\Lesson;
 use App\Models\Tariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -68,6 +70,20 @@ class MaterialsHubTest extends TestCase
             ->assertSee('7 мин чтения');
     }
 
+    public function test_material_type_filters_expose_their_initial_pressed_state(): void
+    {
+        $this->makeArticle();
+        $this->makePreviewCourse();
+
+        $response = $this->get('/online/materialy')->assertOk();
+        $filters = (new Crawler($response->getContent()))->filter('[data-analytics="materials-filter"]');
+        $pressed = $filters->filter('button[aria-pressed="true"]');
+
+        $this->assertCount(1, $pressed);
+        $this->assertStringStartsWith('Все', $pressed->text());
+        $this->assertSame($filters->filter('button')->count() - 1, $filters->filter('button[aria-pressed="false"]')->count());
+    }
+
     /** @test */
     public function hub_renders_video_cards_from_open_lessons(): void
     {
@@ -86,6 +102,60 @@ class MaterialsHubTest extends TestCase
             ->assertSee('Видео')
             // CTA видео-карточки — следующий шаг воронки «С чего начать».
             ->assertSee(route('shop.start'), false);
+    }
+
+    #[DataProvider('publicVideoLinks')]
+    public function test_video_cards_open_the_public_watch_page(string $source, string $expected): void
+    {
+        $course = Course::factory()->create();
+        Lesson::factory()->for($course)->create([
+            'is_free' => true,
+            'is_published' => true,
+            'show_on_main' => true,
+            'video_url' => $source,
+        ]);
+
+        $response = $this->get('/online/materialy')->assertOk();
+        $links = (new Crawler($response->getContent()))
+            ->filter('[data-analytics="materials-card"] a[target="_blank"]');
+
+        // Every external link in the card leads to the same public destination.
+        $destinations = array_unique($links->each(fn (Crawler $link) => $link->attr('href')));
+        $this->assertSame([$expected], array_values($destinations));
+        foreach ($links as $link) {
+            $this->assertStringContainsString('noopener', $link->getAttribute('rel'));
+            $this->assertStringContainsString('noreferrer', $link->getAttribute('rel'));
+        }
+    }
+
+    public static function publicVideoLinks(): array
+    {
+        return [
+            'youtube embed' => [
+                'https://www.youtube.com/embed/dQw4w9WgXcQ',
+                'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            ],
+            'youtube embed with start offset' => [
+                'https://www.youtube.com/embed/dQw4w9WgXcQ?start=125&rel=0',
+                'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=125s',
+            ],
+            'youtube embed with t offset' => [
+                'https://youtube.com/embed/dQw4w9WgXcQ?t=1m43s',
+                'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m43s',
+            ],
+            'youtube watch unchanged' => [
+                'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=81s',
+                'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=81s',
+            ],
+            'rutube unchanged' => [
+                'https://rutube.ru/video/0123456789abcdef0123456789abcdef/',
+                'https://rutube.ru/video/0123456789abcdef0123456789abcdef/',
+            ],
+            'vk unchanged' => [
+                'https://vk.com/video-123_456',
+                'https://vk.com/video-123_456',
+            ],
+        ];
     }
 
     /** @test */

@@ -118,10 +118,21 @@ class TranscriptArchiveTest extends TestCase
         $this->get(route('admin.lesson.transcript', $lesson))->assertForbidden();
 
         $this->actingAs(User::factory()->create(['role' => Roles::TEACHER]));
+        $this->get(route('admin.lesson.transcript', $lesson))->assertForbidden();
+
+        $foreign = Teacher::create(['name' => 'Чужой преподаватель']);
+        $this->actingAs(User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $foreign->id]));
+        $this->get(route('admin.lesson.transcript', $lesson))->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $course->teacher_id]));
         $response = $this->get(route('admin.lesson.transcript', $lesson));
         $response->assertOk();
         $this->assertStringContainsString(basename($this->entry('grammatika', 1, 'Сандхи', $lesson)), (string) $response->headers->get('content-disposition'));
 
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+        $this->get(route('admin.lesson.transcript', $lesson))->assertOk();
+
+        $this->actingAs(User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $course->teacher_id]));
         $this->get(route('admin.lesson.transcript', $withoutTranscript))->assertNotFound();
         $this->get(route('admin.lesson.transcript', $withoutFile))->assertNotFound();
     }

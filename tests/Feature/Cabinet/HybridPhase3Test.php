@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Cabinet;
 
 use App\Models\ActivityEvent;
+use App\Models\Certificate;
+use App\Models\CertificateMilestone;
 use App\Models\Course;
 use App\Models\CourseBlock;
 use App\Models\Group;
@@ -15,6 +17,7 @@ use App\Services\Cabinet\GrammarLadder;
 use App\Services\Cabinet\RecoveryStateResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -104,6 +107,37 @@ class HybridPhase3Test extends TestCase
             ->assertSee('data-station="letters"', false)
             ->assertSee('Письмо', false)
             ->assertSee('Грамматика I', false);
+    }
+
+    public function test_progress_identifies_documents_by_type_and_issued_course_title(): void
+    {
+        $this->enableHybrid();
+        ['user' => $user, 'letters' => $letters, 'grammar' => $grammar] = $this->studentOnLadder();
+        $certificate = Certificate::create([
+            'user_id' => $user->id,
+            'course_id' => $letters->id,
+            'course_title' => 'Историческое название письма',
+            'document_type' => CertificateMilestone::DOC_CERTIFICATE,
+        ]);
+        $reference = Certificate::create([
+            'user_id' => $user->id,
+            'course_id' => $grammar->id,
+            'course_title' => 'Историческое название грамматики',
+            'document_type' => CertificateMilestone::DOC_SPRAVKA,
+        ]);
+        $html = $this->actingAs($user)->get(route('student.progress'))->assertOk()->getContent();
+        $crawler = new Crawler($html);
+        foreach ([
+            [$certificate, 'Сертификат · Историческое название письма'],
+            [$reference, 'Справка об образовании · Историческое название грамматики'],
+        ] as [$document, $heading]) {
+            $href = route('student.certificate.download', $document->id);
+            $link = $crawler->filterXPath('//a[@href="'.$href.'"]');
+            $this->assertCount(1, $link);
+            $card = $link->ancestors()->filter('article')->first();
+            $this->assertSame($heading, $card->filter('h3')->text());
+            $this->assertSame('Скачать PDF', $link->text());
+        }
     }
 
     /** @test */

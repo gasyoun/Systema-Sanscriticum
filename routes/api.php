@@ -39,7 +39,14 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-    return $request->user();
+    $user = $request->user();
+
+    return response()->json([
+        'id' => $user->id,
+        'name' => $user->name,
+        'email' => $user->email,
+        'prana_balance' => (int) $user->prana_balance,
+    ]);
 });
 
 // === ПУБЛИЧНЫЙ ФИД РАСПИСАНИЯ (H1427, wave 1b) ===
@@ -93,6 +100,10 @@ Route::prefix('v1')->group(function () {
 Route::post('/sync-lessons', [LessonController::class, 'sync'])
     ->middleware('throttle:30,1');
 Route::post('/lessons/from-zoom', [LessonController::class, 'storeFromZoom'])
+    ->middleware('throttle:30,1');
+Route::post('/lessons/from-zoom-hold', [LessonController::class, 'storeZoomHold'])
+    ->middleware('throttle:30,1');
+Route::get('/lessons/teacher-chat', [LessonController::class, 'teacherChat'])
     ->middleware('throttle:30,1');
 // Расшифровка Deepgram из того же сценария: без неё нарезка клипов пуста.
 Route::post('/lessons/{lesson}/transcript', [LessonController::class, 'storeTranscript'])

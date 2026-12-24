@@ -56,9 +56,10 @@ class CertificateRegistryController extends Controller
                 ->orderByRaw("COALESCE(NULLIF(certificates.student_name, ''), users.name)"),
             'group' => $query
                 ->leftJoin('groups', 'groups.id', '=', 'certificates.group_id')
+                ->leftJoin('users', 'users.id', '=', 'certificates.user_id')
                 ->orderByRaw('groups.name IS NULL') // группы сначала, «—» в конец
                 ->orderBy('groups.name')
-                ->orderBy('certificates.student_name'),
+                ->orderByRaw("COALESCE(NULLIF(certificates.student_name, ''), users.name)"),
             default => $query
                 ->orderByDesc('certificates.issued_at')
                 ->orderByDesc('certificates.id'),

@@ -19,12 +19,21 @@ use Filament\Forms\Get;
 use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Contracts\Pagination\CursorPaginator;
+use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Database\Eloquent\Builder;
 
 // Подключаем нашу Job
 
 class ListCertificates extends ListRecords
 {
     protected static string $resource = CertificateResource::class;
+
+    protected function paginateTableQuery(Builder $query): Paginator|CursorPaginator
+    {
+        // The list shows only the student name; individual actions resolve the full record.
+        return parent::paginateTableQuery($query->with('user:id,name'));
+    }
 
     /**
      * Курсы для выпадашек массовой выдачи. Преподаватель видит только свои

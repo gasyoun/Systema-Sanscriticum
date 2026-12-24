@@ -79,7 +79,9 @@ final class StartChteniyaSrsDeck
      */
     public static function cardKey(array $fields): string
     {
-        return ($fields['pack'] ?? null).'|'.($fields['lemma_slp1'] ?? null);
+        $pack = (string) ($fields['pack'] ?? '');
+
+        return strlen($pack).':'.$pack.'|'.($fields['lemma_slp1'] ?? '');
     }
 
     /**

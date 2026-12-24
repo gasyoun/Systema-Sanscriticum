@@ -65,7 +65,7 @@ final class HindiDictionaryDrills
         }
 
         // Only the 12 known module keys are ever written, never user answers or item IDs.
-        $key = 'hindi-kostina:drills:v1:'.$module;
+        $key = 'hindi-kostina:drills:v3:'.$module;
         $version = $this->dictionary->version();
         $cached = Cache::get($key);
         if (($cached['version'] ?? null) === $version) {
@@ -90,6 +90,8 @@ final class HindiDictionaryDrills
         }
         $items = [];
         $slice = array_slice($entries, 0, self::TRANSLATE_CAP);
+        $reverseGlosses = array_map(fn (array $entry): string => $this->shortGloss($entry['ru']), array_slice($slice, 0, self::REVERSE_CAP));
+        $glossCounts = array_count_values($reverseGlosses);
         foreach ($slice as $i => $entry) {
             $items[] = [
                 'id' => $entry['id'].'-tr',
@@ -104,7 +106,7 @@ final class HindiDictionaryDrills
                 $items[] = [
                     'id' => $entry['id'].'-rv',
                     'type' => HindiTranscriptDrillExtractor::TYPE_TRANSLATE,
-                    'prompt' => 'Как по-хинди: '.$this->shortGloss($entry['ru']),
+                    'prompt' => 'Как по-хинди: '.($glossCounts[$reverseGlosses[$i]] > 1 ? $entry['ru'] : $reverseGlosses[$i]),
                     'answer' => $entry['hindi'],
                     'lemma' => $entry['hindi'],
                     'choices' => null,
@@ -114,11 +116,25 @@ final class HindiDictionaryDrills
         }
         if (count($slice) >= 3) {
             $answer = $slice[0]['ru'];
-            $choices = [
-                $slice[0]['ru'],
-                $slice[1]['ru'],
-                $slice[2]['ru'],
-            ];
+            $choices = [$answer];
+            $seen = [];
+            foreach (array_slice($slice, 1) as $entry) {
+                $candidate = $entry['ru'];
+                $key = HindiTranscriptDrillExtractor::normalizeAnswer($candidate);
+                if ($key === '' || isset($seen[$key]) || self::answersMatch($answer, $candidate)) {
+                    continue;
+                }
+                $seen[$key] = true;
+                $choices[] = $candidate;
+                if (count($choices) === 3) {
+                    break;
+                }
+            }
+            // A multiple-choice card needs two distinct answers the same
+            // answer checker will actually treat as wrong.
+            if (count($choices) < 3) {
+                return $items;
+            }
             $items[] = [
                 'id' => $slice[0]['id'].'-pick',
                 'type' => HindiTranscriptDrillExtractor::TYPE_VOCAB_PICK,

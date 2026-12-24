@@ -49,6 +49,7 @@ class TeacherPublicPageController extends Controller
                 'tariffs' => fn ($query) => $query->where('is_active', true)->orderBy('price'),
                 'categories',
                 'teacher',
+                'designAssets' => fn ($query) => $query->where('format', '4:3'),
             ])
             ->orderBy('title')
             ->get();

@@ -60,11 +60,13 @@ class CardsRelationManager extends RelationManager
             ->columns([
                 Tables\Columns\TextColumn::make('fields.devanagari')
                     ->label('Деванагари')
+                    ->extraAttributes(fn (): array => $this->scriptLanguageAttributes('Deva'))
                     ->searchable(query: function ($query, string $search) {
                         return $query->where('fields->devanagari', 'like', "%{$search}%");
                     }),
                 Tables\Columns\TextColumn::make('fields.iast')
                     ->label('IAST')
+                    ->extraAttributes(fn (): array => $this->scriptLanguageAttributes('Latn'))
                     ->searchable(query: function ($query, string $search) {
                         return $query->where('fields->iast', 'like', "%{$search}%");
                     }),
@@ -76,6 +78,12 @@ class CardsRelationManager extends RelationManager
                     ->label('Напр.')
                     ->badge(),
             ])
+            ->emptyStateHeading(fn (): string => $this->hasTableSearch()
+                ? 'Карточки по запросу не найдены'
+                : 'В этой колоде пока нет карточек')
+            ->emptyStateDescription(fn (): string => $this->hasTableSearch()
+                ? 'Попробуйте другое написание на деванагари или в IAST либо очистите поиск.'
+                : 'Нажмите «Добавить карточку», чтобы создать первую карточку.')
             ->headerActions([
                 Tables\Actions\CreateAction::make()->label('Добавить карточку'),
             ])
@@ -88,5 +96,16 @@ class CardsRelationManager extends RelationManager
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /** @return array<string, string> */
+    private function scriptLanguageAttributes(string $script): array
+    {
+        $language = $this->getOwnerRecord()->getAttribute('language');
+
+        return match ($language) {
+            'sa', 'hi' => ['lang' => $language.'-'.$script],
+            default => [],
+        };
     }
 }

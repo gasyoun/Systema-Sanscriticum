@@ -7,7 +7,9 @@ namespace Tests\Feature\Shop;
 use App\Models\Course;
 use App\Models\LandingPage;
 use App\Models\Lesson;
+use App\Support\MarathonLandingCopy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
@@ -86,6 +88,38 @@ class IntroNavigationTest extends TestCase
             $this->assertSame(route('marathon.register'), $form->attr('action'));
             $this->assertCount(1, $form->filter('input#marathon-contact'));
         }
+    }
+
+    public function test_january_promo_signup_opens_the_january_form(): void
+    {
+        Http::preventStrayRequests();
+        $january = LandingPage::create(MarathonLandingCopy::forJanuaryLandingPage());
+        $query = ['utm_source' => 'catalog', 'utm_campaign' => 'deva', 'click_id' => 'fixture-click'];
+        $promo = $this->get(route('promo.show', ['slug' => $january->slug, ...$query]))->assertOk();
+
+        $link = (new Crawler($promo->getContent()))->filter('.builder-sections')->selectLink('Записаться');
+        $this->assertCount(1, $link, 'The January promo CTA must work as a link without an Alpine event.');
+        $href = $link->attr('href');
+        $this->assertSame(route('marathon.january.show', $query).'#marathon-form', $href);
+        $promo->assertDontSee("\$dispatch('open-order-form')", false);
+
+        [$url] = explode('#', $href, 2);
+        $formPage = $this->get($url)->assertOk();
+        $form = (new Crawler($formPage->getContent()))->filter('form#marathon-form');
+        $this->assertCount(1, $form);
+        $this->assertSame(route('marathon.january.register'), $form->attr('action'));
+        $this->assertCount(1, $form->filter('input#marathon-contact'));
+    }
+
+    public function test_other_promo_heroes_keep_their_order_form_button(): void
+    {
+        Http::preventStrayRequests();
+        $ordinary = $this->landing('ordinary-webinar');
+        $promo = $this->get(route('promo.show', $ordinary->slug))->assertOk();
+
+        $button = (new Crawler($promo->getContent()))->filter('.builder-sections button[type="button"]');
+        $this->assertCount(1, $button);
+        $promo->assertSee("\$dispatch('open-order-form')", false);
     }
 
     private function assertAnchor(TestResponse $response, string $scope, string $label, string $href): void

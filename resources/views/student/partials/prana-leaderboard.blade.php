@@ -83,7 +83,7 @@
 
         @foreach($multiBoards as $b)
             @php $periods = $b['periods'] ?? []; @endphp
-            <div x-show="board === '{{ $b['key'] }}'" x-cloak
+            <div x-show="board === '{{ $b['key'] }}'"
                  @if($b['key'] !== $defaultBoard) style="display: none;" @endif>
                 @if(!empty($b['hint']))
                     <p class="text-xs text-gray-400 mb-3" x-show="board === '{{ $b['key'] }}'">{{ $b['hint'] }}</p>
@@ -91,15 +91,14 @@
 
                 @foreach(['week' => 'эту неделю', 'month' => 'этот месяц', 'all' => 'все время'] as $pkey => $plabel)
                     @php $rows = $periods[$pkey] ?? collect(); @endphp
-                    <div x-show="period === '{{ $pkey }}'" x-cloak
+                    <div x-show="period === '{{ $pkey }}'"
                          @if($pkey !== 'week') style="display: none;" @endif>
                         @if(!($rows instanceof \Illuminate\Support\Collection) || $rows->isEmpty())
                             <div class="rounded-xl bg-amber-50/60 border border-amber-100 px-4 py-6 text-center">
                                 <p class="text-sm text-gray-600 font-semibold">Пока пусто за {{ $plabel }}.</p>
                                 <p class="text-xs text-gray-400 mt-1">
                                     @if(str_starts_with($b['key'], 'memrise_import'))
-                                        Импортируйте CSV: <code class="text-[10px]">php artisan leaderboard:import-memrise …</code>
-                                        и привяжите <code class="text-[10px]">users.memrise_username</code>.
+                                        Рейтинг появится после загрузки результатов Memrise.
                                     @elseif(str_starts_with($b['key'], 'lila'))
                                         Залогиньтесь и пройдите раунд на /lila — очки пишутся только авторизованным.
                                     @elseif(str_starts_with($b['key'], 'srs'))
@@ -147,7 +146,6 @@
             Неделя — с понедельника; месяц — с 1-го. Прана: только начисления (не траты).
             SRS: 1–4 очка за рейтинг FSRS. /lila: завершенные раунды (только вошедшие).
             Memrise: снимок импорта; week/month совпадают, пока нет свежего CSV.
-            Отключить ненужные топы: <code class="text-[10px]">config/leaderboards.php</code> → <code class="text-[10px]">enabled => false</code>.
         </p>
     </div>
 @endif

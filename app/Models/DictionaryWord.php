@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Normalizer;
 
 class DictionaryWord extends Model
 {
@@ -42,6 +44,18 @@ class DictionaryWord extends Model
         return $this->belongsTo(Dictionary::class);
     }
 
+    public function scopeWhereLiteralSubstring(Builder $query, string $term): Builder
+    {
+        $pattern = '%'.strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+
+        return $query->where(static function (Builder $query) use ($pattern): void {
+            $query->whereRaw("devanagari LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("iast LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("cyrillic LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("translation LIKE ? ESCAPE '!'", [$pattern]);
+        });
+    }
+
     /**
      * Per-HEADWORD url slug (decision D3): built from IAST (ASCII-friendly), falling
      * back to cyrillic then a light devanagari transliteration. Two rows with the same
@@ -74,7 +88,30 @@ class DictionaryWord extends Model
      */
     public function headword(): string
     {
-        return trim((string) ($this->iast ?: $this->devanagari ?: $this->cyrillic ?: $this->slug));
+        foreach ([$this->iast, $this->devanagari, $this->cyrillic, $this->slug] as $candidate) {
+            $candidate = trim((string) $candidate);
+            if ($candidate !== '') {
+                return $candidate;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Stable key for choosing a spelling within a shared legacy URL. Ignore paired
+     * source-editor slashes and Unicode composition, but keep length marks and hyphens.
+     */
+    public function headwordVariantKey(): string
+    {
+        $word = $this->headword();
+        if (strlen($word) > 2 && str_starts_with($word, '/') && str_ends_with($word, '/')) {
+            $word = trim(substr($word, 1, -1));
+        }
+
+        $normal = Normalizer::normalize(mb_strtolower($word), Normalizer::FORM_C);
+
+        return substr(hash('sha256', $normal ?: $word), 0, 20);
     }
 
     /**

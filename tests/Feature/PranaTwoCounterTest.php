@@ -8,6 +8,10 @@ use App\Models\User;
 use App\Services\Prana\PranaService;
 use App\Services\Prana\PranaSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class PranaTwoCounterTest extends TestCase
@@ -73,6 +77,37 @@ class PranaTwoCounterTest extends TestCase
         $this->assertSame('pandita', $top['key']);
         $this->assertNull($top['next_name']);
         $this->assertSame(100, $top['progress']);
+    }
+
+    /** @test */
+    public function incomplete_rank_progress_never_displays_one_hundred_percent(): void
+    {
+        foreach ([200, 1000, 3000, 8000] as $threshold) {
+            $rank = PranaSettings::rankFor($threshold - 1);
+            $this->assertSame($threshold, $rank['next_min']);
+            $this->assertSame(1, $rank['next_min'] - $rank['lifetime']);
+            $this->assertSame(99, $rank['progress']);
+        }
+
+        $this->assertSame(0, PranaSettings::rankFor(200)['progress']);
+        $this->assertSame(0, PranaSettings::rankFor(1000)['progress']);
+        $this->assertSame(0, PranaSettings::rankFor(3000)['progress']);
+        $this->assertSame(100, PranaSettings::rankFor(8000)['progress']);
+    }
+
+    /** @test */
+    public function classic_dashboard_shows_an_incomplete_rank_as_ninety_nine_percent(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Queue::fake();
+        Notification::fake();
+        config(['features.cabinet_hybrid' => false, 'prana.enabled' => true]);
+        PranaSettings::flush();
+        $user = User::factory()->create(['lifetime_prana' => 199]);
+        $this->actingAs($user)->get(route('student.dashboard'))->assertOk()
+            ->assertSee('Еще 1 праны до следующего ранга.')
+            ->assertSee('width: 99%', false);
     }
 
     /** @test */

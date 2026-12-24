@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Illuminate\Support\Str;
+use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
+use League\CommonMark\Normalizer\TextNormalizerInterface;
 
 /**
  * Рендер закоммиченного Markdown-гида в HTML (H3212).
@@ -42,10 +44,48 @@ final class MarkdownGuide
         }
 
         return self::resolveScreenshots(
-            Str::markdown($markdown),
+            Str::markdown($markdown, self::headingOptions(), [new HeadingPermalinkExtension]),
             $screenshotBase,
             $screenshotPrefix,
         );
+    }
+
+    /** @return array<string, mixed> */
+    public static function headingOptions(bool $defaultSlugNormalizer = false): array
+    {
+        $options = [
+            'heading_permalink' => [
+                'apply_id_to_heading' => true,
+                'id_prefix' => '',
+                'insert' => 'none',
+            ],
+        ];
+
+        if (! $defaultSlugNormalizer) {
+            $options['slug_normalizer'] = [
+                'instance' => new class implements TextNormalizerInterface
+                {
+                    public function normalize(string $text, array $context = []): string
+                    {
+                        return MarkdownGuide::headingSlug($text, $context);
+                    }
+                },
+            ];
+        }
+
+        return $options;
+    }
+
+    public static function headingSlug(string $text, array $context = []): string
+    {
+        $slug = mb_strtolower(trim(($context['prefix'] ?? '').$text), 'UTF-8');
+        $slug = preg_replace('/\s+/u', '-', $slug) ?? $slug;
+        // Existing guide fragments keep Cyrillic and numbers such as ½.
+        $slug = preg_replace('/[^\p{L}\p{N}\p{M}_-]+/u', '', $slug) ?? $slug;
+        $slug = $slug !== '' ? $slug : 'section';
+        $length = $context['length'] ?? 0;
+
+        return $length > 0 ? mb_substr($slug, 0, $length, 'UTF-8') : $slug;
     }
 
     private static function resolveScreenshots(

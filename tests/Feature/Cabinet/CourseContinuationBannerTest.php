@@ -10,6 +10,7 @@ use App\Models\Lesson;
 use App\Models\User;
 use App\Services\CourseContinuationBanner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -98,13 +99,21 @@ class CourseContinuationBannerTest extends TestCase
         $user = User::factory()->create();
         $user->groups()->attach([$groupBegin->id, $groupCont->id]);
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->get(route('student.course', $cont->slug))
             ->assertOk()
             ->assertSee('data-testid="course-continuation-banner"', false)
             ->assertSee('с 13-го занятия', false)
             ->assertSee('Архив с 1-го', false)
             ->assertSee('Открыть 1-е занятие', false);
+        $page = new Crawler($response->getContent());
+        $first = $page->filter('[data-testid="continuation-first-lesson"]');
+        $courseLink = $page->filter('[data-testid="continuation-predecessor-course"]');
+        $this->assertSame(route('student.lesson', [$begin->slug, $begin->lessons()->first()->id]), $first->attr('href'));
+        $this->assertContains('bg-[#A94D1F]', explode(' ', $first->attr('class')));
+        $this->assertContains('hover:bg-[#8B3E19]', explode(' ', $first->attr('class')));
+        $this->assertSame(route('student.course', $begin->slug), $courseLink->attr('href'));
+        $this->assertContains('hover:text-[#A94D1F]', explode(' ', $courseLink->attr('class')));
     }
 
     public function test_infer_continues_from_lesson_title(): void

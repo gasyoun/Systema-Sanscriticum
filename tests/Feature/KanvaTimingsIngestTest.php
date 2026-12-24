@@ -15,6 +15,18 @@ class KanvaTimingsIngestTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var list<string> */
+    private array $jsonFixtures = [];
+
+    protected function tearDown(): void
+    {
+        try {
+            File::delete($this->jsonFixtures);
+        } finally {
+            parent::tearDown();
+        }
+    }
+
     /** @test */
     public function validation_flags_gaps_and_out_of_order(): void
     {
@@ -71,8 +83,7 @@ class KanvaTimingsIngestTest extends TestCase
                 'source' => 'n8n:mkct0W3oFHftaBah#2427',
             ]],
         ];
-        $file = sys_get_temp_dir().'/kanva_timings_test.json';
-        File::put($file, json_encode($json, JSON_UNESCAPED_UNICODE));
+        $file = $this->writeJsonFixture($json);
 
         $this->artisan('kanva:ingest-timings', ['--file' => $file])->assertSuccessful();
         $this->assertSame(1, KanvaTiming::count());
@@ -102,8 +113,7 @@ class KanvaTimingsIngestTest extends TestCase
             'items' => [['start' => '00:00:00'], ['start' => '00:05:00', 'label' => 'x']],
             'source' => 'n8n:x#1',
         ]]];
-        $file = sys_get_temp_dir().'/kanva_timings_amb.json';
-        File::put($file, json_encode($json, JSON_UNESCAPED_UNICODE));
+        $file = $this->writeJsonFixture($json);
 
         $this->artisan('kanva:ingest-timings', ['--file' => $file])
             ->expectsOutputToContain('курс не определен')
@@ -128,10 +138,20 @@ class KanvaTimingsIngestTest extends TestCase
             'items' => [['start' => '00:00:00'], ['start' => '00:05:00', 'label' => 'y']],
             'source' => 'n8n:dry#1',
         ]]];
-        $file = sys_get_temp_dir().'/kanva_timings_dry.json';
-        File::put($file, json_encode($json, JSON_UNESCAPED_UNICODE));
+        $file = $this->writeJsonFixture($json);
 
         $this->artisan('kanva:ingest-timings', ['--file' => $file, '--dry-run' => true])->assertSuccessful();
         $this->assertSame(0, KanvaTiming::count());
+    }
+
+    private function writeJsonFixture(array $json): string
+    {
+        $file = tempnam(sys_get_temp_dir(), 'kanva-timings-');
+        $this->assertIsString($file);
+        $this->jsonFixtures[] = $file;
+
+        File::put($file, json_encode($json, JSON_UNESCAPED_UNICODE));
+
+        return $file;
     }
 }

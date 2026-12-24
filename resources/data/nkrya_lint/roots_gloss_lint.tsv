@@ -108,10 +108,10 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 108	tuṣ	tuṣ	довольный	ok			3	довольный:A:3:80.66			
 109	duṣ	duṣ	развращаться	flag	rare		1	развращаться:V:1:0.31	злой	84.22	3
 110	jval	jval	пылающий	ok			3	пылать:V:3:19.08			
-111	duh	duh	доиться	flag	rare		1	доиться:V:1:0.38	доить	4.33	2
+111	duh	duh	доить	flag	soft_rare		2	доить:V:2:4.33			
 112	sah	sah	мочь	ok			5	мочь:V:5:3029.42			
 113	hiṃs	hiṃs	вредить	flag	soft_rare		2	вредить:V:2:9.06			
-114	lip	lip	пятнаться	flag	rare			пятнаться:V:-:-	пятнать	0.69	1
+114	lip	lip	пятнать	flag	rare		1	пятнать:V:1:0.69			
 115	khyā	khyā	в битве	ok	phrase		3	битва:S:3:33.06			
 116	śuc	śuc	скорбеть	flag	soft_rare		2	скорбеть:V:2:5.71			
 117	vī	vī	птицы	ok			4	птица:S:4:119.07			
@@ -130,7 +130,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 130	rud	rud	рыдать	ok			3	рыдать:V:3:18.73			
 131	nam	nam	склоняться	ok			3	склоняться:V:3:12.81			
 132	nind	nind	попрекать	flag	soft_rare		2	попрекать:V:2:2.55			
-133	1 śrī / 2 śrī	śrī	Шри	flag	rare		1	шри:S:1:0.18	богатство	58.93	3
+133	1 śrī / 2 śrī	śrī	богатство	ok			3	богатство:S:3:58.93			
 134	vand	vand	приветствовать	ok			3	приветствовать:V:3:29.82			
 135	mud	mud	радости	ok			4	радость:S:4:171.91			
 136	bhram	bhram	блуждать	ok			3	блуждать:V:3:10.48			
@@ -193,7 +193,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 194	sac	sac	следовать	ok			4	следовать:V:4:284.74			
 195	1 vap / 2 vap	vap	сеять	ok			3	сеять:V:3:13.85			
 196	vaś	vaś	хотеть	ok			4	хотеть:V:4:998.89			
-197	mṛj	mṛj	начищать	flag	rare		1	начищать:V:1:0.24			
+197	mṛj	mṛj	чистить	ok			3	чистить:V:3:16.91			
 198	1 vā / 2 vā / 3 vā	vā	или	ok							
 199	plu	plu	соскочить	flag	soft_rare		2	соскочить:V:2:9.77			
 200	daṃś	daṃś	десятью	ok							
@@ -258,7 +258,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 259	vip	vip	дрожать	ok			3	дрожать:V:3:74.85			
 260	sphuṭ	sphuṭ	рассечённый	flag	soft_rare		2	рассечь:V:2:3.39			
 261	śvas	śvas	завтра	ok			4	завтра:ADV:4:165.60			
-262	carv	carv	Посыпание порошком	flag	phrase,rare		1	посыпание:S:1:0.08 порошок:S:3:15.80			
+262	carv	carv	жевать	ok			3	жевать:V:3:16.28			
 263	1 dṛ / 2 dṛ	dṛ	разрываться	flag	soft_rare		2	разрываться:V:2:5.44			
 264	mṛṣ	mṛṣ	стерпеть	flag	soft_rare		2	стерпеть:V:2:4.25			
 265	ṛṣ	ṛṣ	течь	ok			3	течь:V:3:39.83			
@@ -268,7 +268,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 269	dhṛṣ	dhṛṣ	дерзко	flag	soft_rare		2	дерзко:ADV:2:4.20			
 270	pṛc	pṛc	наполнять	ok			3	наполнять:V:3:21.45			
 271	sraṃs	sraṃs	выпадать	ok			3	выпадать:V:3:11.48			
-272	mṛḍ	mṛḍ	смиловаться	flag	rare		1	смиловаться:V:1:0.99	помиловать	26.83	3
+272	mṛḍ	mṛḍ	помиловать	ok			3	помиловать:V:3:26.83			
 273	nah	nah	связанный	ok			4	связать:V:4:191.68			
 274	dhvaṃs	dhvaṃs	гибнуть	ok			3	гибнуть:V:3:16.60			
 275	ghrā	ghrā	обонять	flag	rare		1	обонять:V:1:0.90			
@@ -382,7 +382,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 387	mṛś	mṛś	схватить	ok			3	схватить:V:3:80.07			
 388	1 uṣ / 2 uṣ	uṣ	пройти	ok			4	пройти:V:4:393.21			
 389	dhvan	dhvan	загрохотать	flag	soft_rare		2	загрохотать:V:2:2.10			
-390	laṅgh	laṅgh	поглощаться	flag	rare		1	поглощаться:V:1:0.24			
+390	laṅgh	laṅgh	перепрыгивать	flag	soft_rare		2	перепрыгивать:V:2:2.44			
 391	cud	cud	направить	ok			3	направить:V:3:74.73			
 393	cāy	cāy	почтить	flag	soft_rare		2	почтить:V:2:5.27			
 394	ghuṣ	ghuṣ	оглашаемый	flag	soft_rare		2	оглашать:V:2:4.10			
@@ -451,7 +451,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 459	si	si	связывающий	ok			3	связывать:V:3:32.65			
 460	sūd	sūd	сделай привлекательными	ok	phrase		3	сделать:V:4:786.76 привлекательный:A:3:16.93			
 462	ścut	ścut	протекают по каплям	ok	phrase		3	протекать:V:3:19.11 капля:S:3:48.47			
-463	dhvṛ	dhvṛ	чтобы сражать	flag	phrase,rare		1	сражать:V:1:0.28	навредить	1.83	2
+463	dhvṛ	dhvṛ	навредить	flag	soft_rare		2	навредить:V:2:1.83			
 464	1 dī / 2 dī	dī	летать	ok			3	летать:V:3:44.55			
 465	sridh	sridh	допустивших ошибки	ok	phrase		3	допустить:V:3:66.63 ошибка:S:3:93.06			
 466	tuś	tuś	получить	ok			4	получить:V:4:535.99			
@@ -472,7 +472,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 485	glah	glah	делая ставки	ok	phrase		3	делать:V:4:766.87 ставка:S:3:32.88			
 486	jas	jas	истощить	flag	soft_rare		2	истощить:V:2:6.38			
 487	kṣṇu	kṣṇu	Оттачивающий	flag	soft_rare		2	оттачивать:V:2:1.08			
-489	tarj	tarj	оскорбляемая (угрожаемая)	flag	phrase,rare		1	оскорблять:V:3:11.69 угрожаемый:A:1:0.68	угрожать	29.66	3
+489	tarj	tarj	угрожать	ok			3	угрожать:V:3:29.66			
 490	turv / tūrv	tūrv	спасать	ok			3	спасать:V:3:30.27			
 493	at	at	протянутая	ok			3	протянуть:V:3:76.93			
 495	dakṣ	dakṣ	в силе	ok	phrase		4	сила:S:4:706.05			
@@ -486,7 +486,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 504	khel	khel	игры	ok			4	игра:S:4:157.56			
 505	kṣad	kṣad	отдавший	ok			4	отдать:V:4:172.37			
 508	niṃs	niṃs	целовать	ok			3	целовать:V:3:59.12			
-509	pruth	pruth	Храпением прогоняя	flag	phrase,rare,soft_rare		1	храпение:S:1:0.44 прогонять:V:2:4.51	храпеть	5.82	2
+509	pruth	pruth	храпеть	flag	soft_rare		2	храпеть:V:2:5.82			
 510	pruṣ	pruṣ	кропить	flag	soft_rare		2	кропить:V:2:1.11			
 511	1 pī / 2 pī	pī	идти	ok			5	идти:V:5:1088.38			
 513	tak	tak	кинуться	ok			3	кинуться:V:3:32.19			
@@ -497,7 +497,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 518	mīl	mīl	закрыл глаза	ok	phrase		4	закрыть:V:4:125.43 глаз:S:4:998.81			
 520	psā	psā	истреблять	flag	soft_rare		2	истреблять:V:2:6.63			
 521	rup	rup	погубить	ok			3	погубить:V:3:21.51			
-522	tij	tij	заострять	flag	rare		1	заострять:V:1:0.69			
+522	tij	tij	точить	flag	soft_rare		2	точить:V:2:6.15			
 523	ār	ār	приведут в возбуждение	ok	phrase		3	привести:V:4:197.73 возбуждение:S:3:22.19			
 524	śruṣ	śruṣ	слушаться	ok			3	слушаться:V:3:17.36			
 525	śvit	śvit	белеть	ok			3	белеть:V:3:12.09			
@@ -547,7 +547,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 586	yeṣ	yeṣ	клокочущий	flag	soft_rare		2	клокотать:V:2:4.20			
 587	śas	śas	наставление	ok			3	наставление:S:3:14.91			
 589	śriṣ	śriṣ	прикрепить	ok			3	прикрепить:V:3:10.73			
-590	śuj	śuj	разбухать	flag	rare		1	разбухать:V:1:0.74			
+590	śuj	śuj	набухать	flag	soft_rare		2	набухать:V:2:1.94			
 591	bhrī	bhrī	ранить	ok			3	ранить:V:3:37.65			
 592	bhuraj	bhuraj	готовить	ok			3	готовить:V:3:70.15			
 593	bhyas	bhyas	упражняться	flag	soft_rare		2	упражняться:V:2:5.39			
@@ -556,7 +556,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 598	hūrch	hūrch	страдать	ok			3	страдать:V:3:71.90			
 599	iradh	iradh	стремятся покорить	ok	phrase		3	стремиться:V:3:84.36 покорить:V:3:11.60			
 600	jri	jri	охват	flag	soft_rare		2	охват:S:2:3.85			
-604	khud	khud	вталкивать	flag	rare		1	вталкивать:V:1:0.43			
+604	khud	khud	вставлять	flag	soft_rare		2	вставлять:V:2:9.55			
 605	kū	kū	где	ok			5	где:ADV:5:1166.88			
 606	kṣā	kṣā	земля	ok			4	земля:S:4:650.73			
 608	mrad	mrad	смягчить	flag	soft_rare		2	смягчить:V:2:8.36			

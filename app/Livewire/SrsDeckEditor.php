@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Component;
+use Livewire\WithoutUrlPagination;
+use Livewire\WithPagination;
 
 /**
  * Student private-deck authoring (Wave 2, H1487). Create/rename private decks,
@@ -20,6 +22,12 @@ use Livewire\Component;
  */
 class SrsDeckEditor extends Component
 {
+    use WithoutUrlPagination, WithPagination;
+
+    private const CARDS_PER_PAGE = 100;
+
+    private const CARDS_PAGE = 'cardsPage';
+
     /** Path segments reserved under /dvaram/koloda/{slug} (static routes). */
     private const RESERVED_SLUGS = ['stats', 'decks'];
 
@@ -57,6 +65,7 @@ class SrsDeckEditor extends Component
         }
 
         $this->syncEditSlugFromCurrentDeck();
+        $this->resetPage(self::CARDS_PAGE);
     }
 
     private function ownedDecksQuery()
@@ -72,11 +81,14 @@ class SrsDeckEditor extends Component
         abort_unless($this->ownedDecksQuery()->whereKey($deckId)->exists(), 403);
         $this->deckId = $deckId;
         $this->syncEditSlugFromCurrentDeck();
+        $this->resetPage(self::CARDS_PAGE);
         $this->clearFlash();
     }
 
     public function updatedDeckId(mixed $value): void
     {
+        $this->resetPage(self::CARDS_PAGE);
+
         if ($value === null || $value === '') {
             $this->editSlug = '';
 
@@ -120,6 +132,7 @@ class SrsDeckEditor extends Component
         $this->newDeckName = '';
         $this->deckId = $deck->id;
         $this->editSlug = (string) $deck->slug;
+        $this->resetPage(self::CARDS_PAGE);
         $this->message = 'Колода создана.';
     }
 
@@ -180,6 +193,7 @@ class SrsDeckEditor extends Component
         $deck->delete();
         $this->deckId = $this->ownedDecksQuery()->value('id');
         $this->syncEditSlugFromCurrentDeck();
+        $this->resetPage(self::CARDS_PAGE);
         $this->message = 'Колода удалена.';
     }
 
@@ -228,6 +242,7 @@ class SrsDeckEditor extends Component
         $this->cardIast = '';
         $this->cardCyrillic = '';
         $this->cardTranslation = '';
+        $this->resetPage(self::CARDS_PAGE);
         $this->message = 'Карточка добавлена.';
     }
 
@@ -246,13 +261,18 @@ class SrsDeckEditor extends Component
 
         DB::transaction(function () use ($lines, $deck, &$created): void {
             foreach ($lines as $line) {
-                $line = trim($line);
-                if ($line === '' || str_starts_with($line, '#')) {
+                $content = ltrim($line);
+                if ($content === '' || str_starts_with($content, '#')) {
                     continue;
                 }
 
-                $parts = preg_split('/\t|\s*\|\s*|\s*;\s*/', $line) ?: [];
-                $parts = array_values(array_filter(array_map('trim', $parts), fn (string $p): bool => $p !== ''));
+                // Preserve column positions and delimiters inside the translation.
+                $delimiter = match (true) {
+                    str_contains($line, "\t") => "\t",
+                    str_contains($line, '|') => '|',
+                    default => ';',
+                };
+                $parts = array_map('trim', explode($delimiter, $line));
                 if (count($parts) < 2) {
                     continue;
                 }
@@ -278,7 +298,8 @@ class SrsDeckEditor extends Component
                     ],
                 };
 
-                if ($fields['translation'] === '') {
+                $hasFront = $fields['devanagari'] !== '' || $fields['iast'] !== '' || $fields['cyrillic'] !== '';
+                if (! $hasFront || $fields['translation'] === '') {
                     continue;
                 }
 
@@ -292,6 +313,9 @@ class SrsDeckEditor extends Component
         });
 
         $this->pasteBulk = '';
+        if ($created > 0) {
+            $this->resetPage(self::CARDS_PAGE);
+        }
         $this->message = "Вставлено карточек: {$created}.";
     }
 
@@ -307,6 +331,14 @@ class SrsDeckEditor extends Component
             ->where('deck_id', $deck->id)
             ->whereKey($cardId)
             ->delete();
+
+        $page = $this->getPage(self::CARDS_PAGE);
+        if ($page > 1) {
+            $lastPage = max(1, (int) ceil($deck->cards()->count() / self::CARDS_PER_PAGE));
+            if ($page > $lastPage) {
+                $this->setPage($lastPage, self::CARDS_PAGE);
+            }
+        }
 
         $this->message = 'Карточка удалена.';
     }
@@ -330,9 +362,7 @@ class SrsDeckEditor extends Component
     {
         $decks = $this->ownedDecksQuery()->withCount('cards')->get();
         $deck = $this->currentOwnedDeck();
-        $cards = $deck
-            ? $deck->cards()->orderByDesc('id')->limit(100)->get()
-            : collect();
+        $cards = $deck?->cards()->orderByDesc('id')->paginate(self::CARDS_PER_PAGE, ['*'], self::CARDS_PAGE);
 
         return view('livewire.srs-deck-editor', [
             'decks' => $decks,

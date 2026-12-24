@@ -15,8 +15,10 @@ use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use ReflectionMethod;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class TeacherLoadReportTest extends TestCase
@@ -156,6 +158,47 @@ class TeacherLoadReportTest extends TestCase
             ->assertSee('Грамматика');
     }
 
+    public function test_teacher_load_table_reuses_groups_for_the_count_and_directions(): void
+    {
+        Http::preventStrayRequests();
+        $this->seedScenario();
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $response = $this->get(TeacherLoadPage::getUrl(panel: 'admin'))->assertOk();
+            $queries = DB::getQueryLog();
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        $page = new Crawler($response->getContent());
+        $rows = [];
+        foreach ($page->filter('table tr') as $row) {
+            $record = new Crawler($row);
+            if ($record->filter('td.fi-table-cell-name')->count() !== 1) {
+                continue;
+            }
+
+            $rows[$record->filter('td.fi-table-cell-name')->text()] = [
+                $record->filter('td.fi-table-cell-groups-led-count')->text(),
+                $record->filter('td.fi-table-cell-directions')->text(),
+            ];
+        }
+        $this->assertSame('2', $rows['Teacher A'][0]);
+        $this->assertStringContainsString('Грамматика', $rows['Teacher A'][1]);
+        $this->assertStringContainsString('Ведийская литература', $rows['Teacher A'][1]);
+        $this->assertSame(['1', 'Грамматика'], $rows['Teacher B']);
+
+        $groupReads = array_filter($queries, static function (array $query): bool {
+            $sql = strtolower(str_replace(['"', chr(96)], '', $query['query']));
+
+            return str_starts_with($sql, 'select * from groups where exists');
+        });
+        $this->assertCount(2, $groupReads);
+    }
+
     /** @test */
     public function teacher_role_sees_only_their_own_row(): void
     {
@@ -169,5 +212,42 @@ class TeacherLoadReportTest extends TestCase
             ->assertOk()
             ->assertSee('Teacher A')
             ->assertDontSee('Teacher B');
+    }
+
+    public function test_direction_filter_matches_directions_shown_for_shared_groups(): void
+    {
+        $grammar = Category::factory()->create(['name' => 'Грамматика', 'sort_order' => 1]);
+        $vedic = Category::factory()->create(['name' => 'Ведийская литература', 'sort_order' => 2]);
+        $teacher = static fn (string $id): Teacher => Teacher::create([
+            'name' => 'Teacher '.$id,
+            'email' => $id.'@example.test',
+        ]);
+        $a = $teacher('a');
+        $b = $teacher('b');
+        $co = $teacher('co');
+        $ungrouped = $teacher('ungrouped');
+
+        $courseA = Course::factory()->create(['teacher_id' => $a->id]);
+        $courseA->categories()->attach($grammar);
+        $courseB = Course::factory()->create(['teacher_id' => $b->id]);
+        $courseB->categories()->attach($vedic);
+        $courseB->teachers()->attach($co);
+        Group::factory()->create()->courses()->attach([$courseA->id, $courseB->id]);
+        Course::factory()->create(['teacher_id' => $ungrouped->id])->categories()->attach($vedic);
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+
+        $page = Livewire::test(TeacherLoadPage::class)
+            ->assertCountTableRecords(4)
+            ->filterTable('direction', $vedic->id)
+            ->assertCanSeeTableRecords([$a, $b, $co])
+            ->assertCanNotSeeTableRecords([$ungrouped])
+            ->assertCountTableRecords(3);
+
+        $page->filterTable('direction', $grammar->id)
+            ->assertCanSeeTableRecords([$a, $b, $co])
+            ->assertCanNotSeeTableRecords([$ungrouped])
+            ->assertCountTableRecords(3);
     }
 }

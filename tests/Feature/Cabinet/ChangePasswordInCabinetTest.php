@@ -35,7 +35,7 @@ class ChangePasswordInCabinetTest extends TestCase
         config(['features.cabinet_hybrid' => $hybrid]);
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get(route('student.dashboard'))
+        $html = $this->actingAs($user)->get(route('student.dashboard'))
             ->assertOk()
             ->assertSee('Сменить пароль')
             ->assertSee('open-change-password', false)
@@ -43,7 +43,19 @@ class ChangePasswordInCabinetTest extends TestCase
             ->assertSee(route('student.password.update'), false)
             ->assertSee(route('student.password.email-link'), false)
             // Гостевая страница вошедшему недоступна — ссылки на неё в кабинете быть не должно.
-            ->assertDontSee(route('password.request'), false);
+            ->assertDontSee(route('password.request'), false)
+            ->getContent();
+
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+        $xpath = new \DOMXPath($dom);
+        $close = $xpath->query('//*[@data-change-password-modal]//button[@type="button"]');
+        $this->assertCount(1, $close);
+        $this->assertSame('Закрыть окно смены пароля', $close->item(0)->getAttribute('aria-label'));
+        $this->assertSame('open = false', $close->item(0)->getAttribute('x-on:click'));
+        $icon = $xpath->query('./i', $close->item(0));
+        $this->assertCount(1, $icon);
+        $this->assertSame('true', $icon->item(0)->getAttribute('aria-hidden'));
     }
 
     public function test_guest_forgot_password_page_bounces_a_logged_in_student(): void

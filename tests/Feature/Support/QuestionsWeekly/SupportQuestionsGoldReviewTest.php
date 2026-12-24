@@ -18,6 +18,7 @@ use App\Services\SupportQuestions\GoldReviewService;
 use App\Services\SupportQuestions\QuestionMessageClassifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -34,22 +35,26 @@ class SupportQuestionsGoldReviewTest extends TestCase
 
     private const PAGE = '/admin/telegram-support/support-questions-gold-review';
 
+    private string $originalStoragePath;
+
+    private string $reviewStoragePath;
+
     protected function setUp(): void
     {
         parent::setUp();
         CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-10-02 12:00:00', 'Europe/Moscow'));
-        if (! is_dir(storage_path('app/support-questions'))) {
-            mkdir(storage_path('app/support-questions'), 0775, true);
-        }
+        // GoldReviewService uses storage_path() itself; isolate the whole path for this test.
+        $this->originalStoragePath = storage_path();
+        $this->reviewStoragePath = storage_path('framework/testing/gold-review-'.bin2hex(random_bytes(16)));
+        mkdir($this->reviewStoragePath.'/app/support-questions', 0700, true);
+        $this->app->useStoragePath($this->reviewStoragePath);
     }
 
     protected function tearDown(): void
     {
-        foreach (glob(storage_path('app/support-questions/gold-freeze-*.tsv')) ?: [] as $leftover) {
-            @unlink($leftover);
-        }
-        foreach (glob(storage_path('app/support-questions/gold-*.tsv')) ?: [] as $leftover) {
-            @unlink($leftover);
+        if (isset($this->reviewStoragePath)) {
+            $this->app->useStoragePath($this->originalStoragePath);
+            File::deleteDirectory($this->reviewStoragePath);
         }
         CarbonImmutable::setTestNow();
         parent::tearDown();

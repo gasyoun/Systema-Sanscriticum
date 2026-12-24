@@ -43,6 +43,7 @@
                 </div>
             </div>
 
+            @php($comparison = $this->comparison)
             <div class="sqw-grid">
                 @foreach ([
                     'student' => 'Подтверждённые студенты',
@@ -51,6 +52,7 @@
                     'unknown' => 'Неопознанные отправители',
                 ] as $populationCode => $populationTitle)
                     @php($population = $payload['populations'][$populationCode] ?? null)
+                    @php($showDelta = ($comparison['ready'] ?? false) && in_array($populationCode, ['student', 'enquiry'], true))
                     @if ($population === null) @continue @endif
                     <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-gray-900">
                         <div class="text-sm font-semibold text-gray-950 dark:text-white">{{ $populationTitle }}</div>
@@ -66,7 +68,7 @@
                                     <tr class="text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
                                         <th class="py-1 pr-2">Категория</th>
                                         <th class="py-1 pr-2 text-right">Счёт</th>
-                                        @if ($this->comparison && ($populationCode === 'student' || $populationCode === 'enquiry'))
+                                        @if ($showDelta)
                                             <th class="py-1 text-right">Δ пред. нед.</th>
                                         @endif
                                     </tr>
@@ -74,12 +76,12 @@
                                 <tbody class="divide-y divide-gray-100 dark:divide-white/5">
                                     @foreach (\App\Services\SupportQuestions\QuestionMessageClassifier::CATEGORY_ORDER as $category)
                                         @php($count = $population['by_category'][$category] ?? 0)
-                                        @if ($count === 0 && ($this->comparison === null)) @continue @endif
+                                        @if ($count === 0 && ($comparison === null)) @continue @endif
                                         <tr class="text-gray-700 dark:text-gray-200">
                                             <td class="py-1 pr-2">{{ $category }} · {{ \App\Services\SupportQuestions\QuestionMessageClassifier::CATEGORY_TITLES[$category] }}</td>
                                             <td class="py-1 pr-2 text-right font-medium">{{ $count }}</td>
-                                            @if ($this->comparison && ($populationCode === 'student' || $populationCode === 'enquiry'))
-                                                @php($delta = $this->comparison['deltas'][$category] ?? null)
+                                            @if ($showDelta)
+                                                @php($delta = $comparison['deltas'][$populationCode][$category] ?? null)
                                                 <td class="py-1 text-right {{ $delta && $delta['change'] > 0 ? 'text-red-500' : ($delta && $delta['change'] < 0 ? 'text-emerald-500' : '') }}">
                                                     @if ($delta)
                                                         {{ $delta['change'] > 0 ? '+' : '' }}{{ $delta['change'] }}
@@ -94,7 +96,7 @@
                                     <tr class="text-gray-400">
                                         <td class="py-1 pr-2">неклассифицированные</td>
                                         <td class="py-1 pr-2 text-right">{{ $population['unclassified'] }}</td>
-                                        @if ($this->comparison && ($populationCode === 'student' || $populationCode === 'enquiry'))<td></td>@endif
+                                        @if ($showDelta)<td></td>@endif
                                     </tr>
                                 </tbody>
                             </table>
@@ -108,7 +110,6 @@
                 @endforeach
             </div>
 
-            @php($comparison = $this->comparison)
             <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-gray-900">
                 <div class="text-sm font-semibold text-gray-950 dark:text-white">Сравнение с предыдущей неделей</div>
                 @if ($comparison === null)

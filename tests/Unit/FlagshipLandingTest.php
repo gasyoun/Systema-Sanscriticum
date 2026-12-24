@@ -51,6 +51,7 @@ class FlagshipLandingTest extends TestCase
     public function test_empty_row_gets_six_faqs_and_no_invented_2026_buhler_start(): void
     {
         $teacher = Teacher::factory()->create(['name' => 'Гасунс Марцис Юрьевич', 'bio' => null]);
+        config(['flagship_landing.teacher_bio_teacher_id' => $teacher->id]);
         $course = Course::factory()->create([
             'slug' => 'grammatika-po-biulleru-gr27',
             'title' => 'Грамматика по Бюллеру гр.27',
@@ -74,6 +75,7 @@ class FlagshipLandingTest extends TestCase
     public function test_filled_teacher_bio_is_not_replaced(): void
     {
         $teacher = Teacher::factory()->create(['name' => 'Гасунс', 'bio' => '<p>Уже есть.</p>']);
+        config(['flagship_landing.teacher_bio_teacher_id' => $teacher->id]);
         $course = Course::factory()->create([
             'slug' => 'start-chteniya',
             'title' => 'Старт чтения',

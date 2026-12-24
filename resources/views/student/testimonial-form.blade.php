@@ -47,8 +47,8 @@
                     @error('body') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                 </div>
 
-                <div>
-                    <span class="block text-sm font-bold text-gray-700 mb-1">Оценка <span class="font-normal text-gray-400">(необязательно)</span></span>
+                <fieldset class="min-w-0">
+                    <legend class="block w-full text-sm font-bold text-gray-700 mb-1">Оценка <span class="font-normal text-gray-400">(необязательно)</span></legend>
                     <div class="flex gap-4">
                         @for ($i = 1; $i <= 5; $i++)
                             <label class="inline-flex items-center gap-1 text-sm text-gray-700">
@@ -59,7 +59,7 @@
                         @endfor
                     </div>
                     @error('rating') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
-                </div>
+                </fieldset>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -151,21 +151,31 @@
             return file || null;
         }
 
+        const previewUrls = new WeakMap();
+        function updatePreview(preview, file) {
+            const previous = previewUrls.get(preview);
+            if (previous) URL.revokeObjectURL(previous);
+            previewUrls.delete(preview);
+            preview.classList.toggle('hidden', !file);
+            if (file) {
+                const url = URL.createObjectURL(file);
+                previewUrls.set(preview, url);
+                preview.src = url;
+            } else {
+                preview.removeAttribute('src');
+            }
+        }
+
         const avatar = document.getElementById('avatar');
         const avatarPreview = document.getElementById('avatar-preview');
         avatar.addEventListener('change', function () {
-            const file = check(avatar);
-            avatarPreview.classList.toggle('hidden', !file);
-            if (file) avatarPreview.src = URL.createObjectURL(file);
+            updatePreview(avatarPreview, check(avatar));
         });
 
         const video = document.getElementById('video');
         const videoPreview = document.getElementById('video-preview');
         video.addEventListener('change', function () {
-            const file = check(video);
-            videoPreview.classList.toggle('hidden', !file);
-            if (file) videoPreview.src = URL.createObjectURL(file);
-            else videoPreview.removeAttribute('src');
+            updatePreview(videoPreview, check(video));
         });
 
         form.addEventListener('submit', function () {
