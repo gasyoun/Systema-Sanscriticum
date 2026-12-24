@@ -23,7 +23,9 @@ use Filament\Tables\Table;
 use FilamentTiptapEditor\TiptapEditor;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class LessonResource extends Resource
@@ -726,5 +728,64 @@ class LessonResource extends Resource
         $base = Str::slug(pathinfo($original, PATHINFO_FILENAME)) ?: 'file';
 
         return $base.'-'.uniqid().($ext !== '' ? '.'.$ext : '');
+    }
+
+    /**
+     * FileUpload сохраняет уже лежащий путь строкой, а правило поля проверяет
+     * только новую загрузку. Поэтому чужой путь отсекается до сохранения.
+     * Новый файл приходит TemporaryUploadedFile и проходит. Уже лежащий на
+     * этом уроке путь можно оставить, включая ссылку опубликованной лекции.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function assertOwnedStoredFiles(?Lesson $record, array $data): void
+    {
+        $messages = [];
+
+        foreach (['transcript_file', 'attachments', 'homework_attachments'] as $field) {
+            if (! array_key_exists($field, $data)) {
+                continue;
+            }
+
+            $owned = self::storedPaths($record?->getAttribute($field));
+
+            foreach (Arr::wrap($data[$field]) as $item) {
+                if ($item instanceof TemporaryUploadedFile || $item === null || $item === '') {
+                    continue;
+                }
+
+                if (is_array($item)) {
+                    $item = $item['path'] ?? $item['name'] ?? null;
+                }
+
+                if (! is_string($item) || ! in_array($item, $owned, true)) {
+                    $messages['data.'.$field] = 'Можно оставить только файл, уже сохранённый у этого урока, или загрузить новый.';
+
+                    break;
+                }
+            }
+        }
+
+        if ($messages !== []) {
+            throw ValidationException::withMessages($messages);
+        }
+    }
+
+    /** @return list<string> */
+    private static function storedPaths(mixed $value): array
+    {
+        $paths = [];
+
+        foreach (Arr::wrap($value) as $item) {
+            if (is_array($item)) {
+                $item = $item['path'] ?? $item['name'] ?? null;
+            }
+
+            if (is_string($item) && $item !== '') {
+                $paths[] = $item;
+            }
+        }
+
+        return $paths;
     }
 }
