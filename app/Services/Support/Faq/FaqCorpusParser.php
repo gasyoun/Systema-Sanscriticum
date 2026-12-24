@@ -15,7 +15,7 @@ final class FaqCorpusParser
     // Cache namespace and schema version, not a credential.
     private const CACHE_NAMESPACE = 'support.faq_rag.chunks';
 
-    private const CACHE_VERSION = 2;
+    private const CACHE_VERSION = 3;
 
     private const CACHE_TTL = 600;
 
@@ -98,7 +98,7 @@ final class FaqCorpusParser
 
             $body = trim(implode("\n", $bodyLines));
             // Skip empty / header-only blocks
-            if ($body === '' && $h3 === null) {
+            if ($body === '') {
                 $bodyLines = [];
 
                 return;
