@@ -31,7 +31,7 @@
         <div class="max-w-3xl mx-auto relative">
             <ol class="space-y-6 md:space-y-7 overflow-hidden transition-all duration-500">
                 @foreach($items as $index => $item)
-                    <li class="flex gap-4 md:gap-5" @if($index >= $collapsedCount) x-show="expanded" x-cloak @endif>
+                    <li class="flex gap-4 md:gap-5" @if($index >= $collapsedCount) x-show="expanded" @endif>
                         <span class="flex-shrink-0 flex items-center justify-center w-9 h-9 md:w-10 md:h-10 rounded-full bg-orange-50 text-brand font-extrabold text-sm md:text-base">
                             {{ $index + 1 }}
                         </span>
@@ -43,7 +43,7 @@
             </ol>
 
             @if($items->count() > $collapsedCount)
-                <div class="relative mt-6 text-center">
+                <div class="relative mt-6 text-center" x-cloak>
                     <button type="button"
                             @click="expanded = !expanded"
                             class="inline-flex items-center gap-2 px-6 py-3 rounded-full font-bold text-brand border-2 border-brand hover:bg-brand hover:text-white transition-colors">

@@ -40,6 +40,20 @@ final class ExerciseChoiceShapeTest extends TestCase
         ]), false));
     }
 
+    public function test_multiple_choice_requires_the_answer_and_an_alternative(): void
+    {
+        $validator = new ExerciseValidator;
+        $payload = $this->payload();
+
+        $this->assertSame(['answer_not_in_choices'], $validator->errors(array_replace($payload, [
+            'choices' => ['vṛddhi', 'śūnya'],
+        ]), false));
+
+        $this->assertSame(['choices_min'], $validator->errors(array_replace($payload, [
+            'choices' => [" GUN\u{0323}A "],
+        ]), false));
+    }
+
     private function payload(): array
     {
         return [
