@@ -95,6 +95,26 @@ class CourseStageQuizTest extends TestCase
             ->assertSee('Деванагари');
     }
 
+    public function test_quiz_identifies_an_older_higher_score_as_the_best_attempt(): void
+    {
+        foreach ([2, 1] as $score) {
+            CourseQuizAttempt::create([
+                'user_id' => $this->user->id,
+                'course_quiz_id' => $this->quiz->id,
+                'score' => $score,
+                'total' => 2,
+                'passed' => $score === 2,
+                'answers' => [],
+            ]);
+        }
+
+        $this->actingAs($this->user)
+            ->get(route('student.course.quiz', [$this->course->slug, 1]))
+            ->assertOk()
+            ->assertSee('Лучшая попытка: 2 из 2')
+            ->assertDontSee('Прошлая попытка');
+    }
+
     /** @test */
     public function missing_or_inactive_quiz_404s(): void
     {

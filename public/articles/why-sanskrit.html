@@ -223,19 +223,24 @@
             padding: 60px 24px 80px;
             display: grid;
             grid-template-columns: 1fr 280px;
+            grid-template-areas: "article toc";
             gap: 60px;
             align-items: start;
         }
-        @media (max-width: 900px) {
-            .article-layout { grid-template-columns: 1fr; }
-            .article-sidebar { display: none; }
-        }
-
         /* ========== SIDEBAR ========== */
         .article-sidebar {
+            grid-area: toc;
             position: sticky;
             top: 88px;
         }
+        @media (max-width: 900px) {
+            .article-layout {
+                grid-template-columns: 1fr;
+                grid-template-areas: "toc" "article";
+            }
+            .article-sidebar { position: static; }
+        }
+
         .toc-card {
             background: var(--bg-card);
             border: 1px solid var(--border);
@@ -295,7 +300,7 @@
         }
 
         /* ========== ARTICLE CONTENT ========== */
-        .article-body { min-width: 0; }
+        .article-body { grid-area: article; min-width: 0; }
 
         /* Intro block */
         .article-intro {
@@ -701,12 +706,12 @@
         }
 
         /* ========== FADE-IN ANIMATION ========== */
-        .fade-in {
+        .reveal-ready .fade-in {
             opacity: 0;
             transform: translateY(20px);
             transition: opacity .6s ease, transform .6s ease;
         }
-        .fade-in.visible {
+        .reveal-ready .fade-in.visible {
             opacity: 1;
             transform: translateY(0);
         }
@@ -760,6 +765,20 @@
 
 <!-- ===== MAIN LAYOUT ===== -->
 <div class="article-layout">
+
+    <!-- TABLE OF CONTENTS -->
+    <nav class="article-sidebar" aria-labelledby="article-toc-title">
+        <div class="toc-card">
+            <div class="toc-card__title" id="article-toc-title">Содержание</div>
+            <ul class="toc-list">
+                <li><a href="#s1" class="active"><span class="toc-list__number">1</span>Тренажёр для мозга</a></li>
+                <li><a href="#s2"><span class="toc-list__number">2</span>Ключ к подсознанию</a></li>
+                <li><a href="#s3"><span class="toc-list__number">3</span>Машина времени</a></li>
+                <li><a href="#s4"><span class="toc-list__number">4</span>Путешествие к «Я»</a></li>
+                <li><a href="#s5"><span class="toc-list__number">?</span>Частые вопросы</a></li>
+            </ul>
+        </div>
+    </nav>
 
     <!-- ARTICLE BODY -->
     <main class="article-body">
@@ -1237,20 +1256,6 @@
 
     </main><!-- /article-body -->
 
-    <!-- SIDEBAR -->
-    <aside class="article-sidebar">
-        <div class="toc-card">
-            <div class="toc-card__title">Содержание</div>
-            <ul class="toc-list">
-                <li><a href="#s1" class="active"><span class="toc-list__number">1</span>Тренажёр для мозга</a></li>
-                <li><a href="#s2"><span class="toc-list__number">2</span>Ключ к подсознанию</a></li>
-                <li><a href="#s3"><span class="toc-list__number">3</span>Машина времени</a></li>
-                <li><a href="#s4"><span class="toc-list__number">4</span>Путешествие к «Я»</a></li>
-                <li><a href="#s5"><span class="toc-list__number">?</span>Частые вопросы</a></li>
-            </ul>
-        </div>
-    </aside>
-
 </div><!-- /article-layout -->
 
 <!-- ===== FOOTER ===== -->
@@ -1275,15 +1280,18 @@
     });
 
     // Fade-in on scroll
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(el => {
-            if (el.isIntersecting) {
-                el.target.classList.add('visible');
-                observer.unobserve(el.target);
-            }
-        });
-    }, { threshold: 0.1 });
-    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+    if (typeof IntersectionObserver === 'function') {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(el => {
+                if (el.isIntersecting) {
+                    el.target.classList.add('visible');
+                    observer.unobserve(el.target);
+                }
+            });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+        document.documentElement.classList.add('reveal-ready');
+    }
 
     // Active TOC link
     const sections = document.querySelectorAll('.article-section[id]');

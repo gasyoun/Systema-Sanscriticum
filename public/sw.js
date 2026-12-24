@@ -2,7 +2,8 @@
  * Network-first for navigations; offline.html fallback when the network fails.
  * Precaches only the static shell — never HTML authenticated pages.
  */
-const CACHE = 'ors-cabinet-shell-v1';
+// Retire the v2 shell, which may contain cached temporary errors.
+const CACHE = 'ors-cabinet-shell-v3';
 const SHELL = [
   '/offline.html',
   '/manifest.webmanifest',
@@ -52,9 +53,12 @@ self.addEventListener('fetch', (event) => {
   if (SHELL.includes(url.pathname)) {
     event.respondWith(
       caches.match(req, { cacheName: CACHE }).then((hit) => hit || fetch(req).then((res) => {
+        // A temporary 4xx/5xx must not poison future cache-first requests.
+        if (!res.ok) return res;
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
-        return res;
+        return caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {
+          // A cache write failure must not discard a valid network response.
+        }).then(() => res);
       }))
     );
   }

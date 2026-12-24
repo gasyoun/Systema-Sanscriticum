@@ -59,7 +59,7 @@ class DevanagariBoardPersistenceTest extends TestCase
                     'points' => [[0, 0], [25, 25], [50, 0]],
                 ],
             ],
-            'appState' => ['viewBackgroundColor' => '#ffffff'],
+            'appState' => ['viewBackgroundColor' => '#fff4d8', 'unrelatedPreference' => 'synthetic-only'],
         ];
 
         // Сессия 1: рисуем и сохраняем.
@@ -84,6 +84,7 @@ class DevanagariBoardPersistenceTest extends TestCase
         $payload = $load->json();
         $this->assertNotNull($payload['scene']);
         $this->assertSame('draw', $payload['scene']['elements'][0]['type']);
+        $this->assertSame(['viewBackgroundColor' => '#fff4d8'], $payload['scene']['appState']);
         $this->assertSame($this->lesson->id, $payload['lesson']['id']);
     }
 

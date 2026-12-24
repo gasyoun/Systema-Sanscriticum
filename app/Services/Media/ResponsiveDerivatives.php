@@ -100,6 +100,17 @@ final class ResponsiveDerivatives
         }
 
         $fs = $this->disk();
+        $sourceHost = parse_url($src, PHP_URL_HOST);
+        if (is_string($sourceHost)) {
+            $localHosts = array_filter(array_map(
+                fn ($url) => parse_url((string) $url, PHP_URL_HOST),
+                [$fs->url($path), config('app.url'), config('app.asset_url'), asset('storage/'.$path)],
+            ), 'is_string');
+            if (! in_array(strtolower($sourceHost), array_map('strtolower', $localHosts), true)) {
+                return null;
+            }
+        }
+
         $dir = trim((string) pathinfo($path, PATHINFO_DIRNAME), '.');
         $stem = (string) pathinfo($path, PATHINFO_FILENAME);
         $cacheKey = $this->diskRoot($fs).'|'.$dir.'|'.$stem.'|'.($widths === null ? '*' : implode(',', $widths));

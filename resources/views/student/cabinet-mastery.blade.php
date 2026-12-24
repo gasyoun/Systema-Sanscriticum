@@ -31,20 +31,21 @@
             @csrf
             @foreach ($questions as $index => $question)
                 @php($qid = $question['id'])
-                <fieldset>
+                <fieldset @if($errors->has('answers.'.$qid)) aria-describedby="mastery-error-{{ $qid }}" @endif>
                     <legend class="font-extrabold text-gray-900">{{ $index + 1 }}. {{ $question['prompt'] }}</legend>
                     <div class="mt-3 space-y-2">
                         @foreach ($question['options'] as $key => $label)
                             <label class="flex items-start gap-2 text-gray-700 cursor-pointer">
-                                <input type="radio" name="answers[{{ $qid }}]" value="{{ $key }}"
+                                <input type="radio" name="answers[{{ $qid }}]" value="{{ $key }}" required
+                                       @if($errors->has('answers.'.$qid)) aria-invalid="true" @endif
                                        class="mt-1"
-                                       @checked(($answers[$qid] ?? '') === $key)>
+                                       @checked(($result ? ($answers[$qid] ?? '') : old('answers.'.$qid, $answers[$qid] ?? '')) === $key)>
                                 <span>{{ $label }}</span>
                             </label>
                         @endforeach
                     </div>
                     @error('answers.'.$qid)
-                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        <p id="mastery-error-{{ $qid }}" class="mt-2 text-sm text-red-600">{{ $message }}</p>
                     @enderror
                     @if ($result)
                         @foreach ($result['details'] as $row)

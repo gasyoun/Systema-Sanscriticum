@@ -39,23 +39,30 @@
             </div>
         </div>
 
-        <form method="GET" action="{{ route('student.lesson-first') }}" class="bg-white rounded-xl border border-gray-200 p-4 flex flex-col sm:flex-row gap-3">
-            <input
-                type="text"
-                name="q"
-                value="{{ $q }}"
-                placeholder="Поиск по теме, правилу, автору или локусу..."
-                class="flex-1 rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
-            />
-            <select name="lesson" class="rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                <option value="">Все уроки ({{ count($allLessons) }})</option>
-                @foreach($allLessons as $opt)
-                    <option value="{{ $opt['lesson'] }}" @selected($selectedLesson === $opt['lesson'])>
-                        Урок {{ $opt['lesson'] }} — {{ \Illuminate\Support\Str::limit($opt['title'], 55) }}
-                    </option>
-                @endforeach
-            </select>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">
+        <form method="GET" action="{{ route('student.lesson-first') }}" class="bg-white rounded-xl border border-gray-200 p-4 flex flex-col sm:flex-row sm:items-end gap-3">
+            <div class="min-w-0 flex-1">
+                <label for="lesson-first-search" class="block mb-1 text-sm font-medium text-gray-700">Поиск по теме, правилу, автору или локусу</label>
+                <input
+                    id="lesson-first-search"
+                    type="text"
+                    name="q"
+                    value="{{ $q }}"
+                    placeholder="Поиск по теме, правилу, автору или локусу..."
+                    class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                />
+            </div>
+            <div class="min-w-0 sm:w-56">
+                <label for="lesson-first-lesson" class="block mb-1 text-sm font-medium text-gray-700">Урок</label>
+                <select id="lesson-first-lesson" name="lesson" class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    <option value="">Все уроки ({{ count($allLessons) }})</option>
+                    @foreach($allLessons as $opt)
+                        <option value="{{ $opt['lesson'] }}" @selected($selectedLesson === $opt['lesson'])>
+                            Урок {{ $opt['lesson'] }} — {{ \Illuminate\Support\Str::limit($opt['title'], 55) }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <button type="submit" class="shrink-0 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">
                 Найти
             </button>
         </form>

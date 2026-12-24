@@ -61,6 +61,9 @@ final class TeacherVacation
      */
     public static function teachersOf(Group $group): Collection
     {
+        // Batch primary teachers; preserve the existing co-teacher traversal order.
+        $group->loadMissing('courses.teacher');
+
         return $group->courses
             ->flatMap(fn ($course) => $course->allTeachers())
             ->unique('id')

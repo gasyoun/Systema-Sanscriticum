@@ -14,7 +14,12 @@ use App\Models\User;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class SupportObservabilityTest extends TestCase
@@ -181,5 +186,76 @@ class SupportObservabilityTest extends TestCase
             ->assertSee('support-stale')
             ->assertSee('FLOOD_WAIT')
             ->assertSee('0.6003');
+    }
+
+    public function test_conversation_rollup_groups_channels_and_preserves_weighted_response_time_on_get(): void
+    {
+        config(['features.support_observability' => true]);
+        Http::preventStrayRequests();
+        Mail::fake();
+        Queue::fake();
+        $this->freezeTime();
+        $admin = User::factory()->create(['role' => Roles::ADMIN]);
+
+        $rows = [];
+        for ($copy = 0; $copy < 60; $copy++) {
+            foreach ([
+                [SupportDailyRollup::CHANNEL_WEB, 4, 3, false, false, 240],
+                [SupportDailyRollup::CHANNEL_TELEGRAM, 3, 1, false, false, 0],
+                [SupportDailyRollup::CHANNEL_TELEGRAM, 5, 4, false, false, 120],
+                [SupportDailyRollup::CHANNEL_TELEGRAM, 2, 0, true, true, null],
+                [SupportDailyRollup::CHANNEL_VK, 1, 0, true, false, null],
+            ] as [$channel, $incoming, $outgoing, $unanswered, $overdue, $seconds]) {
+                $rows[] = [
+                    'channel' => $channel,
+                    'conversation_date' => now()->subDays(14)->toDateString(),
+                    'incoming_count' => $incoming,
+                    'outgoing_count' => $outgoing,
+                    'is_unanswered' => $unanswered,
+                    'unresolved_after_hours' => $overdue,
+                    'first_response_seconds' => $seconds,
+                ];
+            }
+        }
+        foreach (array_chunk($rows, 100) as $chunk) {
+            DB::table('support_daily_rollups')->insert($chunk);
+        }
+        SupportDailyRollup::create([
+            'channel' => SupportDailyRollup::CHANNEL_WEB,
+            'conversation_date' => now()->subDays(15)->toDateString(),
+            'incoming_count' => 999,
+            'first_response_seconds' => 9999,
+        ]);
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            $response = $this->actingAs($admin)->get('/admin/telegram-support/support-observability');
+            $rollupReads = array_values(preg_grep(
+                '/^\s*select\b.*\bfrom\s+["\x60]?support_daily_rollups\b/is',
+                array_column(DB::getQueryLog(), 'query'),
+            ));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $response->assertOk()->assertSee('Разговоры поддержки (14 дн.)');
+        $page = new Crawler($response->getContent());
+
+        $rendered = $page->filterXPath('//table[.//th[normalize-space(.)="Канал"]]/tbody/tr')
+            ->each(fn (Crawler $row): array => $row->filter('td')->each(fn (Crawler $cell): string => $cell->text()));
+        $this->assertSame([
+            ['Кабинет', '60', '0 (0%)', '4 мин', '240', '180', '0'],
+            ['Telegram', '180', '60 (33.3%)', '1 мин', '600', '300', '60'],
+            ['ВКонтакте', '60', '60 (100%)', '—', '60', '0', '0'],
+        ], $rendered);
+
+        $this->assertSame('300', $page->filterXPath('//div[normalize-space(.)="разговоров"]/preceding-sibling::div[1]')->text());
+        $this->assertSame('120', $page->filterXPath('//div[normalize-space(.)="без ответа (40%)"]/preceding-sibling::div[1]')->text());
+        $this->assertSame('2 мин', $page->filterXPath('//div[normalize-space(.)="средний первый ответ"]/preceding-sibling::div[1]')->text());
+        $this->assertCount(1, $rollupReads);
+        $this->assertStringContainsString('group by', strtolower($rollupReads[0]));
+        Queue::assertNothingPushed();
     }
 }

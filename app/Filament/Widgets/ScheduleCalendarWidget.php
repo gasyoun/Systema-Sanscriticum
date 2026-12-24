@@ -9,6 +9,7 @@ use App\Support\Roles;
 use Filament\Forms\Form;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Saade\FilamentFullCalendar\Actions;
 use Saade\FilamentFullCalendar\Data\EventData;
 use Saade\FilamentFullCalendar\Widgets\FullCalendarWidget;
@@ -60,13 +61,20 @@ class ScheduleCalendarWidget extends FullCalendarWidget
 
     public function fetchEvents(array $info): array
     {
+        $timezone = config('app.timezone');
+        $from = Carbon::parse($info['start'], $timezone)->setTimezone($timezone);
+        $until = Carbon::parse($info['end'], $timezone)->setTimezone($timezone);
+
+        // FullCalendar's range end is exclusive. Events with no end are selected by start.
         return $this->getEloquentQuery()
-            ->where('start', '>=', $info['start'])
-            ->where('start', '<=', $info['end'])
+            ->where('start', '<', $until)
+            ->where(function (Builder $query) use ($from): void {
+                $query->where('start', '>=', $from)->orWhere('end', '>', $from);
+            })
             ->get()
             ->map(fn (Schedule $s): array => EventData::make()
                 ->id($s->id)
-                ->title($s->title)
+                ->title(blank($s->title) ? 'Событие' : $s->title)
                 ->start($s->start)
                 ->end($s->end)
                 ->backgroundColor($s->color ?: '#3788d8')

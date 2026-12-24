@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" class="scroll-smooth">
+<html lang="ru" class="motion-safe:scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -39,13 +39,32 @@
     <style>
         body { font-family: 'Montserrat', sans-serif; }
         .deva { font-family: 'Noto Serif Devanagari', 'Montserrat', serif; }
+        .slovar-skip {
+            position: fixed;
+            top: 0.75rem;
+            left: 0.75rem;
+            z-index: 100;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.5rem;
+            background: #fff;
+            color: #111827;
+            font-weight: 700;
+            transform: translateY(calc(-100% - 1rem));
+        }
+        .slovar-skip:focus {
+            transform: none;
+            outline: 2px solid #38bdf8;
+            outline-offset: 2px;
+        }
+        #slovar-content { scroll-margin-top: 5rem; }
     </style>
 </head>
 <body class="bg-gray-900 text-white min-h-screen relative overflow-x-hidden pb-20">
 
+    <a class="slovar-skip" href="#slovar-content">К содержанию</a>
     <x-public-header variant="dark" />
 
-    <main class="container mx-auto px-4 relative z-10 max-w-5xl pt-10 md:pt-14">
+    <main id="slovar-content" tabindex="-1" class="container mx-auto px-4 relative z-10 max-w-5xl pt-10 md:pt-14">
         @yield('content')
     </main>
 

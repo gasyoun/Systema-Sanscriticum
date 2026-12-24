@@ -17,8 +17,9 @@
                      :class="activeModule === {{ $index }} ? 'shadow-2xl shadow-orange-900/5 border-orange-100' : 'shadow-sm hover:shadow-md'">
                     
                     {{-- Заголовок (Кнопка) --}}
-                    <button @click="activeModule === {{ $index }} ? activeModule = null : activeModule = {{ $index }}"
-                            class="w-full flex items-center justify-between p-6 md:p-8 text-left focus:outline-none group transition-colors"
+                    <button type="button" disabled x-bind:disabled="false" @click="activeModule === {{ $index }} ? activeModule = null : activeModule = {{ $index }}"
+                            :aria-expanded="activeModule === {{ $index }} ? 'true' : 'false'"
+                            class="w-full flex items-center justify-between p-6 md:p-8 text-left group transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-600"
                             :class="activeModule === {{ $index }} ? 'bg-orange-50/30' : ''">
                         
                         <div class="flex items-center gap-5 md:gap-7">
@@ -43,9 +44,8 @@
                     </button>
 
                     {{-- Содержимое (Скрытый текст) --}}
-                    <div x-show="activeModule === {{ $index }}" 
-                         x-collapse
-                         x-cloak>
+                    <div x-show="activeModule === {{ $index }}"
+                         x-collapse>
                         <div class="px-6 md:px-8 pb-8 pt-2">
                             {{-- Внутренняя обертка для стилизации списков --}}
                             <div class="text-gray-600 text-base md:text-lg leading-relaxed

@@ -139,6 +139,103 @@ class CourseProgressTest extends TestCase
     }
 
     /** @test */
+    public function dashboard_loads_only_fields_needed_for_course_and_group_streams(): void
+    {
+        [$course, $group] = $this->stream('Проверочный курс', 'Проверочный поток');
+        $course->update(['description' => str_repeat('c', 8192)]);
+        $starts = Carbon::parse('2026-10-25 14:00:00');
+
+        foreach ([[null, $group->id], [$course->id, null]] as [$courseId, $groupId]) {
+            Schedule::create([
+                'title' => 'Проверочное занятие (#6, 25.10.26)',
+                'description' => str_repeat('s', 8192),
+                'course_id' => $courseId,
+                'group_id' => $groupId,
+                'start' => $starts,
+            ]);
+        }
+
+        $loaded = [];
+        foreach ([Schedule::class, Course::class, Group::class] as $model) {
+            $model::retrieved(static function ($row) use (&$loaded): void {
+                $name = $row->getAttribute('title') ?? $row->getAttribute('name');
+                if (is_string($name) && str_starts_with($name, 'Проверочн')) {
+                    $loaded[$row::class][] = array_keys($row->getAttributes());
+                }
+            });
+        }
+
+        $this->assertCount(2, app(StreamProgressReport::class)->rows());
+
+        $this->assertCount(4, $loaded[Schedule::class] ?? []);
+        foreach ($loaded[Schedule::class] as $fields) {
+            $this->assertNotContains('description', $fields);
+            $this->assertContains('start', $fields);
+        }
+
+        $this->assertCount(2, $loaded[Course::class] ?? []);
+        foreach ($loaded[Course::class] as $fields) {
+            $this->assertSame(['id', 'title'], array_values(array_filter(
+                $fields, static fn (string $field): bool => ! str_starts_with($field, 'pivot_')
+            )));
+        }
+        $this->assertSame([['id', 'name']], $loaded[Group::class] ?? []);
+
+        $admin = User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]);
+        $this->actingAs($admin)->get('/admin/course-progress')
+            ->assertOk()
+            ->assertSee('Проверочный курс')
+            ->assertSee('Проверочный поток')
+            ->assertSee('весь курс')
+            ->assertSee('6-е из 6')
+            ->assertSee('2-е из 4');
+    }
+
+    public function test_unlinked_events_do_not_form_a_fictitious_course_stream(): void
+    {
+        [$course, $group] = $this->stream('Проверочный курс', 'Проверочный поток');
+
+        foreach ([
+            [null, $group->id, 'Занятие группы', '2026-10-25 14:00'],
+            [$course->id, null, 'Занятие курса', '2026-10-22 14:00'],
+            [$course->id, null, 'Занятие курса', '2026-10-27 14:00'],
+            [null, null, 'Событие без курса или группы', '2026-10-24 14:00'],
+            [null, null, 'Отдельное событие (#15, 26.10.26)', '2026-10-26 14:00'],
+        ] as [$courseId, $groupId, $title, $start]) {
+            Schedule::create([
+                'title' => $title,
+                'course_id' => $courseId,
+                'group_id' => $groupId,
+                'start' => Carbon::parse($start),
+            ]);
+        }
+
+        $rows = collect(app(StreamProgressReport::class)->rows())->keyBy('key');
+        $this->assertEqualsCanonicalizing(['g'.$group->id, 'c'.$course->id], $rows->keys()->all());
+        $this->assertSame(1, $rows['g'.$group->id]['number']);
+        $this->assertSame(1, $rows['g'.$group->id]['total']);
+        $this->assertSame(2, $rows['c'.$course->id]['number']);
+        $this->assertSame(2, $rows['c'.$course->id]['total']);
+
+        $admin = User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]);
+        $response = $this->actingAs($admin)->get('/admin/course-progress')->assertOk()
+            ->assertSee('Проверочный курс')
+            ->assertSee('Проверочный поток')
+            ->assertDontSee('Событие без курса или группы')
+            ->assertDontSee('Блок 0')
+            ->assertDontSee('0-е из 4');
+
+        $dom = new \DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($dom);
+        $region = $xpath->query('//*[@role="region" and @aria-label="Ход курсов по блокам" and @tabindex="0"]');
+        $this->assertSame(1, $region->length);
+        $this->assertSame(1, $xpath->query('.//table/caption[normalize-space(.)="Ход курсов по блокам"]', $region->item(0))->length);
+        $this->assertSame(7, $xpath->query('.//table/thead/tr/th[@scope="col"]', $region->item(0))->length);
+        $this->assertSame(14, $xpath->query('.//table/tbody/tr/td', $region->item(0))->length);
+    }
+
+    /** @test */
     public function teacher_cannot_open_the_page(): void
     {
         $this->actingAs(User::factory()->create(['role' => Roles::TEACHER]));

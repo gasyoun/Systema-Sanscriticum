@@ -14,8 +14,8 @@ use Tests\TestCase;
 /**
  * H3762 — Cologne CDSL link-out on /slovar entry pages.
  *
- * The IAST→SLP1 expectations are the sanskrit-util golden pairs; the URL shape
- * is SHARED_CODE.md row 22 (csl-atlas cologne-links.mjs entryUrl()).
+ * The IAST→SLP1 expectations are the sanskrit-util golden pairs. The
+ * dictionary's entry point reads the input scheme from the input parameter.
  */
 class SlovarCdslLinksTest extends TestCase
 {
@@ -82,6 +82,36 @@ class SlovarCdslLinksTest extends TestCase
         $this->assertSame([], CdslLinks::forIast('/dorака/'));
     }
 
+    public function test_unicode_spacing_at_headword_boundaries_does_not_hide_links(): void
+    {
+        foreach ([
+            "\u{00A0}yoga\u{202F}" => 'yoga',
+            "\u{00A0}/yoga/\u{202F}" => 'yoga',
+            "/\u{00A0}yoga\u{202F}/" => 'yoga',
+            "/duṣyanta\u{00A0}, duḥṣanta/" => 'duzyanta',
+            "\0\u{00A0}/-akṣa/\u{202F}\0" => 'akza',
+        ] as $iast => $key) {
+            $links = CdslLinks::forIast($iast);
+            $this->assertSame(['mw', 'pwg'], array_column($links, 'code'));
+            foreach ($links as $link) {
+                $this->assertStringContainsString('key='.$key.'&', $link['url']);
+            }
+        }
+
+        $this->assertSame([], CdslLinks::forIast("rāma\u{00A0}rājya"));
+        $this->assertSame([], CdslLinks::forIast("/so'ham/"));
+        $this->assertSame([], CdslLinks::forIast("\xFFyoga"));
+    }
+
+    public function test_word_page_with_unicode_spacing_keeps_dictionary_links(): void
+    {
+        $word = $this->makeWord(['iast' => "\u{00A0}/\u{202F}yoga\u{00A0}/\u{202F}"]);
+        $response = $this->get('/slovar/'.$word->slug)->assertOk()->assertSee('В словарях CDSL');
+        foreach (['MW', 'PWG'] as $dictionary) {
+            $response->assertSee('scans/'.$dictionary.'Scan/2020/web/webtc/indexcaller.php?key=yoga&amp;input=slp1&amp;filter=roman', false);
+        }
+    }
+
     public function test_links_carry_the_canonical_cologne_url_shape(): void
     {
         $links = CdslLinks::forIast('saṃsāra');
@@ -91,20 +121,25 @@ class SlovarCdslLinksTest extends TestCase
         $this->assertCount(2, $links);
         $this->assertSame(['mw', 'pwg'], array_column($links, 'code'));
         $this->assertSame(
-            'https://www.sanskrit-lexicon.uni-koeln.de/scans/MWScan/2020/web/webtc/indexcaller.php?key=saMsAra&transLit=slp1&filter=roman',
+            'https://www.sanskrit-lexicon.uni-koeln.de/scans/MWScan/2020/web/webtc/indexcaller.php?key=saMsAra&input=slp1&filter=roman',
             $links[0]['url'],
         );
-        $this->assertStringContainsString('/PWGScan/2020/', $links[1]['url']);
+        $this->assertSame(
+            'https://www.sanskrit-lexicon.uni-koeln.de/scans/PWGScan/2020/web/webtc/indexcaller.php?key=saMsAra&input=slp1&filter=roman',
+            $links[1]['url'],
+        );
         $this->assertStringNotContainsString('AP90', implode(' ', array_column($links, 'url')));
     }
 
     public function test_word_page_renders_cdsl_block_for_resolvable_headword(): void
     {
-        $this->makeWord();
+        $this->makeWord(['iast' => 'dharma', 'devanagari' => 'धर्म', 'cyrillic' => 'дхарма', 'translation' => 'дхарма']);
 
-        $res = $this->get('/slovar/yoga')->assertOk();
+        $res = $this->get('/slovar/dharma')->assertOk();
         $res->assertSee('В словарях CDSL');
-        $res->assertSee('scans/MWScan/2020/web/webtc/indexcaller.php?key=yoga&amp;transLit=slp1&amp;filter=roman', false);
+        foreach (['MW', 'PWG'] as $dictionary) {
+            $res->assertSee('scans/'.$dictionary.'Scan/2020/web/webtc/indexcaller.php?key=Darma&amp;input=slp1&amp;filter=roman', false);
+        }
         $res->assertSee('rel="nofollow noopener"', false);
     }
 

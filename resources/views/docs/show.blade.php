@@ -2,13 +2,15 @@
 
 @section('title', $title . ' — Общество ревнителей санскрита')
 @section('meta_description', $title)
+@section('og_title', $title . ' — Общество ревнителей санскрита')
+@section('og_description', $title)
 
 @push('head')
     <meta name="robots" content="index, follow">
 @endpush
 
 @section('content')
-    <div class="container mx-auto px-4 max-w-5xl py-10 md:py-14">
+    <main class="container mx-auto px-4 max-w-5xl py-10 md:py-14">
 
         {{-- Хлебная крошка --}}
         <nav class="mb-6 text-sm text-gray-500">
@@ -18,7 +20,7 @@
         </nav>
 
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
-            <h1 class="text-2xl md:text-3xl font-extrabold text-[#101010] leading-tight">
+            <h1 class="text-2xl md:text-3xl font-extrabold text-[#101010] leading-tight wrap-anywhere">
                 {{ $title }}
             </h1>
 
@@ -88,5 +90,5 @@
             <a href="{{ asset("docs/{$slug}.pdf") }}" target="_blank" rel="noopener"
                class="text-brand underline hover:no-underline">откройте PDF в новой вкладке</a>.
         </p>
-    </div>
+    </main>
 @endsection

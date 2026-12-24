@@ -9,6 +9,7 @@ use App\Models\MarketingSetting;
 use App\Models\Schedule;
 use App\Models\User;
 use App\Services\ClassRoster;
+use App\Support\Timezone;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -110,19 +111,23 @@ class RemindUpcomingClasses extends Command
 
     private function buildText(Schedule $schedule, User $user): string
     {
-        $title = $schedule->title ?: 'Занятие';
-        $time = $schedule->start->format('H:i');
+        $title = filled($schedule->title) ? $schedule->title : 'Занятие';
+        $start = $schedule->start;
+        $time = $start->format('H:i');
+        $day = Timezone::reminderDay($start);
 
         $text = "🔔 <b>Скоро занятие</b>\n\n";
-        $text .= "Намасте! Занятие <b>«{$title}»</b> начнется сегодня в <b>{$time}</b> (МСК).";
+        $text .= "Намасте! Занятие <b>«{$title}»</b> начнется {$day} в <b>{$time}</b> (МСК).";
 
         // H4434 — допстрока для нон-МСК учеников: их локальное время занятия.
         // MG 09-09-2026: T−1ч напоминание DST слито с этим пингом — отдельного нет.
         if ($user->isNonMskTimezone()) {
-            $local = $schedule->start->copy()->timezone($user->effectiveTimezone())->format('H:i');
+            $zone = $user->effectiveTimezone();
+            $localStart = $start->copy()->timezone($zone);
+            $local = $localStart->format('H:i');
 
             if ($local !== $time) {
-                $text .= "\n\n⏰ В вашем местном времени (".e($user->effectiveTimezone()).') это <b>'.$local.'</b>.';
+                $text .= "\n\n⏰ По вашему времени (".e($zone).') — '.Timezone::reminderDay($localStart).' в <b>'.$local.'</b>.';
             }
         }
 

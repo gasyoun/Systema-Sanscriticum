@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Models\WebinarAttendance;
 use App\Services\Schedule\TextbookScale;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
@@ -77,6 +79,60 @@ class StudentDashboardKanvaBranchTest extends TestCase
         $this->assertArrayHasKey($course->id, $canvas);
         $this->assertSame('kochergina', $canvas[$course->id]['family']);
         $this->assertSame(1, $canvas[$course->id]['student'], 'Student cursor should sit on kanva lesson 1');
+    }
+
+    public function test_dashboard_renders_kanva_for_a_course_shared_by_two_groups(): void
+    {
+        Http::preventStrayRequests();
+        Queue::fake();
+        $course = Course::factory()->create([
+            'title' => 'Грамматика по Кочергиной — два потока',
+            'is_active' => true,
+        ]);
+        [$firstGroup, $secondGroup, $unrelatedGroup] = Group::factory()->count(3)->create()->all();
+        $course->groups()->attach([$firstGroup->id, $secondGroup->id]);
+
+        [$student, $otherStudent] = User::factory()->count(2)->create()->all();
+        $secondGroup->users()->attach($student->id);
+        $firstGroup->users()->attach($otherStudent->id);
+
+        $firstDay = now()->subDays(5)->startOfDay();
+        $secondDay = now()->subDays(4)->startOfDay();
+        $thirdDay = now()->subDays(3)->startOfDay();
+        foreach ([$firstDay, $secondDay, $thirdDay] as $index => $day) {
+            Lesson::factory()->for($course)->create([
+                'title' => 'Кочергина '.($index + 1).' (читка)',
+                'lesson_date' => $day,
+            ]);
+        }
+
+        foreach ([
+            [$secondGroup, $student, $secondDay],
+            [$firstGroup, $otherStudent, $thirdDay],
+            [$unrelatedGroup, $student, $thirdDay],
+        ] as $index => [$group, $attendee, $day]) {
+            $schedule = Schedule::create([
+                'title' => 'Занятие канвы',
+                'start' => $day,
+                'group_id' => $group->id,
+                'course_id' => $group->is($unrelatedGroup) ? null : $course->id,
+            ]);
+            $attendance = WebinarAttendance::create([
+                'schedule_id' => $schedule->id,
+                'user_id' => $attendee->id,
+                'zoom_participant_uuid' => 'kanva-two-groups-'.$index,
+                'name' => 'Канва fixture',
+                'joined_at' => $day,
+                'duration_seconds' => 1800,
+            ]);
+            $attendance->forceFill(['created_at' => $day])->save();
+        }
+
+        $response = $this->actingAs($student)->get(route('student.dashboard'))->assertOk();
+        $canvas = $response->viewData('canvasByCourseId')[$course->id];
+        $this->assertSame('kochergina', $canvas['family']);
+        $this->assertSame(3, $canvas['group']);
+        $this->assertSame(2, $canvas['student']);
     }
 
     /** @test */

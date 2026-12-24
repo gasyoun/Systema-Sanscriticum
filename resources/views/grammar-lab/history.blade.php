@@ -12,8 +12,13 @@
         <ul class="space-y-2 mb-8">
             @foreach($bookmarks as $topic)
                 <li>
-                    <a href="{{ route('student.grammar-lab.show', $topic->slug) }}"
-                       class="text-brand underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">{{ $topic->title_ru }}</a>
+                    @if($topic->isPublished())
+                        <a href="{{ route('student.grammar-lab.show', $topic->slug) }}"
+                           class="text-[#A94D1F] hover:text-[#8B3E19] underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A94D1F]">{{ $topic->title_ru }}</a>
+                    @else
+                        <span>{{ $topic->title_ru }}</span>
+                        <span class="ml-1 text-xs text-gray-500">Снято с публикации</span>
+                    @endif
                 </li>
             @endforeach
         </ul>
@@ -28,7 +33,12 @@
                 @php $topic = $topics[$view->topic_id] ?? null; @endphp
                 @if($topic)
                     <li class="text-sm">
-                        <a href="{{ route('student.grammar-lab.show', $topic->slug) }}" class="text-brand underline">{{ $topic->title_ru }}</a>
+                        @if($topic->isPublished())
+                            <a href="{{ route('student.grammar-lab.show', $topic->slug) }}" class="text-[#A94D1F] hover:text-[#8B3E19] underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A94D1F]">{{ $topic->title_ru }}</a>
+                        @else
+                            <span>{{ $topic->title_ru }}</span>
+                            <span class="ml-1 text-xs text-gray-500">Снято с публикации</span>
+                        @endif
                         <span class="text-gray-500"> · {{ $view->viewed_at?->timezone(config('app.timezone'))->format('d.m.Y H:i') }}</span>
                     </li>
                 @endif

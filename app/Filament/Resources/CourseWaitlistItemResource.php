@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\CourseWaitlistItemResource\Pages;
 use App\Filament\Resources\CourseWaitlistItemResource\RelationManagers\VotesRelationManager;
+use App\Models\CourseFavorite;
 use App\Models\CourseWaitlistItem;
 use App\Models\MarketingSetting;
 use App\Services\Waitlist\ZhdunVoterNotifier;
@@ -15,6 +16,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * «Список ожидания» (MG ruling 31-08-2026): курсы-кандидаты, за которые голосуют
@@ -24,6 +26,18 @@ use Filament\Tables\Table;
  */
 class CourseWaitlistItemResource extends Resource
 {
+    private const SEASON_OPTIONS = [
+        '2026-autumn' => 'ОСЕНЬ 2026',
+        '2027-january' => 'НАЧАЛО 2027 (середина января)',
+        '2027-spring' => 'ВЕСНА 2027',
+        '2027-summer' => 'ЛЕТО 2027',
+        '2027-autumn' => 'ОСЕНЬ 2027',
+        '2028-january' => 'НАЧАЛО 2028',
+        '2028-spring' => 'ВЕСНА 2028',
+        '2028-summer' => 'ЛЕТО 2028',
+        '2028-autumn' => 'ОСЕНЬ 2028',
+    ];
+
     protected static ?string $model = CourseWaitlistItem::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-hand-raised';
@@ -102,17 +116,7 @@ class CourseWaitlistItemResource extends Resource
 
                         Forms\Components\Select::make('season')
                             ->label('Сезон набора (для TG-поста)')
-                            ->options([
-                                '2026-autumn' => 'ОСЕНЬ 2026',
-                                '2027-january' => 'НАЧАЛО 2027 (середина января)',
-                                '2027-spring' => 'ВЕСНА 2027',
-                                '2027-summer' => 'ЛЕТО 2027',
-                                '2027-autumn' => 'ОСЕНЬ 2027',
-                                '2028-january' => 'НАЧАЛО 2028',
-                                '2028-spring' => 'ВЕСНА 2028',
-                                '2028-summer' => 'ЛЕТО 2028',
-                                '2028-autumn' => 'ОСЕНЬ 2028',
-                            ])
+                            ->options(self::SEASON_OPTIONS)
                             ->native(false)
                             ->helperText('Пусто = сезон выводится из даты «не раньше».'),
 
@@ -179,6 +183,11 @@ class CourseWaitlistItemResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->addSelect([
+                'hearts_count' => CourseFavorite::query()
+                    ->selectRaw('count(*)')
+                    ->whereColumn('course_favorites.waitlist_slug', 'course_waitlist_items.slug'),
+            ]))
             ->columns([
                 Tables\Columns\TextColumn::make('course_title')
                     ->label('Курс')
@@ -230,7 +239,7 @@ class CourseWaitlistItemResource extends Resource
                 // H5134 — сердечки «Избранное» на карточке ждуна (по slug).
                 Tables\Columns\TextColumn::make('hearts')
                     ->label('♥ Сердца')
-                    ->getStateUsing(fn (CourseWaitlistItem $record): int => $record->heartsCount())
+                    ->getStateUsing(fn (CourseWaitlistItem $record): int => (int) ($record->hearts_count ?? $record->heartsCount()))
                     ->badge()
                     ->color('danger'),
 
@@ -273,13 +282,7 @@ class CourseWaitlistItemResource extends Resource
                     ->options(CourseWaitlistItem::KINDS),
                 Tables\Filters\SelectFilter::make('season')
                     ->label('Сезон')
-                    ->options([
-                        '2026-autumn' => 'ОСЕНЬ 2026',
-                        '2027-january' => 'НАЧАЛО 2027',
-                        '2027-spring' => 'ВЕСНА 2027',
-                        '2027-summer' => 'ЛЕТО 2027',
-                        '2027-autumn' => 'ОСЕНЬ 2027',
-                    ]),
+                    ->options(self::SEASON_OPTIONS),
             ])
             ->actions([
                 Tables\Actions\Action::make('notify_voters')

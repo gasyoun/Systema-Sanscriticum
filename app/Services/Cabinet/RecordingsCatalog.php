@@ -74,7 +74,7 @@ final class RecordingsCatalog
                 'course' => $course,
                 'total_lessons' => $total,
                 'completed_lessons' => $done,
-                'percent' => (int) round($percent * 100),
+                'percent' => $total > 0 && $done >= $total ? 100 : min(99, (int) round($percent * 100)),
                 'has_homework' => $hasHomework,
                 'show_rail' => $isRecordingShape && ! $hasHomework && $total > 0,
                 'lessons' => $lessons,
@@ -83,7 +83,7 @@ final class RecordingsCatalog
                 'lapse' => $lapsed,
                 'ribbon' => $lapsed?->label,
                 'cta_url' => $lapsed?->renewal_url
-                    ?? ($total > 0
+                    ?? (! $lapsed || $total > 0
                         ? route('student.course', $course->slug)
                         : route('student.dashboard')),
                 'cta_label' => $lapsed ? 'Продлить доступ' : 'Открыть',
@@ -139,6 +139,7 @@ final class RecordingsCatalog
     private function candidateCourses(User $user): Collection
     {
         return Course::query()
+            ->select('id', 'title', 'slug', 'format', 'is_completed')
             ->openInCabinet($user)
             ->with(['lessons' => function ($q) {
                 $q->select('id', 'course_id', 'title', 'group_id', 'sort_order', 'created_at', 'homework_enabled', 'homework_prompt')

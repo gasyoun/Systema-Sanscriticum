@@ -44,6 +44,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -292,7 +293,8 @@ def is_name(token, lem):
 
 def lint_gloss(gloss, lem, ev):
     """Return a dict of lint fields for one gloss string."""
-    g = (gloss or "").strip()
+    # Analyse canonical Cyrillic spellings without changing the source gloss.
+    g = unicodedata.normalize("NFC", (gloss or "").strip())
     out = {"status": "", "flags": [], "gloss_lemma": "", "tokens": [], "min_cat": None,
            "rare_lemmas": []}
     if not g:
@@ -416,9 +418,14 @@ def lint_file(name, spec, lem, ev, pool, out_dir=OUT_DIR, limit=None, queue=None
         gloss = r.get(spec["gloss"], "")
         res = lint_gloss(gloss, lem, ev)
         if queue is not None:
-            for tok in res["tokens"]:                 # lemma:POS:band:ipm — band "-" = unmeasured
+            # lemma:POS:band:ipm — band "-" = no category. H9221: a band "-" token whose
+            # evidence key EXISTS was already live-looked-up and NKRYa carries no
+            # frequency for it (translit skip-class: тиртх, куккура, сансар…); an empty
+            # entry is only writable by the live path. Queue true misses (never looked
+            # up) only, or the band queue can never drain these words.
+            for tok in res["tokens"]:
                 lemma, pos, band = tok.split(":")[:3]
-                if band == "-":
+                if band == "-" and ("freq|%s|%s" % (yo(lemma), pos)) not in ev.rows:
                     queue[(lemma, pos)] = queue.get((lemma, pos), 0) + 1
         syn = None
         # teacher decks are flag-only (grill 23-09-2026 Q3): the teacher's wording stays,

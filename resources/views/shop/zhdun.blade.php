@@ -32,7 +32,11 @@
                  точные ссылки на идущие курсы и разница двух режимов.
                  MG 24-09-2026 (numbered lists): обе колонки — нумерованные
                  <ol class="list-decimal"> — слева ждун, справа «уже идут». --}}
-            @php $runningCount = $runningCourses->count(); @endphp
+            @php
+                $runningCount = $runningCourses->count();
+                $summaryItems = $items->filter(fn ($item) => filled($item->course_title));
+                $summaryTitleCounts = $summaryItems->countBy('course_title');
+            @endphp
             <div class="mt-8 max-w-3xl mx-auto text-left rounded-2xl bg-[#111622] border border-[#1F2636] p-5 md:p-6">
                 <p class="text-sm text-slate-400 leading-relaxed mb-4">
                     Два режима: <span class="font-bold text-slate-200">ждун</span> — будущая
@@ -46,16 +50,19 @@
                         <p class="text-sm text-slate-300 leading-relaxed">
                             {{ $zhdunCourseCount }} {{ \App\Support\Plural::ru($zhdunCourseCount, 'курс', 'курса', 'курсов') }} · {{ $zhdunTeacherCount }} {{ \App\Support\Plural::ru($zhdunTeacherCount, 'преподаватель', 'преподавателя', 'преподавателей') }} — будущие группы, которых ещё нет:
                         </p>
-                        @if($zhdunCourses->isNotEmpty())
+                        @if($summaryItems->isNotEmpty())
                             <ol class="text-sm mt-2 leading-relaxed list-decimal list-inside space-y-1">
-                                @foreach($zhdunCourses as $zhdun)
+                                @foreach($summaryItems as $item)
+                                    @php
+                                        // Если публичной страницы курса ещё нет, у строки уже есть своя карточка.
+                                        $summaryUrl = $item->course?->is_visible
+                                            ? route('shop.course.show', $item->course->slug)
+                                            : '#wl-'.$item->slug;
+                                    @endphp
                                     <li>
-                                        @if($zhdun['url'])
-                                            <a href="{{ $zhdun['url'] }}"
-                                               class="text-[#38BDF8] hover:text-[#7DD3FC] transition-colors">{{ $zhdun['title'] }}</a>
-                                        @else
-                                            {{ $zhdun['title'] }}
-                                        @endif
+                                        <a href="{{ $summaryUrl }}" class="text-[#38BDF8] hover:text-[#7DD3FC] transition-colors">
+                                            {{ $item->course_title }}@if($summaryTitleCounts->get($item->course_title) > 1 && filled($item->teacher_name)) — {{ $item->teacher_name }}@endif
+                                        </a>
                                     </li>
                                 @endforeach
                             </ol>
@@ -113,11 +120,11 @@
                                 $already = in_array($item->getKey(), $votedItemIds, true);
                                 $teacherUrl = $itemTeacherUrls[$item->getKey()] ?? null;
                                 $myPref = $votedItemPrefs[$item->getKey()] ?? null; // H4206
-                                // Название курса кликабельно всегда: привязанный
-                                // курс → страница курса; без привязки → поиск каталога.
-                                $titleUrl = $item->course && $item->course->is_visible
+                                // Если публичной страницы курса ещё нет, оставить
+                                // название на карточке голосования, как в итогах шапки.
+                                $titleUrl = $item->course?->is_visible
                                     ? route('shop.course.show', $item->course->slug)
-                                    : ($item->course_title ? '/online/poisk/'.App\Support\ShopCatalogUrl::encodeWords($item->course_title) : null);
+                                    : null;
                                 // Обложка — та же плашка, что на карточке каталога,
                                 // баннером на всю ширину карточки: дизайнерский
                                 // баннер 4:3 → фолбэк image_path
@@ -126,7 +133,7 @@
                                 $itemCoverUrl = $item->course?->catalogBadgeUrl();
                                 $fullCoursePriceLabel = $item->confirmedFullCoursePriceLabel();
                             @endphp
-                            <div id="wl-{{ $item->slug }}" class="group flex flex-col rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 transition-all scroll-mt-24 overflow-hidden"
+                            <div id="wl-{{ $item->slug }}" tabindex="-1" class="group flex flex-col rounded-2xl bg-[#111622] border border-[#1F2636] hover:border-brand/50 transition-all scroll-mt-24 overflow-hidden"
                                  data-waitlist-row="{{ $item->slug }}">
                                 @if($itemCoverUrl)
                                     {{-- Обложка на всю ширину карточки — как на каталоге:
