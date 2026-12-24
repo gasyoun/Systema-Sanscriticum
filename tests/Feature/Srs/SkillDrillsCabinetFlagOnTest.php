@@ -65,6 +65,26 @@ class SkillDrillsCabinetFlagOnTest extends TestCase
 
         $this->assertSame('/dvaram/skill-drills', parse_url(route('student.skill-drills'), PHP_URL_PATH));
         $this->assertNotSame('/dvaram/koloda', parse_url(route('student.skill-drills'), PHP_URL_PATH));
+
+        $main = (new Crawler($response->getContent()))->filter('main');
+        $notice = $main->filter('#skill-drills-new-tab-note');
+        $this->assertCount(1, $notice);
+        $this->assertSame('Тренажеры открываются в новой вкладке.', $notice->text());
+
+        $cards = $main->filter('a[href^="/lila/"]');
+        $this->assertSame([
+            '/lila/sort/vowel-length/',
+            '/lila/match/iast-cyrillic/',
+            '/lila/match/kochergina-l1/',
+            '/lila/roots/top-25/',
+            '/lila/ligatures/top-10/',
+            '/lila/cloze/root-rank/',
+        ], $cards->each(fn (Crawler $link): ?string => $link->attr('href')));
+        $cards->each(function (Crawler $link): void {
+            $this->assertSame('_blank', $link->attr('target'));
+            $this->assertSame('noopener', $link->attr('rel'));
+            $this->assertSame('skill-drills-new-tab-note', $link->attr('aria-describedby'));
+        });
     }
 
     #[Test]
