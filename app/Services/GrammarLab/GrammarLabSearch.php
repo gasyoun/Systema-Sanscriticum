@@ -45,7 +45,6 @@ final class GrammarLabSearch
 
         $topics = GrammarTopic::query()
             ->where('status', 'published')
-            ->with('sources:id,grammar_topic_id,family,anchor_type')
             ->get(['id', 'topic_id', 'slug', 'title_ru', 'summary_ru', 'cluster', 'aliases']);
         if ($topics->isEmpty()) {
             return [];
@@ -115,6 +114,11 @@ final class GrammarLabSearch
 
             if ($score <= 0.0) {
                 continue;
+            }
+
+            // Keep the existing source relation for hits, but skip it on misses.
+            if ($scored === []) {
+                $topics->load('sources:id,grammar_topic_id,family,anchor_type');
             }
 
             $scored[] = [
