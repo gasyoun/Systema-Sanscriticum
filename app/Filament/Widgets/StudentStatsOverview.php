@@ -46,10 +46,11 @@ class StudentStatsOverview extends BaseWidget
         // (текущий незакрытый месяц не включаем, чтобы не занижать среднее).
         // Помесячные границы через whereBetween (как FinanceCockpitReport::monthBounds) —
         // без DATE_FORMAT, чтобы тесты на SQLite не ломались.
+        $currentMonthStart = now()->toImmutable()->startOfMonth();
         $monthlyPayments = [];
         for ($i = 12; $i >= 1; $i--) {
-            $monthStart = now()->subMonths($i)->startOfMonth();
-            $monthEnd = now()->subMonths($i)->endOfMonth();
+            $monthStart = $currentMonthStart->subMonths($i);
+            $monthEnd = $monthStart->endOfMonth();
             $monthlyPayments[] = Payment::paid()
                 ->where('tariff', '!=', 'salary_payout')
                 ->whereBetween('created_at', [$monthStart, $monthEnd])
