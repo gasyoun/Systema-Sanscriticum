@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Services\VideoLinkNormalizer;
+use App\Support\VideoEmbed;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -36,10 +37,27 @@ final class VideoLinkNormalizerTest extends TestCase
             'watch' => ['https://www.youtube.com/watch?v='.$id, $canonical],
             'short link' => ['https://youtu.be/'.$id, $canonical],
             'embed' => ['https://youtube.com/embed/'.$id, $canonical],
+            'generated privacy embed' => ['https://www.youtube-nocookie.com/embed/'.$id.'?autoplay=1', $canonical],
+            'privacy embed with start' => ['https://youtube-nocookie.com/embed/'.$id.'/?start=37', $canonical],
+            'privacy embed short ID' => ['https://youtube-nocookie.com/embed/short', null],
+            'privacy embed long ID' => ['https://youtube-nocookie.com/embed/'.$id.'4', null],
+            'privacy embed foreign host' => ['https://youtube-nocookie.com.example.invalid/embed/'.$id, null],
+            'privacy embed foreign path' => ['https://example.invalid/path/youtube-nocookie.com/embed/'.$id, null],
+            'privacy embed non-HTTPS' => ['http://youtube-nocookie.com/embed/'.$id, null],
+            'privacy embed wrong path' => ['https://youtube-nocookie.com/watch?v='.$id, null],
             'bare video ID' => [$id, $canonical],
             'empty' => ['', null],
             'null' => [null, null],
         ];
+    }
+
+    public function test_generated_privacy_enhanced_embed_round_trips_to_the_canonical_youtube_link(): void
+    {
+        $canonical = 'https://youtu.be/Synthetic_1';
+        $embed = VideoEmbed::embed($canonical);
+
+        $this->assertSame('https://www.youtube-nocookie.com/embed/Synthetic_1?autoplay=1', $embed);
+        $this->assertSame($canonical, (new VideoLinkNormalizer)->youtube($embed));
     }
 
     public function test_rutube_existing_formats_remain_unchanged(): void

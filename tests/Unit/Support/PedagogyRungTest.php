@@ -5,12 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\Support;
 
 use App\Support\PedagogyRung;
+use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
 /**
- * H4818 (R2609-01) — mirrors docs/schema/ai_native_pedagogy_model.yaml
- * `vocabularies.rung`. If that YAML's rung list ever changes, this test
- * documents the PHP mirror it must be kept in sync with by hand.
+ * H4818 (R2609-01): the PHP vocabulary mirrors docs/schema/ai_native_pedagogy_model.yaml.
  */
 class PedagogyRungTest extends TestCase
 {
@@ -20,6 +19,13 @@ class PedagogyRungTest extends TestCase
             ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
             PedagogyRung::values()
         );
+    }
+
+    public function test_values_match_the_rung_vocabulary_in_the_schema_file(): void
+    {
+        $model = Yaml::parseFile(dirname(__DIR__, 3).'/docs/schema/ai_native_pedagogy_model.yaml');
+
+        $this->assertSame($model['vocabularies']['rung'] ?? null, PedagogyRung::values());
     }
 
     public function test_from_accepts_a_known_rung_code(): void

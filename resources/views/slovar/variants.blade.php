@@ -28,6 +28,7 @@
                         <li id="dictionary-entry-{{ $entry->id }}" class="scroll-mt-24">
                             <a href="{{ $target }}#variant-entry-{{ $entry->id }}" class="hover:text-brand hover:underline">
                                 {{ $entry->dictionary?->name ?? 'Словарь' }}
+                                <span class="sr-only">({{ $word->headword() }})</span>
                             </a>
                         </li>
                     @endforeach
