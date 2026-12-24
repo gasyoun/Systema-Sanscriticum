@@ -60,14 +60,16 @@ final class HindiAttachmentDrills
         $stamp = [];
         foreach ($listed as $row) {
             $path = $row['path'];
-            $mtime = Storage::disk('public')->exists($path)
-                ? Storage::disk('public')->lastModified($path)
+            $diskName = $this->files->diskFor($path);
+            $mtime = $diskName !== null
+                ? Storage::disk($diskName)->lastModified($path)
                 : 0;
             $sidecar = preg_replace('/\.pdf$/i', '.txt', $path);
-            $sidecarMtime = is_string($sidecar) && Storage::disk('public')->exists($sidecar)
-                ? Storage::disk('public')->lastModified($sidecar)
+            $sidecarDisk = is_string($sidecar) ? $this->files->diskFor($sidecar) : null;
+            $sidecarMtime = $sidecarDisk !== null
+                ? Storage::disk($sidecarDisk)->lastModified($sidecar)
                 : 0;
-            $stamp[] = $path.':'.$mtime.':'.$sidecarMtime;
+            $stamp[] = $path.':'.($diskName ?? '-').':'.$mtime.':'.$sidecarMtime;
         }
         $cacheKey = 'hindi_attachment_drills:v4:'.$lesson->id.':'.hash('sha256', implode('|', $stamp));
 
