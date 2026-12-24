@@ -6,6 +6,7 @@ namespace App\Services\Materials;
 
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Support\TranscriptParser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -176,10 +177,12 @@ class TranscriptArchiver
 
     private function absolute(string $path): ?string
     {
-        if ($path === '' || preg_match('#^https?://#i', $path) || str_starts_with($path, '/')) {
-            // Абсолютный URL опубликованной лекции — не наш файл (GatedAssetController).
+        if (! TranscriptParser::isStoredTranscriptPath($path)) {
+            // Абсолютный URL опубликованной лекции и путь вне transcripts/ не наш файл.
             return null;
         }
+
+        $path = str_replace('\\', '/', trim($path));
 
         foreach (self::DISKS as $disk) {
             $storage = Storage::disk($disk);
