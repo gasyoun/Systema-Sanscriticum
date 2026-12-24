@@ -5,7 +5,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from scripts.build_subhashita_srs_deck import docx_paras, parse_recordings_verses
+from scripts.build_subhashita_srs_deck import docx_paras, parse_recordings_verses, ru_for_entry
 
 
 class DocxParasTest(unittest.TestCase):
@@ -41,6 +41,26 @@ class DocxParasTest(unittest.TestCase):
         self.assertEqual(parse_recordings_verses(paragraphs), {
             1: "धर्मो रक्षति रक्षितः सदा",
         })
+
+    def test_russian_translation_stops_at_next_explicit_entry(self):
+        cases = [
+            (["मूलम्", "धर्मः", "तात्पर्यम्", "Первый перевод.",
+              "मूलम्", "कर्म", "तात्पर्यम्", "Второй перевод."],
+             "Первый перевод."),
+            (["मूलम्", "धर्मः", "तात्पर्यम्", "Первый перевод.",
+              "____", "Примечание первого.",
+              "मूलम्", "कर्म", "तात्पर्यम्", "Второй перевод."],
+             "Первый перевод. Примечание первого."),
+            (["मूलम्", "धर्मः", "तात्पर्यम्", "Первый перевод.",
+              "____", "Примечание первого."],
+             "Первый перевод. Примечание первого."),
+            (["मूलम्", "धर्मः", "तात्पर्यम्",
+              "मूलम्", "कर्म", "तात्पर्यम्", "Второй перевод."],
+             None),
+        ]
+        for paragraphs, expected in cases:
+            with self.subTest(paragraphs=paragraphs):
+                self.assertEqual(ru_for_entry(paragraphs, 0), expected)
 
 
 if __name__ == "__main__":
