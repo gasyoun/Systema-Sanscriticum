@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\HindiTgCuratedPractice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -77,6 +78,29 @@ class HindiTgCuratedPracticeTest extends TestCase
             ])
             ->assertOk()
             ->assertJson(['ok' => false, 'correct_answer' => 'книга']);
+    }
+
+    public function test_each_typed_answer_is_named_by_its_own_question(): void
+    {
+        config([
+            'features.hindi_tg_curated_practice' => true,
+            'features.hindi_programme_playlist' => true,
+            'features.cabinet_hybrid' => false,
+        ]);
+        [$user] = $this->seedHindiStudent();
+
+        $html = $this->actingAs($user)->get(route('student.programme.hindi.tg'))->assertOk()->getContent();
+        $crawler = new Crawler($html);
+        $answers = $crawler->filter('[data-testid="hindi-tg-answer"]');
+        $this->assertGreaterThan(1, $answers->count());
+        foreach ($answers as $answer) {
+            $labelId = $answer->getAttribute('aria-labelledby');
+            $this->assertNotSame('', $labelId);
+            $prompt = $crawler->filterXPath('//*[@id="'.$labelId.'"]');
+            $this->assertCount(1, $prompt);
+            $this->assertSame($answer->parentNode->parentNode, $prompt->getNode(0)->parentNode);
+            $this->assertNotSame('', $prompt->text());
+        }
     }
 
     public function test_student_without_hindi_access_is_forbidden(): void

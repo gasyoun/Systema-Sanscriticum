@@ -1,7 +1,6 @@
 @extends('layouts.slovar')
 
 @php
-    $canonical = route('slovar.show', $slug);
     $headword = $primary->headword();
     $metaDesc = \Illuminate\Support\Str::limit(trim(strip_tags((string) $primary->translation)), 160);
 @endphp
@@ -61,7 +60,8 @@
     {{-- ═════ Толкования по словарям (каноническая сборка, решение D3) ═════ --}}
     <div class="space-y-4 max-w-3xl mx-auto">
         @foreach($entries->sortByDesc(fn ($w) => mb_strlen((string) $w->translation)) as $entry)
-            <article class="bg-[#161b28] border border-gray-700/60 rounded-2xl p-6">
+            <article id="dictionary-entry-{{ $entry->id }}"
+                     class="scroll-mt-24 bg-[#161b28] border border-gray-700/60 target:border-brand rounded-2xl p-6">
                 <div class="flex items-baseline justify-between gap-4 mb-2">
                     <h2 class="text-sm font-black uppercase tracking-widest text-gray-500">
                         {{ $entry->dictionary?->name ?? 'Словарь' }}
@@ -70,7 +70,7 @@
                         <span class="text-xs text-gray-600 shrink-0">{{ $entry->page }}</span>
                     @endif
                 </div>
-                <div class="text-gray-200 leading-relaxed">{{ $entry->translation }}</div>
+                <div @if($variantsUrl) id="variant-entry-{{ $entry->id }}" @endif class="text-gray-200 leading-relaxed scroll-mt-24">{{ $entry->translation }}</div>
             </article>
         @endforeach
     </div>
@@ -115,7 +115,12 @@
         </a>
     </section>
 
-    <div class="max-w-3xl mx-auto mt-14 pt-8 border-t border-gray-800">
+    <div class="max-w-3xl mx-auto mt-14 pt-8 border-t border-gray-800 flex flex-wrap gap-4">
+        @if($variantsUrl)
+            <a href="{{ $variantsUrl }}" class="text-sm font-bold text-gray-400 hover:text-brand transition-colors">
+                Другие написания
+            </a>
+        @endif
         <a href="{{ route('slovar.index') }}" class="text-sm font-bold text-gray-400 hover:text-brand transition-colors">
             <i class="fas fa-arrow-left mr-2"></i> Ко всем словам
         </a>

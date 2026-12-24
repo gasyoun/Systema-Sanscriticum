@@ -89,7 +89,7 @@ final class ExternalLearningCatalog
 
         $items = [];
         if ($limit > 0) {
-            $units = $query->orderBy('sort_order')->skip($offset)->take($limit)->get();
+            $units = $query->orderBy('sort_order')->skip($offset)->take($limit)->get(['unit_id', 'surface', 'tier', 'title', 'summary']);
             foreach ($units as $unit) {
                 $items[] = $this->summaryRow($unit);
             }

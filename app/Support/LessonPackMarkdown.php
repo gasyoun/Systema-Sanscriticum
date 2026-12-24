@@ -16,6 +16,8 @@ class LessonPackMarkdown
 {
     public static function toHtml(string $text): string
     {
+        // Treat every Markdown line ending alike (LF, CRLF and lone CR).
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
         $lines = explode("\n", htmlspecialchars($text, ENT_QUOTES, 'UTF-8', false));
         $html = [];
         $list = null; // 'ul' | 'ol' | null

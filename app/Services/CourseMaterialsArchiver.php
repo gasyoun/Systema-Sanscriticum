@@ -6,6 +6,8 @@ namespace App\Services;
 
 use App\Models\Course;
 use App\Models\User;
+use App\Services\Access\LessonGate;
+use App\Services\Membership\BuhlerPupilSupplements;
 use App\Support\PublicDiskPath;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -31,8 +33,29 @@ class CourseMaterialsArchiver
      */
     public function buildForUser(Course $course, User $user, array $unlockedTariffs): StreamedResponse
     {
-        $tariffsHash = hash('sha256', implode(',', $this->normalizeTariffs($unlockedTariffs)));
-        $cacheKey = sprintf('course_materials:%d:%s', $course->id, $tariffsHash);
+        $course->load(['lessons' => function ($q): void {
+            $q->orderBy('block_number')->orderBy('id');
+        }]);
+        $gate = app(LessonGate::class);
+        $lessons = $course->lessons->filter(function ($lesson) use ($gate, $user, $course, $unlockedTariffs) {
+            if (! $this->isLessonUnlocked($lesson, $unlockedTariffs)) {
+                return false;
+            }
+            $lesson->setRelation('course', $course);
+
+            return $gate->canWatch($user, $lesson);
+        });
+        $privatePaths = $this->authorizedPrivateMaterialPaths($course, $user, $lessons);
+
+        // Cache scope includes watchable lesson ids: public leftovers and video
+        // links now follow the same group gate as private attachments.
+        $scope = hash('sha256', serialize([
+            $this->normalizeTariffs($unlockedTariffs),
+            $privatePaths,
+            $lessons->pluck('id')->all(),
+        ]));
+        // Never serve a pre-fence cached ZIP; ordinary contents are rebuilt unchanged.
+        $cacheKey = sprintf('course_materials:v4:%d:%s', $course->id, $scope);
 
         $cachedPath = Cache::get($cacheKey);
 
@@ -42,7 +65,7 @@ class CourseMaterialsArchiver
         }
 
         // Иначе собираем заново
-        $archivePath = $this->buildArchive($course, $unlockedTariffs);
+        $archivePath = $this->buildArchive($course, $lessons, $unlockedTariffs, $privatePaths);
 
         Cache::put($cacheKey, $archivePath, now()->addMinutes(self::CACHE_TTL_MINUTES));
 
@@ -50,23 +73,55 @@ class CourseMaterialsArchiver
     }
 
     /**
-     * Создаёт ZIP-архив через nelexa/zip — корректная UTF-8 поддержка имён.
+     * @return array<int, array<string, true>>
      */
-    private function buildArchive(Course $course, array $unlockedTariffs): string
+    private function authorizedPrivateMaterialPaths(Course $course, User $user, Collection $lessons): array
+    {
+        $gate = app(LessonGate::class);
+        $authorized = [];
+
+        foreach ($lessons as $lesson) {
+            $paths = [];
+            foreach ((array) $lesson->attachments as $item) {
+                $path = $this->attachmentPath($item);
+                if (! BuhlerPupilSupplements::isReservedStoredPath($path) && PublicDiskPath::isPrivateLessonMaterial($path)) {
+                    $paths[$path] = true;
+                }
+            }
+
+            if ($paths === []) {
+                continue;
+            }
+
+            // Match the existing per-lesson material download decision.
+            $lesson->setRelation('course', $course);
+            if ($gate->canWatch($user, $lesson)) {
+                $authorized[$lesson->id] = $paths;
+            }
+        }
+
+        return $authorized;
+    }
+
+    private function attachmentPath(mixed $item): string
+    {
+        return is_array($item)
+            ? (string) ($item['path'] ?? $item['name'] ?? '')
+            : (string) $item;
+    }
+
+    /**
+     * Создаёт ZIP-архив через nelexa/zip — корректная UTF-8 поддержка имён.
+     *
+     * @param  array<int, array<string, true>>  $privatePaths
+     */
+    private function buildArchive(Course $course, Collection $accessibleLessons, array $unlockedTariffs, array $privatePaths): string
     {
         \Log::info('[Archiver] Старт сборки', [
             'course_id' => $course->id,
             'course_slug' => $course->slug,
             'tariffs' => $unlockedTariffs,
         ]);
-
-        $course->load(['lessons' => function ($q): void {
-            $q->orderBy('block_number')->orderBy('id');
-        }]);
-
-        $accessibleLessons = $course->lessons->filter(
-            fn ($lesson) => $this->isLessonUnlocked($lesson, $unlockedTariffs)
-        );
 
         if ($accessibleLessons->isEmpty()) {
             throw new \RuntimeException('У вас нет доступа ни к одному уроку этого курса.');
@@ -95,10 +150,14 @@ class CourseMaterialsArchiver
                 $lessonFolder = $courseFolder.'/Урок '.$lessonNum.' - '.$this->sanitizeFolderName($lesson->title);
 
                 foreach ($lesson->attachments as $item) {
-                    $relativePath = is_array($item)
-                        ? (string) ($item['path'] ?? $item['name'] ?? '')
-                        : (string) $item;
-                    $absolutePath = PublicDiskPath::absoluteFile($relativePath);
+                    $relativePath = $this->attachmentPath($item);
+                    if (BuhlerPupilSupplements::isReservedStoredPath($relativePath)) {
+                        continue;
+                    }
+                    $absolutePath = isset($privatePaths[$lesson->id][$relativePath])
+                        ? PublicDiskPath::absolutePrivateLessonMaterialFile($relativePath)
+                        : null;
+                    $absolutePath ??= PublicDiskPath::absoluteFile($relativePath);
                     if ($absolutePath === null) {
                         continue;
                     }

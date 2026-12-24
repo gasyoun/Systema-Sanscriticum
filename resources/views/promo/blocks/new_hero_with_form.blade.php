@@ -284,7 +284,7 @@
 <div class="fixed z-[100] transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]
             lg:top-1/2 lg:-translate-y-1/2 lg:right-[30px] xl:right-[60px] lg:w-[400px] lg:h-auto lg:bottom-auto lg:left-auto
             left-0 right-0 bottom-0 h-[85vh] lg:h-auto"
-     :class="window.innerWidth >= 1024 ? 'translate-y-0 lg:-translate-y-1/2' : (isMobileFormOpen ? 'translate-y-0' : 'translate-y-full')">
+     :class="isMobileFormOpen ? '' : 'max-lg:invisible max-lg:translate-y-full'">
  
     <div class="bg-white border border-gray-200 rounded-t-[2rem] lg:rounded-[2rem] p-5 lg:p-6 shadow-2xl h-full lg:h-auto flex flex-col"
          x-data="{ agreedForm: false, agreedPromo: false }">

@@ -143,41 +143,58 @@ class SupportObservability extends Page
      */
     private function rollup(Carbon $from): array
     {
-        $rollups = SupportDailyRollup::query()
+        $channels = SupportDailyRollup::query()
             ->whereDate('conversation_date', '>=', $from->toDateString())
-            ->get([
-                'id', 'channel', 'is_unanswered', 'unresolved_after_hours',
-                'first_response_seconds', 'incoming_count', 'outgoing_count',
-            ]);
+            ->selectRaw('MIN(channel) AS channel, COUNT(*) AS conversations')
+            ->selectRaw('SUM(CASE WHEN is_unanswered <> 0 THEN 1 ELSE 0 END) AS unanswered')
+            ->selectRaw('SUM(CASE WHEN unresolved_after_hours <> 0 THEN 1 ELSE 0 END) AS unresolved_after_hours')
+            ->selectRaw('SUM(incoming_count) AS incoming, SUM(outgoing_count) AS outgoing')
+            ->selectRaw('COUNT(first_response_seconds) AS response_count')
+            ->selectRaw('COALESCE(SUM(first_response_seconds), 0) AS response_sum')
+            // Keep the exact channel keys, including on case-insensitive database collations.
+            ->groupByRaw('HEX(channel)')
+            ->orderByRaw('MIN(id)')
+            ->toBase()
+            ->get();
 
-        return $this->foldRollups($rollups) + [
-            'by_channel' => $rollups
-                ->groupBy('channel')
-                ->map(fn (Collection $group): array => $this->foldRollups($group))
+        $totals = (object) [
+            'conversations' => $channels->sum('conversations'),
+            'unanswered' => $channels->sum('unanswered'),
+            'incoming' => $channels->sum('incoming'),
+            'outgoing' => $channels->sum('outgoing'),
+            'unresolved_after_hours' => $channels->sum('unresolved_after_hours'),
+            'response_count' => $channels->sum('response_count'),
+            'response_sum' => $channels->sum('response_sum'),
+        ];
+
+        return $this->rollupMetrics($totals) + [
+            'by_channel' => $channels
+                ->mapWithKeys(fn (object $channel): array => [$channel->channel => $this->rollupMetrics($channel)])
                 ->all(),
         ];
     }
 
     /**
-     * @param  Collection<int, SupportDailyRollup>  $rollups
      * @return array{conversations: int, unanswered: int, unanswered_share: float|null, avg_first_response_seconds: int|null, incoming: int, outgoing: int, unresolved_after_hours: int}
      */
-    private function foldRollups(Collection $rollups): array
+    private function rollupMetrics(object $counts): array
     {
-        $withResponse = $rollups->whereNotNull('first_response_seconds');
+        $conversations = (int) $counts->conversations;
+        $unanswered = (int) $counts->unanswered;
+        $responses = (int) $counts->response_count;
 
         return [
-            'conversations' => $rollups->count(),
-            'unanswered' => $rollups->where('is_unanswered', true)->count(),
-            'unanswered_share' => $rollups->isNotEmpty()
-                ? round($rollups->where('is_unanswered', true)->count() / $rollups->count() * 100, 1)
+            'conversations' => $conversations,
+            'unanswered' => $unanswered,
+            'unanswered_share' => $conversations > 0
+                ? round($unanswered / $conversations * 100, 1)
                 : null,
-            'avg_first_response_seconds' => $withResponse->isNotEmpty()
-                ? (int) round($withResponse->avg('first_response_seconds'))
+            'avg_first_response_seconds' => $responses > 0
+                ? (int) round($counts->response_sum / $responses)
                 : null,
-            'incoming' => (int) $rollups->sum('incoming_count'),
-            'outgoing' => (int) $rollups->sum('outgoing_count'),
-            'unresolved_after_hours' => $rollups->where('unresolved_after_hours', true)->count(),
+            'incoming' => (int) $counts->incoming,
+            'outgoing' => (int) $counts->outgoing,
+            'unresolved_after_hours' => (int) $counts->unresolved_after_hours,
         ];
     }
 

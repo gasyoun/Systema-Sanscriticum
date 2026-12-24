@@ -5,7 +5,7 @@
 
 @section('content')
     <div class="mb-6">
-        <a href="{{ route('student.reading.index') }}" class="text-sm text-gray-400 hover:text-brand transition-colors">← Все тексты курса</a>
+        <a href="{{ route('student.reading.index') }}" class="text-sm font-bold text-gray-900 underline decoration-brand decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">← Все тексты курса</a>
     </div>
 
     @include('reading.partials.pack')

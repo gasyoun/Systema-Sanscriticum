@@ -11,9 +11,12 @@ use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Services\HindiAttachmentDrills;
 use App\Services\HindiProgrammePlaylist;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -156,6 +159,74 @@ class HindiProgrammePlaylistTest extends TestCase
             route('student.lesson', [$gr5->slug, $l5->id], false),
             $html,
         );
+    }
+
+    public function test_each_lesson_has_one_sequential_keyboard_destination(): void
+    {
+        config(['features.hindi_programme_playlist' => true, 'features.cabinet_hybrid' => false]);
+        [$user, $gr2, $gr3, $gr5, $l2, $l3, $l5] = $this->seedVicSableShape();
+        $html = $this->actingAs($user)->get(route('student.programme.hindi'))->assertOk()->getContent();
+        $page = new Crawler($html);
+        foreach ([$l2, $l3, $l5] as $lesson) {
+            $row = $page->filter('[data-lesson-id="'.$lesson->id.'"]');
+            $title = $row->filterXPath('.//a[h2]');
+            $this->assertCount(1, $title);
+            $href = $title->attr('href');
+            $links = $row->filter('a')->reduce(fn (Crawler $link) => $link->attr('href') === $href);
+            $this->assertCount(3, $links);
+            $sequential = $links->reduce(fn (Crawler $link) => $link->attr('tabindex') !== '-1');
+            $this->assertCount(1, $sequential);
+            $this->assertSame($lesson->title, $sequential->text());
+            foreach ($links as $node) {
+                $link = new Crawler($node);
+                $this->assertNotSame('true', $link->attr('aria-hidden'));
+                if ($link->attr('tabindex') === '-1') {
+                    $this->assertSame('Открыть занятие: '.$lesson->title, $link->attr('aria-label'));
+                }
+            }
+        }
+    }
+
+    public function test_playlist_stamps_attachment_once_when_needed_and_skips_disabled_work(): void
+    {
+        config(['features.hindi_programme_playlist' => true, 'features.cabinet_hybrid' => false]);
+        [$user, $course, , , $lesson] = $this->seedVicSableShape();
+        $disk = Storage::fake('public');
+        $pdf = 'lesson_materials/playlist-stamp.pdf';
+        $disk->put($pdf, "%PDF-1.4\n");
+        $disk->put('lesson_materials/playlist-stamp.txt', (string) file_get_contents(base_path('tests/fixtures/hindi_attachments/handout.txt')));
+        $lesson->forceFill(['attachments' => [$pdf]])->save();
+        $this->assertNotEmpty(app(HindiAttachmentDrills::class)->itemsFor($lesson));
+        $calls = 0;
+        $spy = \Mockery::mock($disk)->makePartial();
+        $spy->shouldReceive('lastModified')->with($pdf)->andReturnUsing(function ($path) use ($disk, &$calls) {
+            $calls++;
+
+            return $disk->lastModified($path);
+        });
+        Storage::set('public', $spy);
+
+        foreach ([
+            [true, false, false, 0],
+            [false, true, false, 1],
+            [false, false, true, 1],
+            [false, true, true, 1],
+        ] as [$transcript, $attachment, $srs, $expectedCalls]) {
+            config([
+                'features.hindi_transcript_drills' => $transcript,
+                'features.hindi_attachment_drills' => $attachment,
+                'features.hindi_my_srs_deck' => $srs,
+            ]);
+            $calls = 0;
+            $html = $this->actingAs($user)->get(route('student.programme.hindi'))->assertOk()->getContent();
+            $this->assertSame($expectedCalls, $calls);
+            $row = (new Crawler($html))->filter('[data-lesson-id="'.$lesson->id.'"]');
+            $this->assertCount($attachment ? 1 : 0, $row->filter('[data-testid="hindi-playlist-drills"]'));
+            $this->assertCount($srs ? 1 : 0, $row->filter('[data-testid="hindi-playlist-srs"]'));
+            if ($attachment) {
+                $this->assertSame(route('student.lesson.drills', [$course->slug, $lesson->id]), $row->filter('[data-testid="hindi-playlist-drills"]')->attr('href'));
+            }
+        }
     }
 
     public function test_locked_lessons_are_not_listed(): void

@@ -65,6 +65,7 @@ class ResponsiveImageComponentTest extends TestCase
 
     public function test_absolute_url_resolves_like_storage_path(): void
     {
+        config()->set('app.url', 'https://samskrte.ru');
         $this->photoPng('media/card.png', 1200, 900);
         app(ResponsiveDerivatives::class)->generate('media/card.png');
         ResponsiveDerivatives::flushMemo();
@@ -105,5 +106,22 @@ class ResponsiveImageComponentTest extends TestCase
         imagedestroy($image);
 
         Storage::disk('public')->put($path, $bytes);
+    }
+
+    public function test_remote_cover_keeps_original_src_without_unrelated_local_srcset(): void
+    {
+        config()->set('app.url', 'https://site.example.test');
+        Storage::disk('public')->put('media/card-w400.webp', 'synthetic fixture');
+        ResponsiveDerivatives::flushMemo();
+
+        $local = Blade::render('<x-responsive-image src="https://site.example.test/storage/media/card.png" alt="Курс" />');
+        $this->assertStringContainsString('card-w400.webp 400w', $local);
+
+        $remote = Blade::render('<x-responsive-image src="https://unrelated.example.test/storage/media/card.png" alt="Курс" sizes="533px" loading="lazy" />');
+        $this->assertStringContainsString('src="https://unrelated.example.test/storage/media/card.png"', $remote);
+        $this->assertStringContainsString('alt="Курс"', $remote);
+        $this->assertStringContainsString('loading="lazy"', $remote);
+        $this->assertStringNotContainsString('srcset=', $remote);
+        $this->assertStringNotContainsString('sizes=', $remote);
     }
 }

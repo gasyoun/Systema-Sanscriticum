@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -68,7 +69,7 @@ class H5087SrsPairsDeckScopeAndPranaCapTest extends TestCase
         return [$attacker, $victim, $victimCard, $ownDeck];
     }
 
-    /** @test */
+    #[Test]
     public function tampered_pair_left_cannot_grade_a_foreign_private_deck_card(): void
     {
         [$attacker, , $victimCard] = $this->fixture();
@@ -100,7 +101,7 @@ class H5087SrsPairsDeckScopeAndPranaCapTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function control_same_deck_card_is_graded_normally(): void
     {
         [$attacker, , , $deck] = $this->fixture();
@@ -127,9 +128,10 @@ class H5087SrsPairsDeckScopeAndPranaCapTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function srs_review_awards_stop_at_the_daily_cap(): void
     {
+        $this->travelTo(today()->setTime(12, 0));
         config(['prana.srs_review_daily_cap' => 1]);
         [$attacker, , , $deck] = $this->fixture();
 

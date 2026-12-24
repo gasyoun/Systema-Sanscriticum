@@ -24,6 +24,7 @@ final class RecordingAccessPolicy
         Lesson $lesson,
         bool $hasLessonGrant = false,
         string $surface = 'web',
+        bool $recordVerdict = true,
     ): RecordingAccessDecision {
         if (! $this->hasRecording($lesson)) {
             return new RecordingAccessDecision(true, true, false, 'off', 'no_recording');
@@ -101,7 +102,7 @@ final class RecordingAccessPolicy
         $shadow = in_array($mode, ['shadow', 'pilot-shadow'], true);
         $allowed = ! in_array($mode, ['pilot', 'full'], true) || $wouldAllow;
 
-        if ($mode !== 'off') {
+        if ($recordVerdict && $mode !== 'off') {
             MembershipAccessVerdict::create([
                 'user_id' => $user->id,
                 'course_id' => $course->id,

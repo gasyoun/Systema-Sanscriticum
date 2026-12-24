@@ -1,0 +1,67 @@
+# nkrya_gloss_lint sheet-7 apply receipt — 22-12-2026 (H9255 post-vote; MG voted 2/1/0)
+# command: NKRYA_CLIENT_SRC=SanskritLexicography/RussianTranslation/src python3 scripts/nkrya_gloss_lint.py lemmas roots
+# phase 1 — offline probe on the rebuilt fixture: cached_keys 1101, live_lookups 0, offline_misses 2
+#   (hits|пятнать|modern, hits|пятнать|c19 — the newly-rare gloss «пятнать» had no concordance keys:
+#    at card time it was proposal-side, freq-only)
+# phase 2 — live pass for exactly those 2 keys: live_lookups 2, http_429_backoffs 0, cached_keys 1103
+# phase 3 — final offline regen (below): offline_misses 0; lemmas TSV + band_queue byte-identical to H9255
+  roots: 100/570 rows
+  roots: 200/570 rows
+  roots: 300/570 rows
+  roots: 400/570 rows
+  roots: 500/570 rows
+  lemmas: 100/870 rows
+  lemmas: 200/870 rows
+  lemmas: 300/870 rows
+  lemmas: 400/870 rows
+  lemmas: 500/870 rows
+  lemmas: 600/870 rows
+  lemmas: 700/870 rows
+  lemmas: 800/870 rows
+roots -> resources/data/nkrya_lint/roots_gloss_lint.tsv
+lemmas -> resources/data/nkrya_lint/lemmas_gloss_lint.tsv
+{
+ "lemmas": {
+  "source_rows": 870,
+  "flag:inflected": 138,
+  "flag:inflected_ambiguous": 8,
+  "flag:name": 17,
+  "flag:not_russian": 34,
+  "flag:phrase": 48,
+  "flag:rare": 25,
+  "flag:soft_rare": 121,
+  "rows": 870,
+  "status:empty": 15,
+  "status:flag": 253,
+  "status:not_russian": 34,
+  "status:ok": 568,
+  "synonym_proposals": 4
+ },
+ "roots": {
+  "source_rows": 570,
+  "flag:inflected": 1,
+  "flag:name": 8,
+  "flag:phrase": 54,
+  "flag:rare": 19,
+  "flag:soft_rare": 167,
+  "rows": 570,
+  "status:flag": 186,
+  "status:ok": 384,
+  "synonym_proposals": 12
+ },
+ "_band_queue": {
+  "file": "resources/data/nkrya_lint/band_queue.tsv",
+  "unmeasured_lemmas": 0
+ },
+ "_evidence": {
+  "cached_keys": 1103,
+  "live_lookups": 0,
+  "offline_misses": 0,
+  "http_429_backoffs": 0
+ }
+}
+# post-regen byte-identity (md5, sheet-7 apply 22-12-2026; vs H9255 receipt)
+# lemmas_gloss_lint.tsv 2a6add873aa93070368060bb9a6bb101 (= H9255, byte-identical)
+# roots_gloss_lint.tsv 64148605d4e3d46dcb050fb2ac9b8cad (H9255 was 197cf97a932f8bcf8e3b7b5b788a6f85 — delta = rows 114 + 463)
+# band_queue.tsv ed11b16fc9d321a7fc7b6d20492eaae3 (= H9255, header-only, 27 B)
+# nkrya_evidence_cache.tsv 4afde484a2a49105b5b1e25a6044dbaa (H9255 was e960cf075e36c10d7e1dbbbf175bada0; +2 hits rows «пятнать»)

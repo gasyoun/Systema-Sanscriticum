@@ -106,7 +106,7 @@ class UnissuedCertificatesReport
      * Eloquent-запрос строк отчёта: users, обогащённые колонками пары
      * d.* (milestone_id, occurrence, course_id, document_type,
      * milestone_title, group_id, group_name, trigger_date). Имён этих колонок
-     * в users нет — коллизий с users.* не возникает.
+     * в выбранных полях users нет — коллизий не возникает.
      *
      * @param  Collection<int, array<string, mixed>>|null  $tuples
      */
@@ -114,17 +114,18 @@ class UnissuedCertificatesReport
     {
         $tuples ??= $this->tuples();
 
-        if ($tuples->isEmpty()) {
-            return User::query()->whereRaw('1 = 0');
-        }
-
         [$sql, $bindings] = $this->tuplesSql($tuples);
         $sub = DB::query()->fromRaw('('.$sql.') AS d', $bindings);
 
         return User::query()
             ->joinSub($sub, 'd', 'd.user_id', '=', 'users.id')
             ->select([
-                'users.*',
+                'users.id',
+                'users.name',
+                'users.email',
+                'users.phone',
+                'users.telegram_id',
+                'users.vk_id',
                 'd.milestone_id',
                 'd.occurrence',
                 'd.course_id',
@@ -177,6 +178,16 @@ class UnissuedCertificatesReport
     /** @param Collection<int, array<string, mixed>> $tuples */
     private function tuplesSql(Collection $tuples): array
     {
+        if ($tuples->isEmpty()) {
+            // Preserve the report's filterable aliases even when there are no rows.
+            return [<<<'SQL'
+                SELECT NULL AS user_id, NULL AS milestone_id, NULL AS occurrence,
+                    NULL AS course_id, NULL AS document_type, NULL AS milestone_title,
+                    NULL AS group_id, NULL AS group_name, NULL AS trigger_date
+                WHERE 1 = 0
+                SQL, []];
+        }
+
         $connection = DB::connection();
         $driver = $connection->getDriverName();
         // Omit null-valued keys: a missing path is SQL NULL, including on MySQL

@@ -14,8 +14,16 @@ var SCORM = (function () {
       api = findAPI(window);
       if (!api && window.opener) api = findAPI(window.opener);
       if (api) {
-        initialized = api.LMSInitialize('') === 'true' || api.LMSInitialize('') === true;
-        if (initialized && api.LMSSetValue('cmi.core.lesson_status', 'incomplete')) {}
+        var result = api.LMSInitialize('');
+        initialized = result === 'true' || result === true;
+        if (initialized) {
+          try {
+            var status = api.LMSGetValue('cmi.core.lesson_status');
+            if (status === '' || status === 'not attempted') {
+              api.LMSSetValue('cmi.core.lesson_status', 'incomplete');
+            }
+          } catch (e) { /* do not overwrite an unreadable LMS status */ }
+        }
       }
     } catch (e) { api = null; }
     return initialized;

@@ -21,7 +21,7 @@ class PublicPromoVideoNamesTest extends TestCase
 
     private const EMBED_URL = 'https://vk.com/video_ext.php?oid=-987654321&id=987654321&hd=2&autoplay=1';
 
-    private const BANNER = '//div[contains(concat(" ", normalize-space(@class), " "), " builder-sections ")]/section';
+    private const BANNER = '//body/*[contains(concat(" ", normalize-space(@class), " "), " builder-sections ")]/section';
 
     public function test_guest_video_banner_has_a_named_close_button(): void
     {
@@ -41,6 +41,34 @@ class PublicPromoVideoNamesTest extends TestCase
 
         $this->assertSame(self::EMBED_URL, $frame->getAttribute('src'));
         $this->assertSame($frameTitle, $frame->getAttribute('title'));
+    }
+
+    public function test_local_banner_links_navigate_without_opening_the_video_modal(): void
+    {
+        Http::preventStrayRequests();
+        foreach ([
+            ['/k/fixture-course', false],
+            ['/online/format/live', false],
+            [url('/k/fixture-course'), false],
+            ['#streams', false],
+            [self::WATCH_URL, true],
+        ] as $i => [$url, $video]) {
+            $landing = LandingPage::create([
+                'title' => 'Проверка перехода',
+                'slug' => 'promo-native-link-'.$i,
+                'is_active' => true,
+                'is_listed' => false,
+                'content' => [[
+                    'type' => 'cta_banner_block',
+                    'data' => ['title' => 'Тестовый баннер', 'button_text' => 'Перейти к уроку', 'button_url' => $url],
+                ]],
+            ]);
+            $response = $this->get('/'.$landing->slug)->assertOk()->assertViewIs('promo.show');
+            $html = $response->getContent();
+            preg_match('/<a href="'.preg_quote(e($url), '/').'"[^>]*>/', $html, $opener);
+            $this->assertNotEmpty($opener);
+            $this->assertSame($video, str_contains($opener[0], '@click.prevent="videoOpen = true"'));
+        }
     }
 
     public static function titles(): array

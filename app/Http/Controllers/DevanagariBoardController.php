@@ -47,6 +47,7 @@ class DevanagariBoardController extends Controller
         $validated = $request->validate([
             'scene' => ['required', 'array'],
             'scene.elements' => ['present', 'array'],
+            'scene.appState.viewBackgroundColor' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
 
         $payload = json_encode($validated['scene'], JSON_UNESCAPED_UNICODE);
@@ -100,7 +101,7 @@ class DevanagariBoardController extends Controller
             abort(404, 'Занятие не найдено.');
         }
 
-        if (! $this->studentHasLessonAccess($request->user(), $lesson)) {
+        if (! $lesson->isReleasedTo($request->user()) || ! $this->studentHasLessonAccess($request->user(), $lesson)) {
             abort(403, 'Нет доступа к этому занятию.');
         }
 

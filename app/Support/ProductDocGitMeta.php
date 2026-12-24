@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Process;
 
 /**
@@ -19,9 +20,13 @@ final class ProductDocGitMeta
             return null;
         }
 
-        $result = Process::path(base_path())
-            ->timeout(5)
-            ->run(['git', 'log', '-1', '--format=%cs', '--', $relative]);
+        try {
+            $result = Process::path(base_path())
+                ->timeout(5)
+                ->run(['git', 'log', '-1', '--format=%cs', '--', $relative]);
+        } catch (ProcessTimedOutException) {
+            return null;
+        }
 
         if (! $result->successful()) {
             return null;

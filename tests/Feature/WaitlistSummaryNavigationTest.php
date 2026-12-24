@@ -36,6 +36,8 @@ class WaitlistSummaryNavigationTest extends TestCase
             $card = $page->filter('#wl-'.$slug);
             $this->assertCount(1, $card);
             $this->assertSame('-1', $card->attr('tabindex'));
+            $this->assertSame('Начальный санскрит', $card->filter('h3')->text());
+            $this->assertCount(0, $card->filter('h3 a'));
             $this->assertStringContainsString($teachers[$slug], $card->text());
             $this->assertCount(1, $card->filter('[data-waitlist-vote="'.$slug.'"]'));
         }
@@ -62,7 +64,11 @@ class WaitlistSummaryNavigationTest extends TestCase
         $visibleUrl = route('shop.course.show', $visible->slug);
         $this->assertSame([$visibleUrl, '#wl-'.$hidden->slug], $links->each(fn (Crawler $a) => $a->attr('href')));
         $this->assertSame($visibleUrl, $page->filter('#wl-'.$visible->slug.' h3 a')->attr('href'));
-        $this->assertCount(1, $page->filter('#wl-'.$hidden->slug));
+        $hiddenCard = $page->filter('#wl-'.$hidden->slug);
+        $this->assertCount(1, $hiddenCard);
+        $this->assertSame('Будущий курс', $hiddenCard->filter('h3')->text());
+        $this->assertCount(0, $hiddenCard->filter('h3 a'));
+        $this->assertCount(1, $hiddenCard->filter('[data-waitlist-vote="'.$hidden->slug.'"]'));
         $this->get($visibleUrl)->assertOk();
     }
 

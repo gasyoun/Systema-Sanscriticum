@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -35,8 +36,24 @@ class LessonResourceFilterTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->actingAs($teacherUser);
 
-        Livewire::test(ListLessons::class)
-            ->filterTable('course_id', $courseA->id)
+        $component = Livewire::test(ListLessons::class);
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            $options = $component->instance()->getTable()->getFilter('course_id')->getOptions();
+            $queries = collect(DB::getQueryLog())->pluck('query')
+                ->map(fn (string $sql): string => strtolower(str_replace(['"', '`'], '', $sql)));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+        $this->assertEqualsCanonicalizing([$courseA->id, $courseB->id], array_keys($options));
+        $this->assertSame($courseA->title.' · #'.$courseA->id, $options[$courseA->id]);
+        $this->assertSame($courseB->title.' · #'.$courseB->id, $options[$courseB->id]);
+        $this->assertTrue($queries->contains(fn (string $sql): bool => str_contains($sql, 'select id, title from courses')));
+        $this->assertFalse($queries->contains(fn (string $sql): bool => str_starts_with($sql, 'select * from courses')));
+
+        $component->filterTable('course_id', $courseA->id)
             ->assertCanSeeTableRecords($lessonsA)
             ->assertCanNotSeeTableRecords($lessonsB);
     }

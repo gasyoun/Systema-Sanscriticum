@@ -8,10 +8,16 @@ const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE || undefined });
 after(() => browser.close());
 
-for (const [level, language] of [['top-10', 'ru'], ['top-10', 'en'], ['top-200', 'ru']]) {
-    for (const asset of ['/lila/ligatures/data.js', '/lila/match/engine.js']) {
-        test([level, language, asset].join(' '), async () => {
-            const url = origin + '/lila/ligatures/' + level + '/';
+for (const [drill, level, language, expectedCards] of [
+    ['ligatures', 'top-10', 'ru', 20], ['ligatures', 'top-10', 'en', 20], ['ligatures', 'top-200', 'ru', 20],
+    ['roots', 'top-25', 'ru', 50], ['roots', 'top-50', 'ru', 20], ['roots', 'top-100', 'ru', 20],
+]) {
+    const dataAsset = '/lila/' + drill + '/data.js';
+    const cases = [[dataAsset, '503'], ['/lila/match/engine.js', '503']];
+    if (drill === 'roots') cases.push([dataAsset, 'empty']);
+    for (const [asset, failure] of cases) {
+        test([drill, level, language, asset, failure].join(' '), async () => {
+            const url = origin + '/lila/' + drill + '/' + level + '/';
             const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
             try {
                 let fail = false;
@@ -22,7 +28,13 @@ for (const [level, language] of [['top-10', 'ru'], ['top-10', 'en'], ['top-200',
                 await context.route('**/*', async route => {
                     const request = new URL(route.request().url());
                     if (request.origin !== origin || !request.pathname.startsWith('/lila/')) return route.abort();
-                    if (request.pathname === asset && fail) return route.fulfill({ status: 503, body: '' });
+                    if (route.request().method() !== 'GET') return route.abort();
+                    if (request.pathname === asset && fail) {
+                        if (failure === 'empty') {
+                            return route.fulfill({ body: 'window.ROOT_BANDS = {top25: [], top50: [], top100: []};', contentType: types.js });
+                        }
+                        return route.fulfill({ status: 503, body: '' });
+                    }
                     const file = request.pathname.endsWith('/') ? request.pathname + 'index.html' : request.pathname;
                     const contentType = types[file.split('.').at(-1)];
                     if (!contentType) return route.abort();
@@ -43,11 +55,15 @@ for (const [level, language] of [['top-10', 'ru'], ['top-10', 'en'], ['top-200',
                     ]);
                     assert.equal(await page.locator('h1').innerText(), 'Top-10 ligatures');
                 }
-                assert.equal(await page.locator('#app .card').count(), 20);
+                assert.equal(await page.locator('#app .card').count(), expectedCards);
                 const heading = await page.locator('h1').innerText();
+                if (drill === 'roots' && level === 'top-25') {
+                    assert.equal(await page.evaluate(() => window.SGX_SEEN_ITEMS.length), 25);
+                }
                 fail = true;
                 await page.reload();
                 assert.deepEqual(errors, [], 'An unavailable exercise asset must not crash the page');
+                if (drill === 'roots') assert.equal(await page.evaluate(() => window.SGX_SEEN_ITEMS), undefined);
                 assert.match(await page.getByRole('status').innerText(), language === 'en'
                     ? /Could not load the cards/ : /Не удалось загрузить карточки/);
                 const retry = page.getByRole('button', { name: language === 'en' ? 'Retry loading' : 'Повторить загрузку' });
@@ -63,9 +79,9 @@ for (const [level, language] of [['top-10', 'ru'], ['top-10', 'en'], ['top-200',
                 assert.equal(page.url(), url);
                 assert.equal(await retry.count(), 0);
                 assert.equal(await page.locator('h1').innerText(), heading);
-                assert.equal(await page.locator('#app .card').count(), 20);
+                assert.equal(await page.locator('#app .card').count(), expectedCards);
                 await page.getByRole('button', { name: /^(Заново|Reset)$/ }).click();
-                assert.equal(await page.locator('#app .card').count(), 20);
+                assert.equal(await page.locator('#app .card').count(), expectedCards);
                 assert.deepEqual(errors, []);
             } finally {
                 await context.close();

@@ -69,10 +69,20 @@ class PublicSchedulePageController extends Controller
         $teacher = $this->stringOrNull($request->query('teacher'));
 
         if (config('features.schedule_full_post', false)) {
+            $now = now();
+            $defaultDurationStart = $now->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS);
+            // Match the timetable: a session may belong to a course or one of its groups,
+            // and stays on the page until its explicit or inferred end.
+            $upcomingSession = fn ($query) => $query->whereNotNull('start')
+                ->where(fn ($time) => $time->where('end', '>=', $now)
+                    ->orWhere(fn ($withoutEnd) => $withoutEnd->whereNull('end')
+                        ->where('start', '>=', $defaultDurationStart)));
+
             $courses = Course::query()
                 ->where('is_active', true)
                 ->where('is_visible', true)
-                ->whereHas('schedules', fn ($q) => $q->where('start', '>=', now()))
+                ->where(fn ($query) => $query->whereHas('schedules', $upcomingSession)
+                    ->orWhereHas('groups.schedules', $upcomingSession))
                 ->when($direction !== null, fn ($query) => $query->whereHas(
                     'categories',
                     fn ($c) => $c->where('slug', $direction),
@@ -182,13 +192,15 @@ class PublicSchedulePageController extends Controller
         $myFamilyCourseIds = $this->studentKocherginaCourseIds();
 
         $rows = collect();
+        $lessonsByCourse = $courses->isEmpty() ? collect() : Lesson::query()
+            ->whereIn('course_id', $courses->pluck('id'))
+            ->whereNotNull('lesson_date')
+            ->orderBy('lesson_date')
+            ->get(['course_id', 'title', 'textbook_lesson', 'lesson_date'])
+            ->groupBy('course_id');
 
         foreach ($courses as $course) {
-            $lessons = Lesson::query()
-                ->where('course_id', $course->id)
-                ->whereNotNull('lesson_date')
-                ->orderBy('lesson_date')
-                ->get();
+            $lessons = $lessonsByCourse->get($course->id, collect());
             $cursor = TextbookScale::cursor($lessons, 'kochergina');
             $total = (int) TextbookScale::families()['kochergina']['total'];
 

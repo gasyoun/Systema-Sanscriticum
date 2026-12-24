@@ -209,8 +209,8 @@ final class CourseCadence
             return null;
         }
 
-        $past = $this->past();
-        $remaining = $this->remaining();
+        $past = $this->pastIn($this->sessions);
+        $remaining = $this->sessions->count() - $past;
 
         // До старта «начало» ещё не наступило, после финала «конец» уже
         // случился (для него есть isFinished()). Плашка молчит в обоих краях.
@@ -280,9 +280,24 @@ final class CourseCadence
             return false;
         }
 
-        return $this->streams()->contains(
-            fn (Collection $s) => $this->pastIn($s) > 0 && $this->pastIn($s) < $s->count()
-        );
+        return $this->streams()->contains(function (Collection $sessions): bool {
+            $hasPast = false;
+            $hasNotPast = false;
+
+            foreach ($sessions as $session) {
+                if ($this->endOf($session)->lt($this->now)) {
+                    $hasPast = true;
+                } else {
+                    $hasNotPast = true;
+                }
+
+                if ($hasPast && $hasNotPast) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
     }
 
     /** Ближайшее событие календаря, включая обзорное. */

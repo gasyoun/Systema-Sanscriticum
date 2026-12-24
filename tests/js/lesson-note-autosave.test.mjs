@@ -233,3 +233,24 @@ function flush() {
     // Промис-цепочки движка: два микро-тика достаточно для then-обработчиков.
     return Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve());
 }
+
+test('undoing to the last saved text still guards navigation while an edit is in flight', async () => {
+    const h = makeHarness({ text: 'исходная заметка' });
+    h.type('нежелательная правка');
+    h.timers.tick();
+    h.type('исходная заметка');
+
+    assert.equal(h.engine.isDirty(), true, 'the pending write can still replace the original on the server');
+    assert.equal(h.last().dirty, true);
+
+    h.timers.tick();
+    h.net.resolveOk();
+    await flush();
+    assert.deepEqual(h.net.calls, ['нежелательная правка', 'исходная заметка']);
+    assert.equal(h.engine.isDirty(), true);
+
+    h.net.resolveOk();
+    await flush();
+    assert.equal(h.engine.isDirty(), false);
+    assert.equal(h.last().state, 'saved');
+});

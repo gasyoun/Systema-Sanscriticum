@@ -92,3 +92,43 @@ test('filtering preserves dated and undated rows without changing bookings', asy
     assert.deepEqual(dates(h.html()), [[date, '04.01.2031']]);
     assert.match(h.html(), /class="sw-book" data-token="fixture"/u);
 });
+
+test('filter changes never replace loading or fetch failure with an empty schedule', async () => {
+    let output = '<p class="sw-state">Загрузка расписания…</p>';
+    let completeFetch;
+    const pending = new Promise(resolve => { completeFetch = resolve; });
+    const root = { set innerHTML(html) { output = html; } };
+    const dropdown = () => ({
+        value: '', appendChild() {},
+        addEventListener(event, callback) { this.onChange = callback; },
+    });
+    const direction = dropdown();
+    const teacher = dropdown();
+    const nodes = { 'sw-schedule': root, 'sw-filter-direction': direction, 'sw-filter-teacher': teacher };
+    const window = { addEventListener() {} };
+    window.parent = window;
+    runInNewContext(script, {
+        document: {
+            currentScript: { dataset: { feedUrl: '/api/public/schedule' } },
+            getElementById: id => nodes[id],
+            createElement: () => ({}),
+        },
+        window,
+        fetch: url => {
+            assert.equal(url, '/api/public/schedule');
+            return pending;
+        },
+    });
+    teacher.value = 'Преподаватель 1';
+    teacher.onChange();
+    assert.match(output, /Загрузка расписания/);
+    completeFetch({ ok: false, status: 503 });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(output, /Не удалось загрузить расписание/);
+    direction.value = 'grammar';
+    direction.onChange();
+    assert.match(output, /Не удалось загрузить расписание/);
+    teacher.value = '';
+    teacher.onChange();
+    assert.match(output, /Не удалось загрузить расписание/);
+});

@@ -187,6 +187,10 @@ class ImportMemriseSrsDeck extends Command
             throw new RuntimeException("Cannot open {$path}");
         }
 
+        // Strip a UTF-8 BOM before parsing, including when the first header is quoted.
+        if (fread($handle, 3) !== "\xEF\xBB\xBF") {
+            rewind($handle);
+        }
         $header = fgetcsv($handle, 0, ',', '"', '');
         if ($header === false) {
             fclose($handle);

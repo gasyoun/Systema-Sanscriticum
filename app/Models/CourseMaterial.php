@@ -133,6 +133,10 @@ class CourseMaterial extends Model
             return trim($this->source_url);
         }
 
+        if ($this->download_url && ($corrected = MaterialUrl::correctedLegacyDriveDownloadUrl($this->source_url, $this->download_url)) !== null) {
+            return $corrected;
+        }
+
         return $this->download_url ?: $this->source_url;
     }
 

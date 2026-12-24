@@ -72,7 +72,7 @@ class CabinetController extends Controller
 
         $clubCovers = $club->coversCourse($user, $course);
 
-        $lessonsQuery = $course->lessons();
+        $lessonsQuery = $course->lessons()->releasedTo($user);
         if (! $clubCovers) {
             $lessonsQuery->forUserGroups($user);
         }

@@ -107,22 +107,23 @@ class WorkQueueReport
             ->where('status', '!=', SupportConversation::STATUS_CLOSED)
             ->with('user')
             ->orderByDesc('last_message_at')
-            ->limit(100)
-            ->get();
+            ->orderByDesc('id')
+            ->lazy(100);
 
         return $open
             ->filter(fn (SupportConversation $c) => $c->user !== null)
             ->map(function (SupportConversation $c) use ($cutoff) {
-                $last = $this->inbox->forUser($c->user_id)->last();
-                if (! $last || ! $last->isIncoming() || $last->sentAt->gt($cutoff)) {
+                $last = $this->inbox->latestStatusForUser($c->user_id);
+                if (! $last || ! $last['incoming'] || $last['sentAt']->gt($cutoff)) {
                     return null;
                 }
 
-                return ['conversation' => $c, 'waiting_since' => $last->sentAt];
+                return ['conversation' => $c, 'waiting_since' => $last['sentAt']];
             })
             ->filter()
             ->take(self::LIMIT)
-            ->values();
+            ->values()
+            ->collect();
     }
 
     /**
