@@ -147,4 +147,7 @@
   .clozex .passage { font-size: 22px; line-height: 2; padding: 18px 16px; }
   .clozex .cloze-select { font-size: 19px; }
 }
+@media (forced-colors: active) {
+  .clozex .cloze-select { appearance: auto; }
+}
 @media (prefers-reduced-motion: reduce) { .clozex * { transition: none !important; } }

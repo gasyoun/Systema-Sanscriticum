@@ -33,7 +33,7 @@ trait StudentScheduleConcerns
         // узнать: напоминаний гостям не отправляем (решение владельца продукта).
         $grantedIds = ScheduleAccessGrant::userActiveScheduleIds($user);
 
-        $upcomingEvents = Schedule::with(['course', 'group'])
+        $upcomingEvents = Schedule::with('course:id,title,slug')
             ->where(function ($query) use ($groupIds, $grantedIds) {
                 // orWhereIn — ВНУТРИ той же группы условий: снаружи получилось бы
                 // (A AND B) OR C, и гостевое занятие протекло бы мимо фильтра по

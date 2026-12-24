@@ -1,4 +1,4 @@
-<div wire:poll.4s="refreshStatus" class="space-y-2">
+<div wire:poll.4s="refreshStatus" class="space-y-2" role="status" aria-atomic="false">
     @if ($lockedByOther)
         <div class="flex items-center gap-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-300">
             <x-filament::icon icon="heroicon-o-lock-closed" class="h-5 w-5 shrink-0" />

@@ -44,6 +44,8 @@ class Element {
         child.parentElement = this;
     }
 
+    contains(node) { return node === this || this.children.some((child) => child.contains(node)); }
+
     remove() {
         if (this.parentElement) {
             const children = this.parentElement.children;
@@ -90,6 +92,15 @@ class Element {
     }
 
     get innerHTML() { return this.html ?? ''; }
+}
+
+function drag(type, target, {dataTransfer, relatedTarget = null} = {}) {
+    const event = {
+        target, dataTransfer, relatedTarget, defaultPrevented: false,
+        preventDefault() { this.defaultPrevented = true; },
+    };
+    for (let node = target; node; node = node.parentElement) node.events.get(type)?.(event);
+    return event;
 }
 
 function fixture() {
@@ -172,4 +183,36 @@ test('sort drag/check behavior remains unchanged and selected state clears on dr
     assert.equal(a.getAttribute('aria-pressed'),'false');
     assert.equal(status.textContent,'Верно 1 / 18.');
     assert.equal(window.SGX_ROUND_RESULT,undefined);
+});
+
+test('sort accepts dropping a card on its visible group heading',()=>{
+    const {app}=fixture();
+    const card=app.querySelector('.tray').querySelector('.card');
+    const bucket=app.querySelectorAll('.bucket')[Number(card.dataset.gi)];
+    const heading=bucket.querySelector('.group-target');
+    const zone=bucket.querySelector('.drop');
+    const dataTransfer={setData(){},effectAllowed:''};
+    let placements=0;
+    const append=zone.appendChild.bind(zone);
+    zone.appendChild=(child)=>{ placements++; return append(child); };
+    drag('dragstart',card,{dataTransfer});
+    assert.equal(drag('dragover',heading,{dataTransfer}).defaultPrevented,true);
+    assert.equal(bucket.classList.contains('over'),true);
+    drag('dragleave',heading,{relatedTarget:zone});
+    assert.equal(bucket.classList.contains('over'),true);
+    drag('dragleave',zone,{relatedTarget:app.querySelector('.tray')});
+    assert.equal(bucket.classList.contains('over'),false);
+    drag('dragover',heading,{dataTransfer});
+    assert.equal(drag('drop',heading).defaultPrevented,true);
+    drag('dragend',card);
+    assert.equal(card.parentElement,zone);
+    assert.equal(placements,1);
+    drag('dragstart',card,{dataTransfer});
+    drag('dragover',zone,{dataTransfer});
+    assert.equal(drag('drop',zone).defaultPrevented,true);
+    drag('dragend',card);
+    assert.equal(card.parentElement,zone);
+    assert.equal(placements,2);
+    assert.equal(bucket.classList.contains('over'),false);
+    assert.equal(app.querySelector('.score').textContent,'Размещено 1 / 18');
 });
