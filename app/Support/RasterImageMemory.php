@@ -51,8 +51,9 @@ final class RasterImageMemory
             return true;
         }
 
-        $needed = (int) ($width * $height * $bytesPerPixel);
+        // An oversized estimate may exceed PHP_INT_MAX; do not cast it back to an int.
+        $needed = $width * $height * $bytesPerPixel;
 
-        return memory_get_usage(true) + $needed < $limit;
+        return $needed < $limit - memory_get_usage(true);
     }
 }

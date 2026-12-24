@@ -104,6 +104,7 @@ final class SanitizedHtml
 
             if (! isset(self::ALLOWED_TAGS[strtolower($child->tagName)])) {
                 // Разворачиваем неизвестный тег: дети остаются, оболочка уходит.
+                self::clean($child);
                 while ($child->firstChild !== null) {
                     $node->insertBefore($child->firstChild, $child);
                 }
