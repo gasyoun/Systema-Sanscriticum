@@ -27,6 +27,9 @@ class BankStatementCreditsTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var list<string> */
+    private array $fixturePaths = [];
+
     private const DAY = '2026-09-23';
 
     protected function setUp(): void
@@ -41,6 +44,26 @@ class BankStatementCreditsTest extends TestCase
             'money_recon.aggregate_tolerance_kopecks' => 0,
             'money_recon.acquiring_max_fee_bps' => 350,
         ]);
+    }
+
+    protected function tearDown(): void
+    {
+        try {
+            foreach ($this->fixturePaths as $path) {
+                @unlink($path);
+            }
+        } finally {
+            parent::tearDown();
+        }
+    }
+
+    private function tempStatementPath(): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'stmt');
+        $this->assertIsString($path);
+        $this->fixturePaths[] = $path;
+
+        return $path;
     }
 
     public function test_import_is_idempotent_and_append_only(): void
@@ -86,7 +109,7 @@ class BankStatementCreditsTest extends TestCase
 
     public function test_unknown_header_is_refused_not_silently_skipped(): void
     {
-        $path = tempnam(sys_get_temp_dir(), 'stmt').'.csv';
+        $path = $this->tempStatementPath();
         file_put_contents($path, "foo;bar\n1;2\n");
 
         $this->expectException(StatementFormatError::class);
@@ -224,7 +247,7 @@ class BankStatementCreditsTest extends TestCase
         }
         $lines[] = '23.09.2026;23.09.2026;Исходящий;OUT1;999,00;Оплата аренды';
 
-        $path = tempnam(sys_get_temp_dir(), 'stmt').'.csv';
+        $path = $this->tempStatementPath();
         file_put_contents($path, implode("\n", $lines)."\n");
 
         return $path;
