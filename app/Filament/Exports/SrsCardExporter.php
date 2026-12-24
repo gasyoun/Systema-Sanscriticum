@@ -6,6 +6,7 @@ namespace App\Filament\Exports;
 
 use App\Filament\Imports\SrsCardImporter;
 use App\Models\SrsCard;
+use App\Support\FormulaGuard;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
@@ -25,38 +26,48 @@ class SrsCardExporter extends Exporter
     {
         return [
             ExportColumn::make('id')
-                ->label('ID карточки'),
+                ->label('ID карточки')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('deck_id')
-                ->label('ID колоды'),
+                ->label('ID колоды')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('deck.name')
-                ->label('Колода'),
+                ->label('Колода')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('deck.slug')
-                ->label('Slug колоды'),
+                ->label('Slug колоды')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('devanagari')
                 ->label('Деванагари')
-                ->state(fn (SrsCard $record): string => (string) (data_get($record->fields, 'devanagari') ?? '')),
+                ->state(fn (SrsCard $record): string => (string) (data_get($record->fields, 'devanagari') ?? ''))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('iast')
                 ->label('IAST')
-                ->state(fn (SrsCard $record): string => (string) (data_get($record->fields, 'iast') ?? '')),
+                ->state(fn (SrsCard $record): string => (string) (data_get($record->fields, 'iast') ?? ''))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('cyrillic')
                 ->label('Кириллица')
-                ->state(fn (SrsCard $record): string => (string) (data_get($record->fields, 'cyrillic') ?? '')),
+                ->state(fn (SrsCard $record): string => (string) (data_get($record->fields, 'cyrillic') ?? ''))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('translation')
                 ->label('Перевод')
-                ->state(fn (SrsCard $record): string => (string) (data_get($record->fields, 'translation') ?? '')),
+                ->state(fn (SrsCard $record): string => (string) (data_get($record->fields, 'translation') ?? ''))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('direction')
-                ->label('Направление'),
+                ->label('Направление')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('source_word_id')
-                ->label('ID слова словаря'),
+                ->label('ID слова словаря')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
         ];
     }
 
