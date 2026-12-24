@@ -171,27 +171,26 @@ class LandingPageResource extends Resource
                                             ->maxItems(4)
                                             ->default([
                                                 ['text' => 'Старт потока скоро'],
-                                                ['text' => 'Места ограничены'],
                                                 ['text' => 'Онлайн формат'],
                                             ]),
 
                                         Toggle::make('registered_dynamic')
                                             ->label('Считать регистрации автоматически')
-                                            ->helperText('N = стартовое число + реальные лиды этого лендинга. Текст «Ещё X мест» считается до ближайшей десятки.')
+                                            ->helperText('N = подтверждённое стартовое число + реальные лиды этого лендинга. Свободные места без подтверждённого лимита не рассчитываются.')
                                             ->live()
                                             ->default(false),
 
                                         TextInput::make('registered_base')
-                                            ->label('Стартовое число регистраций')
+                                            ->label('Подтверждённое стартовое число регистраций')
                                             ->numeric()
                                             ->minValue(0)
-                                            ->default(30)
+                                            ->default(0)
                                             ->visible(fn (Get $get): bool => (bool) $get('registered_dynamic')),
 
                                         TextInput::make('registered_note')
                                             ->label('Соц. доказательство (ручной текст)')
                                             ->placeholder('✅ Уже зарегистрировались 137 человек')
-                                            ->helperText('Используется, когда автосчёт выключен. Очистите поле, чтобы скрыть плашку.')
+                                            ->helperText('Используется, когда автосчёт выключен. Указывайте только подтверждённые данные. Очистите поле, чтобы скрыть плашку.')
                                             ->visible(fn (Get $get): bool => ! $get('registered_dynamic')),
                                     ]),
 

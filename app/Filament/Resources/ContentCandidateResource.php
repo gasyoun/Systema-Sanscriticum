@@ -69,32 +69,39 @@ class ContentCandidateResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $types = [
+            ContentCandidate::TYPE_CLIP => 'Клип',
+            ContentCandidate::TYPE_SOCIAL_POST => 'Соцсеть',
+            ContentCandidate::TYPE_FAQ_DRAFT => 'FAQ',
+            ContentCandidate::TYPE_ARTICLE => 'Статья',
+            ContentCandidate::TYPE_STUDY_ARTIFACT => 'Учебный материал',
+            ContentCandidate::TYPE_EMAIL_BLAST => 'Рассылка',
+            ContentCandidate::TYPE_VK_POST => 'Пост ВК',
+        ];
+        $statuses = [
+            ContentCandidate::STATUS_DRAFT => 'Черновик',
+            ContentCandidate::STATUS_ACCEPTED => 'Принят',
+            ContentCandidate::STATUS_PUBLISHED => 'Опубликован',
+            ContentCandidate::STATUS_DISCARDED => 'Отклонён',
+            ContentCandidate::STATUS_FAILED => 'Ошибка',
+            ContentCandidate::STATUS_SCHEDULED => 'Запланирован',
+        ];
+
         return $table
             ->defaultSort('created_at', 'desc')
             ->columns([
-                Tables\Columns\TextColumn::make('type')->label('Тип')->badge(),
-                Tables\Columns\TextColumn::make('status')->label('Статус')->badge(),
+                Tables\Columns\TextColumn::make('type')->label('Тип')->badge()
+                    ->formatStateUsing(fn (string $state): string => $types[$state] ?? $state),
+                Tables\Columns\TextColumn::make('status')->label('Статус')->badge()
+                    ->formatStateUsing(fn (string $state): string => $statuses[$state] ?? $state),
                 Tables\Columns\TextColumn::make('lesson.title')->label('Лекция')->searchable()->wrap(),
                 Tables\Columns\TextColumn::make('title')->label('Заголовок')->searchable()->wrap(),
                 Tables\Columns\TextColumn::make('channel_target')->label('Канал'),
                 Tables\Columns\TextColumn::make('created_at')->label('Создан')->dateTime('d.m.Y H:i')->sortable(),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('type')->label('Тип')->options([
-                    ContentCandidate::TYPE_CLIP => 'Клип',
-                    ContentCandidate::TYPE_SOCIAL_POST => 'Соцсеть',
-                    ContentCandidate::TYPE_FAQ_DRAFT => 'FAQ',
-                    ContentCandidate::TYPE_ARTICLE => 'Статья',
-                    ContentCandidate::TYPE_STUDY_ARTIFACT => 'Учебный материал',
-                    ContentCandidate::TYPE_EMAIL_BLAST => 'Рассылка',
-                ]),
-                Tables\Filters\SelectFilter::make('status')->label('Статус')->options([
-                    ContentCandidate::STATUS_DRAFT => 'Черновик',
-                    ContentCandidate::STATUS_ACCEPTED => 'Принят',
-                    ContentCandidate::STATUS_PUBLISHED => 'Опубликован',
-                    ContentCandidate::STATUS_DISCARDED => 'Отклонён',
-                    ContentCandidate::STATUS_FAILED => 'Ошибка',
-                ]),
+                Tables\Filters\SelectFilter::make('type')->label('Тип')->options($types),
+                Tables\Filters\SelectFilter::make('status')->label('Статус')->options($statuses),
                 Tables\Filters\SelectFilter::make('lesson_id')->label('Лекция')->relationship('lesson', 'title'),
             ])
             ->actions([

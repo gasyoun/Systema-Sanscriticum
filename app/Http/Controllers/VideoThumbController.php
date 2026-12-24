@@ -26,7 +26,8 @@ class VideoThumbController extends Controller
         $disk = Storage::disk('public');
         $path = self::DIR.'/'.$id.'.jpg';
 
-        if (! $disk->exists($path)) {
+        $bytes = $disk->exists($path) ? $disk->get($path) : null;
+        if (! is_string($bytes) || $bytes === '') {
             try {
                 $res = Http::timeout(5)->get("https://img.youtube.com/vi/{$id}/hqdefault.jpg");
             } catch (\Throwable $e) {
@@ -35,10 +36,12 @@ class VideoThumbController extends Controller
             }
 
             abort_unless($res->successful() && str_starts_with((string) $res->header('Content-Type'), 'image/'), 404);
-            $disk->put($path, $res->body());
+            $bytes = $res->body();
+            abort_unless($bytes !== '', 404);
+            $disk->put($path, $bytes);
         }
 
-        return response($disk->get($path), 200, [
+        return response($bytes, 200, [
             'Content-Type' => 'image/jpeg',
             'Cache-Control' => 'public, max-age=2592000, immutable',
         ]);

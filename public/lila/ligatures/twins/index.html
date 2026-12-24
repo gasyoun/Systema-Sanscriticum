@@ -49,7 +49,10 @@
   <noscript>
     <p class="about">Чтобы открыть карточки, включите JavaScript и обновите страницу.</p>
   </noscript>
-  <div id="app"></div>
+  <div id="app">
+    <p class="about" id="ligatures-load-status" role="status" hidden></p>
+    <button type="button" id="ligatures-retry" hidden>Повторить загрузку</button>
+  </div>
   <footer>
     Пары выведены детерминированным правилом из топ-200 лигатур Digital Corpus of Sanskrit
     (Oliver Hellwig, CC&nbsp;BY&nbsp;4.0), пересчитано в
@@ -68,13 +71,24 @@
   // Discrimination round: both twins of every board group are always in
   // play (no perRound sampling — the engine would sample pairs
   // independently and could drop a twin). «Заново» reshuffles positions.
-  var groups = TWINS_PAIRS.slice(0, TWINS_BOARD_GROUPS || 10);
+  (function () {
+  var groups = window.TWINS_PAIRS;
+  if (!Array.isArray(groups) || !groups.length || !window.MatchExercise || typeof window.MatchExercise.mount !== "function") {
+    var status = document.getElementById("ligatures-load-status");
+    var retry = document.getElementById("ligatures-retry");
+    status.textContent = "Не удалось загрузить карточки. Попробуйте ещё раз.";
+    status.hidden = false;
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
+  groups = groups.slice(0, window.TWINS_BOARD_GROUPS || 10);
   var pairs = [];
   groups.forEach(function (g) {
     pairs.push({ left: { text: g.a.devanagari }, right: { text: g.a.iast, hint: "ранг " + g.a.rank } });
     pairs.push({ left: { text: g.b.devanagari }, right: { text: g.b.iast, hint: "ранг " + g.b.rank } });
   });
-  MatchExercise.mount(document.getElementById("app"), {
+  window.MatchExercise.mount(document.getElementById("app"), {
     task: "Близнецы: соедините каждую лигатуру слева с её точной транслитерацией (IAST) справа. Оба близнеца каждой пары — на доске.",
     feedback: "Верно! Все близнецы разобраны — нажмите «Заново», чтобы перемешать.",
     leftTitle: "Лигатуры (देवनागरी)",
@@ -82,6 +96,7 @@
     shuffle: true,
     pairs: pairs
   });
+  })();
 </script>
 </body>
 </html>

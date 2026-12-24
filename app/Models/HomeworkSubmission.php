@@ -135,6 +135,24 @@ class HomeworkSubmission extends Model
         ], true);
     }
 
+    /**
+     * A first draft has not been reviewed. The student can save a draft from
+     * needs_revision, but not from submitted or accepted. Keep the stored draft
+     * status so it stays out of the staff review queue until explicitly sent.
+     */
+    public function isRevisionDraft(): bool
+    {
+        return $this->status === self::STATUS_DRAFT && $this->reviewed_at !== null;
+    }
+
+    /** Student-facing reminders only; not a staff review queue filter. */
+    public function scopeNeedsStudentRevision(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $states) => $states
+            ->where('status', self::STATUS_NEEDS_REVISION)
+            ->orWhere(fn (Builder $draft) => $draft->where('status', self::STATUS_DRAFT)->whereNotNull('reviewed_at')));
+    }
+
     public function statusLabel(): string
     {
         return match ($this->status) {

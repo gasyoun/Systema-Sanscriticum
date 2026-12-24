@@ -168,11 +168,23 @@ class ImportKoshaSrsDeckB1Demo extends Command
             throw new RuntimeException("Cannot read {$path}");
         }
 
-        $data = json_decode($raw, true);
-        if (! is_array($data) || ! isset($data['cards']) || ! is_array($data['cards'])) {
+        // Check the JSON shape before associative decoding: a JSON object
+        // with numeric keys must not masquerade as a list of cards.
+        $shape = json_decode($raw);
+        if (! is_object($shape) || ! isset($shape->cards) || ! is_array($shape->cards)) {
             throw new RuntimeException("Invalid or malformed feed at {$path}");
         }
+        foreach ($shape->cards as $card) {
+            if (! is_object($card)) {
+                throw new RuntimeException("Invalid or malformed feed at {$path}");
+            }
+            foreach (['rank', 'slp1', 'deva', 'iast', 'gloss'] as $required) {
+                if (! property_exists($card, $required)) {
+                    throw new RuntimeException("Invalid or malformed feed at {$path}");
+                }
+            }
+        }
 
-        return $data;
+        return json_decode($raw, true);
     }
 }

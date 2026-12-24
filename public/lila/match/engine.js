@@ -86,6 +86,7 @@
     timerEl.setAttribute("role", "timer");
     timerEl.setAttribute("aria-label", "Время раунда");
     var score    = el("span", "score");
+    score.setAttribute("role", "status");
     var hasHints = allPairs.some(function (p) {
       return (p.left && p.left.hint) || (p.right && p.right.hint);
     });
@@ -167,7 +168,10 @@
     }
 
     function clearSelection() {
-      if (selected) selected.classList.remove("selected");
+      if (selected) {
+        selected.classList.remove("selected");
+        selected.setAttribute("aria-pressed", "false");
+      }
       selected = null;
     }
     function selectCard(card) {
@@ -175,10 +179,20 @@
       clearSelection();
       selected = card;
       card.classList.add("selected");
+      card.setAttribute("aria-pressed", "true");
+    }
+    function updateCardName(card) {
+      var label = card.dataset.baseLabel;
+      if (card.dataset.hintLabel && container.classList.contains("show-hints")) label += " — " + card.dataset.hintLabel;
+      if (card.dataset.hueSlot != null) label += " — связь " + (Number(card.dataset.hueSlot) + 1);
+      if (card.classList.contains("correct")) label += " — верно";
+      if (card.classList.contains("wrong")) label += " — неверно";
+      card.setAttribute("aria-label", label);
     }
     function clearMark(card) {
       card.classList.remove("correct", "wrong");
       card.querySelector(".mark").textContent = "";
+      updateCardName(card);
     }
     function clearAllMarks() {
       Array.prototype.forEach.call(board.querySelectorAll(".card"), clearMark);
@@ -237,8 +251,10 @@
       c.setAttribute("role", "button");
       c.dataset.pid = String(pid);
       c.dataset.side = side;
-      var label = (item.text || "") + (item.hint ? (" — " + item.hint) : "");
-      c.setAttribute("aria-label", label);
+      c.dataset.baseLabel = item.text || "";
+      c.dataset.hintLabel = item.hint || "";
+      updateCardName(c);
+      c.setAttribute("aria-pressed", "false");
       var html = '<span class="badge" aria-hidden="true"></span>';
       html += '<span class="word">' + esc(item.text) + '</span>';
       if (item.hint) html += '<span class="hint">' + esc(item.hint) + '</span>';
@@ -303,6 +319,7 @@
           clearMark(c);
           c.classList.add(ok ? "correct" : "wrong");
           c.querySelector(".mark").textContent = ok ? "✓" : "✕";
+          updateCardName(c);
         });
         // H4692 — a check press that scored this pair wrong is a difficulty signal.
         if (!ok && itemStats[lc.dataset.pid]) itemStats[lc.dataset.pid].wrong++;
@@ -364,6 +381,14 @@
       updateScore();
     }
 
+    board.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !selected || !e.target.closest(".card")) return;
+      e.preventDefault();
+      var card = selected;
+      clearSelection();
+      card.focus();
+    });
+
     // clicking empty column space clears the current selection
     board.addEventListener("click", function (e) {
       if (!e.target.closest(".card")) clearSelection();
@@ -373,6 +398,7 @@
       var on = container.classList.toggle("show-hints");
       hintBtn.setAttribute("aria-pressed", String(on));
       hintBtn.textContent = on ? "Скрыть подсказки" : "Показать подсказки";
+      Array.prototype.forEach.call(board.querySelectorAll(".card"), updateCardName);
     });
     checkBtn.addEventListener("click", check);
     resetBtn.addEventListener("click", build);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Immutable delivery ledger for source-channel videos and their Story outcome. */
 final class TelegramBusinessStoryPublication extends Model
@@ -37,4 +38,9 @@ final class TelegramBusinessStoryPublication extends Model
         'subtitle_reviewed_at' => 'datetime',
         'last_story_posted_at' => 'datetime',
     ];
+
+    public function duplicateOf(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'duplicate_of_id');
+    }
 }

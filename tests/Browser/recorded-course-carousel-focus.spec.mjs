@@ -82,6 +82,12 @@ async function withCarousel({ width, variant, javaScriptEnabled = true }, check)
     }
 }
 
+async function assertCurrentPage(carousel, number) {
+    const current = carousel.locator('button[aria-current="true"]');
+    assert.equal(await current.count(), 1);
+    assert.equal(await current.getAttribute('aria-label'), 'Страница ' + number);
+}
+
 async function currentFocus(page) {
     return await page.evaluate(() => document.activeElement?.getAttribute('aria-label')
         || document.activeElement?.getAttribute('href') || document.activeElement?.textContent.trim());
@@ -107,6 +113,7 @@ for (const [width, variant] of [[390, 'dark'], [1280, 'light']]) {
             await page.keyboard.press('Tab');
             assert.equal(await currentFocus(page), 'Страница 1');
             assert.equal(await exposedCourse(page, 7), false);
+            await assertCurrentPage(carousel, 1);
 
             await carousel.getByRole('button', { name: 'Следующие курсы' }).focus();
             await page.keyboard.press('Enter');
@@ -116,11 +123,13 @@ for (const [width, variant] of [[390, 'dark'], [1280, 'light']]) {
             assert.equal(await currentFocus(page), origin + '/k/fixture-7');
             assert.equal(await exposedCourse(page, 1), false);
             assert.equal(await exposedCourse(page, 7), true);
+            await assertCurrentPage(carousel, 2);
 
             await carousel.getByRole('button', { name: 'Страница 1' }).focus();
             await page.keyboard.press('Space');
             assert.equal(await currentFocus(page), 'Страница 1');
             assert.equal(await exposedCourse(page, 1), true);
+            await assertCurrentPage(carousel, 1);
         });
     });
 }
@@ -131,5 +140,6 @@ test('without JS, Tab skips the clipped courses and the recorded catalog link re
         await page.keyboard.press('Tab');
         assert.equal(await currentFocus(page), 'Страница 1');
         assert.equal(await exposedCourse(page, 7), false);
+        await assertCurrentPage(carousel, 1);
     });
 });

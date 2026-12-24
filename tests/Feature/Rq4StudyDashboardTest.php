@@ -105,6 +105,42 @@ class Rq4StudyDashboardTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_retention_description_keeps_completed_cohort_when_none_are_pending(): void
+    {
+        Http::preventStrayRequests();
+        Queue::fake();
+        $this->freezeTime();
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_admin' => true]));
+
+        foreach ([Rq4Participant::ARM_ON_RAMP, Rq4Participant::ARM_TALMUD] as $arm) {
+            Rq4Participant::create([
+                'user_id' => User::factory()->create()->id,
+                'prior_exposure' => 'none',
+                'arm' => $arm,
+                'consented_at' => now()->subDays(35),
+                'pre_test_completed_at' => now()->subDays(34),
+                'post_test_completed_at' => now()->subDays(30),
+                'retention_due_at' => now()->subDays(2),
+                'retention_test_completed_at' => now()->subDay(),
+            ]);
+        }
+        Rq4Participant::create([
+            'user_id' => User::factory()->create()->id,
+            'prior_exposure' => 'none',
+            'arm' => Rq4Participant::ARM_ON_RAMP,
+            'consented_at' => now(),
+        ]);
+
+        $this->assertSame([
+            'Записалось всего 3 Группа A (on-ramp): 2 · Группа B (Талмуд): 1',
+            'Прошли 1-й тест 2 67% от записавшихся',
+            'Прошли 2-й тест 2 100% от прошедших 1-й',
+            'Прошли тест через 4 недели 2 2 из 2 ожидаемых',
+            'Ожидают напоминания сейчас 0 срок настал, напоминание ещё не отправлено',
+        ], $this->dashboardStats());
+        Queue::assertNothingPushed();
+    }
+
     /** @return list<string> */
     private function dashboardStats(): array
     {

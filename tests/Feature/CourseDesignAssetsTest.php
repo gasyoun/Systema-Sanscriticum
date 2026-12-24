@@ -13,6 +13,8 @@ use App\Services\Design\CourseDesignAssetService;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Livewire\Livewire;
@@ -35,6 +37,38 @@ class CourseDesignAssetsTest extends TestCase
 
         Storage::fake('public');
         Storage::fake('local');
+    }
+
+    public function test_matrix_loads_only_id_and_name_of_the_asset_uploader(): void
+    {
+        Http::preventStrayRequests();
+        Queue::fake();
+        $manager = User::factory()->create(['role' => Roles::MANAGER]);
+        $uploader = User::factory()->create(['role' => Roles::ADMIN, 'name' => 'Учебный автор баннера']);
+        $course = Course::factory()->create(['title' => 'Учебный дизайн курса', 'is_active' => true]);
+        CourseDesignAsset::create([
+            'course_id' => $course->id,
+            'format' => '16:9',
+            'disk' => 'public',
+            'path' => 'fixture/landscape.jpg',
+            'uploaded_by_user_id' => $uploader->id,
+        ]);
+
+        $loaded = [];
+        User::retrieved(function (User $user) use ($uploader, &$loaded): void {
+            if ($user->id === $uploader->id) {
+                $loaded[] = array_keys($user->getAttributes());
+            }
+        });
+
+        $this->actingAs($manager)->get('/admin/course-design')->assertOk()
+            ->assertSee($course->title)
+            ->assertSee($uploader->name);
+
+        $this->assertNotEmpty($loaded);
+        foreach ($loaded as $attributes) {
+            $this->assertEqualsCanonicalizing(['id', 'name'], $attributes);
+        }
     }
 
     private function service(): CourseDesignAssetService

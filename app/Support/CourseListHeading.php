@@ -19,7 +19,7 @@ final class CourseListHeading
     public static function forQuery(Builder $query): string
     {
         /** @var Collection<int, Course> $courses */
-        $courses = (clone $query)->get();
+        $courses = (clone $query)->get(['courses.id']);
         $count = $courses->count();
         $noun = $count.' '.Plural::ru($count, 'онлайн-курс', 'онлайн-курса', 'онлайн-курсов');
 

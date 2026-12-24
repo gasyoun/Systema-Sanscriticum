@@ -68,6 +68,20 @@ class StudentDictionarySearchTest extends TestCase
             ->assertSee('dharma');
     }
 
+    public function test_search_treats_percent_underscore_and_escape_character_literally(): void
+    {
+        $this->word(['iast' => 'agnixḥ', 'translation' => 'огонь']);
+        $this->word(['iast' => 'agni_ḥ', 'translation' => 'литерал']);
+        $this->word(['iast' => 'soma', 'translation' => 'скидка 50%']);
+        $this->word(['iast' => 'vāyu', 'translation' => 'ветер!']);
+
+        $dictionary = Livewire::test(StudentDictionary::class);
+        foreach (['%' => 'soma', '_' => 'agni_ḥ', '!' => 'vāyu', 'agni_ḥ' => 'agni_ḥ', '50%' => 'soma'] as $term => $iast) {
+            $dictionary->set('search', $term)
+                ->assertViewHas('words', fn ($words) => collect($words->items())->pluck('iast')->all() === [$iast]);
+        }
+    }
+
     public function test_empty_search_returns_all_words(): void
     {
         $this->word(['iast' => 'dharma', 'translation' => 'закон']);

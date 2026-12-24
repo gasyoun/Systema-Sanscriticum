@@ -50,7 +50,13 @@ try {
         online = false;
         await page.reload();
         await page.getByRole('heading', { name: 'Нет подключения' }).waitFor();
-        const retry = page.getByRole('button', { name: 'Обновить' });
+        const main = page.getByRole('main');
+        assert.equal(await main.count(), 1);
+        const status = main.getByRole('status');
+        assert.equal(await status.count(), 1);
+        assert.match(await status.textContent(), /сейчас недоступен без сети/);
+        assert.equal(await status.getByRole('button').count(), 0);
+        const retry = main.getByRole('button', { name: 'Обновить' });
         const hint = page.locator('.hint');
         const buttonRatio = contrast(await retry.evaluate(node => {
             const style = getComputedStyle(node);

@@ -32,8 +32,8 @@
     {{-- ═══════════════ САЙДБАР: РУБРИКИ + ПОИСК ═══════════════ --}}
     <aside class="articles-sidebar">
         <form method="GET" action="{{ route('articles.index') }}" class="mb-6">
-            <h4>Поиск</h4>
-            <input type="search"
+            <h4><label for="article-search">Поиск</label></h4>
+            <input id="article-search" type="search"
                    name="q"
                    value="{{ $search }}"
                    placeholder="Название статьи..."
@@ -77,7 +77,7 @@
                         На этой странице нет статей.
                         <br>
                         <a href="{{ $articles->url(1) }}" style="color: var(--art-accent); font-weight: 600;">К первой странице результатов</a>
-                    @elseif($search || $categorySlug)
+                    @elseif(filled($search) || $categorySlug)
                         По вашему запросу ничего не найдено.
                         <br>
                         <a href="{{ route('articles.index') }}" style="color: var(--art-accent); font-weight: 600;">Сбросить фильтры</a>
@@ -88,10 +88,10 @@
             </div>
         @else
             {{-- Подсказка о текущих фильтрах --}}
-            @if($search || $categorySlug)
+            @if(filled($search) || $categorySlug)
                 <div style="margin-bottom: 20px; font-size: .9rem; color: var(--art-text-muted);">
                     Найдено: <strong>{{ $articles->total() }}</strong>
-                    @if($search)
+                    @if(filled($search))
                         по запросу «<strong>{{ $search }}</strong>»
                     @endif
                     @if($categorySlug && ($activeCategory = $categories->firstWhere('slug', $categorySlug)))

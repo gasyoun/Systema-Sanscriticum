@@ -394,8 +394,8 @@
         .site-footer__copy { font-size: .75rem; color: var(--text-light); }
 
         /* ── FADE-IN ── */
-        .fade-in { opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; }
-        .fade-in.visible { opacity: 1; transform: translateY(0); }
+        .reveal-ready .fade-in { opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; }
+        .reveal-ready .fade-in.visible { opacity: 1; transform: translateY(0); }
 
         @media (max-width: 640px) {
             .article-hero { padding: 60px 20px 40px; }
@@ -794,12 +794,15 @@
     });
 
     // Fade-in
-    const observer = new IntersectionObserver(entries => {
-        entries.forEach(el => {
-            if (el.isIntersecting) { el.target.classList.add('visible'); observer.unobserve(el.target); }
-        });
-    }, { threshold: 0.08 });
-    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+    if (typeof IntersectionObserver === 'function') {
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(el => {
+                if (el.isIntersecting) { el.target.classList.add('visible'); observer.unobserve(el.target); }
+            });
+        }, { threshold: 0.08 });
+        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+        document.documentElement.classList.add('reveal-ready');
+    }
 
     // Active TOC
     const sections = document.querySelectorAll('.article-section[id]');

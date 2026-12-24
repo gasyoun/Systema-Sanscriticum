@@ -135,7 +135,9 @@
                     /* split вместо regex — чтобы не плодить экранирование \\\\s в Blade-атрибуте. */
                     const prefix = this.cookieName + '=';
                     const pair = document.cookie.split(';').map(s => s.trim()).find(s => s.startsWith(prefix));
-                    return pair ? decodeURIComponent(pair.substring(prefix.length)) : null;
+                    if (!pair) return null;
+                    try { return decodeURIComponent(pair.substring(prefix.length)); }
+                    catch (e) { return null; }
                 },
                 savePref(platform) {
                     const d = new Date();

@@ -4,11 +4,16 @@
 @section('header', $item['title'])
 
 @section('content')
+@php
+    $query = request()->query('q');
+    $returnSearch = is_string($query) ? trim($query) : '';
+    $returnPage = filter_var(request()->query('page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]);
+@endphp
 <div class="max-w-3xl mx-auto px-4 sm:px-6 pb-12 overflow-x-hidden">
     <p class="text-sm text-gray-500 mb-4">
         {{-- H2869: оранжевый текст на кремовом фоне — 3.3:1 < AA; темный текст
              с фирменным подчеркиванием сохраняет акцент и проходит аудит. --}}
-        <a href="{{ route('student.visualdcs.index', $surface) }}" class="font-bold text-gray-900 underline decoration-brand decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">← к списку</a>
+        <a href="{{ route('student.visualdcs.index', ['surface' => $surface, 'q' => $returnSearch !== '' ? $returnSearch : null, 'page' => $returnPage !== false ? $returnPage : null]) }}" class="font-bold text-gray-900 underline decoration-brand decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">← к списку</a>
     </p>
 
     @if (session('success'))
@@ -46,7 +51,7 @@
                     <tbody>
                         @foreach(($item['cells'] ?? []) as $cell)
                             <tr class="border-t border-gray-100">
-                                <td class="py-2 pr-3 font-mono text-xs break-all">{{ $cell['cellId'] ?? ($cell['cell'] ?? '') }}</td>
+                                <th scope="row" class="py-2 pr-3 font-mono text-xs break-all text-left font-normal">{{ $cell['cellId'] ?? ($cell['cell'] ?? '') }}</th>
                                 <td class="py-2 break-words">
                                     @forelse(($cell['forms'] ?? []) as $form)
                                         <span class="mr-2">{{ is_array($form) ? ($form[1] ?? '') : $form }}</span>
@@ -65,26 +70,37 @@
     @if($canWrite)
         <form method="POST" action="{{ route('student.visualdcs.progress', [$surface, rawurlencode($item['id'])]) }}" class="mt-6 bg-white border border-gray-200 rounded-2xl p-5 space-y-3">
             @csrf
-            <fieldset>
+            @php
+                $statusValue = old('status', $progress?->status ?? 'started');
+                $scoreValue = old('score', $progress?->score ?? '');
+            @endphp
+            <fieldset @error('status') aria-invalid="true" aria-describedby="visualdcs-status-error" @enderror>
                 <legend class="text-sm font-bold text-gray-800 mb-2">Отметить прогресс</legend>
                 <label class="flex items-center gap-2 text-sm">
-                    <input type="radio" name="status" value="started" @checked(!$progress || $progress->status === 'started') class="focus-visible:ring-2 focus-visible:ring-brand">
+                    <input type="radio" name="status" value="started" @checked($statusValue === 'started') class="focus-visible:ring-2 focus-visible:ring-brand">
                     Начал
                 </label>
                 <label class="flex items-center gap-2 text-sm mt-1">
-                    <input type="radio" name="status" value="completed" @checked($progress && $progress->status === 'completed') class="focus-visible:ring-2 focus-visible:ring-brand">
+                    <input type="radio" name="status" value="completed" @checked($statusValue === 'completed') class="focus-visible:ring-2 focus-visible:ring-brand">
                     Пройдено
                 </label>
                 <label class="flex items-center gap-2 text-sm mt-1">
-                    <input type="radio" name="status" value="mastered" @checked($progress && $progress->status === 'mastered') class="focus-visible:ring-2 focus-visible:ring-brand">
+                    <input type="radio" name="status" value="mastered" @checked($statusValue === 'mastered') class="focus-visible:ring-2 focus-visible:ring-brand">
                     Освоено
                 </label>
+                @error('status')
+                    <p id="visualdcs-status-error" class="mt-2 text-sm text-red-600" role="alert">{{ $message }}</p>
+                @enderror
             </fieldset>
             <label class="block text-sm text-gray-700">
                 Оценка (0–100)
-                <input type="number" name="score" min="0" max="100" value="{{ $progress->score ?? '' }}"
+                <input type="number" name="score" min="0" max="100" value="{{ is_scalar($scoreValue) ? $scoreValue : '' }}"
+                       @error('score') aria-invalid="true" aria-describedby="visualdcs-score-error" @enderror
                        class="mt-1 w-full max-w-[8rem] border border-gray-300 rounded-lg px-2 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
             </label>
+            @error('score')
+                <p id="visualdcs-score-error" class="mt-2 text-sm text-red-600" role="alert">{{ $message }}</p>
+            @enderror
             <button type="submit" class="inline-flex items-center px-4 py-2 rounded-xl bg-brand text-white text-sm font-extrabold hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand">
                 Сохранить
             </button>

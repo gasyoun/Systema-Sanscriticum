@@ -260,6 +260,7 @@ class PublicWaitlistController extends Controller
     {
         $items = CourseWaitlistItem::query()
             ->onShowcase()
+            ->with('course:id,title,slug,is_visible')
             ->orderBy('sort_order')
             ->orderBy('id')
             ->withCount(['votes as votes_count' => fn ($q) => $q->whereNotIn('user_id', InternalAccounts::ids())])

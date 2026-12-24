@@ -49,7 +49,7 @@ class MarathonMantraReviews extends Page implements HasTable
     {
         return $table
             ->query(fn (): Builder => MarathonEnrollment::query()
-                ->with('lead')
+                ->with('lead:id,name,contact')
                 ->where('track', MarathonEnrollment::TRACK_PAID)
                 ->whereNotNull('day2_voice_received_at'))
             ->paginated([25, 50, 100])

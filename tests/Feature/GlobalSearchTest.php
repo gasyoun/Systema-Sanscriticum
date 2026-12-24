@@ -201,4 +201,15 @@ class GlobalSearchTest extends TestCase
             'курс' => ['/k/yoga-i-sanskrit'],
         ];
     }
+
+    public function test_poisk_non_scalar_query_returns_search_form(): void
+    {
+        foreach ([
+            '/poisk?q%5B%5D=synthetic',
+            '/poisk?q%5Bterm%5D=synthetic',
+            '/poisk?q%5B0%5D=first&q%5B1%5D=second',
+        ] as $url) {
+            $this->get($url)->assertOk()->assertViewIs('search.form')->assertSee('Поиск');
+        }
+    }
 }

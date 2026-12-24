@@ -47,7 +47,12 @@
   <div id="locale-toggle"></div>
   <p class="eyebrow">संस्कृतम् · धातवः · आवृत्तिक्रमः</p>
   <h1 id="pg-h1">Угадайте ранг корня</h1>
-  <div id="app"></div>
+  <div id="app">
+    <div class="clozex">
+      <p class="task" id="root-rank-load-status" role="status" hidden></p>
+      <button id="root-rank-retry" type="button" hidden></button>
+    </div>
+  </div>
   <footer id="pg-footer">
     Для каждого из 25 самых частых глагольных корней (Digital Corpus of Sanskrit, Oliver
     Hellwig, CC BY&nbsp;4.0) выберите диапазон его ранга по частотности. Данные — те же, что и
@@ -61,6 +66,7 @@
 <script src="../../roots/data.js"></script>
 <script src="../engine.js"></script>
 <script>
+(function () {
   var I18N = {
     ru: {
       h1: "Угадайте ранг корня",
@@ -68,7 +74,9 @@
               "Hellwig, CC BY 4.0) выберите диапазон его ранга по частотности. Данные — те же, что и " +
               "в упражнении «Корни: топ-25».",
       task: "Для каждого корня выберите диапазон его ранга по частоте в корпусе, затем нажмите «Проверить».",
-      feedback: "Отлично, все 25 рангов угаданы верно!"
+      feedback: "Отлично, все 25 рангов угаданы верно!",
+      loadError: "Не удалось загрузить задание. Попробуйте ещё раз.",
+      retry: "Повторить загрузку"
     },
     en: {
       h1: "Guess the root's frequency rank",
@@ -76,7 +84,9 @@
               "Oliver Hellwig, CC BY 4.0), pick its frequency-rank band. Same data as the " +
               "“Roots: top-25” exercise.",
       task: "For each root, pick its frequency-rank band, then press “Check”.",
-      feedback: "Well done, all 25 ranks guessed correctly!"
+      feedback: "Well done, all 25 ranks guessed correctly!",
+      loadError: "Could not load the exercise. Please try again.",
+      retry: "Retry loading"
     }
   };
 
@@ -90,10 +100,23 @@
   document.getElementById("pg-footer").textContent = localized("footer");
   if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
 
+  var app = document.getElementById("app");
+  var band = window.ROOT_BANDS && window.ROOT_BANDS.top25;
+  if (!Array.isArray(band) || !band.length || !window.ClozeExercise || typeof window.ClozeExercise.mount !== "function") {
+    var status = document.getElementById("root-rank-load-status");
+    var retry = document.getElementById("root-rank-retry");
+    status.lang = retry.lang = locale ? locale.get() : "ru";
+    status.textContent = localized("loadError");
+    retry.textContent = localized("retry");
+    status.hidden = retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
+
   // Cumulative bands are the same order as the rank list, so rank -> band
   // is a plain arithmetic bucket -- no need to hand-author 25 blanks.
   var BAND_SIZE = 5;
-  var roots = ROOT_BANDS.top25.slice().sort(function (a, b) { return a.rank - b.rank; });
+  var roots = band.slice().sort(function (a, b) { return a.rank - b.rank; });
   var bandLabels = [];
   for (var i = 1; i <= roots.length; i += BAND_SIZE) {
     bandLabels.push((i) + "–" + Math.min(i + BAND_SIZE - 1, roots.length));
@@ -107,12 +130,13 @@
     segments.push("\n");
   });
 
-  ClozeExercise.mount(document.getElementById("app"), {
+  ClozeExercise.mount(app, {
     task: localized("task"),
     feedback: localized("feedback"),
     shuffle: false,
     segments: segments
   });
+})();
 </script>
 </body>
 </html>

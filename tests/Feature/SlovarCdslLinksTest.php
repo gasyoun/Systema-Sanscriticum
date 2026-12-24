@@ -82,6 +82,36 @@ class SlovarCdslLinksTest extends TestCase
         $this->assertSame([], CdslLinks::forIast('/dorака/'));
     }
 
+    public function test_unicode_spacing_at_headword_boundaries_does_not_hide_links(): void
+    {
+        foreach ([
+            "\u{00A0}yoga\u{202F}" => 'yoga',
+            "\u{00A0}/yoga/\u{202F}" => 'yoga',
+            "/\u{00A0}yoga\u{202F}/" => 'yoga',
+            "/duṣyanta\u{00A0}, duḥṣanta/" => 'duzyanta',
+            "\0\u{00A0}/-akṣa/\u{202F}\0" => 'akza',
+        ] as $iast => $key) {
+            $links = CdslLinks::forIast($iast);
+            $this->assertSame(['mw', 'pwg'], array_column($links, 'code'));
+            foreach ($links as $link) {
+                $this->assertStringContainsString('key='.$key.'&', $link['url']);
+            }
+        }
+
+        $this->assertSame([], CdslLinks::forIast("rāma\u{00A0}rājya"));
+        $this->assertSame([], CdslLinks::forIast("/so'ham/"));
+        $this->assertSame([], CdslLinks::forIast("\xFFyoga"));
+    }
+
+    public function test_word_page_with_unicode_spacing_keeps_dictionary_links(): void
+    {
+        $word = $this->makeWord(['iast' => "\u{00A0}/\u{202F}yoga\u{00A0}/\u{202F}"]);
+        $response = $this->get('/slovar/'.$word->slug)->assertOk()->assertSee('В словарях CDSL');
+        foreach (['MW', 'PWG'] as $dictionary) {
+            $response->assertSee('scans/'.$dictionary.'Scan/2020/web/webtc/indexcaller.php?key=yoga&amp;input=slp1&amp;filter=roman', false);
+        }
+    }
+
     public function test_links_carry_the_canonical_cologne_url_shape(): void
     {
         $links = CdslLinks::forIast('saṃsāra');

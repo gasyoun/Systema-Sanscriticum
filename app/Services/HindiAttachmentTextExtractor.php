@@ -110,7 +110,10 @@ final class HindiAttachmentTextExtractor
         if (is_array($item)) {
             $item = $item['path'] ?? $item['name'] ?? '';
         }
-        $path = trim(str_replace('\\', '/', (string) $item));
+        if (! is_string($item)) {
+            return '';
+        }
+        $path = trim(str_replace('\\', '/', $item));
         $path = ltrim($path, '/');
 
         return $path;
@@ -230,7 +233,9 @@ final class HindiAttachmentTextExtractor
         if (! is_string($xml) || $xml === '') {
             return null;
         }
-        $xml = str_replace(['</w:p>', '</w:tr>', '<w:tab/>'], "\n", $xml);
+        $xml = str_replace(['</w:p>', '</w:tr>'], "\n", $xml);
+        // Word stores manual line breaks, carriage returns and tabs as empty elements.
+        $xml = preg_replace('~<w:(?:tab|br|cr)(?=[\s/])[^>]*/>~u', "\n", $xml) ?? $xml;
         $text = strip_tags($xml);
         $text = html_entity_decode($text, ENT_QUOTES | ENT_XML1, 'UTF-8');
         $text = preg_replace('/[ \t]+/u', ' ', $text) ?? $text;

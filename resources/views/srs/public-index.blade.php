@@ -107,7 +107,11 @@
 
     @if($decks->isEmpty())
         <div class="rounded-2xl border border-[#1F2636] bg-[#111622] p-10 text-center text-slate-400">
-            Колоды скоро появятся.
+            @if ($taxQuery !== [])
+                По выбранным фильтрам колоды не найдены. Измените или сбросьте фильтры.
+            @else
+                Колоды скоро появятся.
+            @endif
         </div>
     @else
         <ul class="space-y-3">
@@ -134,7 +138,7 @@
                             </div>
                             <div class="text-sm text-slate-400 mt-1">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-[#0A0D14] font-medium text-slate-300">{{ $langLabel }}</span>
-                                <span class="ml-2">{{ $deck->cards_count }} карт.</span>
+                                <span class="ml-2">{{ $deck->cards_count }} {{ \App\Support\Plural::ru($deck->cards_count, 'карточка', 'карточки', 'карточек') }}</span>
                                 <span class="ml-2 text-slate-500">· учите {{ $taglineSubject }}</span>
                                 @if ($deck->topic || $deck->difficulty || $deck->size_tier)
                                     <span class="ml-2 inline-flex flex-wrap gap-1 align-middle">

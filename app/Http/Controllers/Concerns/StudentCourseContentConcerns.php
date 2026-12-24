@@ -12,6 +12,7 @@ use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
 use App\Models\LessonView;
 use App\Models\Schedule;
+use App\Services\Access\LessonGate;
 use App\Services\Access\StaffArchiveAccess;
 use App\Services\AccessDiagnosticsService;
 use App\Services\Activity\CabinetTelemetry;
@@ -66,7 +67,7 @@ trait StudentCourseContentConcerns
         // Групповой фильтр уроков (курс, разнесённый на два потока) для клубного
         // члена неприменим: он не в потоке, а смотрит запись — иначе список
         // оказался бы пустым при открытом курсе.
-        $lessonsQuery = $course->lessons();
+        $lessonsQuery = $course->lessons()->releasedTo($user);
         if (! $clubCovers) {
             $lessonsQuery->forUserGroups($user);
         }
@@ -164,6 +165,7 @@ trait StudentCourseContentConcerns
         $user = auth()->user();
         $course = Course::resolveBySlugOrFail($courseSlug);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
+        abort_unless($lesson->isReleasedTo($user), 404);
 
         // Дрип мини-курса: урок ещё не открыт для этого студента — показываем
         // карточку с датой открытия вместо контента.
@@ -189,7 +191,7 @@ trait StudentCourseContentConcerns
 
         $this->trackLessonView($user, $course, $lesson, $prana);
 
-        ['lessons' => $lessons, 'currentNote' => $currentNote]
+        ['lessons' => $lessons, 'currentNote' => $currentNote, 'completedLessonIds' => $completedLessonIds]
             = $this->buildLessonNavigationAndNote($user, $course, $lesson);
 
         ['hasRecognizedVideo' => $hasRecognizedVideo, 'videoResumeEnabled' => $videoResumeEnabled,
@@ -213,7 +215,7 @@ trait StudentCourseContentConcerns
         // Передаем переменную $transcriptSentences в шаблон
         // H4396: youtubeId/rutubeId больше не передаются в вью — сырые ID не
         // должны попадать в HTML, плеер грузит серверные ворота записи.
-        return view('student.lesson', compact('course', 'lesson', 'lessons', 'currentNote', 'unlockedTariffs', 'transcriptSentences', 'homeworkOpen', 'homeworkSubmission', 'upcomingSession', 'videoResumeEnabled', 'resumePosition', 'resumeDuration', 'kinescopeEmbedUrl', 'hindiDrillsUrl', 'recordingAccess', 'lywUrl'));
+        return view('student.lesson', compact('course', 'lesson', 'lessons', 'currentNote', 'completedLessonIds', 'unlockedTariffs', 'transcriptSentences', 'homeworkOpen', 'homeworkSubmission', 'upcomingSession', 'videoResumeEnabled', 'resumePosition', 'resumeDuration', 'kinescopeEmbedUrl', 'hindiDrillsUrl', 'recordingAccess', 'lywUrl'));
     }
 
     /**
@@ -298,7 +300,7 @@ trait StudentCourseContentConcerns
             if ($userInCourseGroups) {
                 // Считаем только уроки, видимые этому студенту по его группе
                 // (для курсов из 2 потоков total у каждой группы свой).
-                $totalLessons = $course->lessons()->forUserGroups($user)->count();
+                $totalLessons = $course->lessons()->releasedTo($user)->forUserGroups($user)->count();
                 $completedLessons = $user->completedLessons()
                     ->where('lessons.course_id', $course->id)
                     ->count();
@@ -358,6 +360,7 @@ trait StudentCourseContentConcerns
     {
         $course = Course::resolveBySlugOrFail($courseSlug);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
+        abort_unless($lesson->isReleasedTo($user), 404);
 
         $membersOnly = app(BuhlerMembersOnlyLessons::class);
         if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
@@ -447,8 +450,7 @@ trait StudentCourseContentConcerns
             404
         );
 
-        $unlockedTariffs = $this->lessonKeysFor($user, $course);
-        $grantedLessonIds = LessonAccessGrant::userGrantedLessonIds($user, (int) $course->id);
+        $gate = app(LessonGate::class);
 
         $materials = CourseMaterial::query()
             ->with('lesson')
@@ -456,21 +458,23 @@ trait StudentCourseContentConcerns
             ->visible()
             ->shelfOrder()
             ->get()
-            ->filter(function (CourseMaterial $material) use ($unlockedTariffs, $grantedLessonIds): bool {
+            ->filter(function (CourseMaterial $material) use ($gate, $user, $course): bool {
                 // Материал курса (без урока) виден всем, у кого есть курс.
                 if ($material->lesson_id === null) {
                     return true;
                 }
                 $lesson = $material->lesson;
                 // Урок удалён/недоступен — материал не показываем.
-                if ($lesson === null) {
+                if ($lesson === null || ! $lesson->isReleasedTo($user)) {
                     return false;
                 }
 
-                return $lesson->is_free
-                    || $lesson->is_preview
-                    || in_array($lesson->id, $grantedLessonIds, true)
-                    || $lesson->isUnlockedBy($unlockedTariffs);
+                $lesson->setRelation('course', $course);
+
+                // Preview остаётся видимым только своей группе: тарифный замок
+                // не открывает чужой поток. Остальное — тот же canWatch, что у плеера.
+                return $gate->canWatch($user, $lesson)
+                    || ((bool) $lesson->is_preview && $lesson->isVisibleToGroupsOf($user));
             })
             ->values();
 
@@ -534,7 +538,7 @@ trait StudentCourseContentConcerns
     private function buildLessonNavigationAndNote($user, Course $course, Lesson $lesson): array
     {
         $lessons = app(BuhlerMembersOnlyLessons::class)->filter(
-            $course->lessons()->forUserGroups($user)->orderBy('sort_order')->orderBy('created_at')->get(),
+            $course->lessons()->releasedTo($user)->forUserGroups($user)->orderBy('sort_order')->orderBy('created_at')->get(),
             $user,
         );
 
@@ -546,7 +550,16 @@ trait StudentCourseContentConcerns
             $currentNote = $progressRow->pivot->notes;
         }
 
-        return compact('lessons', 'currentNote');
+        // A direct grant can open a current lesson outside the group-filtered
+        // navigation. Preserve its completion badge, too.
+        $navigationIds = $lessons->modelKeys();
+        $navigationIds[] = $lesson->id;
+        $completedLessonIds = array_fill_keys(
+            $user->completedLessons()->whereIntegerInRaw('lessons.id', $navigationIds)->pluck('lessons.id')->all(),
+            true,
+        );
+
+        return compact('lessons', 'currentNote', 'completedLessonIds');
     }
 
     private function buildLessonVideoData($user, Course $course, Lesson $lesson): array

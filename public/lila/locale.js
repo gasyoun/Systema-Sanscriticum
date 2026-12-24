@@ -33,8 +33,8 @@
   }
 
   function set(loc) {
-    if (SUPPORTED.indexOf(loc) === -1) return;
-    try { localStorage.setItem(KEY, loc); } catch (e) {}
+    if (SUPPORTED.indexOf(loc) === -1) return false;
+    try { localStorage.setItem(KEY, loc); return get() === loc; } catch (e) { return false; }
   }
 
   // i18n = { ru: {...}, en: {...} }; never returns undefined/blank — falls
@@ -53,6 +53,9 @@
     var loc = get();
     mount.innerHTML = "";
     mount.className = (mount.className ? mount.className + " " : "") + "sgx-locale-toggle";
+    var status = document.createElement("span");
+    status.setAttribute("role", "status");
+    status.hidden = true;
     SUPPORTED.forEach(function (code) {
       var b = document.createElement("button");
       b.type = "button";
@@ -61,11 +64,16 @@
       b.setAttribute("aria-pressed", code === loc ? "true" : "false");
       b.addEventListener("click", function () {
         if (code === get()) return;
-        set(code);
+        if (!set(code)) {
+          status.hidden = false;
+          status.textContent = get() === "en" ? "Could not save the language choice. Try again." : "Не удалось сохранить выбор языка. Попробуйте ещё раз.";
+          return;
+        }
         location.reload();
       });
       mount.appendChild(b);
     });
+    mount.appendChild(status);
   }
 
   global.SgxLocale = { get: get, set: set, pick: pick, renderToggle: renderToggle };

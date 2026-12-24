@@ -228,12 +228,17 @@ class ImportArticlesFromHtml extends Command
      */
     private function extractTitleWithoutEm(Crawler $heroTitle, ?string $subtitle): string
     {
-        $full = trim($heroTitle->text(''));
-
-        // Убираем подзаголовок из полного текста, если он там был
-        if ($subtitle && str_contains($full, $subtitle)) {
-            $full = trim(str_replace($subtitle, '', $full));
+        // Удаляем только элемент подзаголовка, а не все совпадения его текста.
+        // Копия сохраняет исходный DOM, из которого извлекается подзаголовок.
+        if ($subtitle !== null) {
+            $copy = $heroTitle->getNode(0)->cloneNode(true);
+            $heroTitle = new Crawler($copy);
+            $em = $heroTitle->filter('em')->getNode(0);
+            if ($em !== null) {
+                $em->parentNode->removeChild($em);
+            }
         }
+        $full = trim($heroTitle->text(''));
 
         // Чистим лишние пробелы и переводы строк
         $full = preg_replace('/\s+/u', ' ', $full);

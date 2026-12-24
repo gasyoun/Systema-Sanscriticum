@@ -13,6 +13,7 @@ use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class CourseShowTest extends TestCase
@@ -247,9 +248,18 @@ class CourseShowTest extends TestCase
         // Делает этот сеанс пробным: цена + ссылка на событие расписания.
         $course->update(['trial_price' => 1000, 'trial_schedule_id' => $session->id]);
 
-        $this->get('/k/'.$course->slug)
+        $response = $this->get('/k/'.$course->slug)
             ->assertOk()
             ->assertSee('Купить пробное');
+        $page = new Crawler($response->getContent());
+        $form = $page->filter('input[name="surname"]')->ancestors()->filter('form')->first();
+        foreach (['surname', 'name', 'email', 'city', 'signup-source'] as $field) {
+            $id = 'trial-'.$field;
+            $this->assertCount(1, $form->filter('label[for="'.$id.'"]'));
+            $this->assertCount(1, $form->filter('#'.$id));
+            $this->assertCount(1, $page->filter('#'.$id));
+        }
+        $this->assertCount(1, $page->filter('button[aria-label="Закрыть окно пробного занятия"]'));
     }
 
     /** @test */

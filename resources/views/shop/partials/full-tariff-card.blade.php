@@ -18,13 +18,9 @@
         <div class="absolute top-0 right-0 bg-emerald-500 text-white text-[10px] font-black px-4 py-1.5 rounded-bl-xl tracking-wider">
             <i class="fas fa-check-circle mr-1"></i> КУПЛЕНО
         </div>
-    @else
-        <div class="absolute top-0 right-0 bg-brand text-white text-[10px] font-black px-4 py-1.5 rounded-bl-xl tracking-wider">
-            ВЫГОДНО
-        </div>
     @endif
 
-    <h4 class="text-xl font-bold text-white mb-2 pr-20">{{ $tariff->title }}</h4>
+    <h4 @class(['text-xl font-bold text-white mb-2', 'pr-20' => $isPurchased])>{{ $tariff->title }}</h4>
 
     <div class="mb-4">
         @if($isPurchased)

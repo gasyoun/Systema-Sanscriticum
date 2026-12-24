@@ -82,4 +82,31 @@ class KanvaTransferTest extends TestCase
         $rows = (new AttendanceDashboard)->canvasTransfer()['rows'];
         $this->assertCount(0, $rows);
     }
+
+    public function test_same_named_distinct_courses_are_compatible_and_targets_are_distinguishable(): void
+    {
+        $title = 'Грамматика по Кочергиной';
+        [$courseA, $groupA] = $this->grammarCourse($title);
+        [$courseB, $groupB] = $this->grammarCourse($title);
+        [$courseC, $groupC] = $this->grammarCourse($title.' дальняя');
+        [$courseD, $groupD] = $this->grammarCourse($title.' другая');
+        foreach ([[$groupA, 'А'], [$groupB, 'Б'], [$groupC, 'В'], [$groupD, 'Г']] as [$group, $name]) {
+            $group->update(['name' => $name]);
+        }
+        $this->lessons($courseA->id, range(1, 6));
+        $this->lessons($courseB->id, range(1, 7));
+        $this->lessons($courseC->id, range(1, 13));
+        $this->lessons($courseD->id, range(1, 8));
+
+        $rows = collect((new AttendanceDashboard)->canvasTransfer()['rows']);
+        $this->assertSame([13, 8, 7, 6], $rows->pluck('cursor')->all());
+        $byGroup = $rows->keyBy('group');
+        $labelA = $title.' · А · #'.$courseA->id.' (Урок 6)';
+        $labelB = $title.' · Б · #'.$courseB->id.' (Урок 7)';
+        $labelD = $title.' другая (Урок 8)';
+        $this->assertEqualsCanonicalizing([$labelB, $labelD], $byGroup['А']['compatible']);
+        $this->assertEqualsCanonicalizing([$labelA, $labelD], $byGroup['Б']['compatible']);
+        $this->assertEqualsCanonicalizing([$labelA, $labelB], $byGroup['Г']['compatible']);
+        $this->assertSame([], $byGroup['В']['compatible']);
+    }
 }
