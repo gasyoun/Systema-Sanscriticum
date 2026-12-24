@@ -245,7 +245,7 @@ final class MicShadowClassifier
                 ];
             }
 
-            if (count($nearMiss) >= self::NEAR_MISS_LIMIT) {
+            if ($winner !== null && count($nearMiss) >= self::NEAR_MISS_LIMIT) {
                 break;
             }
         }
