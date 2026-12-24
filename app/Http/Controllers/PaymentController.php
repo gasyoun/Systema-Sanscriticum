@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Group;
 use App\Models\Lead;
 use App\Models\Payment;
+use App\Models\PaymentPromise;
 use App\Models\PromoCode;
 use App\Models\Tariff;
 use App\Models\TelegramSupportContact;
@@ -246,7 +247,7 @@ class PaymentController extends Controller
             // Auth может держать модель User, загруженную до начала транзакции.
             // При включённом флаге перечитываем и лочим кошелёк первым действием:
             // все расчёты и списание ниже используют один DB-authoritative снимок.
-            if (config('features.checkout_referral_credit_lock')) {
+            if (config('features.checkout_referral_credit_lock') || config('features.student_self_deferral')) {
                 $user = User::query()
                     ->whereKey($user->getKey())
                     ->lockForUpdate()
@@ -254,6 +255,29 @@ class PaymentController extends Controller
             }
 
             $courseId = $tariff->course->id ?? null;
+
+            // Студент уже оформил самостоятельную отсрочку по курсу: обычный
+            // чекаут блока из старой вкладки/ссылки создал бы второй платёж
+            // без linked_promise_id — обещание осталось бы активным и дало бы
+            // заплатить дважды. Платить — только кнопкой «Внести платёж» в
+            // кабинете (DebtPaymentController::payPromise привяжет платёж к
+            // обещанию и закроет его на успехе). Проверка под тем же локом
+            // user, что и self-defer, поэтому гонка с созданием обещания
+            // сериализуется.
+            if ($courseId && ! $isGift && config('features.student_self_deferral')) {
+                $hasActiveSelfDefer = PaymentPromise::query()
+                    ->where('user_id', $user->id)
+                    ->where('course_id', $courseId)
+                    ->where('source', PaymentPromise::SOURCE_STUDENT_SELF_DEFERRAL)
+                    ->whereIn('status', [PaymentPromise::STATUS_ACTIVE, PaymentPromise::STATUS_EXPIRED])
+                    ->exists();
+
+                if ($hasActiveSelfDefer) {
+                    throw ValidationException::withMessages([
+                        'tariff_id' => 'У вас уже оформлена отсрочка платежа по этому курсу. Внесите платёж на странице «Оплата и доступ» — сумма и дата там уже зафиксированы.',
+                    ]);
+                }
+            }
 
             if ($courseId) {
                 // Лочим ещё не потраченные депозит/пробное этого курса — сериализует
