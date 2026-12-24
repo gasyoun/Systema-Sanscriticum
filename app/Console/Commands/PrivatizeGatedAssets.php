@@ -26,9 +26,9 @@ class PrivatizeGatedAssets extends Command
         {--apply : реально перенести и удалить публичные оригиналы (по умолчанию dry-run)}
         {--keep-public : скопировать, но НЕ удалять публичные оригиналы}';
 
-    protected $description = 'Переносит transcripts/, lesson-materials/, homework-prompts/ с публичного диска на приватный (H3308)';
+    protected $description = 'Переносит transcripts/, lesson-materials/, lesson_materials/, homework-prompts/ с публичного диска на приватный (H3308)';
 
-    private const PREFIXES = ['transcripts/', 'lesson-materials/', 'homework-prompts/'];
+    private const PREFIXES = ['transcripts/', 'lesson-materials/', 'lesson_materials/', 'homework-prompts/'];
 
     public function handle(): int
     {
@@ -42,7 +42,7 @@ class PrivatizeGatedAssets extends Command
         $bytes = 0;
 
         foreach (self::PREFIXES as $prefix) {
-            $files = $public->files($prefix);
+            $files = $public->allFiles($prefix);
 
             $this->line("{$prefix}: ".count($files).' file(s) on public disk');
 
