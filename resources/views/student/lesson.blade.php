@@ -285,11 +285,11 @@
 
          escapeHtml(text) {
              return String(text)
-                 .replace(/&/g, '&amp;')
-                 .replace(/</g, '&lt;')
-                 .replace(/>/g, '&gt;')
-                 .replace(/"/g, '&quot;')
-                 .replace(/'/g, '&#39;');
+                 .replace(/&/g, '\x26amp;')
+                 .replace(/</g, '\x26lt;')
+                 .replace(/>/g, '\x26gt;')
+                 .replace(/\x22/g, '\x26quot;')
+                 .replace(/'/g, '\x26#39;');
          },
 
          highlight(text) {
