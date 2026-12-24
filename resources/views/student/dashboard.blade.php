@@ -967,6 +967,23 @@
                                     <p class="text-[11px] text-gray-400 text-center leading-snug">Блок{{ count($opts['unpriced_blocks']) > 1 ? 'и' : '' }} №{{ implode(', №', $opts['unpriced_blocks']) }} — оплата через куратора</p>
                                 @endif
                             @endif
+                            @if (config('features.student_self_deferral') && ! empty($opts['self_defer']))
+                                {{-- Самостоятельная отсрочка плоского долга: дата ≤ 14 дней вперёд,
+                                     создаётся одиночное обещание на сумму долга. Доступ не открывает. --}}
+                                <details class="text-[11px] text-gray-500" data-testid="debt-self-defer">
+                                    <summary class="cursor-pointer select-none hover:text-gray-700">Отсрочить платёж</summary>
+                                    <form method="POST" action="{{ $opts['self_defer']['url'] }}" class="mt-2 flex gap-1.5">
+                                        @csrf
+                                        <input type="date" name="new_date" required
+                                               value="{{ $opts['self_defer']['default_date'] }}"
+                                               min="{{ $opts['self_defer']['min_date'] }}"
+                                               max="{{ $opts['self_defer']['max_date'] }}"
+                                               class="flex-1 rounded border-gray-300 text-xs">
+                                        <button type="submit" class="px-2.5 py-1 border border-gray-300 hover:bg-gray-50 rounded-lg text-xs font-semibold">ОК</button>
+                                    </form>
+                                    <p class="mt-1 text-gray-400">Один раз, не более чем на 2 недели вперёд. Доступ откроется после оплаты.</p>
+                                </details>
+                            @endif
                         @endif
 
                         <a href="{{ route('student.course', $debt->course->slug) }}"
