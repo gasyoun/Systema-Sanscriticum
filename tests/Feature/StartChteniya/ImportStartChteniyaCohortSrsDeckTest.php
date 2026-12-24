@@ -114,7 +114,14 @@ class ImportStartChteniyaCohortSrsDeckTest extends TestCase
         $deck = SrsDeck::query()->where('user_id', $user->id)->first();
         $this->assertNotNull($deck);
         $this->assertSame('private', $deck->visibility);
-        $this->assertSame(2, SrsCard::query()->where('deck_id', $deck->id)->count());
+        $cards = SrsCard::query()->where('deck_id', $deck->id)->get();
+        $this->assertCount(2, $cards);
+        $fields = $cards->firstWhere('fields.lemma_slp1', 'rajan')?->fields;
+        $this->assertNotNull($fields);
+        $this->assertSame('rAjA', $fields['surface']);
+        $this->assertSame('царь', $fields['gloss_ru']);
+        $this->assertSame('king', $fields['gloss_en']);
+        $this->assertSame('2', $fields['locus']);
     }
 
     #[Test]

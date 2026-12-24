@@ -13,22 +13,32 @@ use Tests\TestCase;
  */
 class ParallelSafePathTest extends TestCase
 {
-    private string|false $original;
+    private string|false $originalProcessToken;
+
+    private bool $hadEnvToken;
+
+    private mixed $originalEnvToken;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->original = getenv('TEST_TOKEN');
+        $this->originalProcessToken = getenv('TEST_TOKEN');
+        $this->hadEnvToken = array_key_exists('TEST_TOKEN', $_ENV);
+        $this->originalEnvToken = $_ENV['TEST_TOKEN'] ?? null;
     }
 
     protected function tearDown(): void
     {
-        if ($this->original === false) {
+        if ($this->originalProcessToken === false) {
             putenv('TEST_TOKEN');
-            unset($_ENV['TEST_TOKEN']);
         } else {
-            putenv('TEST_TOKEN='.$this->original);
-            $_ENV['TEST_TOKEN'] = $this->original;
+            putenv('TEST_TOKEN='.$this->originalProcessToken);
+        }
+
+        if ($this->hadEnvToken) {
+            $_ENV['TEST_TOKEN'] = $this->originalEnvToken;
+        } else {
+            unset($_ENV['TEST_TOKEN']);
         }
 
         parent::tearDown();
@@ -69,6 +79,21 @@ class ParallelSafePathTest extends TestCase
         $this->assertNotSame($first, $second);
         $this->assertStringContainsString('grammar_lab_sample.json', $first);
         $this->assertStringContainsString('grammar_lab_sample.json', $second);
+    }
+
+    public function test_worker_token_can_come_from_env_without_a_process_token(): void
+    {
+        $this->putToken(null);
+        $_ENV['TEST_TOKEN'] = 'fallback_worker';
+
+        $this->assertSame('fallback_worker', ParallelSafePath::token());
+        $this->assertSame(
+            storage_path('parallel/fallback_worker/app/unit-fixture.json'),
+            ParallelSafePath::storage('app/unit-fixture.json'),
+        );
+
+        putenv('TEST_TOKEN=process_worker');
+        $this->assertSame('process_worker', ParallelSafePath::token());
     }
 
     public function test_a_hostile_token_never_reaches_the_path(): void

@@ -85,3 +85,12 @@ test('storage read and write denied falls back to Russian without reload', () =>
     assert.equal(f.status().hidden, false);
     assert.match(f.status().textContent, /Не удалось сохранить/);
 });
+
+test('partial locale falls back when key or branch absent', () => {
+    const f = fixture('en');
+    assert.equal(f.api.pick({ ru: { task: 'Синтетика', feedback: 'Ок' }, en: { feedback: 'OK' } }, 'task'), 'Синтетика');
+    assert.equal(f.api.pick({ ru: { task: 'Синтетика' } }, 'task'), 'Синтетика');
+    assert.equal(f.api.pick({ ru: { task: 'Синтетика' }, en: { task: 'Synthetic' } }, 'task'), 'Synthetic');
+    assert.equal(f.api.pick({ ru: {}, en: {} }, 'task'), '');
+    assert.equal(f.api.pick(null, 'task'), '');
+});
