@@ -46,9 +46,10 @@ final class HindiAttachmentTextExtractor
      */
     public function filesFor(Lesson $lesson): array
     {
+        $lesson->loadMissing('course');
         $out = [];
         foreach ($this->listedPaths($lesson) as $row) {
-            $out[] = $this->inspect($row['path'], $row['source']);
+            $out[] = $this->inspect($lesson, $row['path'], $row['source']);
         }
 
         return $out;
@@ -115,8 +116,30 @@ final class HindiAttachmentTextExtractor
         }
         $path = trim(str_replace('\\', '/', $item));
         $path = ltrim($path, '/');
+        if ($path === '' || str_contains($path, '..')) {
+            return '';
+        }
 
         return $path;
+    }
+
+    /**
+     * Приватный диск — основное хранилище; public остаётся для файлов,
+     * которые ещё не сняты с /storage.
+     */
+    public function diskFor(string $path): ?string
+    {
+        if ($path === '' || str_contains($path, '..')) {
+            return null;
+        }
+
+        foreach (['local', 'public'] as $disk) {
+            if (Storage::disk($disk)->exists($path)) {
+                return $disk;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -131,10 +154,11 @@ final class HindiAttachmentTextExtractor
      *     url: string
      * }
      */
-    private function inspect(string $path, string $source): array
+    private function inspect(Lesson $lesson, string $path, string $source): array
     {
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         $name = basename($path);
+        $slug = (string) ($lesson->course?->slug ?? '');
         $base = [
             'path' => $path,
             'name' => $name,
@@ -143,21 +167,26 @@ final class HindiAttachmentTextExtractor
             'extractable' => false,
             'reason' => null,
             'text' => '',
-            'url' => asset('storage/'.$path),
+            'url' => $slug !== ''
+                ? route('student.lesson.handout', [$slug, $lesson->id, $name])
+                : '',
         ];
 
-        if (! Storage::disk('public')->exists($path)) {
+        $diskName = $this->diskFor($path);
+        if ($diskName === null) {
             $base['reason'] = self::REASON_MISSING;
 
             return $base;
         }
 
+        $disk = Storage::disk($diskName);
+
         if (in_array($ext, ['txt', 'md', 'text'], true)) {
-            return $this->withText($base, (string) Storage::disk('public')->get($path));
+            return $this->withText($base, (string) $disk->get($path));
         }
 
         if ($ext === 'docx') {
-            $absolute = Storage::disk('public')->path($path);
+            $absolute = $disk->path($path);
             $text = $this->extractDocx($absolute);
             if ($text === null) {
                 $base['reason'] = self::REASON_DOCX_UNREADABLE;
@@ -170,8 +199,9 @@ final class HindiAttachmentTextExtractor
 
         if ($ext === 'pdf') {
             $sidecar = preg_replace('/\.pdf$/i', '.txt', $path);
-            if (is_string($sidecar) && Storage::disk('public')->exists($sidecar)) {
-                return $this->withText($base, (string) Storage::disk('public')->get($sidecar));
+            $sidecarDisk = is_string($sidecar) ? $this->diskFor($sidecar) : null;
+            if (is_string($sidecar) && $sidecarDisk !== null) {
+                return $this->withText($base, (string) Storage::disk($sidecarDisk)->get($sidecar));
             }
             $base['reason'] = self::REASON_PDF_NO_EXTRACT;
 
