@@ -59,6 +59,19 @@ class LeadKanbanBoard extends KanbanBoard
             ]);
     }
 
+    protected function records(): Collection
+    {
+        // Keep the display projection separate from the full-model action lookup.
+        return $this->getEloquentQuery()->get([
+            'id',
+            'status',
+            'name',
+            'contact',
+            'email',
+            'updated_at',
+        ]);
+    }
+
     protected function getEloquentQuery(): Builder
     {
         return Lead::query()->orderByDesc('created_at');

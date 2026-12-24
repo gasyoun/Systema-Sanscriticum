@@ -2,6 +2,8 @@
 
 @section('title', 'Личный кабинет — как войти (гид со скриншотами) | ОРС')
 @section('meta_description', 'Как войти в личный кабинет Общества ревнителей санскрита: регистрация не нужна, вход по email заказа. Все сценарии кабинета со скриншотами — компьютер и телефон.')
+@section('og_title', $__env->yieldContent('title'))
+@section('og_description', $__env->yieldContent('meta_description'))
 
 @section('content')
 <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">

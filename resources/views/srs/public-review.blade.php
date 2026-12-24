@@ -11,8 +11,8 @@
         ['name' => 'Колоды', 'url' => url('/koloda')],
         ['name' => $deck?->seoTitle() ?? 'Карточки'],
     ]))])
-    @if($deck !== null && ! $deck->isSeoIndexable())
-        {{-- SEO-META-1: generic "Level N" shells duplicate level 1; keep them crawlable but out of the index. --}}
+    @if($deck?->isSeoIndexable() === false || ($deck === null && preg_match('/\Aid-[1-9][0-9]*\z/', $slug) === 1))
+        {{-- SEO-META-1: keep generic level shells and generated id fallbacks crawlable, but out of the index. --}}
         <meta name="robots" content="noindex, follow">
     @endif
 @endpush
