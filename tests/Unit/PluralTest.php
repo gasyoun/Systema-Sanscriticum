@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Support\Plural;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class PluralTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function picks_correct_russian_form_for_dney(): void
     {
         $form = fn (int $n) => Plural::ru($n, 'день', 'дня', 'дней');
@@ -27,7 +28,7 @@ class PluralTest extends TestCase
         $this->assertSame('день', $form(101));
     }
 
-    /** @test */
+    #[Test]
     public function picks_correct_form_for_chelovek_and_mest(): void
     {
         $this->assertSame('человек', Plural::ru(37, 'человек', 'человека', 'человек'));
