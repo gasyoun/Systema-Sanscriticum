@@ -3,7 +3,9 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\CourseMaterialResource\Pages;
+use App\Models\Course;
 use App\Models\CourseMaterial;
+use App\Models\Lesson;
 use App\Support\RoleGate;
 use App\Support\Roles;
 use Filament\Forms;
@@ -110,6 +112,9 @@ class CourseMaterialResource extends Resource
                 ->searchable()
                 ->preload()
                 ->required()
+                // Relationship-Select проверяет только exists, без скоупа
+                // преподавателя. Учитель иначе сохраняет материал на чужой курс.
+                ->rule(fn () => Course::teacherCourseValidationRule())
                 // Смена курса обнуляет урок: список уроков зависит от курса.
                 ->live()
                 ->afterStateUpdated(fn (Forms\Set $set) => $set('lesson_id', null)),
@@ -155,7 +160,24 @@ class CourseMaterialResource extends Resource
                     },
                 )
                 ->searchable()
-                ->preload(),
+                ->preload()
+                // Список уроков сужен выбранным курсом, но POST может прислать
+                // урок другого курса. Материал тогда наследует чужой замок.
+                ->rule(fn (Forms\Get $get) => function (string $attribute, $value, \Closure $fail) use ($get): void {
+                    if ($value === null || $value === '') {
+                        return;
+                    }
+
+                    $courseId = $get('course_id');
+                    $belongs = $courseId && Lesson::query()
+                        ->whereKey($value)
+                        ->where('course_id', $courseId)
+                        ->exists();
+
+                    if (! $belongs) {
+                        $fail('Этот урок не относится к выбранному курсу.');
+                    }
+                }),
 
             Forms\Components\Textarea::make('note')
                 ->label('Примечание для студента')
