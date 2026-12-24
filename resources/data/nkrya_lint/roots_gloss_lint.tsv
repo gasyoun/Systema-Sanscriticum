@@ -258,7 +258,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 259	vip	vip	дрожать	ok			3	дрожать:V:3:74.85			
 260	sphuṭ	sphuṭ	рассечённый	flag	soft_rare		2	рассечь:V:2:3.39			
 261	śvas	śvas	завтра	ok			4	завтра:ADV:4:165.60			
-262	carv	carv	Посыпание порошком	flag	phrase,rare		1	посыпание:S:1:0.08 порошок:S:3:15.80			
+262	carv	carv	жевать	ok			3	жевать:V:3:16.28			
 263	1 dṛ / 2 dṛ	dṛ	разрываться	flag	soft_rare		2	разрываться:V:2:5.44			
 264	mṛṣ	mṛṣ	стерпеть	flag	soft_rare		2	стерпеть:V:2:4.25			
 265	ṛṣ	ṛṣ	течь	ok			3	течь:V:3:39.83			
@@ -382,7 +382,7 @@ rank	root_iast	dcs_lemma	gloss_ru	status	flags	gloss_lemma	min_band	nkrya_tokens
 387	mṛś	mṛś	схватить	ok			3	схватить:V:3:80.07			
 388	1 uṣ / 2 uṣ	uṣ	пройти	ok			4	пройти:V:4:393.21			
 389	dhvan	dhvan	загрохотать	flag	soft_rare		2	загрохотать:V:2:2.10			
-390	laṅgh	laṅgh	поглощаться	flag	rare		1	поглощаться:V:1:0.24			
+390	laṅgh	laṅgh	перепрыгивать	flag	soft_rare		2	перепрыгивать:V:2:2.44			
 391	cud	cud	направить	ok			3	направить:V:3:74.73			
 393	cāy	cāy	почтить	flag	soft_rare		2	почтить:V:2:5.27			
 394	ghuṣ	ghuṣ	оглашаемый	flag	soft_rare		2	оглашать:V:2:4.10			

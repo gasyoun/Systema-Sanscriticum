@@ -65,3 +65,28 @@ test('twins keep paired board rules and provide retry when loading fails', async
     for (const mode of ['no-data', 'no-engine', 'empty']) run(mode);
     assert.match(html, /<noscript>[\s\S]*?включите JavaScript/);
 });
+
+test('twins keep both distinct members of each selected group', () => {
+    const group = n => ({
+        a: { devanagari: 'left-a-' + n, iast: 'right-a-' + n, rank: n * 2 - 1 },
+        b: { devanagari: 'left-b-' + n, iast: 'right-b-' + n, rank: n * 2 },
+    });
+    const groups = [group(1), group(2), group(3)];
+    const app = {};
+    let config;
+    const context = createContext({
+        document: { getElementById: () => app },
+        TWINS_PAIRS: groups,
+        TWINS_BOARD_GROUPS: 2,
+        MatchExercise: { mount(root, options) { assert.equal(root, app); config = options; } },
+    });
+    context.window = context;
+    runInContext(page.match(/<script>([\s\S]*?)<\/script>/i)[1], context);
+    assert.deepEqual(JSON.parse(JSON.stringify(config.pairs)), [
+        { left: { text: 'left-a-1' }, right: { text: 'right-a-1', hint: 'ранг 1' } },
+        { left: { text: 'left-b-1' }, right: { text: 'right-b-1', hint: 'ранг 2' } },
+        { left: { text: 'left-a-2' }, right: { text: 'right-a-2', hint: 'ранг 3' } },
+        { left: { text: 'left-b-2' }, right: { text: 'right-b-2', hint: 'ранг 4' } },
+    ]);
+    assert.equal(config.perRound, undefined);
+});
