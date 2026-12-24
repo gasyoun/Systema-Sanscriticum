@@ -91,31 +91,31 @@
             <form method="POST" action="{{ route('partners.register') }}" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-sm font-bold text-gray-700 mb-1">Ваше имя <span class="text-brand">*</span></label>
-                    <input type="text" name="name" value="{{ old('name') }}" required
+                    <label for="partner-name" class="block text-sm font-bold text-gray-700 mb-1">Ваше имя <span class="text-brand">*</span></label>
+                    <input id="partner-name" type="text" name="name" value="{{ old('name') }}" required
                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white outline-none focus:border-brand">
                 </div>
                 <div class="grid sm:grid-cols-3 gap-4">
                     <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1">Telegram</label>
-                        <input type="text" name="telegram_username" value="{{ old('telegram_username') }}" placeholder="@username"
+                        <label for="partner-telegram" class="block text-sm font-bold text-gray-700 mb-1">Telegram</label>
+                        <input id="partner-telegram" type="text" name="telegram_username" value="{{ old('telegram_username') }}" placeholder="@username"
                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white outline-none focus:border-brand">
                     </div>
                     <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1">Email</label>
-                        <input type="email" name="email" value="{{ old('email') }}"
+                        <label for="partner-email" class="block text-sm font-bold text-gray-700 mb-1">Email</label>
+                        <input id="partner-email" type="email" name="email" value="{{ old('email') }}"
                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white outline-none focus:border-brand">
                     </div>
                     <div>
-                        <label class="block text-sm font-bold text-gray-700 mb-1">Телефон</label>
-                        <input type="text" name="phone" value="{{ old('phone') }}"
+                        <label for="partner-phone" class="block text-sm font-bold text-gray-700 mb-1">Телефон</label>
+                        <input id="partner-phone" type="text" name="phone" value="{{ old('phone') }}"
                                class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white outline-none focus:border-brand">
                     </div>
                 </div>
                 <p class="text-xs text-gray-500">Укажите хотя бы один контакт: Telegram, email или телефон.</p>
                 <div>
-                    <label class="block text-sm font-bold text-gray-700 mb-1">Реквизиты для выплат <span class="text-gray-400 font-normal">(необязательно)</span></label>
-                    <input type="text" name="payout_details" value="{{ old('payout_details') }}" placeholder="Карта / СБП — можно уточнить позже"
+                    <label for="partner-payout-details" class="block text-sm font-bold text-gray-700 mb-1">Реквизиты для выплат <span class="text-gray-400 font-normal">(необязательно)</span></label>
+                    <input id="partner-payout-details" type="text" name="payout_details" value="{{ old('payout_details') }}" placeholder="Карта / СБП — можно уточнить позже"
                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white outline-none focus:border-brand">
                 </div>
                 <x-consent.pd />
