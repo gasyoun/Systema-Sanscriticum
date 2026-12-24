@@ -125,6 +125,14 @@ final class PostFormatter
     {
         $out = '';
         $index = 0;
+        if ($node instanceof DOMElement && strtolower($node->nodeName) === 'ol'
+            && preg_match('/\A([+-]?)([0-9]+)\z/', trim($node->getAttribute('start')), $parts)) {
+            $start = filter_var($parts[1].(ltrim($parts[2], '0') ?: '0'), FILTER_VALIDATE_INT);
+            // Keep the initial offset and every subsequent list-item increment in integer range.
+            if ($start !== false && $start > PHP_INT_MIN && $start <= PHP_INT_MAX - max(0, $node->childNodes->length - 1)) {
+                $index = $start - 1;
+            }
+        }
         foreach ($node->childNodes as $child) {
             if ($child instanceof DOMElement && strtolower($child->nodeName) === 'li') {
                 $index++;

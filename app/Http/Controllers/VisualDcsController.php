@@ -76,7 +76,7 @@ class VisualDcsController extends Controller
             'perPage' => $pack['perPage'],
             'q' => $q,
             'state' => VisualDcsEntitlement::matrixState($user),
-            'progressById' => $this->progressMap($user, $surface),
+            'progressById' => $this->progressMap($user, $surface, array_column($pack['items'], 'id')),
             'release' => $this->catalog->promoted(),
         ]);
     }
@@ -209,19 +209,16 @@ class VisualDcsController extends Controller
     }
 
     /**
+     * @param  list<string>  $objectIds
      * @return array<string, ExternalLearningProgress>
      */
-    private function progressMap($user, string $surface): array
+    private function progressMap($user, string $surface, array $objectIds): array
     {
         if (! $user) {
             return [];
         }
-        $map = [];
-        foreach ($this->progress->forUser($user, $surface) as $row) {
-            $map[$row->object_id] = $row;
-        }
 
-        return $map;
+        return $this->progress->forVisibleIds($user, $surface, $objectIds);
     }
 
     private function decodeId(string $id): string
