@@ -56,7 +56,7 @@
         <p class="mt-6">
             <a href="{{ route('shop.testimonials.library') }}"
                class="inline-flex items-center gap-2 text-sm font-bold text-[#38BDF8] hover:text-[#2da4dd]">
-                Все отзывы ({{ $all->count() }})
+                Библиотека отзывов об обучении
                 <i class="fas fa-arrow-right text-xs"></i>
             </a>
         </p>

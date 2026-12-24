@@ -45,21 +45,21 @@
 
     @if(filled($event->question))
         <div>
-            <div class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Вопрос ученика</div>
+            <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Вопрос ученика</h3>
             <div class="rounded-lg border border-gray-200 bg-white p-3">{{ $event->question }}</div>
         </div>
     @endif
 
     @if(filled($event->selection))
         <div>
-            <div class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Выделенный фрагмент</div>
+            <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Выделенный фрагмент</h3>
             <div class="rounded-lg border border-gray-200 bg-white p-3 italic">{{ \Illuminate\Support\Str::limit($event->selection, 1000) }}</div>
         </div>
     @endif
 
     @if($answerHtml !== null)
         <div>
-            <div class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Ответ «Спроси Сократа»</div>
+            <h3 class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Ответ «Спроси Сократа»</h3>
             <div class="lesson-ai-result rounded-lg border border-gray-200 bg-white p-3">{!! $answerHtml !!}</div>
         </div>
     @endif

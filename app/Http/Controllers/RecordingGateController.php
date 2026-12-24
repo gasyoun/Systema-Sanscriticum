@@ -52,6 +52,23 @@ class RecordingGateController extends Controller
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
         $user = $request->user();
 
+        // Черновик и скрытая витрина не отдают embed гостю и студенту.
+        // Публичный preview совпадает с ShopController::preview: курс видим,
+        // урок опубликован. is_free остаётся доступен гостю только у активного курса.
+        if (! $lesson->isReleasedTo($user)) {
+            abort(404);
+        }
+
+        if ($user === null || ! $user->isAdminLike()) {
+            if (! $course->is_active) {
+                abort(404);
+            }
+
+            if ($lesson->is_preview && ! $lesson->is_free && ! $course->is_visible) {
+                abort(404);
+            }
+        }
+
         // Бесплатные поверхности (free/preview) — гостю включительно.
         $public = (bool) $lesson->is_free || (bool) $lesson->is_preview;
 
