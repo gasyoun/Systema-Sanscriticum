@@ -200,8 +200,15 @@ class ViewHomeworkSubmission extends ViewRecord
     private function review(string $status, array $data): void
     {
         $files = [];
+        $feedbackPrefix = 'homework/feedback/'.$this->getRecord()->id.'/';
         foreach (($data['feedback_files'] ?? []) as $path) {
-            if (! Storage::disk('local')->exists($path)) {
+            // FileUpload отдаёт уже сохранённый путь строкой. Чужая строка
+            // не должна прикрепить файл другого студента или файл вне каталога правок.
+            if (! is_string($path)
+                || str_contains($path, '..')
+                || str_contains($path, '\\')
+                || ! str_starts_with($path, $feedbackPrefix)
+                || ! Storage::disk('local')->exists($path)) {
                 continue;
             }
             $files[] = [
