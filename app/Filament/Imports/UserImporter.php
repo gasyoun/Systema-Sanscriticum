@@ -2,15 +2,20 @@
 
 namespace App\Filament\Imports;
 
+use App\Mail\StudentWelcomeMail;
 use App\Models\User;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class UserImporter extends Importer
 {
     protected static ?string $model = User::class;
+
+    private ?string $plainPassword = null;
 
     public static function getColumns(): array
     {
@@ -34,11 +39,10 @@ class UserImporter extends Importer
             'email' => $this->data['email'],
         ]);
 
-        // Если это абсолютно новый ученик, задаем ему дефолтный пароль
+        // Новый ученик получает свой пароль. Письмо уходит после сохранения.
         if (! $user->exists) {
-            // Пароль по умолчанию для всех импортированных.
-            // Студенты потом смогут его сменить.
-            $user->password = Hash::make('sanskrit108');
+            $this->plainPassword = Str::password(12, symbols: false);
+            $user->password = Hash::make($this->plainPassword);
         }
 
         return $user;
@@ -53,6 +57,12 @@ class UserImporter extends Importer
         if ($groupId) {
             // Привязываем студента к группе (syncWithoutDetaching не удалит его старые группы, если они есть)
             $this->record->groups()->syncWithoutDetaching([$groupId]);
+        }
+
+        if ($this->plainPassword !== null && $this->record instanceof User) {
+            $this->record->forceFill(['welcome_email_sent_at' => now()])->save();
+            Mail::to($this->record->email)->send(new StudentWelcomeMail($this->record, $this->plainPassword));
+            $this->plainPassword = null;
         }
     }
 
