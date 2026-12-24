@@ -59,6 +59,8 @@ class UnissuedCertificates extends Page implements HasTable
 
     public function table(Table $table): Table
     {
+        $isNarrowed = fn (): bool => $this->hasTableSearch() || $table->isFiltered();
+
         return $table
             ->query(fn () => app(UnissuedCertificatesReport::class)->query($this->reportTuples()))
             ->columns([
@@ -125,8 +127,12 @@ class UnissuedCertificates extends Page implements HasTable
                     ->label('Скачать CSV'),
             ])
             ->defaultSort('users.name', 'asc')
-            ->emptyStateHeading('Невыданных документов нет')
-            ->emptyStateDescription('Либо все созревшие вехи закрыты документами, либо активных автовыдаваемых вех ещё нет.');
+            ->emptyStateHeading(fn (): string => $isNarrowed()
+                ? 'По выбранным условиям ничего не найдено'
+                : 'Невыданных документов нет')
+            ->emptyStateDescription(fn (): string => $isNarrowed()
+                ? 'Измените поисковый запрос или сбросьте фильтры.'
+                : 'Либо все созревшие вехи закрыты документами, либо активных автовыдаваемых вех ещё нет.');
     }
 
     /** @return Collection<int, array<string, mixed>> */

@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Support\VideoEmbed;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class VideoEmbedTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function parses_youtube_forms_including_shorts(): void
     {
         foreach ([
@@ -36,21 +37,21 @@ class VideoEmbedTest extends TestCase
         $this->assertNull(VideoEmbed::embed('https://www.youtube.com/live/short-id'));
     }
 
-    /** @test */
+    #[Test]
     public function parses_rutube_video_and_shorts(): void
     {
         $this->assertSame('https://rutube.ru/play/embed/deadbeef0000', VideoEmbed::embed('https://rutube.ru/video/deadbeef0000/'));
         $this->assertSame('https://rutube.ru/play/embed/8655e8b38e8677d177f6d377357d71b8', VideoEmbed::embed('https://rutube.ru/shorts/8655e8b38e8677d177f6d377357d71b8/'));
     }
 
-    /** @test */
+    #[Test]
     public function parses_vk_video_and_clip(): void
     {
         $this->assertStringContainsString('oid=-12345&id=67890', VideoEmbed::embed('https://vk.com/video-12345_67890'));
         $this->assertStringContainsString('oid=-88831040&id=456240444', VideoEmbed::embed('https://vk.com/clip-88831040_456240444'));
     }
 
-    /** @test */
+    #[Test]
     public function parses_kinescope_forms(): void
     {
         $id = 'aB12cd34ef';
@@ -65,7 +66,7 @@ class VideoEmbedTest extends TestCase
         }
     }
 
-    /** @test */
+    #[Test]
     public function returns_null_for_unknown(): void
     {
         $this->assertNull(VideoEmbed::embed('https://example.com/foo'));
@@ -73,7 +74,7 @@ class VideoEmbedTest extends TestCase
         $this->assertFalse(VideoEmbed::isKinescope('https://youtube.com/watch?v=abc12345678'));
     }
 
-    /** @test */
+    #[Test]
     public function kinescope_rejects_reserved_path_segments(): void
     {
         foreach (['login', 'settings', 'dashboard', 'pricing', 'embed'] as $seg) {
@@ -82,7 +83,7 @@ class VideoEmbedTest extends TestCase
         }
     }
 
-    /** @test */
+    #[Test]
     public function kinescope_strips_query_and_fragment(): void
     {
         $id = 'aB12cd34ef';
