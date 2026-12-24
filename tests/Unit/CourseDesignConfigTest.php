@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Models\CourseDesignAsset;
 use App\Services\Design\CourseDesignAssetService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -41,6 +42,27 @@ class CourseDesignConfigTest extends TestCase
             );
             $this->assertStringNotContainsString(':', CourseDesignAsset::slugForFormat((string) $format), 'двоеточие ломает имена файлов и записи ZIP');
         }
+    }
+
+    #[DataProvider('ratioToleranceCases')]
+    public function test_ratio_tolerance_is_relative_in_both_orientations(string $format, int $width, int $height, bool $matches): void
+    {
+        config(['design_assets.ratio_tolerance' => 0.02]);
+
+        $asset = new CourseDesignAsset(['format' => $format, 'width' => $width, 'height' => $height]);
+
+        $this->assertSame($matches, $asset->ratioMatches());
+    }
+
+    /** @return array<string, array{string, int, int, bool}> */
+    public static function ratioToleranceCases(): array
+    {
+        return [
+            'landscape at +1.5%' => ['16:9', 1624, 900, true],
+            'landscape at +2.5%' => ['16:9', 1640, 900, false],
+            'portrait at +1.5%' => ['9:16', 1827, 3200, true],
+            'portrait at +2.5%' => ['9:16', 1845, 3200, false],
+        ];
     }
 
     /** @test */
