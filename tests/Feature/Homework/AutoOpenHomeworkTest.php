@@ -740,7 +740,9 @@ class AutoOpenHomeworkTest extends TestCase
      */
     private function fakeSource(): void
     {
-        $this->sourcePath = tempnam(sys_get_temp_dir(), 'kochergina_synthetic_').'.mdx';
+        $sourcePath = tempnam(sys_get_temp_dir(), 'kochergina_synthetic_');
+        $this->assertIsString($sourcePath);
+        $this->sourcePath = $sourcePath;
 
         file_put_contents($this->sourcePath, implode("\n", [
             'Предисловие, к занятиям не относится.',
