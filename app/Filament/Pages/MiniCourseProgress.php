@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Payment;
 use App\Models\PromoCode;
 use App\Models\User;
+use App\Support\FormulaGuard;
 use App\Support\MiniCourseProgress as MiniCourseProgressData;
 use App\Support\RoleGate;
 use App\Support\Roles;
@@ -360,7 +361,7 @@ class MiniCourseProgress extends Page implements HasTable
                     default => $row->quizzes[$block]['score'].'/'.$row->quizzes[$block]['total'],
                 };
 
-                fputcsv($out, [
+                fputcsv($out, FormulaGuard::row([
                     $row->name,
                     $row->email,
                     $row->telegram ?? '—',
@@ -378,7 +379,7 @@ class MiniCourseProgress extends Page implements HasTable
                     $row->hw_accepted.'/'.$row->hw_submitted,
                     $row->promo_code ?? '—',
                     $row->promo_redeemed ? 'да' : 'нет',
-                ], ';');
+                ]), ';');
             }
 
             fclose($out);
