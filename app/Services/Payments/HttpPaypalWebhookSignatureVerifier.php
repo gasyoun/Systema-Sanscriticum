@@ -22,7 +22,13 @@ final class HttpPaypalWebhookSignatureVerifier implements PaypalWebhookSignature
     public function verify(Request $request): bool
     {
         if ((bool) config('services.paypal.subscriptions.skip_signature_verify', false)) {
-            return true;
+            if (app()->environment(['local', 'testing'])) {
+                return true;
+            }
+
+            Log::error('PayPal skip_signature_verify ignored outside local/testing');
+
+            return false;
         }
 
         $webhookId = (string) config('services.paypal.subscriptions.webhook_id', '');
