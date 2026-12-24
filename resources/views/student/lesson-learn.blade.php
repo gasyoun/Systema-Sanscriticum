@@ -27,7 +27,7 @@
                   data-testid="lyw-interest">Интерес: {{ $interestLabels[$displayInterest] ?? $displayInterest }}</span>
             <span class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">{{ $manifest['source']['lesson_marker'] ?? '' }}</span>
         </div>
-        <div class="prose prose-lg max-w-none text-gray-800 leading-relaxed marker:bg-indigo/10">
+        <div class="prose prose-lg max-w-none text-gray-800 leading-relaxed marker:bg-indigo/10 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6">
             {!! \App\Support\LessonPackMarkdown::toHtml($text) !!}
         </div>
     </div>

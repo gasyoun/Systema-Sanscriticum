@@ -1,0 +1,28 @@
+# nkrya_gloss_lint sheet-8 generation receipt — 23-12-2026 (strict-rare tail generation pass)
+# command: NKRYA_CLIENT_SRC=SanskritLexicography/RussianTranslation/src python3 scripts/nkrya_gloss_lint.py --measure "жевать" "перепрыгивать"
+# phase 1 — offline dry-run census of the proposal-less strict-rare tail: exactly 18 rows,
+#   0 uncached candidate lookups (fully offline); dispositions: 2 rule-7 semantic-error
+#   cards + 16 standing-verdict (10 translit skip-class, 2 circular, 2 inflected
+#   deterministic, 1 report-only plausible, 1 faithful voter-precedent)
+#   evidence: Whitney §222 √carv "chew" vs RU «Посыпание порошком» (cūr/cūrṇa conflation);
+#   Whitney §669 √laṅgh "leap" vs RU «поглощаться» (later "swallow" sense)
+# phase 2 — offline measure probe: offline_misses 2 (жевать, перепрыгивать absent from
+#   cache AND raw cache); reword rows appended to reword_proposals.tsv first
+# phase 3 — live pass for exactly those 2 keys: live_lookups 2, http_429_backoffs 0,
+#   cached_keys 1103 -> 1105; «жевать» band 3 / 16.28 ipm; «перепрыгивать» band 2 / 2.44 ipm
+# phase 4 — sheet-8 build: nkrya_gloss_lint_sheet8_gen.py -> 2 cards (roots-262 carv,
+#   roots-390 laṅgh), candidates 2, overflow 0, pool 11 stay-skips, already 52 (sheets 2-7);
+#   labels rewritten (sheets 2-7, closure census, subtitle); page 51,733 B
+# phase 5 — final offline regen (below): offline_misses 0; BOTH lint TSVs byte-identical
+#   (жевать/перепрыгивать absent from sa_ru_glossary.json — no pool leakage);
+#   band_queue header-only (1 line, unmodified); --selftest OK (28 checks)
+{
+ "lemmas": {
+  "source_rows": 870, "rows": 870, "synonym_proposals": 4
+ },
+ "roots": {
+  "source_rows": 570, "rows": 570, "synonym_proposals": 12
+ },
+ "_band_queue": {"file": "resources/data/nkrya_lint/band_queue.tsv", "unmeasured_lemmas": 0},
+ "_evidence": {"cached_keys": 1105, "live_lookups": 0, "offline_misses": 0, "http_429_backoffs": 0}
+}

@@ -31,6 +31,7 @@ final class RecordingGapFinder
             ->get();
 
         $gaps = [];
+        $reasons = [];
 
         foreach ($schedules as $schedule) {
             $title = (string) ($schedule->title ?? '');
@@ -57,14 +58,25 @@ final class RecordingGapFinder
             }
 
             $lessonDate = $schedule->start->timezone((string) config('app.timezone'))->toDateString();
-            if ($this->hasPostedRecording($courseId, $lessonDate)) {
-                continue;
+            // Zoom lessons are keyed by course/date, even for several groups.
+            // Cache only within this scan; null is a posted recording.
+            $key = $courseId.'|'.$lessonDate;
+            if (! array_key_exists($key, $reasons)) {
+                if ($this->hasPostedRecording($courseId, $lessonDate)) {
+                    $reasons[$key] = null;
+                } else {
+                    $hasLesson = Lesson::query()
+                        ->where('course_id', $courseId)
+                        ->whereDate('lesson_date', $lessonDate)
+                        ->exists();
+                    $reasons[$key] = $hasLesson ? 'no-recording' : 'no-lesson';
+                }
             }
 
-            $hasLesson = Lesson::query()
-                ->where('course_id', $courseId)
-                ->whereDate('lesson_date', $lessonDate)
-                ->exists();
+            $reason = $reasons[$key];
+            if ($reason === null) {
+                continue;
+            }
 
             $gaps[] = [
                 'schedule_id' => (int) $schedule->id,
@@ -75,7 +87,7 @@ final class RecordingGapFinder
                 'group_id' => $schedule->group_id !== null ? (int) $schedule->group_id : null,
                 'group' => (string) ($schedule->group?->name ?? ''),
                 'chat_id' => $chatId,
-                'reason' => $hasLesson ? 'no-recording' : 'no-lesson',
+                'reason' => $reason,
             ];
         }
 
