@@ -56,7 +56,7 @@
                     <div class="absolute inset-0 flex items-center justify-center text-slate-600">
                         <div class="text-center">
                             <i class="fas fa-video-slash text-5xl mb-3 opacity-30"></i>
-                            <p class="text-sm">Видео скоро появится.</p>
+                            <p class="text-sm text-slate-400">Видео скоро появится.</p>
                         </div>
                     </div>
                 @endif
