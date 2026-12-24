@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  * are RU too (H3674 follow-up). Failed-login copy and «Forgot password?»
  * too: APP_LOCALE stays en.
  */
-class AdminLogin extends PanelLogin
+class AdminLogin extends GuardedPanelLogin
 {
     public function getTitle(): string|Htmlable
     {
