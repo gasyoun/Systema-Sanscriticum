@@ -62,8 +62,9 @@
         {{-- Награды за зачёт финала: промокод + приглашение на напевное.
              Показываются и сразу после сабмита, и при возврате на страницу
              (лучший attempt зачтён). --}}
-        @if ($isFinalQuiz && $rewards)
+        @if ($isFinalQuiz && $rewards && ($rewards['promo_code'] || ($rewards['trial_event'] && $rewards['trial_course'])))
                 <div class="mt-4 rounded-2xl overflow-hidden border border-indigo-100">
+                    @if ($rewards['promo_code'])
                     <div class="bg-indigo-600 text-white p-5">
                         <p class="text-[10px] font-bold uppercase tracking-widest opacity-85">🎓 Награда за итоговый тест</p>
                         <p class="font-extrabold text-lg mt-1">Ваш промокод на «{{ $rewards['grammar_course']->title ?? 'Грамматику санскрита' }}»</p>
@@ -83,6 +84,7 @@
                             </a>
                         @endif
                     </div>
+                    @endif
                     @if ($rewards['trial_event'] && $rewards['trial_course'])
                         <div class="bg-white p-5 border-t border-indigo-50">
                             <p class="text-[10px] font-bold uppercase tracking-widest text-indigo-500 mb-1">🎤 Бонус: живое занятие по напевному санскриту</p>
