@@ -68,13 +68,12 @@ class SyncLessonMaterials extends Command
                 foreach ($files as $file) {
                     $filename = $file->getFilename();
 
-                    // Постоянный путь хранения: storage/app/public/lesson_materials/{lesson_id}/filename.pdf
-                    $publicPath = "lesson_materials/{$lessonId}/{$filename}";
+                    // Приватный диск: /storage раздаёт файлы без входа.
+                    $storedPath = "lesson_materials/{$lessonId}/{$filename}";
 
-                    // Копируем файл в публичное хранилище (disk 'public')
-                    Storage::disk('public')->put($publicPath, file_get_contents($file));
+                    Storage::disk('local')->put($storedPath, file_get_contents($file));
 
-                    $materialsPaths[] = $publicPath;
+                    $materialsPaths[] = $storedPath;
                     $totalFiles++;
                 }
 

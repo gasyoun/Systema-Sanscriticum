@@ -378,6 +378,10 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
     Route::get('/c/{slug}/u/{lessonId}/drills', [HindiTranscriptDrillsController::class, 'show'])
         ->middleware('course.canonical')
         ->name('student.lesson.drills');
+    Route::get('/c/{slug}/u/{lessonId}/handout/{file}', [HindiTranscriptDrillsController::class, 'handout'])
+        ->whereNumber('lessonId')->where('file', '[A-Za-z0-9._-]+')
+        ->middleware('course.canonical')
+        ->name('student.lesson.handout');
     Route::post('/c/{slug}/u/{lessonId}/drills/check', [HindiTranscriptDrillsController::class, 'check'])
         ->middleware('course.canonical')
         ->name('student.lesson.drills.check');
