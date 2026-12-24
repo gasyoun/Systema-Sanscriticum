@@ -15,6 +15,7 @@
         filled($teacher->youtube_url) ? ['url' => $teacher->youtube_url, 'icon' => 'fab fa-youtube', 'label' => 'YouTube'] : null,
     ]));
     $pageUrl = url('/prepodavately/'.$teacher->page_slug);
+    $hasCourses = $courses->isNotEmpty();
     // Описание — из санитизированного HTML, не из сырого page_html: strip_tags
     // снимает теги, но оставляет текст <script>/<style>, и он утекал бы в meta.
     $metaDescription = filled($teacher->page_excerpt)
@@ -164,8 +165,8 @@
 
         {{-- КУРСЫ преподавателя — карточками витрины. Ждун-пропсы (как в
              каталоге): курс без тарифов голосует вместо замка «Набор закрыт». --}}
-        @if($courses->isNotEmpty())
-            <section class="mb-8">
+        @if($hasCourses)
+            <section id="teacher-courses" class="mb-8 scroll-mt-24">
                 <h2 class="text-2xl md:text-3xl font-bold text-white mb-6">Курсы преподавателя</h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     @foreach($courses as $course)
@@ -181,16 +182,16 @@
         {{-- CTA --}}
         <div class="bg-gradient-to-br from-brand/15 via-[#111622] to-[#111622] border border-[#1F2636] rounded-2xl p-8 md:p-10 text-center">
             <h2 class="text-2xl font-bold text-white mb-3">
-                Хотите учиться у {{ collect(explode(' ', trim($teacher->name)))->first() }}?
+                Хотите выбрать курс?
             </h2>
             <p class="text-slate-400 mb-6 max-w-2xl mx-auto">
-                Посмотрите живые группы и курсы в записи — первый шаг можно сделать уже на этой неделе.
+                {{ $hasCourses ? 'Программы и форматы обучения указаны в списке выше.' : 'Другие программы можно посмотреть в общем каталоге.' }}
             </p>
             <div class="flex flex-wrap justify-center gap-3">
-                <a href="{{ route('shop.index') }}"
+                <a href="{{ $hasCourses ? '#teacher-courses' : route('shop.index') }}"
                    class="inline-flex items-center gap-2 px-6 py-3 bg-brand hover:bg-brand-hover text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-brand/20">
                     <i class="fas fa-book-open"></i>
-                    Выбрать курс
+                    {{ $hasCourses ? 'К курсам преподавателя' : 'Все курсы' }}
                 </a>
                 <a href="{{ route('shop.start') }}"
                    class="inline-flex items-center gap-2 px-6 py-3 bg-[#141A28] border border-[#1F2636] hover:border-[#38BDF8]/60 hover:bg-[#38BDF8]/5 text-[#38BDF8] text-sm font-bold rounded-xl transition-all">

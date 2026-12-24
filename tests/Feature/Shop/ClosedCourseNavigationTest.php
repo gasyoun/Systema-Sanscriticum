@@ -28,6 +28,10 @@ class ClosedCourseNavigationTest extends TestCase
             ->assertDontSee('Выбрать тариф');
 
         $page = new Crawler($response->getContent());
+        $payment = $page->filter('[data-analytics="tech-payment"]');
+        $this->assertStringContainsString('Сейчас выбрать тариф на этой странице нельзя.', $payment->text());
+        $this->assertStringNotContainsString('Как проходит оплата', $payment->text());
+        $this->assertStringContainsString('Технические требования', $payment->text());
         $this->assertCount(1, $page->filter('[data-testid="course-hero-actions"] a[href="/online/format/recorded"]'));
         $this->assertCount(1, $page->filter('[data-analytics="final-cta"] a[href="/online/format/recorded"]'));
         $this->get('/online/format/recorded')->assertOk();
@@ -64,6 +68,9 @@ class ClosedCourseNavigationTest extends TestCase
 
         $page = new Crawler($response->getContent());
         $this->assertCount(1, $page->filter('[data-analytics="final-cta"] a[href="#tariffs"]'));
+        $payment = $page->filter('[data-analytics="tech-payment"]');
+        $this->assertStringContainsString('Деньги на этом шаге не списываются.', $payment->text());
+        $this->assertStringNotContainsString('Как проходит оплата', $payment->text());
     }
 
     public function test_linked_recording_keeps_the_tariff_section_reachable_without_own_tariffs(): void
@@ -107,12 +114,15 @@ class ClosedCourseNavigationTest extends TestCase
             $course = Course::factory()->create(['format' => $format, 'is_completed' => $recorded]);
             $tariff = Tariff::factory()->for($course)->create(['is_recording' => $recorded]);
 
-            $this->get(route('shop.course.show', $course->slug))
+            $response = $this->get(route('shop.course.show', $course->slug))
                 ->assertOk()
                 ->assertSee('Выбрать тариф')
                 ->assertSee($recorded ? 'Купить запись курса' : 'Записаться на курс')
                 ->assertSee(route('checkout.show', $tariff->id), false)
                 ->assertDontSee('Набор закрыт');
+            $payment = (new Crawler($response->getContent()))->filter('[data-analytics="tech-payment"]');
+            $this->assertStringContainsString('Как проходит оплата', $payment->text());
+            $this->assertStringContainsString('Доступ к материалам открывается автоматически', $payment->text());
         }
     }
 }

@@ -12,6 +12,7 @@ use App\Models\LessonView;
 use App\Models\User;
 use App\Support\OnboardingChecklist;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class OnboardingChecklistTest extends TestCase
@@ -83,6 +84,30 @@ class OnboardingChecklistTest extends TestCase
         $this->assertTrue($checklist['allComplete']);
     }
 
+    public function test_homework_hint_distinguishes_saved_draft_from_submission(): void
+    {
+        config(['features.cabinet_hybrid' => false]);
+        [$user, $course, $lesson] = $this->studentWithCourse();
+        $draft = HomeworkSubmission::create([
+            'user_id' => $user->id,
+            'lesson_id' => $lesson->id,
+            'course_id' => $course->id,
+            'status' => HomeworkSubmission::STATUS_DRAFT,
+            'last_activity_at' => now(),
+        ]);
+        $step = collect(OnboardingChecklist::for($user)['steps'])->firstWhere('key', 'homework');
+        $this->assertFalse($step['done']);
+        $this->actingAs($user)->get(route('student.dashboard'))->assertOk()
+            ->assertSee('сохранённый черновик не засчитывается')
+            ->assertDontSee('потом дополните по комментариям куратора');
+
+        $draft->update(['status' => HomeworkSubmission::STATUS_SUBMITTED]);
+        $step = collect(OnboardingChecklist::for($user->fresh())['steps'])->firstWhere('key', 'homework');
+        $this->assertTrue($step['done']);
+        $this->get(route('student.dashboard'))->assertOk()
+            ->assertDontSee('сохранённый черновик не засчитывается');
+    }
+
     /** @test */
     public function homework_step_auto_completes_when_course_has_no_homework(): void
     {
@@ -92,6 +117,22 @@ class OnboardingChecklistTest extends TestCase
 
         $homeworkStep = collect($checklist['steps'])->firstWhere('key', 'homework');
         $this->assertTrue($homeworkStep['done'], 'Без уроков с ДЗ шаг считается выполненным.');
+    }
+
+    public function test_dashboard_onboarding_links_announce_their_step(): void
+    {
+        config(['features.cabinet_hybrid' => false]);
+        [$user] = $this->studentWithCourse();
+        $expected = array_slice(OnboardingChecklist::for($user)['steps'], 0, 3);
+
+        $response = $this->actingAs($user)->get(route('student.dashboard'))->assertOk();
+        $page = new Crawler($response->getContent());
+        foreach ($expected as $step) {
+            $link = $page->filterXPath('//a[@aria-label="Перейти: '.$step['label'].'"]');
+            $this->assertCount(1, $link);
+            $this->assertSame($step['url'], $link->attr('href'));
+            $this->assertSame('Перейти', $link->text());
+        }
     }
 
     /** @test */

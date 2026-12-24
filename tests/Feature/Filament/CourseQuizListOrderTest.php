@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -49,9 +50,13 @@ final class CourseQuizListOrderTest extends TestCase
 
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->actingAs(User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]));
+        DB::enableQueryLog();
         $this->get(CourseQuizResource::getUrl('index'))->assertOk()
             ->assertSeeText('Ведическая фонетика')
             ->assertSeeText('Классический синтаксис');
+        $queries = collect(DB::getQueryLog())->pluck('query')->map(fn ($sql) => strtolower(str_replace(['"', chr(96)], '', $sql)));
+        DB::disableQueryLog();
+        $this->assertTrue($queries->contains(fn ($sql) => str_starts_with($sql, 'select id, title, teacher_id from courses')));
 
         Livewire::test(ListCourseQuizzes::class)
             ->call('sortTable', 'course.title', 'asc')
@@ -62,5 +67,28 @@ final class CourseQuizListOrderTest extends TestCase
             ->call('sortTable', 'block_number', 'desc')
             ->assertCanSeeTableRecords([$a3, $a2, $a1], inOrder: true)
             ->assertCanNotSeeTableRecords([$same1, $same2, $b1, $b2]);
+    }
+
+    public function test_teacher_listing_keeps_primary_and_co_taught_courses_only(): void
+    {
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        Http::preventStrayRequests();
+        $teacher = Teacher::factory()->create();
+        $other = Teacher::factory()->create();
+        $primary = Course::factory()->create(['title' => 'Учебный основной курс', 'teacher_id' => $teacher->id]);
+        $coTaught = Course::factory()->create(['title' => 'Учебный совместный курс', 'teacher_id' => $other->id]);
+        $coTaught->teachers()->attach($teacher);
+        $foreign = Course::factory()->create(['title' => 'Учебный чужой курс', 'teacher_id' => $other->id]);
+        foreach ([$primary, $coTaught, $foreign] as $course) {
+            CourseQuiz::create(['course_id' => $course->id, 'block_number' => 1, 'title' => 'Учебный квиз '.$course->id]);
+        }
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]));
+        $response = $this->get(CourseQuizResource::getUrl('index'))->assertOk();
+        $response->assertSeeText('Учебный основной курс')->assertSeeText('Учебный совместный курс');
+        $response->assertDontSeeText('Учебный квиз '.$foreign->id);
     }
 }

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Controllers\PublicTeacherHelpController;
+use App\Services\Telegram\AnnounceRescheduleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -27,6 +29,18 @@ class TeacherHelpPageTest extends TestCase
         $this->assertNotSame('', trim((string) file_get_contents($path)));
     }
 
+    public function test_public_guide_has_one_main_heading_and_preserves_its_link(): void
+    {
+        $html = $this->get(route('help.teacher'))->assertOk()->getContent();
+        $page = new Crawler($html);
+        $headings = $page->filter('h1');
+
+        $this->assertCount(1, $headings);
+        $this->assertStringContainsString('Гид преподавателя: бот «Почтальон» в чате группы', $headings->text());
+        $this->assertSame('гид-преподавателя-бот-почтальон-в-чате-группы', $headings->attr('id'));
+        $this->assertGreaterThan(1, $page->filter('.teacher-help h2')->count());
+    }
+
     public function test_route_renders_stop_phrases(): void
     {
         $this->get('/help/uchitelyu')
@@ -36,6 +50,20 @@ class TeacherHelpPageTest extends TestCase
             ->assertSee('серия окончена', false)
             ->assertSee('Каникулы', false)
             ->assertSee('Отмена занятия', false);
+    }
+
+    public function test_public_guide_uses_a_recognized_reschedule_example_and_explains_confirmation(): void
+    {
+        $example = 'Занятие 24.12 переносим на 26.12 в 14:00';
+
+        $this->assertTrue(AnnounceRescheduleService::matches(['text' => $example]));
+        $this->get(route('help.teacher'))
+            ->assertOk()
+            ->assertSee($example)
+            ->assertSee('Остановку серии подтвердите кнопкой')
+            ->assertSee('однозначного переноса отдельное подтверждение не нужно')
+            ->assertDontSee('«переносим на 14:00»')
+            ->assertDontSee('всё применяется кнопками бота');
     }
 
     /** Страница и бот говорят ОДНИМ словарём: каждая кнопка бота названа на странице. */

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Imports;
 
+use App\Models\Course;
 use App\Models\Lesson;
 use Carbon\Carbon;
 use Filament\Actions\Imports\ImportColumn;
@@ -73,13 +74,24 @@ class LessonImporter extends Importer
         } elseif (! empty($rutube)) {
             $lesson = Lesson::firstOrNew(['rutube_url' => $rutube]);
         } else {
-            // Видео нет — собираем составной ключ, чтобы одинаковые заголовки
-            // в разных блоках/датах оставались разными уроками.
-            $lesson = Lesson::firstOrNew([
+            // Видео нет — заголовок, блок и дата уникальны только в пределах курса.
+            // Сопоставляем курс по тому же title, который использует колонка импорта.
+            $courseId = Course::query()->where('title', $this->data['course'] ?? null)->value('id');
+            $attributes = [
                 'title' => $title,
                 'block_number' => $this->data['block_number'] ?? null,
                 'lesson_date' => $this->data['lesson_date'] ?? null,
-            ]);
+            ];
+            $lesson = null;
+            if ($courseId !== null && $attributes['lesson_date'] !== null) {
+                $lesson = Lesson::query()
+                    ->where('course_id', $courseId)
+                    ->where('title', $attributes['title'])
+                    ->where('block_number', $attributes['block_number'])
+                    ->whereDate('lesson_date', $attributes['lesson_date'])
+                    ->first();
+            }
+            $lesson ??= new Lesson($attributes);
         }
 
         if (! $lesson->exists) {

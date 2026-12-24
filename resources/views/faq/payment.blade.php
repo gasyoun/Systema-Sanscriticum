@@ -8,7 +8,7 @@
 @endpush
 
 @section('content')
-<div class="container mx-auto px-4 max-w-3xl py-10 md:py-14 font-nunito">
+<main class="container mx-auto px-4 max-w-3xl py-10 md:py-14 font-nunito">
 
     <nav class="mb-6 text-sm text-gray-500">
         <a href="{{ url('/') }}" class="hover:text-brand transition-colors">Главная</a>
@@ -75,11 +75,12 @@
     </p>
 
     <p class="mt-8">
-        <a href="{{ route('login') }}"
+        @php($hasPaymentPage = (bool) config('features.cabinet_hybrid'))
+        <a href="{{ route($hasPaymentPage ? 'student.access' : 'login') }}"
            class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-brand text-white font-extrabold text-sm hover:bg-brand-hover transition-colors">
-            Войти в кабинет
-            <i class="fas fa-arrow-right text-xs"></i>
+            {{ $hasPaymentPage && auth()->check() ? 'Открыть «Оплата и доступ»' : 'Войти в кабинет' }}
+            <i class="fas fa-arrow-right text-xs" aria-hidden="true"></i>
         </a>
     </p>
-</div>
+</main>
 @endsection

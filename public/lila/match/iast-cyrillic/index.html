@@ -34,6 +34,11 @@
   }
   .sgx-locale-btn.active { background: #a8451f; border-color: #a8451f; color: #fff; }
   @media (prefers-color-scheme: dark) { .sgx-locale-btn { border-color: #423628; background: #26201a; color: #b3a488; } .sgx-locale-btn.active { background: #e07a4e; border-color: #e07a4e; color: #1c1712; } }
+  .catalog-back { display: inline-flex; align-items: center; min-height: 44px; gap: .3em; margin: 0 0 12px; color: #6b5d47; font: 13px system-ui, sans-serif; }
+  .catalog-back:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  @media (prefers-color-scheme: dark) { .catalog-back { color: #b3a488; } }
+  :root[data-theme="dark"] .catalog-back { color: #b3a488; }
+  :root[data-theme="light"] .catalog-back { color: #6b5d47; }
 </style>
 </head>
 <body>
@@ -54,10 +59,15 @@
   Spot-checked all 40 rows before shipping (logged in the H1678 PR body).
 -->
 <div class="page">
+  <a class="catalog-back" href="../"><span aria-hidden="true">←</span> Упражнения на пары</a>
   <div id="locale-toggle"></div>
   <p class="eyebrow">संस्कृतम् · लिप्यन्तरणम्</p>
   <h1>IAST ↔ кириллица</h1>
-  <div id="app"></div>
+  <div id="app">
+    <p id="exercise-load-status" role="status" hidden></p>
+    <button id="exercise-load-retry" type="button" hidden>Повторить загрузку</button>
+    <noscript><p>Для выполнения упражнения включите JavaScript.</p></noscript>
+  </div>
   <footer>
     40 слов, уже знакомых по упражнениям «Роды существительных» и «Найди пару
     для глагола» — теперь в паре с их кириллическим чтением. Соедините
@@ -69,25 +79,43 @@
 <script src="/lila/telemetry.js" data-drill="match" data-band="iast-cyrillic" defer></script>
 <script src="/lila/locale.js"></script>
 <script src="../engine.js"></script>
-<script>
+<script>(function () {
+
   var I18N = {
     ru: {
-      task: "Соедините санскритское слово в IAST (латиница) с его кириллическим чтением. " +
+      task: "Соедините санскритское слово в IAST (латиница) с его кириллическим чтением. В наборе 40 слов, по 10 за раунд. " +
             "Нажмите карточку, затем её пару — или перетащите одну на другую.",
-      feedback: "Задание решено верно. Все слова прочитаны правильно."
+      feedback: "Раунд решён: все слова в этой подборке сопоставлены верно.",
+      loadError: "Не удалось загрузить упражнение.", retry: "Повторить загрузку"
     },
     en: {
-      task: "Match each Sanskrit word in IAST (Latin) with its Cyrillic reading. " +
+      task: "Match each Sanskrit word in IAST (Latin) with its Cyrillic reading. There are 40 words in the set and 10 per round. " +
             "Click a card, then its pair — or drag one onto the other.",
-      feedback: "All done — every word is matched to its Cyrillic reading."
+      feedback: "Round complete: every word in this round has been matched correctly.",
+      loadError: "Could not load the exercise.", retry: "Retry"
     }
   };
 
-  SgxLocale.renderToggle(document.getElementById("locale-toggle"));
+  var locale = window.SgxLocale;
+  function text(key) {
+    return locale ? locale.pick(I18N, key) : I18N.ru[key];
+  }
+  if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
+
+  if (!window.MatchExercise || typeof window.MatchExercise.mount !== "function") {
+    var status = document.getElementById("exercise-load-status");
+    status.textContent = text("loadError");
+    status.hidden = false;
+    var retry = document.getElementById("exercise-load-retry");
+    retry.textContent = text("retry");
+    retry.hidden = false;
+    retry.addEventListener("click", function () { window.location.reload(); });
+    return;
+  }
 
   MatchExercise.mount(document.getElementById("app"), {
-    task: SgxLocale.pick(I18N, "task"),
-    feedback: SgxLocale.pick(I18N, "feedback"),
+    task: text("task"),
+    feedback: text("feedback"),
     leftTitle: "IAST",
     rightTitle: "Кириллица",
     perRound: 10,
@@ -134,6 +162,7 @@
       { left: { text: "las-" },     right: { text: "лас-" } }
     ]
   });
-</script>
+
+})();</script>
 </body>
 </html>

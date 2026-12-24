@@ -17,6 +17,10 @@
     // Якорная ссылка (#price, #streams и т.п.) — кнопка работает как обычный переход
     // (скролл к блоку), без видео-попапа. scroll-smooth уже включен на <html>.
     $isAnchor = !empty($buttonUrl) && \Illuminate\Support\Str::startsWith($buttonUrl, '#');
+    $buttonHost = parse_url($buttonUrl, PHP_URL_HOST);
+    $isLocalLink = (str_starts_with($buttonUrl, '/') && !str_starts_with($buttonUrl, '//'))
+        || (is_string($buttonHost) && strcasecmp($buttonHost, request()->getHost()) === 0);
+    $isNativeLink = $isAnchor || $isLocalLink;
 
     // УМНЫЙ ПАРСЕР ССЫЛОК ДЛЯ ПЛЕЕРА
     $embedUrl = $buttonUrl;
@@ -68,7 +72,7 @@
             {{-- Кнопка с вызовом модального окна (@click.prevent) --}}
             <div class="relative z-10 shrink-0 w-full lg:w-auto mt-2 lg:mt-0">
                 <a href="{{ $buttonUrl }}"
-                   @if(!$isAnchor) @click.prevent="videoOpen = true" @endif
+                   @if(!$isNativeLink) @click.prevent="videoOpen = true" @endif
                    class="flex items-center justify-center w-full lg:w-auto px-10 py-4 rounded-[14px] font-extrabold text-sm uppercase tracking-widest transition-all duration-300 hover:-translate-y-1 active:translate-y-0 shadow-lg hover:shadow-xl group"
                    style="background-color: {{ $buttonBgColor }}; color: {{ $buttonTextColor }};">
                     <div class="w-2 h-2 rounded-full bg-current animate-pulse mr-3 opacity-70 group-hover:opacity-100"></div>
@@ -110,7 +114,7 @@
                  x-transition:leave-end="opacity-0 scale-95">
                 
                 {{-- Кнопка закрыть (Крестик) --}}
-                <button @click="videoOpen = false" class="absolute top-4 right-4 md:top-6 md:right-6 w-10 h-10 bg-white/10 hover:bg-brand text-white rounded-full flex items-center justify-center backdrop-blur-sm transition-colors z-20">
+                <button @click="videoOpen = false" aria-label="Закрыть видео" class="absolute top-4 right-4 md:top-6 md:right-6 w-10 h-10 bg-white/10 hover:bg-brand text-white rounded-full flex items-center justify-center backdrop-blur-sm transition-colors z-20">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -118,7 +122,8 @@
 
                 {{-- Iframe плеера --}}
                 <template x-if="videoOpen">
-                    <iframe src="{{ $embedUrl }}" 
+                    <iframe src="{{ $embedUrl }}"
+                            title="{{ filled($title) ? 'Видео: '.$title : 'Видео' }}"
                             class="w-full h-full border-0 absolute inset-0" 
                             allow="autoplay; encrypted-media; fullscreen; picture-in-picture" 
                             allowfullscreen>

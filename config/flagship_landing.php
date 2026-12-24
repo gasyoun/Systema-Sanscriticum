@@ -245,6 +245,8 @@ return [
     | Published teacher copy (samskrtam.ru/marcis-gasuns + live course pages).
     | Used only when Teacher.bio is empty. Do not invent a second biography.
     */
+    // This copy belongs to the Gasuns teacher record, not the course family.
+    'teacher_bio_teacher_id' => 2,
     'teacher_bio_html' => '<p>К.ф.н. Марцис Юрьевич Гасунс — санскритолог, кандидат филологических наук (Институт языкознания РАН, 2014).</p>'
         .'<p>Учился у Н. П. Лихушиной по учебнику Кочергиной и у акад. А. А. Зализняка. Ведёт курсы Общества ревнителей санскрита с 2005 года.</p>'
         .'<p>На этой странице — его поток: живые занятия в Zoom, чат в Telegram, записи остаются с вами.</p>'

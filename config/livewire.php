@@ -38,7 +38,11 @@ return [
     */
 
     'temporary_file_upload' => [
-        'disk' => null,        // Default: filesystems.default
+        // Временные загрузки Livewire — на приватном local-диске (storage/app),
+        // не на публичном default: от этого зависит fail-closed гейт приватной
+        // подготовки материалов Бюлера (BuhlerXxxiConditionsStaging::hasPrivateStorage,
+        // PR #5319/#5325) и общая приватность temp-файлов.
+        'disk' => env('LIVEWIRE_TEMP_UPLOAD_DISK', 'local'),
         'rules' => ['required', 'file', 'max:'.(int) env('LIVEWIRE_UPLOAD_MAX_KB', 102400)],
         'directory' => null,   // Default: 'livewire-tmp'
         'middleware' => null,  // Default: 'throttle:60,1'

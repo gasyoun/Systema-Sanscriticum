@@ -27,6 +27,8 @@
 (function (global) {
   "use strict";
 
+  var resultDescriptionSeq = 0;
+
   function el(tag, cls, html) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -85,13 +87,28 @@
     timerEl.setAttribute("role", "timer");
     timerEl.setAttribute("aria-label", "Время раунда");
     var score    = el("span", "score");
+    var checkStatus = el("span", "check-status");
+    checkStatus.setAttribute("role", "status");
     if (hasGloss) toolbar.appendChild(hintBtn);
     toolbar.appendChild(checkBtn);
     toolbar.appendChild(resetBtn);
     toolbar.appendChild(spacer);
     toolbar.appendChild(timerEl);
     toolbar.appendChild(score);
+    toolbar.appendChild(checkStatus);
     container.appendChild(toolbar);
+
+    // These descriptions are referenced only for checked fields.
+    var resultPrefix = "lila-cloze-result-" + (++resultDescriptionSeq);
+    function addDescription(kind, text) {
+      var desc = el("span", "", text);
+      desc.id = resultPrefix + "-" + kind;
+      desc.hidden = true;
+      container.appendChild(desc);
+      return desc.id;
+    }
+    var correctDescription = addDescription("correct", "Ответ верный.");
+    var wrongDescription = addDescription("wrong", "Ответ неверный.");
 
     // passage
     var passage = el("div", "passage");
@@ -139,7 +156,9 @@
       controls.forEach(function (ct) {
         ct.wrap.classList.remove("correct", "wrong");
         ct.mark.textContent = "";
+        ct.select.removeAttribute("aria-describedby");
       });
+      checkStatus.textContent = "";
       feedback.classList.remove("show");
     }
     function answeredCount() {
@@ -151,12 +170,15 @@
       score.textContent = "Заполнено " + answeredCount() + " / " + controls.length;
     }
 
+    function blankLabel(num, gloss) {
+      return "Пропуск " + num + (gloss && container.classList.contains("show-hints") ? (" — " + gloss) : "");
+    }
+
     function makeBlank(blank, num) {
       var wrap = el("span", "blank");
       var select = document.createElement("select");
       select.className = "cloze-select";
-      var lbl = "Пропуск " + num + (blank.gloss ? (" — " + blank.gloss) : "");
-      select.setAttribute("aria-label", lbl);
+      select.setAttribute("aria-label", blankLabel(num, blank.gloss));
 
       var ph = document.createElement("option");
       ph.value = ""; ph.textContent = "—"; ph.disabled = true; ph.selected = true;
@@ -184,6 +206,7 @@
       // made in this blank; wrong = checks that scored it incorrectly.
       var ct = {
         wrap: wrap, select: select, mark: mark,
+        num: num, gloss: blank.gloss,
         correct: correct,
         label: blank.gloss || correct,
         ms: null,
@@ -205,6 +228,7 @@
     function build() {
       controls = [];
       passage.innerHTML = "";
+      checkStatus.textContent = "";
       feedback.classList.remove("show");
       roundStart = now();   // H4840
       timerReset();
@@ -232,8 +256,15 @@
       controls.forEach(function (ct) {
         ct.wrap.classList.remove("correct", "wrong");
         var val = ct.select.value;
-        if (!val) { allFilled = false; ct.mark.textContent = ""; return; }
-        if (val === ct.correct) {
+        if (!val) {
+          allFilled = false;
+          ct.mark.textContent = "";
+          ct.select.removeAttribute("aria-describedby");
+          return;
+        }
+        var ok = val === ct.correct;
+        ct.select.setAttribute("aria-describedby", ok ? correctDescription : wrongDescription);
+        if (ok) {
           ct.wrap.classList.add("correct");
           ct.mark.textContent = "✓";
           correct++;
@@ -244,6 +275,7 @@
         }
       });
       score.textContent = "Верно " + correct + " / " + controls.length;
+      checkStatus.textContent = "Верно " + correct + " из " + controls.length + ".";
       var solved = allFilled && correct === controls.length;
       feedback.classList.toggle("show", solved);
       if (solved) {
@@ -274,6 +306,9 @@
       var on = container.classList.toggle("show-hints");
       hintBtn.setAttribute("aria-pressed", String(on));
       hintBtn.textContent = on ? "Скрыть подсказки" : "Показать подсказки";
+      controls.forEach(function (ct) {
+        ct.select.setAttribute("aria-label", blankLabel(ct.num, ct.gloss));
+      });
     });
     checkBtn.addEventListener("click", check);
     resetBtn.addEventListener("click", build);

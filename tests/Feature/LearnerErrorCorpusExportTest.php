@@ -63,6 +63,29 @@ class LearnerErrorCorpusExportTest extends TestCase
         }
     }
 
+    public function test_repeated_occurrences_keep_their_own_unicode_context(): void
+    {
+        $body = 'сандхи धर्म'.str_repeat(' ', 500).'глагол धर्म';
+        $rows = (new LearnerErrorCorpusExtractor)->extract([
+            ['anon_id' => 'u_synthetic', 'source' => 'synthetic', 'body' => $body],
+        ]);
+
+        $this->assertCount(2, $rows);
+        $this->assertSame(['धर्म', 'धर्म'], array_column($rows, 'lemma'));
+        $this->assertSame(['devanagari', 'devanagari'], array_column($rows, 'form'));
+        $this->assertSame(['sandhi', 'verb-form'], array_column($rows, 'error_type'));
+        $first = mb_strpos($body, 'धर्म', 0, 'UTF-8');
+        $last = mb_strrpos($body, 'धर्म', 0, 'UTF-8');
+        $expectedHashes = array_map(fn (int $offset): string => hash('sha256', mb_substr($body, max(0, $offset - 180), 360, 'UTF-8')), [$first, $last]);
+        $this->assertSame($expectedHashes, array_column($rows, 'context_hash'));
+        $this->assertNotSame($rows[0]['context_hash'], $rows[1]['context_hash']);
+        foreach ($rows as $row) {
+            $this->assertSame(LearnerErrorCorpusExtractor::HEADER, array_keys($row));
+            $this->assertSame('u_synthetic', $row['anon_id']);
+            $this->assertSame('synthetic', $row['source']);
+        }
+    }
+
     public function test_output_is_deterministic_and_ranked(): void
     {
         $input = [

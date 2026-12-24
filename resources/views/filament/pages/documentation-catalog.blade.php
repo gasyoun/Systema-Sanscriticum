@@ -45,12 +45,12 @@
                         </td>
                         <td class="py-3 pr-3">{{ $book->audienceLabel() }}</td>
                         <td class="py-3 pr-3 space-x-3">
-                            <a class="underline" href="{{ $book->href() }}">Открыть</a>
+                            <a class="underline" href="{{ $book->href() }}" aria-label="Открыть: {{ $book->title }}">Открыть</a>
                             @if ($book->faqHref())
-                                <a class="underline" href="{{ $book->faqHref() }}">FAQ</a>
+                                <a class="underline" href="{{ $book->faqHref() }}" aria-label="FAQ: {{ $book->title }}">FAQ</a>
                             @endif
                             @if ($book->quizHref())
-                                <a class="underline" href="{{ $book->quizHref() }}">Проверка</a>
+                                <a class="underline" href="{{ $book->quizHref() }}" aria-label="Проверка: {{ $book->title }}">Проверка</a>
                             @endif
                         </td>
                         @if ($this->isSuperAdmin())

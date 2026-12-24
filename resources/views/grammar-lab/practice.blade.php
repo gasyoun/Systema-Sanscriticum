@@ -15,6 +15,10 @@
         <p class="text-sm text-red-700 mb-4" role="alert">{{ $errors->first() }}</p>
     @endif
 
+    @if(session('status') === 'added_to_srs')
+        <p class="text-sm text-gray-600 mb-6" role="status">Карточка в вашей колоде «Лаборатория грамматики». Расписание ведет существующий FSRS.</p>
+    @endif
+
     @if(!empty($result))
         <div class="mb-6 px-4 py-3 rounded-xl border {{ $result['correct'] ? 'border-green-600' : 'border-red-600' }}"
              role="status">
@@ -32,9 +36,6 @@
                 В колоду FSRS
             </button>
         </form>
-        @if(session('status') === 'added_to_srs')
-            <p class="text-sm text-gray-600 mb-6">Карточка в вашей колоде «Лаборатория грамматики». Расписание ведет существующий FSRS.</p>
-        @endif
         @if(!empty($recommendation))
             <div class="mb-6 px-4 py-3 rounded-xl border border-gray-200">
                 <p class="text-xs uppercase tracking-wide text-gray-500 mb-1">Дальше</p>
@@ -72,7 +73,7 @@
     @endif
 
     @if(!empty($mastery))
-        <p class="text-sm text-gray-500 mb-6">Освоение: {{ $mastery->state }}</p>
+        <p class="text-sm text-gray-500 mb-6">Освоение: {{ $mastery->stateLabel() }}</p>
     @endif
 
     <p>

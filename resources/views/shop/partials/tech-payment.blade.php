@@ -21,6 +21,13 @@
                     Отметьте в листе ожидания, что хотите участвовать. Деньги на этом шаге не списываются.
                 </p>
             </div>
+        @elseif($noTariffActions)
+            <div class="rounded-2xl bg-[#111622] border border-[#1F2636] p-6 lg:p-8">
+                <h3 class="text-xl font-bold text-white mb-5">Как записаться</h3>
+                <p class="text-sm text-slate-400 leading-relaxed">
+                    Сейчас выбрать тариф на этой странице нельзя.
+                </p>
+            </div>
         @else
             {{-- Как проходит оплата --}}
             <div class="rounded-2xl bg-[#111622] border border-[#1F2636] p-6 lg:p-8">

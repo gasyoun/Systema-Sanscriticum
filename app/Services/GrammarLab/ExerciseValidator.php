@@ -26,7 +26,8 @@ final class ExerciseValidator
         $risk = (string) ($exercise['risk_class'] ?? '');
         $answer = (string) ($exercise['answer'] ?? '');
         $normalized = (string) ($exercise['answer_normalized'] ?? '');
-        $prompt = (string) ($exercise['prompt_ru'] ?? '');
+        $prompt = $exercise['prompt_ru'] ?? null;
+        $promptIast = $exercise['prompt_iast'] ?? null;
 
         if ($id === '' || ! str_starts_with($id, 'ex:grammar-lab:')) {
             $errors[] = 'id';
@@ -37,20 +38,36 @@ final class ExerciseValidator
         if (! in_array($risk, ['deterministic', 'interpretive'], true)) {
             $errors[] = 'risk_class';
         }
-        if (mb_strlen($prompt) < 8) {
+        if (! is_string($prompt) || mb_strlen($prompt) < 8 || $this->normalize($prompt) === '') {
             $errors[] = 'prompt_ru';
         }
-        if (trim($answer) === '') {
+        if ($promptIast !== null && ! is_string($promptIast)) {
+            $errors[] = 'prompt_iast';
+        }
+        $foldedAnswer = $this->normalize($answer);
+        $foldedNormalized = $this->normalize($normalized);
+        if ($foldedAnswer === '') {
             $errors[] = 'answer';
         }
-        if (trim($normalized) === '') {
+        if ($foldedNormalized === '') {
             $errors[] = 'answer_normalized';
         }
-        if ($answer !== '' && $normalized !== '' && $this->normalize($answer) !== $this->normalize($normalized)) {
+        if ($answer !== '' && $normalized !== '' && $foldedAnswer !== $foldedNormalized) {
             $errors[] = 'answer_equivalence';
         }
 
-        $choices = $this->stringList($exercise['choices'] ?? null);
+        $rawChoices = $exercise['choices'] ?? null;
+        if (is_array($rawChoices)) {
+            foreach ($rawChoices as $choice) {
+                // The published payload is rendered verbatim, not the
+                // filtered list below. An array or blank choice is invalid.
+                if (! is_string($choice) || $this->normalize($choice) === '') {
+                    $errors[] = 'choices_invalid';
+                    break;
+                }
+            }
+        }
+        $choices = $this->stringList($rawChoices);
         if ($choices !== []) {
             if (count($choices) < 2) {
                 $errors[] = 'choices_min';
@@ -109,15 +126,14 @@ final class ExerciseValidator
      */
     public function answersMatch(array $exercise, string $given): bool
     {
-        $expected = (string) ($exercise['answer_normalized'] ?? $exercise['answer'] ?? '');
+        $expected = $this->normalize((string) ($exercise['answer_normalized'] ?? $exercise['answer'] ?? ''));
 
-        return $this->normalize($given) === $this->normalize($expected);
+        return $expected !== '' && $this->normalize($given) === $expected;
     }
 
     public function normalize(string $value): string
     {
-        $value = mb_strtolower(trim($value));
-        $value = preg_replace('/\s+/u', ' ', $value) ?? $value;
+        $value = GrammarLabNormalizer::fold($value);
         $value = str_replace('ё', 'е', $value);
 
         return $value;

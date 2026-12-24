@@ -12,6 +12,7 @@ use App\Models\Schedule;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class ClassReminderTest extends TestCase
@@ -26,7 +27,28 @@ class ClassReminderTest extends TestCase
         return $user;
     }
 
-    /** @test */
+    #[Test]
+    public function it_keeps_local_times_separate_for_students_in_one_group(): void
+    {
+        Queue::fake();
+        $this->travelTo(today()->setDate(2031, 2, 27)->setTime(21, 20));
+        $group = Group::create(['name' => 'Практика']);
+        $traveller = $this->studentInGroup($group, ['timezone' => 'Asia/Kolkata']);
+        $fallback = $this->studentInGroup($group, ['timezone' => 'Not/A_Timezone']);
+        $sameTime = $this->studentInGroup($group, ['timezone' => 'Africa/Nairobi']);
+        Schedule::create(['title' => 'Урок', 'group_id' => $group->id, 'start' => now()->addMinutes(15)]);
+
+        $this->artisan('classes:remind-upcoming')->assertSuccessful();
+        Queue::assertPushed(SendMessengerAlerts::class, 3);
+        $texts = Queue::pushed(SendMessengerAlerts::class)->pluck('text', 'user.id');
+        $this->assertStringContainsString('Asia/Kolkata) — завтра в <b>00:05</b>', $texts[$traveller->id]);
+        foreach ([$fallback, $sameTime] as $student) {
+            $this->assertStringContainsString('сегодня в <b>21:35</b> (МСК)', $texts[$student->id]);
+            $this->assertStringNotContainsString('По вашему времени', $texts[$student->id]);
+        }
+    }
+
+    #[Test]
     public function it_reminds_group_students_about_a_class_within_the_window(): void
     {
         Queue::fake();
@@ -47,7 +69,7 @@ class ClassReminderTest extends TestCase
         $this->assertNotNull($schedule->fresh()->reminded_at);
     }
 
-    /** @test */
+    #[Test]
     public function it_does_not_remind_twice_for_the_same_class(): void
     {
         Queue::fake();
@@ -67,7 +89,7 @@ class ClassReminderTest extends TestCase
         Queue::assertPushed(SendMessengerAlerts::class, 1);
     }
 
-    /** @test */
+    #[Test]
     public function it_ignores_classes_outside_the_lead_window(): void
     {
         Queue::fake();
@@ -86,7 +108,7 @@ class ClassReminderTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    /** @test */
+    #[Test]
     public function it_skips_students_without_a_linked_messenger(): void
     {
         Queue::fake();
@@ -105,7 +127,7 @@ class ClassReminderTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    /** @test */
+    #[Test]
     public function it_reminds_course_students_when_class_is_scoped_to_a_course(): void
     {
         Queue::fake();
@@ -126,7 +148,7 @@ class ClassReminderTest extends TestCase
         Queue::assertPushed(SendMessengerAlerts::class, fn ($job) => $job->user->is($student));
     }
 
-    /** @test */
+    #[Test]
     public function it_does_not_remind_when_disabled_in_settings(): void
     {
         Queue::fake();
@@ -146,7 +168,7 @@ class ClassReminderTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    /** @test */
+    #[Test]
     public function it_uses_lead_minutes_from_settings(): void
     {
         Queue::fake();
@@ -167,7 +189,7 @@ class ClassReminderTest extends TestCase
         Queue::assertPushed(SendMessengerAlerts::class, fn ($job) => $job->user->is($student));
     }
 
-    /** @test */
+    #[Test]
     public function default_lead_window_excludes_class_in_90_minutes(): void
     {
         Queue::fake();
@@ -186,7 +208,7 @@ class ClassReminderTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    /** @test */
+    #[Test]
     public function rescheduling_a_class_re_arms_the_reminder(): void
     {
         $group = Group::create(['name' => 'Перенос']);

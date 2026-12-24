@@ -11,6 +11,7 @@ use App\Models\MarketingSetting;
 use App\Models\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -26,6 +27,51 @@ class RemindZapisiClassesTest extends TestCase
     {
         config(['features.telegram_zapisi_bot' => true]);
         MarketingSetting::create(['zapisi_reminder_lead_minutes' => $lead]);
+    }
+
+    public function test_custom_template_preserves_query_parameters_in_link_and_join(): void
+    {
+        Queue::fake();
+        $this->travelTo(today()->setTime(23, 55));
+        config(['features.telegram_zapisi_bot' => true]);
+        MarketingSetting::create([
+            'zapisi_reminder_lead_minutes' => 60,
+            'zapisi_reminder_template' => '{day} {time} <code>{link}</code> {join}',
+        ]);
+        $group = Group::create(['name' => 'Практика', 'telegram_chat_id' => '-100']);
+        $url = 'https://zoom.us/j/61?lang=ru&name=A%26B';
+        Schedule::create([
+            'title' => 'Урок',
+            'start' => now()->addMinutes(10),
+            'group_id' => $group->id,
+            'zoom_join_url' => $url,
+        ]);
+
+        $this->artisan('zapisi:remind-classes')->assertSuccessful();
+        $text = Queue::pushed(SendZapisiBotMessageJob::class)->sole()->text;
+        $this->assertStringStartsWith('завтра 00:05 ', $text);
+        $this->assertSame(2, substr_count($text, 'lang=ru&amp;name=A%26B'));
+        $html = new Crawler($text);
+        $this->assertSame($url, $html->filter('code')->text());
+        $this->assertSame($url, $html->filter('a')->attr('href'));
+    }
+
+    public function test_default_message_dates_a_midnight_class_in_moscow(): void
+    {
+        Queue::fake();
+        $this->travelTo(today()->setDate(2030, 12, 31)->setTime(23, 55));
+        $this->enable();
+        $group = Group::create(['name' => 'Практика', 'telegram_chat_id' => '-100']);
+        Schedule::create([
+            'title' => '0',
+            'start' => now()->addMinutes(10),
+            'group_id' => $group->id,
+            'zoom_join_url' => 'https://zoom.us/j/61',
+        ]);
+
+        $this->artisan('zapisi:remind-classes')->assertSuccessful();
+        $text = Queue::pushed(SendZapisiBotMessageJob::class)->sole()->text;
+        $this->assertStringContainsString('«0»</b> у группы Практика начнется завтра в <b>00:05</b> (МСК)', $text);
     }
 
     public function test_reminds_group_chat_once_and_dedups(): void

@@ -10,9 +10,11 @@ use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\User;
 use App\Models\VacationQuorumPoll;
+use App\Services\Access\TelegramAdminNotifier;
 use App\Services\VacationQuorumService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class VacationQuorumTest extends TestCase
@@ -202,6 +204,61 @@ class VacationQuorumTest extends TestCase
         $this->assertEquals('archived', $group->fresh()->status);
         $this->assertEquals(0, $group->schedules()->where('start', '>', now())->count());
         $this->assertEquals(1, $group->schedules()->withTrashed()->where('start', '>', now())->count());
+    }
+
+    /** @return array<string, array{int, string}> */
+    public static function removedLessonsForms(): array
+    {
+        return [
+            'one lesson' => [1, 'занятие'],
+            'two lessons' => [2, 'занятия'],
+            'five lessons' => [5, 'занятий'],
+        ];
+    }
+
+    #[DataProvider('removedLessonsForms')]
+    public function test_approve_dissolution_declines_removed_lessons_after_number(int $lessons, string $form): void
+    {
+        $group = $this->makeVacationGroup(minSize: 4);
+
+        for ($i = 1; $i < $lessons; $i++) {
+            Schedule::create([
+                'title' => $group->name.' — занятие '.($i + 1),
+                'group_id' => $group->id,
+                'start' => now()->addDays(10 + $i)->setTime(20, 0),
+                'end' => now()->addDays(10 + $i)->setTime(22, 0),
+            ]);
+        }
+
+        $poll = VacationQuorumPoll::create([
+            'group_id' => $group->id,
+            'chat_id' => (string) $group->telegram_chat_id,
+            'asked_at' => now(),
+            'deadline_at' => now()->addDays(VacationQuorumService::DEADLINE_DAYS),
+            'outcome' => VacationQuorumPoll::OUTCOME_DISSOLVE_PENDING,
+            'paid_voters' => [],
+            'quorum_required' => 4,
+        ]);
+
+        $notifier = new class extends TelegramAdminNotifier
+        {
+            public string $text = '';
+
+            public function notifyAdmins(string $text, ?array $inlineKeyboard = null): array
+            {
+                $this->text = $text;
+
+                return [];
+            }
+        };
+
+        (new VacationQuorumService($notifier))->approveDissolution($poll);
+
+        $this->assertStringContainsString(
+            $lessons.' '.$form.'.',
+            $notifier->text,
+            'Число снятых занятий должно согласовываться с существительным.',
+        );
     }
 
     public function test_approve_is_idempotent_after_resolution(): void

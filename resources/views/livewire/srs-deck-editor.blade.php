@@ -37,8 +37,8 @@
     @else
         {{-- Deck picker --}}
         <div class="mb-4">
-            <label class="block text-sm font-bold text-gray-500 mb-2">Колода</label>
-            <select wire:model.live="deckId"
+            <label for="srs-editor-deck" class="block text-sm font-bold text-gray-500 mb-2">Колода</label>
+            <select id="srs-editor-deck" wire:model.live="deckId"
                     class="w-full px-4 py-3 bg-gray-50 border-transparent rounded-xl text-gray-700 focus:bg-white focus:border-brand focus:ring-2 focus:ring-brand/20 transition-all font-medium">
                 @foreach($decks as $d)
                     <option value="{{ $d->id }}">{{ $d->name }} ({{ $d->cards_count }})</option>
@@ -106,15 +106,30 @@
 
             {{-- Card list --}}
             <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                <div class="px-5 py-3 border-b border-gray-100 font-bold text-gray-700">
-                    Карточки ({{ $cards->count() }}{{ $cards->count() >= 100 ? '+' : '' }})
+                <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-gray-100 font-bold text-gray-700">
+                    <span>Карточки ({{ $cards->total() }})</span>
+                    @if($cards->hasPages())
+                        <nav aria-label="Страницы карточек" class="inline-flex items-center gap-2 text-sm">
+                            <button type="button" wire:click="previousPage('{{ $cards->getPageName() }}')"
+                                    @disabled($cards->onFirstPage())
+                                    class="rounded-lg bg-gray-50 px-3 py-2 hover:bg-gray-100 disabled:opacity-50">
+                                Назад
+                            </button>
+                            <span aria-live="polite">Страница {{ $cards->currentPage() }} из {{ $cards->lastPage() }}</span>
+                            <button type="button" wire:click="nextPage('{{ $cards->getPageName() }}')"
+                                    @disabled(!$cards->hasMorePages())
+                                    class="rounded-lg bg-gray-50 px-3 py-2 hover:bg-gray-100 disabled:opacity-50">
+                                Вперёд
+                            </button>
+                        </nav>
+                    @endif
                 </div>
                 @forelse($cards as $card)
                     @php $f = $card->fields ?? []; @endphp
                     <div wire:key="card-{{ $card->id }}" class="px-5 py-3 border-b border-gray-50 flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <div class="font-bold text-gray-900 truncate">
-                                {{ $f['devanagari'] ?? '' }}
+                                {{ blank($f['devanagari'] ?? null) && blank($f['iast'] ?? null) ? ($f['cyrillic'] ?? '') : ($f['devanagari'] ?? '') }}
                                 @if(!empty($f['iast']))
                                     <span class="text-gray-500 font-medium">{{ $f['iast'] }}</span>
                                 @endif

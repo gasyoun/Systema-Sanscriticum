@@ -18,7 +18,8 @@ use Illuminate\Support\Collection;
  * Источник событий намеренно зеркалит StudentController::calendar() (те же
  * группы, тот же фильтр «карточка живёт до конца занятия»), плюс диапазоны
  * Course/CourseBlock как all-day события — фид не должен расходиться с тем,
- * что студент видит в кабинете.
+ * что студент видит в кабинете. Некорректное окончание (до/в момент старта)
+ * для iCalendar считается незаданным, чтобы не отдавать невалидный DTEND.
  *
  * H6347 (будильник T−10 Марциса): фид дополнительно включает группы, где
  * пользователь ПРЕПОДАЁТ (courses.teacher_id / course_teacher pivot), а не
@@ -65,17 +66,18 @@ class IcsFeedBuilder
             ->unique()
             ->values();
 
+        $now = now();
+        $defaultDurationStart = $now->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS);
+
         return Schedule::with(['course', 'group'])
             ->where(function ($query) use ($groupIds) {
                 $query->whereIn('group_id', $groupIds)
                     ->orWhereNull('group_id');
             })
-            ->where(function ($query) {
-                $query->where('end', '>=', now())
-                    ->orWhere(function ($q) {
-                        $q->whereNull('end')
-                            ->where('start', '>=', now()->subHours(Schedule::DEFAULT_DURATION_HOURS));
-                    });
+            ->where(function ($query) use ($now, $defaultDurationStart) {
+                $query->where(fn ($q) => $q->where('end', '>=', $now)->whereColumn('end', '>', 'start'))
+                    ->orWhere(fn ($q) => $q->where('start', '>=', $defaultDurationStart)
+                        ->where(fn ($end) => $end->whereNull('end')->orWhereColumn('end', '<=', 'start')));
             })
             ->orderBy('start', 'asc')
             ->get();
@@ -110,7 +112,10 @@ class IcsFeedBuilder
 
     private function scheduleToVevent(Schedule $schedule): array
     {
-        $end = $schedule->end ?? $schedule->start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS);
+        // RFC 5545 §3.8.2.2: a timed event must end strictly after its start.
+        $end = $schedule->end?->gt($schedule->start)
+            ? $schedule->end
+            : $schedule->start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS);
 
         $descriptionParts = [];
         if ($schedule->zoom_join_url) {
@@ -119,13 +124,14 @@ class IcsFeedBuilder
             $descriptionParts[] = 'Ссылка: '.$schedule->link;
         }
 
+        $title = filled($schedule->title) ? $schedule->title : ($schedule->course->title ?? 'Занятие');
         $lines = [
             'BEGIN:VEVENT',
             'UID:schedule-'.$schedule->id.'@'.$this->uidHost(),
             'DTSTAMP:'.$this->utcStamp(now()),
             'DTSTART:'.$this->utcStamp($schedule->start),
             'DTEND:'.$this->utcStamp($end),
-            'SUMMARY:'.$this->escape($schedule->title ?: ($schedule->course->title ?? 'Занятие')),
+            'SUMMARY:'.$this->escape($title),
         ];
 
         if ($descriptionParts !== []) {
@@ -138,9 +144,7 @@ class IcsFeedBuilder
         // H6347 — будильник T−10 в каждом VEVENT. ВАЖНО: подписанные (webcal)
         // календари Google/Samsung VALARM игнорируют — дефолт-алерт ставится
         // в приложении (docs/ops/TEACHER_ALARM_T10_SAMSUNG_RUNBOOK.md).
-        array_push($lines, ...$this->valarmLines(
-            'Через 10 минут: '.($schedule->title ?: ($schedule->course->title ?? 'Занятие'))
-        ));
+        array_push($lines, ...$this->valarmLines('Через 10 минут: '.$title));
 
         $lines[] = 'END:VEVENT';
 
@@ -153,6 +157,7 @@ class IcsFeedBuilder
         // DTEND для all-day событий в RFC 5545 эксклюзивен — берём день ПОСЛЕ
         // последнего дня блока (ends_at, если задан, иначе тот же день, что start).
         $end = ($block->ends_at ?? $block->starts_at)->copy()->startOfDay()->addDay();
+        $title = ($block->course->title ?? 'Курс').' — '.(filled($block->title) ? $block->title : 'блок '.$block->number);
 
         return [
             'BEGIN:VEVENT',
@@ -160,9 +165,9 @@ class IcsFeedBuilder
             'DTSTAMP:'.$this->utcStamp(now()),
             'DTSTART;VALUE=DATE:'.$start->format('Ymd'),
             'DTEND;VALUE=DATE:'.$end->format('Ymd'),
-            'SUMMARY:'.$this->escape(($block->course->title ?? 'Курс').' — '.($block->title ?: 'блок '.$block->number)),
+            'SUMMARY:'.$this->escape($title),
             'TRANSP:TRANSPARENT',
-            ...$this->valarmLines(($block->course->title ?? 'Курс').' — '.($block->title ?: 'блок '.$block->number)),
+            ...$this->valarmLines($title),
             'END:VEVENT',
         ];
     }
@@ -195,8 +200,8 @@ class IcsFeedBuilder
     private function escape(string $value): string
     {
         return str_replace(
-            ['\\', ',', ';', "\r\n", "\n"],
-            ['\\\\', '\\,', '\\;', '\\n', '\\n'],
+            ['\\', ',', ';', "\r\n", "\n", "\r"],
+            ['\\\\', '\\,', '\\;', '\\n', '\\n', '\\n'],
             $value
         );
     }

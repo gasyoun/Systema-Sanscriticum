@@ -54,22 +54,38 @@ class ReviewService
 
         $remaining = max(0, $this->newPerDay($user, $deck) - $this->newSeenToday($user, $deck, $now));
 
-        $new = $remaining > 0
-            ? SrsCard::query()
-                ->where('deck_id', $deck->id)
-                ->whereDoesntHave('reviewStates', fn ($q) => $q->where('user_id', $user->id))
-                ->orderBy('id')
-                ->limit($remaining)
-                ->get()
-            : collect();
+        $knownWords = app(KnownWords::class);
+        if ($remaining === 0) {
+            return $knownWords->filterQueue($user, $due);
+        }
 
+        $newQuery = SrsCard::query()
+            ->where('deck_id', $deck->id)
+            ->whereDoesntHave('reviewStates', fn ($q) => $q->where('user_id', $user->id))
+            ->orderBy('id');
+        $new = (clone $newQuery)->limit($remaining)->get();
         $queue = $due->concat($new)->values();
+        $filtered = $knownWords->filterQueue($user, $queue);
 
-        // H8599 (track Б): known-words filter — only for a persisted user,
-        // only while the flag is ON. Guests never reach this path (they use
-        // Livewire::guestQueue), and with the flag OFF the collection is
-        // returned untouched.
-        return app(KnownWords::class)->filterQueue($user, $queue);
+        if ($new->count() < $remaining || $filtered->count() === $queue->count()) {
+            return $filtered;
+        }
+
+        // Fill only the slots removed from the initial new-card slice,
+        // never the slots of skipped due cards.
+        $remaining -= $filtered->whereIn('id', $new->modelKeys())->count();
+        if ($remaining > 0) {
+            $newQuery->where('id', '>', $new->last()->id)
+                ->chunkById(100, static function (Collection $batch) use ($knownWords, $user, &$filtered, &$remaining): bool {
+                    $eligible = $knownWords->filterQueue($user, $batch)->take($remaining);
+                    $filtered = $filtered->concat($eligible);
+                    $remaining -= $eligible->count();
+
+                    return $remaining > 0;
+                });
+        }
+
+        return $filtered->values();
     }
 
     /**

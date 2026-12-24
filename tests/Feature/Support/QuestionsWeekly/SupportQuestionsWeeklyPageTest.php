@@ -7,7 +7,14 @@ namespace Tests\Feature\Support\QuestionsWeekly;
 use App\Models\SupportQuestionWeeklySnapshot;
 use App\Models\User;
 use App\Services\SupportQuestions\QuestionMessageClassifier;
+use App\Services\SupportQuestions\WeeklyQuestionAnalytics;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -109,6 +116,98 @@ class SupportQuestionsWeeklyPageTest extends TestCase
 
         $response->assertOk();
         $this->assertStringContainsString('Недельные вопросы студентов', (string) $response->getContent());
+    }
+
+    public function test_comparison_deltas_belong_to_each_population_and_are_hidden_for_incomplete_windows(): void
+    {
+        $admin = User::factory()->create(['role' => 'super_admin']);
+        $previous = $this->snapshotPayload();
+        $previous['window'] = ['from' => '2026-09-21', 'to' => '2026-09-28', 'week_start' => '2026-09-21', 'days' => 7];
+        $previous['coverage_version'] = 2;
+        $previous['coverage']['source_scope'] = ['fingerprint' => 'synthetic-scope'];
+        $previous['populations']['student']['by_category'] = ['D' => 2, 'A' => 2];
+        $previous['populations']['enquiry']['by_category'] = ['D' => 3];
+        $current = $this->snapshotPayload();
+        $current['coverage_version'] = 2;
+        $current['coverage']['source_scope'] = ['fingerprint' => 'synthetic-scope'];
+        $current['populations']['student']['by_category'] = ['D' => 5, 'B' => 1];
+        $current['populations']['enquiry']['by_category'] = ['D' => 1, 'C' => 1];
+        SupportQuestionWeeklySnapshot::create([
+            'week_start' => '2026-09-21', 'classifier_version' => QuestionMessageClassifier::VERSION,
+            'payload' => $previous, 'is_incomplete' => false,
+        ]);
+        $latest = SupportQuestionWeeklySnapshot::create([
+            'week_start' => '2026-09-28', 'classifier_version' => QuestionMessageClassifier::VERSION,
+            'payload' => $current, 'is_incomplete' => false,
+        ]);
+
+        $url = '/admin/telegram-support/support-questions-weekly';
+        $page = new Crawler($this->actingAs($admin)->get($url)->assertOk()->getContent());
+        $student = $page->filterXPath('//div[normalize-space(.)="Подтверждённые студенты"]/parent::div//table');
+        $enquiry = $page->filterXPath('//div[normalize-space(.)="Незалинкованные обращения"]/parent::div//table');
+        $this->assertCount(1, $student);
+        $this->assertCount(1, $enquiry);
+        $this->assertSame(['5', '+3 (+150%)'], $student->filterXPath('.//tr[td[starts-with(normalize-space(.),"D ·")]]/td[position()>1]')->each(fn ($td) => $td->text()));
+        $this->assertSame(['1', '-2 (-67%)'], $enquiry->filterXPath('.//tr[td[starts-with(normalize-space(.),"D ·")]]/td[position()>1]')->each(fn ($td) => $td->text()));
+        $this->assertSame(['0', '-2 (-100%)'], $student->filterXPath('.//tr[td[starts-with(normalize-space(.),"A ·")]]/td[position()>1]')->each(fn ($td) => $td->text()));
+        $this->assertSame(['1', '+1'], $student->filterXPath('.//tr[td[starts-with(normalize-space(.),"B ·")]]/td[position()>1]')->each(fn ($td) => $td->text()));
+
+        $latest->update(['is_incomplete' => true, 'incompleteness_reason' => 'synthetic incomplete']);
+        $this->get($url)->assertOk()->assertSee('Изменения подавлены')->assertDontSee('Δ пред. нед.');
+        $latest->update(['is_incomplete' => false, 'payload' => array_replace($current, ['coverage_version' => 3])]);
+        $this->get($url)->assertOk()->assertSee('Изменения подавлены')->assertDontSee('Δ пред. нед.');
+    }
+
+    public function test_summary_comparison_and_six_week_history_share_one_snapshot_read(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Queue::fake();
+        $manager = User::factory()->create(['role' => 'manager']);
+        $lastWeek = CarbonImmutable::parse('2026-09-28');
+
+        foreach (range(-1, 6) as $offset) {
+            $week = $lastWeek->subWeeks($offset);
+            $payload = $this->snapshotPayload();
+            $payload['window']['from'] = $payload['window']['week_start'] = $week->toDateString();
+            $payload['window']['to'] = $week->addWeek()->toDateString();
+            $payload['classifier_version'] = $offset === -1 ? 'other-test-version' : QuestionMessageClassifier::VERSION;
+            $payload['coverage_version'] = WeeklyQuestionAnalytics::COVERAGE_VERSION;
+            $payload['coverage']['source_scope'] = ['fingerprint' => 'synthetic-scope'];
+
+            SupportQuestionWeeklySnapshot::create([
+                'week_start' => $week->toDateString(),
+                'classifier_version' => $payload['classifier_version'],
+                'payload' => $payload,
+            ]);
+        }
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            $response = $this->actingAs($manager)->get('/admin/telegram-support/support-questions-weekly');
+            $snapshotReads = preg_grep(
+                '/^\s*select\b.*\bfrom\s+["\x60]?support_question_weekly_snapshots\b/is',
+                array_column(DB::getQueryLog(), 'query'),
+            );
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $response->assertOk()
+            ->assertSee('Неделя 28.09.2026')
+            ->assertSee('Против недели 2026-09-21')
+            ->assertDontSee('other-test-version');
+
+        $page = new Crawler($response->getContent());
+        $weeks = $page->filterXPath(
+            '//div[normalize-space(.)="Тренды (внешние вопросы по неделям)"]/parent::div//tbody/tr/td[1]',
+        )->each(fn (Crawler $cell): string => $cell->text());
+        $this->assertSame(['24.08', '31.08', '07.09', '14.09', '21.09', '28.09'], $weeks);
+        $this->assertCount(1, $snapshotReads);
+
+        Queue::assertNothingPushed();
     }
 
     public function test_teacher_is_denied(): void

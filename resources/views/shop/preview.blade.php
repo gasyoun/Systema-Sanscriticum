@@ -8,6 +8,7 @@
     // записи (RecordingGateController); preview-урок они пускают гостю.
     $hasYoutube = \App\Http\Controllers\StudentController::parseVideoId($lesson->youtube_url, 'youtube') !== null;
     $hasRutube = \App\Http\Controllers\StudentController::parseVideoId($lesson->rutube_url, 'rutube') !== null;
+    $hasVk = \App\Http\Controllers\StudentController::parseVideoId($lesson->video_url, 'vk') !== null;
     $gateUrl = fn (string $player): string => route('student.recording.gate', [$course->slug, $lesson->id, $player]);
 @endphp
 
@@ -37,11 +38,15 @@
         <div class="w-full bg-[#111622] rounded-3xl overflow-hidden shadow-2xl border border-[#1F2636] relative">
             <div class="relative aspect-video w-full bg-black">
                 @if($hasYoutube)
-                    <iframe src="{{ $gateUrl('youtube') }}"
+                    <iframe src="{{ $gateUrl('youtube') }}" title="Видео пробного урока: {{ $lesson->title }}"
                             class="w-full h-full absolute inset-0" allowfullscreen
                             allow="autoplay; encrypted-media"></iframe>
                 @elseif($hasRutube)
-                    <iframe src="{{ $gateUrl('rutube') }}"
+                    <iframe src="{{ $gateUrl('rutube') }}" title="Видео пробного урока: {{ $lesson->title }}"
+                            class="w-full h-full absolute inset-0" allowfullscreen
+                            allow="autoplay; encrypted-media"></iframe>
+                @elseif($hasVk)
+                    <iframe src="{{ $gateUrl('vk') }}" title="Видео пробного урока: {{ $lesson->title }}"
                             class="w-full h-full absolute inset-0" allowfullscreen
                             allow="autoplay; encrypted-media"></iframe>
                 @elseif($lesson->video_url)
@@ -51,7 +56,7 @@
                     <div class="absolute inset-0 flex items-center justify-center text-slate-600">
                         <div class="text-center">
                             <i class="fas fa-video-slash text-5xl mb-3 opacity-30"></i>
-                            <p class="text-sm">Видео скоро появится.</p>
+                            <p class="text-sm text-slate-400">Видео скоро появится.</p>
                         </div>
                     </div>
                 @endif

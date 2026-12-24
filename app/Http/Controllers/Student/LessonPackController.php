@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Services\Access\LessonGate;
 use App\Services\LessonPackRepository;
 use App\Support\LywProfiles;
 use Illuminate\Http\Request;
@@ -50,6 +51,8 @@ class LessonPackController extends Controller
         $lesson = Lesson::query()
             ->where('course_id', $course->id)
             ->findOrFail($lessonId);
+        $lesson->setRelation('course', $course);
+        abort_unless(app(LessonGate::class)->canWatch($user, $lesson), 404);
 
         $zan = (int) config('lyw.default_zan', 1);
 
@@ -88,8 +91,9 @@ class LessonPackController extends Controller
         $levels = (array) config('lyw.levels', ['base']);
         $interests = (array) config('lyw.interests', ['base']);
 
-        $level = (string) $request->query('level', '');
-        $interest = (string) $request->query('interest', '');
+        $level = $request->query('level', '');
+        $interest = $request->query('interest', '');
+        abort_unless(is_string($level) && is_string($interest), 400);
 
         return [
             in_array($level, $levels, true) ? $level : (string) config('lyw.default_level', 'base'),

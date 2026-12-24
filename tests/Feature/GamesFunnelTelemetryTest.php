@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -224,6 +225,34 @@ class GamesFunnelTelemetryTest extends TestCase
         $this->assertSame(1, $rate['clickers']);
         $this->assertSame(0, $rate['registered']);
         $this->assertSame(0.0, $rate['rate']);
+    }
+
+    /** @test */
+    public function cta_registration_rate_batches_queries_without_changing_the_window(): void
+    {
+        $firstClick = now()->subDays(9)->startOfSecond();
+        for ($i = 0; $i < 205; $i++) {
+            $anon = 'fixture-batch-'.$i;
+            GameEvent::create([
+                'anon_id' => $anon, 'drill' => 'match', 'event' => GameEvent::GATE_CTA_CLICK,
+                'authenticated' => false, 'created_at' => $firstClick,
+            ]);
+            GameEvent::create([
+                'anon_id' => $anon, 'drill' => 'match', 'event' => GameEvent::START,
+                'authenticated' => true,
+                'created_at' => $i % 2 === 0 ? $firstClick->copy()->addDays(7) : $firstClick->copy()->addDays(7)->addSecond(),
+            ]);
+        }
+
+        DB::enableQueryLog();
+        $rate = GameEvent::ctaRegistrationRate(now()->subDays(14));
+        $queries = collect(DB::getQueryLog())->filter(fn ($query) => str_starts_with(strtolower($query['query']), 'select'));
+        DB::disableQueryLog();
+        $this->assertSame(['clickers' => 205, 'registered' => 103, 'rate' => 50.2, 'baseline_only' => false], $rate);
+        $this->assertCount(4, $queries);
+
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+        $this->get('/admin/games-funnel')->assertOk()->assertSee('50.2');
     }
 
     /** @test */

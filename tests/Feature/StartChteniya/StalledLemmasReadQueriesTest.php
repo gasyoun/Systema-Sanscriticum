@@ -48,6 +48,21 @@ class StalledLemmasReadQueriesTest extends TestCase
         ]);
     }
 
+    public function test_separator_in_pack_does_not_merge_lookup_counts(): void
+    {
+        Http::preventStrayRequests();
+        Queue::fake();
+        $student = User::factory()->create();
+        $this->lookup($student, 'a|b', 'c');
+        $this->lookup($student, 'a', 'b|c');
+        $deck = StartChteniyaSrsDeck::deckFor($student);
+        $this->card($deck->id, 'a', 'b|c');
+        $rows = StartChteniyaProgress::topStalledLemmas(30)->keyBy('pack');
+        $this->assertCount(2, $rows);
+        $this->assertSame(0, $rows['a|b']['added']);
+        $this->assertSame(1, $rows['a']['added']);
+    }
+
     public function test_admin_read_batches_cards_without_merging_packs_or_lookers(): void
     {
         Http::preventStrayRequests();

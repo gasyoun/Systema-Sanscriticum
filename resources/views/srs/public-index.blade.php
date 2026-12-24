@@ -51,19 +51,18 @@
             'difficulty' => $filters['difficulty'],
         ]);
         $taxQs = $taxQuery !== [] ? '?'.http_build_query($taxQuery) : '';
-        $tabs = [
+        $languages = [
             'sa' => 'Санскрит',
             'hi' => 'Хинди',
             'all' => 'Все',
         ];
         $wordForLang = ['sa' => null, 'hi' => 'hindi', 'all' => 'vse'];
     @endphp
-    <div class="mb-6 flex flex-wrap gap-2" role="tablist" aria-label="Язык колод">
-        @foreach($tabs as $code => $label)
+    <nav class="mb-6 flex flex-wrap gap-2" aria-label="Язык колод">
+        @foreach($languages as $code => $label)
             @php $active = $lang === $code; $tabWord = $wordForLang[$code]; @endphp
             <a href="{{ ($tabWord ? route('srs.index.lang', ['word' => $tabWord]) : route('srs.index')).$taxQs }}"
-               role="tab"
-               aria-selected="{{ $active ? 'true' : 'false' }}"
+               @if($active) aria-current="page" @endif
                class="inline-flex items-center px-4 py-2 rounded-xl text-sm font-bold transition-colors
                       {{ $active
                           ? 'bg-brand text-white'
@@ -71,7 +70,7 @@
                 {{ $label }}
             </a>
         @endforeach
-    </div>
+    </nav>
 
     {{-- H7966 (трек А) — discovery-фильтры таксономии: тема / размер / сложность. --}}
     <form method="GET" action="{{ url($canonicalPath) }}" class="mb-6 flex flex-wrap items-end gap-3"
@@ -108,7 +107,11 @@
 
     @if($decks->isEmpty())
         <div class="rounded-2xl border border-[#1F2636] bg-[#111622] p-10 text-center text-slate-400">
-            Колоды скоро появятся.
+            @if ($taxQuery !== [])
+                По выбранным фильтрам колоды не найдены. Измените или сбросьте фильтры.
+            @else
+                Колоды скоро появятся.
+            @endif
         </div>
     @else
         <ul class="space-y-3">
@@ -135,7 +138,7 @@
                             </div>
                             <div class="text-sm text-slate-400 mt-1">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-[#0A0D14] font-medium text-slate-300">{{ $langLabel }}</span>
-                                <span class="ml-2">{{ $deck->cards_count }} карт.</span>
+                                <span class="ml-2">{{ $deck->cards_count }} {{ \App\Support\Plural::ru($deck->cards_count, 'карточка', 'карточки', 'карточек') }}</span>
                                 <span class="ml-2 text-slate-500">· учите {{ $taglineSubject }}</span>
                                 @if ($deck->topic || $deck->difficulty || $deck->size_tier)
                                     <span class="ml-2 inline-flex flex-wrap gap-1 align-middle">
