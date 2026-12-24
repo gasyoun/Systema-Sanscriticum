@@ -15,6 +15,9 @@ class PaymentPromise extends Model
 {
     use HasFactory;
 
+    /** Обещание создано студентом кнопкой «Отсрочить платёж» в кабинете. */
+    public const SOURCE_STUDENT_SELF_DEFERRAL = 'student_self_deferral';
+
     public const STATUS_ACTIVE = 'active';
 
     public const STATUS_FULFILLED = 'fulfilled';
@@ -30,6 +33,7 @@ class PaymentPromise extends Model
         'actual_paid_at',
         'amount',
         'status',
+        'source',
         'note',
         'fulfilled_at',
         'cancelled_at',

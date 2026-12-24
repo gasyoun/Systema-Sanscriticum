@@ -474,6 +474,10 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
         ->name('student.debt.course.pay-all');
     Route::post('/debt/course/{course}/pay-bundle', [DebtPaymentController::class, 'payBundle'])
         ->name('student.debt.course.pay-bundle');
+    // Самостоятельная отсрочка плоского долга «не продлил» (флаг
+    // features.student_self_deferral; без него контроллер отдаёт 404).
+    Route::post('/debt/course/{course}/self-defer', [DebtPaymentController::class, 'selfDefer'])
+        ->name('student.debt.course.self-defer');
 
     // P2P-перевод праны другому студенту (подарок).
     Route::post('/prana/transfer', [PranaTransferController::class, 'transfer'])
