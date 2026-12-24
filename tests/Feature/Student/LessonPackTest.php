@@ -49,6 +49,18 @@ class LessonPackTest extends TestCase
         $this->assertStringNotContainsString('data-testid="lyw-lesson-tab"', $lessonHtml);
     }
 
+    public function test_flag_on_hides_pack_when_student_cannot_watch_lesson(): void
+    {
+        config(['lyw.enabled' => true]);
+        $this->installFixturePacks();
+        [, $course, $lesson] = $this->seedSanskritLesson();
+        $outsider = User::factory()->create();
+
+        $this->actingAs($outsider)
+            ->get(route('student.lesson.lessonpack', [$course->slug, $lesson->id]))
+            ->assertNotFound();
+    }
+
     public function test_flag_on_serves_base_pack_without_answer_leak(): void
     {
         config(['lyw.enabled' => true]);

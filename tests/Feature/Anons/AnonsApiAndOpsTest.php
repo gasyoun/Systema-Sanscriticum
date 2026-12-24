@@ -15,6 +15,7 @@ use App\Services\Anons\CtaPlaqueCompositor;
 use App\Services\Anons\PlaqueInspector;
 use App\Services\Anons\SessionHealthProbe;
 use App\Services\Stories\StoryPublisher;
+use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Anons\Support\RecordingFakeAdapter;
@@ -98,9 +99,32 @@ class AnonsApiAndOpsTest extends TestCase
     }
 
     /** @test */
-    public function api_draft_validates_and_publish_is_idempotent(): void
+    public function api_rejects_student_and_teacher_tokens(): void
     {
         Sanctum::actingAs(User::factory()->create());
+        $this->postJson('/api/anons', ['manifest' => $this->manifestData()])->assertForbidden();
+        $this->postJson('/api/anons/publish', ['manifest' => $this->manifestData()])->assertForbidden();
+
+        Sanctum::actingAs(User::factory()->create(['role' => Roles::TEACHER]));
+        $this->postJson('/api/anons', ['manifest' => $this->manifestData()])->assertForbidden();
+    }
+
+    /** @test */
+    public function api_rejects_manifest_path_from_http(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+
+        $this->postJson('/api/anons', ['manifest_path' => '/etc/passwd'])->assertStatus(422);
+        $this->postJson('/api/anons/publish', [
+            'manifest' => $this->manifestData(),
+            'manifest_path' => storage_path('app/secret.json'),
+        ])->assertStatus(422);
+    }
+
+    /** @test */
+    public function api_draft_validates_and_publish_is_idempotent(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['role' => Roles::ADMIN]));
 
         // draft: валиден.
         $this->postJson('/api/anons', ['manifest' => $this->manifestData()])

@@ -69,7 +69,7 @@ Route::get('/{slug}', [PromoController::class, 'show'])
 | `POST /api/webhooks/tochka` | JWT (RSA) | Вебхук Точки Банка |
 | `POST /api/webhooks/zoom` | подпись Zoom | Вебхук Zoom (запись/посещаемость) |
 | `POST /api/heartbeat` | сессия кабинета (`auth`, web-guard) — маршрут объявлен в `routes/web/03-student-cabinet.php` | Хартбит урока |
-| `GET /api/user` | `auth:sanctum` | Текущий пользователь |
+| `GET /api/user` | `auth:sanctum` | Текущий пользователь (id, name, email, prana_balance) |
 
 ---
 
