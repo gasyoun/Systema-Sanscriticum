@@ -27,6 +27,9 @@ class LessonBannerPageTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var list<string> */
+    private array $fixturePaths = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,6 +37,17 @@ class LessonBannerPageTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         config(['lesson_banners.fonts_dir' => storage_path('framework/testing/no-fonts-here')]);
+    }
+
+    protected function tearDown(): void
+    {
+        try {
+            foreach ($this->fixturePaths as $path) {
+                @unlink($path);
+            }
+        } finally {
+            parent::tearDown();
+        }
     }
 
     public function test_only_admin_and_manager_see_the_page(): void
@@ -138,7 +152,9 @@ class LessonBannerPageTest extends TestCase
     {
         $image = imagecreatetruecolor(800, 450);
         imagefill($image, 0, 0, (int) imagecolorallocate($image, 20, 30, 90));
-        $path = tempnam(sys_get_temp_dir(), 'bg').'.png';
+        $path = tempnam(sys_get_temp_dir(), 'bg');
+        $this->assertIsString($path);
+        $this->fixturePaths[] = $path;
         imagepng($image, $path);
         imagedestroy($image);
 

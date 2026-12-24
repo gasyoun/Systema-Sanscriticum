@@ -8,6 +8,7 @@ use App\Models\ActivityEvent;
 use App\Models\ExternalLearningProgress;
 use App\Models\User;
 use App\Services\Activity\ActivityTracker;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -98,16 +99,26 @@ final class ExternalLearningProgressService
      */
     public function forUser(User $user, ?string $surface = null): array
     {
-        $query = ExternalLearningProgress::query()
-            ->where('user_id', $user->id)
-            ->where('provider', (string) config('visualdcs.provider', 'visualdcs'))
-            ->orderByDesc('last_seen_at');
+        return $this->userProgressQuery($user, $surface)->get()->all();
+    }
 
-        if ($surface) {
-            $query->where('surface', $surface);
+    /**
+     * Read only the progress fields displayed alongside a page of objects.
+     *
+     * @param  list<string>  $objectIds
+     * @return array<string, ExternalLearningProgress>
+     */
+    public function forVisibleIds(User $user, string $surface, array $objectIds): array
+    {
+        if ($objectIds === []) {
+            return [];
         }
 
-        return $query->get()->all();
+        return $this->userProgressQuery($user, $surface)
+            ->whereIn('object_id', $objectIds)
+            ->get(['object_id', 'status'])
+            ->keyBy('object_id')
+            ->all();
     }
 
     public function latestForUser(User $user): ?ExternalLearningProgress
@@ -135,6 +146,21 @@ final class ExternalLearningProgressService
             ->count();
 
         return $events >= $projection;
+    }
+
+    /** @return Builder<ExternalLearningProgress> */
+    private function userProgressQuery(User $user, ?string $surface): Builder
+    {
+        $query = ExternalLearningProgress::query()
+            ->where('user_id', $user->id)
+            ->where('provider', (string) config('visualdcs.provider', 'visualdcs'))
+            ->orderByDesc('last_seen_at');
+
+        if ($surface) {
+            $query->where('surface', $surface);
+        }
+
+        return $query;
     }
 
     private function rankStatus(string $current, string $incoming): string

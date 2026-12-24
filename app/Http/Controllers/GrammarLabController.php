@@ -229,7 +229,11 @@ class GrammarLabController extends Controller
         $this->assertEntitled($request);
         $views = GrammarTopicView::query()
             ->where('user_id', $request->user()->id)
+            ->select('topic_id')
+            ->selectRaw('MAX(viewed_at) AS viewed_at')
+            ->groupBy('topic_id')
             ->orderByDesc('viewed_at')
+            ->orderBy('topic_id')
             ->limit(40)
             ->get();
         $topics = GrammarTopic::query()
