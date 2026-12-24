@@ -53,6 +53,28 @@ class SeoTitleTest extends TestCase
         }
     }
 
+    public function test_branded_truncation_keeps_a_whole_word_that_fits(): void
+    {
+        $prefix = 'Индийская литература: древние сюжеты и история';
+
+        foreach (['театра', 'танцев'] as $subject) {
+            $base = $prefix.' '.$subject;
+            $this->assertSame($base.'… | ОРС', SeoTitle::render($base.' для начинающих'));
+        }
+
+        $this->assertSame(
+            $prefix.'… | ОРС',
+            SeoTitle::render($prefix.' театральных постановок')
+        );
+    }
+
+    public function test_plain_truncation_keeps_a_whole_word_that_fits(): void
+    {
+        $base = 'История индийской культуры: мифы, ритуалы и старые сказания';
+
+        $this->assertSame($base.'…', SeoTitle::plain($base.' для начинающих'));
+    }
+
     public function test_truncation_still_removes_only_trailing_punctuation(): void
     {
         foreach (['—', '–', '.', '-'] as $punctuation) {

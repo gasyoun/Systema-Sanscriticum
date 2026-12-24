@@ -13,10 +13,13 @@ function fixture({locale='ru',hasLocale=true,engine=true}={}){
     let reloads=0;
     const context={document:{getElementById:id=>elements[id]},location:{reload(){reloads++;}}};
     context.window=context;
+    // Real Window.status is a DOMString, not an ordinary element variable.
+    let nativeStatus='';
+    Object.defineProperty(context,'status',{get(){return nativeStatus;},set(value){nativeStatus=String(value);}});
     if(hasLocale)context.SgxLocale={pick:(dictionary,key)=>dictionary[locale][key],renderToggle(){}};
     if(engine)context.MatchExercise={mount:(node,cfg)=>mounted.push([node,cfg])};
     runInNewContext(inline,context);
-    return {elements,mounted,reloads:()=>reloads};
+    return {elements,mounted,reloads:()=>reloads,nativeStatus};
 }
 for(const locale of ['ru','en']){
     test('Kochergina '+locale+' engine failure offers localized native retry',()=>{
@@ -26,6 +29,7 @@ for(const locale of ['ru','en']){
         assert.equal(retry.hidden,false);
         assert.match(status.textContent,locale==='ru'?/Не удалось/:/Unable to load/);
         assert.match(retry.textContent,locale==='ru'?/Повторить/:/Retry/);
+        assert.equal(f.nativeStatus,'');
         assert.equal(f.mounted.length,0);
         retry.click();
         assert.equal(f.reloads(),1);

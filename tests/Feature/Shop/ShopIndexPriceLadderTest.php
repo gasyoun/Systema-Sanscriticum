@@ -12,6 +12,7 @@ use App\Support\ProductLadderAnchors;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -89,6 +90,62 @@ class ShopIndexPriceLadderTest extends TestCase
             ->assertOk()
             ->assertSee('от 8 000 ₽/блок')
             ->assertDontSee('от 3 500 ₽/блок');
+    }
+
+    public function test_live_block_benchmark_describes_the_linked_live_catalog(): void
+    {
+        Http::fake(fn () => Http::response([], 503));
+        Http::preventStrayRequests();
+
+        $live = Course::factory()->live()->create(['title' => 'Синтетический живой курс']);
+        $recorded = Course::factory()->create([
+            'format' => 'recorded',
+            'title' => 'Синтетический курс в записи',
+        ]);
+        $enrolling = Course::factory()->create([
+            'format' => 'enrolling',
+            'title' => 'Синтетический курс в наборе',
+        ]);
+
+        Tariff::factory()->for($live)->block(1)->create(['price' => 500, 'block_half' => 1]);
+        Tariff::factory()->for($live)->block(1)->create(['price' => 300, 'is_active' => false]);
+        Tariff::factory()->for($recorded)->block(1)->create(['price' => 900]);
+        Tariff::factory()->for($enrolling)->block(1)->create(['price' => 1600]);
+
+        $withoutWholeBlock = new Crawler($this->get('/online')->assertOk()->getContent());
+        $this->assertStringNotContainsString('₽ за блок', $withoutWholeBlock->filter('#ceny')->text());
+        $this->assertNull($this->liveBlockOffer($withoutWholeBlock));
+
+        Tariff::factory()->for($live)->block(1)->create(['price' => 4800]);
+
+        $page = new Crawler($this->get('/online')->assertOk()->getContent());
+        $ladder = $page->filter('#ceny');
+        $this->assertStringContainsString('от 4 800 ₽ за блок', $ladder->text());
+        $this->assertStringContainsString('от 900 ₽ за курс', $ladder->text());
+        $href = $ladder->selectLink('Живые курсы')->attr('href');
+        $this->assertSame(route('shop.index.facets', ['facets' => 'format/live']), $href);
+        $offer = $this->liveBlockOffer($page);
+        $this->assertSame('4800.00', $offer['lowPrice'] ?? null);
+        $this->assertSame($href, $offer['url'] ?? null);
+
+        $this->get($href)->assertOk()
+            ->assertSeeText($live->title)
+            ->assertSeeText('/ полблока')
+            ->assertDontSeeText($recorded->title)
+            ->assertDontSeeText($enrolling->title);
+        Http::assertNothingSent();
+    }
+
+    /** @return array<string, mixed>|null */
+    private function liveBlockOffer(Crawler $page): ?array
+    {
+        $catalog = collect($page->filter('script[type="application/ld+json"]')->each(
+            fn (Crawler $script) => json_decode($script->text(), true),
+        ))->firstWhere('@type', 'OfferCatalog');
+
+        return collect($catalog['itemListElement'] ?? [])->firstWhere(
+            'name', 'Живой курс санскрита — оплата по блокам',
+        );
     }
 
     public function test_half_only_offers_do_not_supply_a_whole_block_benchmark(): void
@@ -227,6 +284,12 @@ class ShopIndexPriceLadderTest extends TestCase
                 ->where('type', 'block')
                 ->whereNull('block_half')
                 ->whereHas('course', fn ($query) => PrivateArchiveEligibility::scopePublic($query->where('is_visible', true)))
+                ->min('price'),
+            'minLiveBlockPrice' => $base()
+                ->where('type', 'block')
+                ->whereNull('block_half')
+                ->whereHas('course', fn ($query) => PrivateArchiveEligibility::scopePublic($query->where('is_visible', true))
+                    ->withOwnCatalogCard()->where('format', 'live'))
                 ->min('price'),
             'minRecordedPrice' => $base()
                 ->whereHas('course', fn ($query) => PrivateArchiveEligibility::scopePublic($query->where('is_visible', true))->where('format', 'recorded'))

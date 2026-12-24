@@ -129,6 +129,23 @@ final class HttpPaypalWebhookSignatureVerifierTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_skip_flag_is_ignored_outside_local_and_testing(): void
+    {
+        $this->configure(['skip_signature_verify' => true]);
+        $previousEnv = $this->app['env'];
+        $this->app['env'] = 'production';
+        Http::fake();
+        Log::spy();
+
+        try {
+            $this->assertFalse($this->verifier()->verify($this->webhookRequest()));
+        } finally {
+            $this->app['env'] = $previousEnv;
+        }
+
+        Http::assertNothingSent();
+    }
+
     public function test_missing_webhook_id_rejects_without_network(): void
     {
         $this->configure(['webhook_id' => '']);

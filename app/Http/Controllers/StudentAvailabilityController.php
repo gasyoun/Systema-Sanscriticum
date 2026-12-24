@@ -82,7 +82,7 @@ class StudentAvailabilityController extends Controller
         }
 
         return redirect()->route('student.availability')
-            ->with('bot_status', 'Окна доступности сохранены.');
+            ->with('success', 'Окна доступности сохранены.');
     }
 
     private function gate(): void

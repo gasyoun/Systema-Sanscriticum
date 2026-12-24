@@ -41,6 +41,19 @@ final class IastToSlp1
         return preg_match('//u', $iast) === 1 ? strtr($iast, self::SLP1) : '';
     }
 
+    /** Decode an unaccented source key for display, keeping the canonical first spelling (M → ṃ). */
+    public static function iastForSlp1Key(string $source): ?string
+    {
+        $key = trim($source);
+        $inverse = array_flip(array_reverse(self::SLP1, true));
+
+        if ($key === '' || strtr($key, array_fill_keys(array_keys($inverse), '')) !== '') {
+            return null;
+        }
+
+        return strtr($key, $inverse);
+    }
+
     /**
      * A Cologne-usable SLP1 key for an IAST headword, or null when none can be
      * stood behind (emitting no link beats emitting a dead one — H839 ethic):
