@@ -67,7 +67,8 @@ final class HybridRetriever
         $topK ??= (int) config('support.faq_rag.top_k', 3);
         $topK = max(1, $topK);
 
-        $sparse = $this->bm25->retrieveChunks($query, $this->fusionDepth(), $path);
+        $depth = $this->fusionDepth();
+        $sparse = $this->bm25->retrieveChunks($query, max($topK, $depth), $path);
 
         if (! $this->denseEnabled()) {
             return $this->asBm25Floor(array_slice($sparse, 0, $topK));
@@ -79,7 +80,7 @@ final class HybridRetriever
             return $this->asBm25Floor(array_slice($sparse, 0, $topK));
         }
 
-        return array_slice($this->fuse($sparse, $dense), 0, $topK);
+        return array_slice($this->fuse(array_slice($sparse, 0, $depth), $dense), 0, $topK);
     }
 
     /**
