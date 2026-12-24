@@ -64,9 +64,12 @@ final class ImportTeachingGlossary extends Command
         }
 
         $terms = [];
+        $seen = [];
         $skipped = 0;
+        $record = 1;
 
         while (($row = fgetcsv($handle, 0, "\t")) !== false) {
+            $record++;
             if (count($row) < 8) {
                 $skipped++;
 
@@ -83,6 +86,15 @@ final class ImportTeachingGlossary extends Command
 
                 continue;
             }
+
+            if (isset($seen[$form][$lemma])) {
+                $first = $seen[$form][$lemma];
+                fclose($handle);
+                $this->error("Повтор пары cyrillic_form + lemma_slp1 в TSV глоссария: записи {$first} и {$record}.");
+
+                return self::FAILURE;
+            }
+            $seen[$form][$lemma] = $record;
 
             $terms[] = [
                 'cyrillic_form' => $form,
