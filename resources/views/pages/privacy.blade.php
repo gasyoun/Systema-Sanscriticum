@@ -9,6 +9,8 @@
 
 @section('title', 'Политика конфиденциальности | samskrte.ru')
 @section('meta_description', 'Как «Общество ревнителей санскрита» обрабатывает персональные данные на samskrte.ru: какие данные, зачем, сколько храним, cookies, вход через Google (OAuth) и ваши права по 152-ФЗ.')
+@section('og_title', 'Политика конфиденциальности | samskrte.ru')
+@section('og_description', 'Как «Общество ревнителей санскрита» обрабатывает персональные данные на samskrte.ru: какие данные, зачем, сколько храним, cookies, вход через Google (OAuth) и ваши права по 152-ФЗ.')
 
 @push('head')
     <meta name="robots" content="index, follow">
@@ -21,7 +23,7 @@
 @endpush
 
 @section('content')
-    <div class="container mx-auto px-4 max-w-3xl py-10 md:py-14">
+    <main class="container mx-auto px-4 max-w-3xl py-10 md:py-14">
 
         {{-- Хлебная крошка --}}
         <nav class="mb-6 text-sm text-gray-500">
@@ -132,5 +134,5 @@
             Вопросы по этой политике и по вашим данным:
             <a href="mailto:zabota@samskrte.ru" class="text-brand hover:underline">zabota@samskrte.ru</a>.
         </p>
-    </div>
+    </main>
 @endsection
