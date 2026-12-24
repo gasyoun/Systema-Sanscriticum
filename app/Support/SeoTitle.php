@@ -77,8 +77,9 @@ final class SeoTitle
         }
 
         $cut = mb_substr($value, 0, $limit - 1);
+        $nextCharacter = mb_substr($value, $limit - 1, 1);
         $space = mb_strrpos($cut, ' ');
-        if ($space !== false && $space >= (int) ($limit * 0.6)) {
+        if ($nextCharacter !== ' ' && $space !== false && $space >= (int) ($limit * 0.6)) {
             $cut = mb_substr($cut, 0, $space);
         }
 

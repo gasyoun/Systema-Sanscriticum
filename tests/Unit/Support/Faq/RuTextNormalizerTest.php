@@ -64,6 +64,14 @@ class RuTextNormalizerTest extends TestCase
         $this->assertContains('ссылк', $expanded);
     }
 
+    public function test_expand_query_deduplicates_synonyms_without_reordering_the_original_terms(): void
+    {
+        $this->assertSame(
+            ['зум', 'zoom', 'дз', 'домашк', 'домашн', 'задан'],
+            $this->ru->expandQuery(['зум', 'zoom', 'дз', 'домашк']),
+        );
+    }
+
     public function test_expand_query_is_idempotent_on_unknown_terms(): void
     {
         $this->assertSame(['санскрит', 'курс'], $this->ru->expandQuery(['санскрит', 'курс']));

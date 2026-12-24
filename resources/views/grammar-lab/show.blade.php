@@ -39,8 +39,16 @@
         @forelse($topic->dictionary_evidence ?? [] as $card)
             <li class="px-4 py-3 rounded-xl bg-white border border-gray-200">
                 <span class="font-bold">{{ strtoupper((string) ($card['dict'] ?? '')) }}</span>
-                @if(!empty($card['root_slp1']))
-                    <span class="text-sm text-gray-600"> · {{ $card['root_slp1'] }}</span>
+                @php($root = $card['root_slp1'] ?? null)
+                @if(is_string($root) && $root !== '')
+                    @php($rootIast = \App\Support\IastToSlp1::iastForSlp1Key($root))
+                    <span class="text-sm text-gray-600">
+                        · @if($rootIast !== null)
+                            <span lang="sa-Latn">{{ $rootIast }}</span> (SLP1: <code>{{ $root }}</code>)
+                        @else
+                            Ключ источника: <code>{{ $root }}</code>
+                        @endif
+                    </span>
                 @endif
                 @if(!empty($card['gloss']))
                     <span class="block text-sm text-gray-700 mt-1">{{ $card['gloss'] }}</span>
