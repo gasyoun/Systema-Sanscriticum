@@ -131,7 +131,7 @@ class CourseLandingPageTest extends TestCase
         $response->assertSee('Текст отзыва номер 1');
         // Третий — только в библиотеке.
         $response->assertDontSee('Текст отзыва номер 2');
-        $response->assertSee('Все отзывы (3)');
+        $response->assertSeeText('Библиотека отзывов об обучении');
         $response->assertSee(route('shop.testimonials.library'), false);
     }
 
@@ -151,6 +151,6 @@ class CourseLandingPageTest extends TestCase
         $response->assertOk();
         $response->assertSee('Короткий отзыв 0');
         $response->assertSee('Короткий отзыв 1');
-        $response->assertDontSee('Все отзывы');
+        $response->assertDontSeeText('Библиотека отзывов об обучении');
     }
 }

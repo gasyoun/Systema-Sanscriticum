@@ -97,7 +97,12 @@ final class SpanRanker
             return 0.0;
         }
 
-        $unique = count(array_unique(array_map('mb_strtolower', $words)));
+        $keys = array_map('mb_strtolower', $words);
+        if (class_exists(\Normalizer::class)) {
+            // Different Unicode encodings of the same word are not extra keywords.
+            $keys = array_map(static fn (string $word): string => \Normalizer::normalize($word, \Normalizer::FORM_C) ?: $word, $keys);
+        }
+        $unique = count(array_unique($keys));
 
         return min(1.0, $unique / 12);
     }

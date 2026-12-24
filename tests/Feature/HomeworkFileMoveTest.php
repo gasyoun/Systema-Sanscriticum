@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\Group;
 use App\Models\HomeworkComment;
 use App\Models\HomeworkFile;
 use App\Models\HomeworkSubmission;
 use App\Models\Lesson;
+use App\Models\Payment;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\HomeworkService;
@@ -156,6 +158,104 @@ class HomeworkFileMoveTest extends TestCase
         $this->actingAs($stranger)
             ->post(route('homework.file.move', $file), ['lesson_id' => $lessonB->id])
             ->assertForbidden();
+
+        $file->refresh();
+        $this->assertSame((int) $submissionA->id, (int) $file->comment->submission_id);
+    }
+
+    /** @test */
+    public function student_cannot_move_file_to_another_group_lesson(): void
+    {
+        $course = Course::factory()->create();
+        $groupA = Group::create(['name' => 'Поток A']);
+        $groupB = Group::create(['name' => 'Поток B']);
+        $course->groups()->attach([$groupA->id, $groupB->id]);
+
+        $lessonA = Lesson::factory()->for($course)->create([
+            'title' => 'Урок потока A',
+            'group_id' => $groupA->id,
+            'is_free' => false,
+            'block_number' => 1,
+            'homework_enabled' => true,
+            'homework_prompt' => 'Задание',
+        ]);
+        $lessonB = Lesson::factory()->for($course)->create([
+            'title' => 'Урок потока B',
+            'group_id' => $groupB->id,
+            'is_free' => false,
+            'block_number' => 1,
+            'homework_enabled' => true,
+            'homework_prompt' => 'Задание',
+        ]);
+
+        $student = User::factory()->create();
+        $student->groups()->attach($groupB->id);
+        Payment::withoutEvents(function () use ($student, $course): void {
+            Payment::create([
+                'user_id' => $student->id,
+                'course_id' => $course->id,
+                'amount' => 4800,
+                'tariff' => 'block_1',
+                'start_block' => 1,
+                'end_block' => 1,
+                'status' => 'paid',
+            ]);
+        });
+
+        $this->actingAs($student)->post(
+            route('student.homework.store', [$course->slug, $lessonB->id]),
+            [
+                'action' => 'submit',
+                'body' => 'ДЗ своего потока',
+                'files' => [UploadedFile::fake()->create('dz.pdf', 40, 'application/pdf')],
+            ]
+        )->assertRedirect();
+
+        $submissionB = HomeworkSubmission::where('user_id', $student->id)
+            ->where('lesson_id', $lessonB->id)
+            ->firstOrFail();
+        $file = $submissionB->comments()->first()->files()->firstOrFail();
+
+        $this->actingAs($student)
+            ->post(route('homework.file.move', $file), ['lesson_id' => $lessonA->id])
+            ->assertForbidden();
+
+        $file->refresh();
+        $this->assertSame((int) $submissionB->id, (int) $file->comment->submission_id);
+        $this->assertNull(
+            HomeworkSubmission::where('user_id', $student->id)->where('lesson_id', $lessonA->id)->first()
+        );
+    }
+
+    /** @test */
+    public function student_cannot_move_file_to_a_paid_lesson_without_access(): void
+    {
+        extract($this->seedTwoLessonsWithFileOnA());
+        $paid = Lesson::factory()->for($course)->create([
+            'title' => 'Платный урок',
+            'homework_enabled' => true,
+            'homework_prompt' => 'ДЗ платного',
+            'is_free' => false,
+            'block_number' => 1,
+        ]);
+
+        $this->actingAs($student)
+            ->post(route('homework.file.move', $file), ['lesson_id' => $paid->id])
+            ->assertForbidden();
+
+        $file->refresh();
+        $this->assertSame((int) $submissionA->id, (int) $file->comment->submission_id);
+    }
+
+    /** @test */
+    public function student_cannot_move_file_to_a_lesson_with_closed_homework(): void
+    {
+        extract($this->seedTwoLessonsWithFileOnA());
+        $lessonB->forceFill(['homework_closed_at' => now()])->save();
+
+        $this->actingAs($student)
+            ->post(route('homework.file.move', $file), ['lesson_id' => $lessonB->id])
+            ->assertNotFound();
 
         $file->refresh();
         $this->assertSame((int) $submissionA->id, (int) $file->comment->submission_id);
