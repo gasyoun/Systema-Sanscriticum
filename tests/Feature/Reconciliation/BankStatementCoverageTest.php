@@ -31,6 +31,9 @@ class BankStatementCoverageTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var list<string> */
+    private array $fixturePaths = [];
+
     private const FROM = '2026-08-01';
 
     private const TO = '2026-10-25';
@@ -47,6 +50,26 @@ class BankStatementCoverageTest extends TestCase
             'money_recon.aggregate_tolerance_kopecks' => 0,
             'money_recon.acquiring_max_fee_bps' => 350,
         ]);
+    }
+
+    protected function tearDown(): void
+    {
+        try {
+            foreach ($this->fixturePaths as $path) {
+                @unlink($path);
+            }
+        } finally {
+            parent::tearDown();
+        }
+    }
+
+    private function tempReportPath(): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'coverage');
+        $this->assertIsString($path);
+        $this->fixturePaths[] = $path;
+
+        return $path;
     }
 
     public function test_month_table_counts_only_fully_covered_days(): void
@@ -169,7 +192,7 @@ class BankStatementCoverageTest extends TestCase
 
         $json = null;
         $writes = $this->recordWrites(function () use (&$json): void {
-            $json = tempnam(sys_get_temp_dir(), 'coverage').'.json';
+            $json = $this->tempReportPath();
             $this->artisan('money:statement-coverage', [
                 '--from' => self::FROM,
                 '--to' => self::TO,
@@ -191,14 +214,13 @@ class BankStatementCoverageTest extends TestCase
         $this->assertSame(59, $decoded['totals']['covered']);
         $this->assertSame(27, $decoded['totals']['missing']);
         $this->assertSame('2026-08-01..2026-10-25', $decoded['window']['from'].'..'.$decoded['window']['to']);
-        @unlink($json);
     }
 
     public function test_default_window_starts_at_the_first_import_and_stops_at_yesterday(): void
     {
         $this->importCovering('2026-08-01', '2026-09-28');
 
-        $json = tempnam(sys_get_temp_dir(), 'coverage').'.json';
+        $json = $this->tempReportPath();
         $this->artisan('money:statement-coverage', ['--json' => $json])->assertExitCode(0);
 
         $decoded = json_decode((string) file_get_contents($json), true, 512, JSON_THROW_ON_ERROR);
@@ -207,7 +229,6 @@ class BankStatementCoverageTest extends TestCase
         $this->assertSame('2026-08-01', $decoded['window']['from']);
         $this->assertSame('2026-10-25', $decoded['window']['to']);
         $this->assertSame(27, $decoded['totals']['missing']);
-        @unlink($json);
     }
 
     // ------------------------------------------------------------- helpers --

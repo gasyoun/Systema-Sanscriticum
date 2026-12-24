@@ -168,12 +168,12 @@
     .kl-sub{margin:0;font-size:14px;color:var(--kl-ink-45)}
     .kl-table-wrap{overflow-x:auto;margin-bottom:74px}
     table.kl-table{width:100%;min-width:620px;border-collapse:collapse;font-size:13.5px}
-    .kl-table th{padding:12px 8px;text-align:center;font-size:9.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--kl-ink-30);border-bottom:1px solid rgba(233,196,125,.18)}
-    .kl-table th:first-child{text-align:left;padding-left:2px}
-    .kl-table th.is-feat{color:var(--kl-gold)}
-    .kl-table td{padding:13px 8px;text-align:center;border-bottom:1px solid rgba(255,255,255,.06);color:rgba(243,238,230,.8)}
-    .kl-table td:first-child{text-align:left;padding-left:2px;color:rgba(243,238,230,.92)}
-    .kl-table tr:last-child td{border-bottom:0}
+    .kl-table thead th{padding:12px 8px;text-align:center;font-size:9.5px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--kl-ink-30);border-bottom:1px solid rgba(233,196,125,.18)}
+    .kl-table thead th:first-child{text-align:left;padding-left:2px}
+    .kl-table thead th.is-feat{color:var(--kl-gold)}
+    .kl-table tbody :is(th,td){padding:13px 8px;text-align:center;border-bottom:1px solid rgba(255,255,255,.06);color:rgba(243,238,230,.8)}
+    .kl-table tbody th{text-align:left;padding-left:2px;color:rgba(243,238,230,.92);font-weight:inherit}
+    .kl-table tbody tr:last-child :is(th,td){border-bottom:0}
     .kl-table .yes{color:var(--kl-gold);font-size:12px}
     .kl-table .no{color:rgba(243,238,230,.2);font-size:12px}
     .kl-table .num{color:#fff;font-weight:800;font-variant-numeric:tabular-nums}
@@ -359,7 +359,7 @@
                     <tbody>
                         @foreach($rows as $row)
                             <tr>
-                                <td>{{ $row[0] }}</td>
+                                <th scope="row">{{ $row[0] }}</th>
                                 @for($i = 1; $i <= 3; $i++)
                                     @php $cell = $row[$i]; @endphp
                                     <td @class(['is-feat' => $i === 2]) data-label="{{ $labels[$i - 1] }}">

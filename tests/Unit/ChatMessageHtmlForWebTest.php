@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Models\ChatMessage;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -13,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  */
 class ChatMessageHtmlForWebTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function renders_simple_telegram_formatting_as_html(): void
     {
         $html = (new ChatMessage(['text' => '📚 <b>Ваши группы</b>']))->htmlForWeb();
@@ -21,7 +22,7 @@ class ChatMessageHtmlForWebTest extends TestCase
         $this->assertStringContainsString('<b>Ваши группы</b>', $html);
     }
 
-    /** @test */
+    #[Test]
     public function escapes_dangerous_markup_and_attributes(): void
     {
         $html = (new ChatMessage(['text' => '<script>alert(1)</script> <a href="javascript:x">x</a>']))->htmlForWeb();
@@ -32,7 +33,7 @@ class ChatMessageHtmlForWebTest extends TestCase
         $this->assertStringContainsString('&lt;script&gt;', $html);
     }
 
-    /** @test */
+    #[Test]
     public function converts_newlines_to_br(): void
     {
         $html = (new ChatMessage(['text' => "строка1\nстрока2"]))->htmlForWeb();
