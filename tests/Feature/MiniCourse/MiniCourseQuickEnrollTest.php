@@ -207,6 +207,46 @@ class MiniCourseQuickEnrollTest extends TestCase
     }
 
     /** @test */
+    public function archived_course_refuses_quick_enroll_and_creates_no_access(): void
+    {
+        $this->course->update(['is_active' => false]);
+
+        $this->get(route('mini-course.quick'))->assertNotFound();
+        $this->post($this->url(), $this->payload())->assertNotFound();
+
+        $this->assertSame(0, User::count());
+        $this->assertSame(0, Payment::count());
+        $this->assertGuest();
+    }
+
+    /** @test */
+    public function archived_course_does_not_consume_an_existing_magic_link(): void
+    {
+        $user = User::factory()->create(['email' => 'anna-old@example.com']);
+        $token = MagicLinkToken::issueFor($user, MiniCourseQuickEnrollController::MAGIC_PURPOSE);
+        $this->course->update(['is_active' => false]);
+
+        $this->get(route('mini-course.quick.magic', $token))->assertNotFound();
+
+        $this->assertGuest();
+        $this->assertSame(0, Payment::count());
+        $this->assertNotNull(MagicLinkToken::findActive($token, MiniCourseQuickEnrollController::MAGIC_PURPOSE));
+    }
+
+    /** @test */
+    public function hidden_active_course_still_accepts_quick_enroll(): void
+    {
+        $this->course->update(['is_visible' => false, 'is_active' => true]);
+
+        $this->post($this->url(), $this->payload())
+            ->assertRedirect(route('student.course', self::SLUG));
+
+        $user = User::where('email', 'anna-new@example.com')->firstOrFail();
+        $this->assertSame('paid', Payment::where('user_id', $user->id)->sole()->status);
+        $this->assertTrue($user->groups()->where('groups.id', $this->group->id)->exists());
+    }
+
+    /** @test */
     public function missing_consent_or_name_is_a_validation_error(): void
     {
         $this->post($this->url(), $this->payload(['pd_consent' => null]))->assertSessionHasErrors('pd_consent');
