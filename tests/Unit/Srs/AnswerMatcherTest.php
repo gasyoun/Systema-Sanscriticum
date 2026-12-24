@@ -19,6 +19,39 @@ class AnswerMatcherTest extends TestCase
         $this->assertSame($grade, (new AnswerMatcher)->match($card, $typed));
     }
 
+    public function test_imported_alternatives_are_complete_answers(): void
+    {
+        $card = new SrsCard(['fields' => [
+            'translation' => 'царь',
+            'alt_answers' => ['правитель', 'вождь, глава'],
+        ]]);
+        $matcher = new AnswerMatcher;
+        $this->assertSame(AnswerMatcher::EXACT, $matcher->match($card, 'правитель'));
+        $this->assertSame(AnswerMatcher::EXACT, $matcher->match($card, 'вождь, глава'));
+        $this->assertSame(AnswerMatcher::MISS, $matcher->match($card, 'вождь'));
+        $this->assertSame(AnswerMatcher::MISS, $matcher->match($card, 'Array'));
+    }
+
+    public function test_exact_alternative_outranks_a_soft_match_on_the_primary_answer(): void
+    {
+        $matcher = new AnswerMatcher;
+        $typed = 'дхарму';
+        $fields = ['translation' => 'дхарма'];
+
+        $this->assertSame(AnswerMatcher::SOFT, $matcher->match(new SrsCard(['fields' => $fields]), $typed));
+
+        $fields['alt_answers'] = [$typed];
+        $this->assertSame(AnswerMatcher::EXACT, $matcher->match(new SrsCard(['fields' => $fields]), $typed));
+    }
+
+    public function test_legacy_alternatives_still_split_on_delimiters(): void
+    {
+        $card = new SrsCard(['fields' => ['translation' => 'царь', 'alts' => 'правитель; монарх|государь, владыка']]);
+        foreach (['правитель', 'монарх', 'государь', 'владыка'] as $answer) {
+            $this->assertSame(AnswerMatcher::EXACT, (new AnswerMatcher)->match($card, $answer));
+        }
+    }
+
     public static function answers(): array
     {
         return [
