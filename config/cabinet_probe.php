@@ -171,6 +171,19 @@ return [
     'homework_probe_course_slug' => (string) env('CABINET_PROBE_HOMEWORK_COURSE', ''),
     'homework_probe_lesson_id' => (int) env('CABINET_PROBE_HOMEWORK_LESSON_ID', 0),
 
+    /*
+     | H6201: rendered-DOM чек страницы student lesson (инцидент 23–24-12:
+     | raw `"` внутри x-data портил HTML, Alpine не маунтился, а HTTP-200
+     | smoke оставался зелёным). Проба парсит отданный HTML как браузер:
+     | x-data контейнера урока должен содержать полное начальное состояние
+     | (seekTo(sec), resumePlayback()), видимый текст — не утечь JS.
+     | Урок пробы: пин ниже, иначе homework-факстура, иначе доступный
+     | smoke-студенту is_free-урок («free lesson page» из постановки).
+     | Невооружённый чек — warn + coverage_partial, не красный кабинет.
+     */
+    'check_lesson_rendered_dom' => (bool) env('CABINET_PROBE_CHECK_LESSON_RENDERED', true),
+    'lesson_rendered_probe_lesson_id' => (int) env('CABINET_PROBE_LESSON_ID', 0),
+
     'check_deploy_drift' => (bool) env('CABINET_PROBE_CHECK_DEPLOY_DRIFT', true),
     'deploy_drift_fetch_max_age_minutes' => (int) env('CABINET_PROBE_DEPLOY_DRIFT_FETCH_MAX_AGE', 90),
     'deploy_drift_behind_max_age_minutes' => (int) env('CABINET_PROBE_DEPLOY_DRIFT_BEHIND_MAX_AGE', 60),
