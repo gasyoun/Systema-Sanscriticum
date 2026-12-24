@@ -129,7 +129,7 @@
                     <div wire:key="card-{{ $card->id }}" class="px-5 py-3 border-b border-gray-50 flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <div class="font-bold text-gray-900 truncate">
-                                {{ $f['devanagari'] ?? '' }}
+                                {{ blank($f['devanagari'] ?? null) && blank($f['iast'] ?? null) ? ($f['cyrillic'] ?? '') : ($f['devanagari'] ?? '') }}
                                 @if(!empty($f['iast']))
                                     <span class="text-gray-500 font-medium">{{ $f['iast'] }}</span>
                                 @endif

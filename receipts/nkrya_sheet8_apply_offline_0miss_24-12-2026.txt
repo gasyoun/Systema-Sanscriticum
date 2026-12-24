@@ -1,0 +1,22 @@
+# nkrya_gloss_lint sheet-8 apply receipt — 24-12-2026 (H9275 post-vote; MG ruled 2/0/0 in chat 23-12-2026; laṅgh card on agent discretion)
+# command: NKRYA_CLIENT_SRC=SanskritLexicography/RussianTranslation/src python3 scripts/nkrya_gloss_lint.py lemmas roots
+# fixture: database/seeders/data/roots_frequency_ru.tsv rebuilt from the merged sibling (WhitneyRoots PR #128,
+#   merged 24-12-2026T04:15:05Z) — 570 rows stable, exactly the 2 approved gloss_ru changes (rank 262 carv,
+#   rank 390 laṅgh), all other rows byte-identical; kosha/roots_frequency.json untouched since H950
+#   (the sheet-7 re-vendor verification of 22-12-2026 still binds; kosha origin/main unchanged)
+# phase 1+2 — no live pass needed: the concordance keys for the newly-rare glosses («жевать», «перепрыгивать»)
+#   were already cached at card time by the H9275 gen (cache 1103→1105); cached_keys 1105, live_lookups 0
+# phase 3 — final offline regen: offline_misses 0; http_429_backoffs 0; band_queue header-only (untouched);
+#   lemmas TSV untouched (byte-identical to pre-apply origin/main)
+# post-regen delta (git diff, sheet-8 apply 24-12-2026):
+#   database/seeders/data/roots_frequency_ru.tsv   2 rows (rank 262 carv «Посыпание порошком»→«жевать»;
+#                                                  rank 390 laṅgh «поглощаться»→«перепрыгивать»)
+#   resources/data/nkrya_lint/roots_gloss_lint.tsv 2 rows (262 carv flag phrase,rare→ok, band 1→3, «жевать» V:3:16.28;
+#                                                  390 laṅgh flag rare→soft_rare, band 1→2, «перепрыгивать» V:2:2.44)
+#   resources/data/nkrya_lint/nkrya_evidence_cache.tsv unchanged (1105 keys — cached at card time)
+#   resources/data/nkrya_lint/band_queue.tsv unchanged (header-only)
+# selftest: nkrya_gloss_lint selftest OK (28 checks, offline)
+# decisions: review/systema-sanscriticum-nkrya-gloss-lint_rare-swaps8_23-12-2026_decisions.json
+#   (PR #5988, merged 23-12-2026T20:26Z)
+# upstream: WhitneyRoots PR #128 (2 gloss_ru_1 rows, merged 24-12-2026T04:15Z; sheet-7 precedent #126)
+# strict-rare tail closes — the NKRYa gloss-lint конвейер passes to maintenance (11 stay-skips remain MG's call)
