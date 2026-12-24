@@ -143,9 +143,13 @@ class MarathonKonsultaciyaScrollyTest extends TestCase
     private function scrollyBlockText(TestResponse $response): string
     {
         $dom = new \DOMDocument;
-        libxml_use_internal_errors(true);
-        $dom->loadHTML('<?xml encoding="utf-8" ?>'.(string) $response->getContent());
-        libxml_clear_errors();
+        $previousErrorMode = libxml_use_internal_errors(true);
+        try {
+            $dom->loadHTML('<?xml encoding="utf-8" ?>'.(string) $response->getContent());
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousErrorMode);
+        }
 
         $section = (new \DOMXPath($dom))->query('//section[@id="scrolly-konsultaciya"]')->item(0);
 
