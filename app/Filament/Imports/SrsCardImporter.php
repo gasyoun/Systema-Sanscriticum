@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Filament\Imports;
 
+use App\Filament\Resources\SrsDeckResource;
 use App\Models\SrsCard;
+use App\Models\SrsDeck;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
@@ -75,6 +77,10 @@ class SrsCardImporter extends Importer
 
     public function resolveRecord(): ?SrsCard
     {
+        if (! $this->actorMayWriteDeck((int) ($this->data['deck_id'] ?? 0))) {
+            return null;
+        }
+
         $card = new SrsCard;
         $card->fields = [
             'devanagari' => '',
@@ -85,6 +91,46 @@ class SrsCardImporter extends Importer
         $card->direction = 'front_back';
 
         return $card;
+    }
+
+    /**
+     * Импорт пишет карточку в колоду. Личная колода студента закрыта
+     * для преподавателя: кабинет уже отдаёт её только владельцу.
+     */
+    private function actorMayWriteDeck(int $deckId): bool
+    {
+        if ($deckId < 1 || ! SrsDeckResource::canAuthor()) {
+            return false;
+        }
+
+        $user = auth()->user();
+        if ($user?->isAdminLike() || $user?->is_admin) {
+            return true;
+        }
+
+        $deck = SrsDeck::query()->with('lesson.course')->find($deckId);
+        if ($deck === null || ! $user?->isTeacher()) {
+            return false;
+        }
+
+        if (in_array($deck->visibility, ['system', 'public'], true)) {
+            return true;
+        }
+
+        if ((int) $deck->user_id === (int) $user->id) {
+            return true;
+        }
+
+        // Чужая личная колода, в том числе сохранённая студентом.
+        if ($deck->user_id !== null) {
+            return false;
+        }
+
+        if ($deck->lesson_id === null) {
+            return true;
+        }
+
+        return $deck->lesson?->course?->isTaughtBy($user->teacher_id) === true;
     }
 
     public static function getCompletedNotificationBody(Import $import): string

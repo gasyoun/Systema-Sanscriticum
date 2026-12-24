@@ -8,6 +8,7 @@ use App\Filament\Imports\SrsCardImporter;
 use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
+use App\Models\User;
 use Filament\Actions\Imports\Models\Import;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,14 @@ use Tests\TestCase;
 class SrsCsvDirectionImportTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['srs.enabled' => true]);
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_admin' => true]));
+    }
 
     private function deck(): SrsDeck
     {
