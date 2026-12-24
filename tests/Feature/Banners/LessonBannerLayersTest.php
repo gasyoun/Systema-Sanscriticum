@@ -25,6 +25,9 @@ class LessonBannerLayersTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var list<string> */
+    private array $fixturePaths = [];
+
     private const BG = [240, 210, 140];     // бежевая плашка
 
     private const BADGE = [130, 7, 20];      // бордовый кружок
@@ -35,6 +38,17 @@ class LessonBannerLayersTest extends TestCase
 
         Storage::fake('public');
         config(['lesson_banners.fonts_dir' => storage_path('framework/testing/no-fonts-here')]);
+    }
+
+    protected function tearDown(): void
+    {
+        try {
+            foreach ($this->fixturePaths as $path) {
+                @unlink($path);
+            }
+        } finally {
+            parent::tearDown();
+        }
     }
 
     public function test_badge_draws_a_filled_circle_with_knocked_out_digits(): void
@@ -282,11 +296,13 @@ class LessonBannerLayersTest extends TestCase
 
     private function upload(\GdImage $image): UploadedFile
     {
-        $path = tempnam(sys_get_temp_dir(), 'lb').'.png';
+        $path = tempnam(sys_get_temp_dir(), 'lb');
+        $this->assertIsString($path);
+        $this->fixturePaths[] = $path;
         imagesavealpha($image, true);
         imagepng($image, $path);
 
-        return new UploadedFile($path, basename($path), 'image/png', null, true);
+        return new UploadedFile($path, basename($path).'.png', 'image/png', null, true);
     }
 
     private function course(): Course

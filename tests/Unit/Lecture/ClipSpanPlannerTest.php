@@ -50,6 +50,11 @@ class ClipSpanPlannerTest extends TestCase
             $this->assertGreaterThan($span['start_seconds'], $span['end_seconds']);
             $this->assertStringContainsString('Тема', $span['title']);
         }
+
+        $this->assertSame(
+            [[0, 100], [140, 150]],
+            array_map(static fn (array $span): array => [$span['start_seconds'], $span['end_seconds']], $spans),
+        );
     }
 
     public function test_empty_transcript_yields_no_spans(): void
