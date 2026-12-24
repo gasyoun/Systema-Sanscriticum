@@ -26,6 +26,7 @@
 
         @php
             $dayNames = ['MO' => 'Понедельник', 'TU' => 'Вторник', 'WE' => 'Среда', 'TH' => 'Четверг', 'FR' => 'Пятница', 'SA' => 'Суббота', 'SU' => 'Воскресенье'];
+            $shortDayNames = ['MO' => 'Пн', 'TU' => 'Вт', 'WE' => 'Ср', 'TH' => 'Чт', 'FR' => 'Пт', 'SA' => 'Сб', 'SU' => 'Вс'];
         @endphp
         <div class="space-y-2">
             @foreach (\App\Models\StudentAvailabilityWindow::WEEKDAYS as $day)
@@ -40,7 +41,7 @@
                             <input type="checkbox" name="days[{{ $day }}][{{ $slot }}][enabled]" aria-label="{{ $slotLabel }}: Включить интервал" value="1"
                                    class="rounded border-gray-300 text-brand"
                                    @checked(old('days') !== null ? in_array(old('days.'.$day.'.'.$slot.'.enabled'), [true, 1, '1'], true) : $row !== null)>
-                            <span class="font-bold text-sm text-gray-800">{{ $slot === 0 ? $day : '' }}</span>
+                            <span class="font-bold text-sm text-gray-800">{{ $slot === 0 ? $shortDayNames[$day] : '' }}</span>
                         </label>
                         <input type="time" name="days[{{ $day }}][{{ $slot }}][start]" aria-label="{{ $slotLabel }}: Начало"
                                value="{{ old('days.'.$day.'.'.$slot.'.start', $row?->start_time ?? '09:00') }}"

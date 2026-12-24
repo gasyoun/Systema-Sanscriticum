@@ -98,7 +98,7 @@
                  :class="isRead(id) ? 'bg-white hover:bg-gray-50/50' : 'bg-[#FFF9F5] hover:bg-[#FFF4EC]'">
                 
                 {{-- Кликабельная шапка сообщения --}}
-                <button @click="markRead(id); expanded = !expanded" class="w-full flex items-start sm:items-center gap-4 sm:gap-6 p-6 sm:px-8 sm:py-7 text-left focus:outline-none group">
+                <button @click="markRead(id); expanded = !expanded" class="w-full flex items-start sm:items-center gap-4 sm:gap-6 p-6 sm:px-8 sm:py-7 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-sky-700 group">
                     
                     {{-- Индикатор непрочитанного (Красная точка) --}}
                     <div class="shrink-0 pt-1.5 sm:pt-0 w-3 flex justify-center">
