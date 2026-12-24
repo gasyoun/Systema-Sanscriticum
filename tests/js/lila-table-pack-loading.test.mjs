@@ -41,5 +41,9 @@ for (const [pack, count] of [['masc-i-nominative', 9], ['verb-conjugation-grid',
         assert.equal(result.nodes['exercise-load-retry'].hidden, true);
         const cfg = result.mounted;
         assert.equal((cfg.cells.length - cfg.fixedRows) * (cfg.cells[0].length - cfg.fixedCols), count);
+        assert.ok(cfg.cells.every(row => row.length === cfg.cells[0].length), 'table rows must be rectangular');
+        const answers = cfg.cells.slice(cfg.fixedRows).flatMap(row => row.slice(cfg.fixedCols));
+        assert.equal(answers.filter(value => typeof value === 'string' && value.trim() !== '').length, count,
+            'every fillable cell needs a nonempty answer card');
     });
 }
