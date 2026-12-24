@@ -96,6 +96,9 @@ class ImportPasswordGateTest extends TestCase
             'Импорт Два,import-two-gate@example.test',
         ]));
 
+        $admin = User::factory()->create(['role' => 'admin', 'is_admin' => true]);
+        $this->actingAs($admin);
+
         $imported = (new ListUsers)->importFromCsv([
             'csv_file' => 'imports/password-gate.csv',
             'group_id' => null,
