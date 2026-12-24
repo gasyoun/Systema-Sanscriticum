@@ -141,6 +141,10 @@ def ru_for_entry(paras, i0):
     """The RU tātparyam of the entry opening at i0 (post-entry note lines included)."""
     end = entry_end(paras, i0)
     notes_end = min(end + 8, len(paras))
+    for k in range(end, notes_end):
+        if re.match(r"^मूलम्", paras[k]):
+            notes_end = k
+            break
     start = None
     for k in range(i0, end):
         if re.match(r"^तात्पर्यम्", paras[k]):

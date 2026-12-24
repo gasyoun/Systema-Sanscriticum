@@ -88,7 +88,14 @@ class DictionaryWord extends Model
      */
     public function headword(): string
     {
-        return trim((string) ($this->iast ?: $this->devanagari ?: $this->cyrillic ?: $this->slug));
+        foreach ([$this->iast, $this->devanagari, $this->cyrillic, $this->slug] as $candidate) {
+            $candidate = trim((string) $candidate);
+            if ($candidate !== '') {
+                return $candidate;
+            }
+        }
+
+        return '';
     }
 
     /**
