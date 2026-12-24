@@ -169,6 +169,7 @@ class PublicDiskGatingTest extends TestCase
     {
         Storage::disk('public')->put('transcripts/lesson-1.json', '{}');
         Storage::disk('public')->put('lesson-materials/a.pdf', 'A');
+        Storage::disk('public')->put('lesson_materials/12/handout.txt', 'hindi');
         Storage::disk('public')->put('lectures/published.html', '<p>keep</p>'); // не наш префикс
 
         // Dry-run: ничего не меняет.
@@ -180,8 +181,10 @@ class PublicDiskGatingTest extends TestCase
 
         Storage::disk('local')->assertExists('transcripts/lesson-1.json');
         Storage::disk('local')->assertExists('lesson-materials/a.pdf');
+        Storage::disk('local')->assertExists('lesson_materials/12/handout.txt');
         Storage::disk('public')->assertMissing('transcripts/lesson-1.json');
         Storage::disk('public')->assertMissing('lesson-materials/a.pdf');
+        Storage::disk('public')->assertMissing('lesson_materials/12/handout.txt');
         // Чужие префиксы команда не трогает.
         Storage::disk('public')->assertExists('lectures/published.html');
 
