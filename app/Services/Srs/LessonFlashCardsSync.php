@@ -129,6 +129,10 @@ class LessonFlashCardsSync
         if (is_array($entry)) {
             foreach ([['front', 'back'], ['question', 'answer'], ['term', 'definition']] as [$fKey, $bKey]) {
                 if (array_key_exists($fKey, $entry)) {
+                    if (is_array($entry[$fKey]) || is_array($entry[$bKey] ?? null)) {
+                        break;
+                    }
+
                     $front = trim((string) $entry[$fKey]);
                     $back = isset($entry[$bKey]) ? trim((string) $entry[$bKey]) : null;
 
@@ -136,7 +140,7 @@ class LessonFlashCardsSync
                 }
             }
 
-            if (array_is_list($entry) && $entry !== []) {
+            if (array_is_list($entry) && $entry !== [] && ! is_array($entry[0]) && ! is_array($entry[1] ?? null)) {
                 $front = trim((string) $entry[0]);
                 $back = isset($entry[1]) ? trim((string) $entry[1]) : null;
 
