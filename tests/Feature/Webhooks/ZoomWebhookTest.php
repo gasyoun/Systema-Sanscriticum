@@ -18,8 +18,6 @@ class ZoomWebhookTest extends TestCase
 
     private const SECRET = 'whsec-123';
 
-    private const TS = '1700000000';
-
     private function postZoom(array $payload, ?string $secret = self::SECRET, bool $sign = true): TestResponse
     {
         config(['services.zoom.webhook_secret' => $secret]);
@@ -28,8 +26,9 @@ class ZoomWebhookTest extends TestCase
         $headers = ['Content-Type' => 'application/json', 'Accept' => 'application/json'];
 
         if ($sign && $secret) {
-            $headers['x-zm-request-timestamp'] = self::TS;
-            $headers['x-zm-signature'] = 'v0='.hash_hmac('sha256', 'v0:'.self::TS.':'.$body, $secret);
+            $timestamp = $this->zoomTimestamp();
+            $headers['x-zm-request-timestamp'] = $timestamp;
+            $headers['x-zm-signature'] = 'v0='.hash_hmac('sha256', 'v0:'.$timestamp.':'.$body, $secret);
         }
 
         return $this->call('POST', '/api/webhooks/zoom', [], [], [], $this->transformHeadersToServerVars($headers), $body);
@@ -90,14 +89,14 @@ class ZoomWebhookTest extends TestCase
 
         $body = json_encode([
             'event' => 'endpoint.url_validation',
-            'payload' => ['plainToken' => 'v0:'.self::TS.':{"event":"meeting.participant_joined"}'],
+            'payload' => ['plainToken' => 'v0:'.$this->zoomTimestamp().':{"event":"meeting.participant_joined"}'],
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         $this->call('POST', '/api/webhooks/zoom', [], [], [], $this->transformHeadersToServerVars([
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
-            'x-zm-request-timestamp' => self::TS,
-            'x-zm-signature' => 'v0='.hash_hmac('sha256', 'v0:'.self::TS.':'.$body, 'attacker-guess'),
+            'x-zm-request-timestamp' => $this->zoomTimestamp(),
+            'x-zm-signature' => 'v0='.hash_hmac('sha256', 'v0:'.$this->zoomTimestamp().':'.$body, 'attacker-guess'),
         ]), $body)->assertStatus(403)
             ->assertJsonMissing(['encryptedToken']);
     }
@@ -119,7 +118,7 @@ class ZoomWebhookTest extends TestCase
         $this->call('POST', '/api/webhooks/zoom', [], [], [], $this->transformHeadersToServerVars([
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
-            'x-zm-request-timestamp' => self::TS,
+            'x-zm-request-timestamp' => $this->zoomTimestamp(),
             'x-zm-signature' => 'v0=deadbeef',
         ]), $body)->assertStatus(403);
     }
@@ -161,14 +160,29 @@ class ZoomWebhookTest extends TestCase
         $oldHeaders = [
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
-            'x-zm-request-timestamp' => self::TS,
-            'x-zm-signature' => 'v0='.hash_hmac('sha256', 'v0:'.self::TS.':'.$body, 'old-secret'),
+            'x-zm-request-timestamp' => $this->zoomTimestamp(),
+            'x-zm-signature' => 'v0='.hash_hmac('sha256', 'v0:'.$this->zoomTimestamp().':'.$body, 'old-secret'),
         ];
 
         $this->call('POST', '/api/webhooks/zoom', [], [], [], $this->transformHeadersToServerVars($oldHeaders), $body)
             ->assertStatus(403);
 
         $this->postZoom($payload, secret: 'new-secret')->assertOk();
+    }
+
+    /** @test */
+    public function stale_signed_timestamp_is_rejected(): void
+    {
+        config(['services.zoom.webhook_secret' => self::SECRET]);
+        $body = json_encode($this->participantPayload(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $timestamp = (string) (time() - 301);
+
+        $this->call('POST', '/api/webhooks/zoom', [], [], [], $this->transformHeadersToServerVars([
+            'Content-Type' => 'application/json',
+            'Accept' => 'application/json',
+            'x-zm-request-timestamp' => $timestamp,
+            'x-zm-signature' => 'v0='.hash_hmac('sha256', 'v0:'.$timestamp.':'.$body, self::SECRET),
+        ]), $body)->assertStatus(403);
     }
 
     /** @test */
@@ -195,5 +209,10 @@ class ZoomWebhookTest extends TestCase
         $this->postZoom($this->participantPayload('does-not-exist'), secret: 'whsec-zydi')
             ->assertOk()
             ->assertJson(['status' => 'ignored']);
+    }
+
+    private function zoomTimestamp(): string
+    {
+        return (string) now()->timestamp;
     }
 }
