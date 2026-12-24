@@ -8,6 +8,7 @@ use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
 use App\Models\SrsReviewLog;
+use App\Models\SrsReviewState;
 use App\Models\User;
 use App\Services\Srs\Fsrs;
 use App\Services\Srs\Rating;
@@ -15,6 +16,7 @@ use App\Services\Srs\ReviewService;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -93,6 +95,38 @@ class SrsStatsTest extends TestCase
         $response->assertOk();
         $response->assertSee($deck->name);
         $response->assertSee('meaning 1'); // the wrong answer surfaces in the error list
+    }
+
+    public function test_progress_does_not_show_a_full_bar_before_all_cards_are_reviewed(): void
+    {
+        $user = User::factory()->create();
+        $deck = $this->makeDeck(200);
+        $cards = $deck->cards()->orderBy('id')->get();
+
+        $this->actingAs($user);
+        $empty = $this->get(route('student.srs.stats'))->assertOk();
+        $this->assertSame(0, $empty->viewData('stats')->first()['progress_pct']);
+
+        foreach ($cards->take(199) as $card) {
+            SrsReviewState::create(['user_id' => $user->id, 'card_id' => $card->id]);
+        }
+
+        foreach ([199 => 99, 200 => 100] as $reviewed => $percentage) {
+            if ($reviewed === 200) {
+                SrsReviewState::create(['user_id' => $user->id, 'card_id' => $cards->last()->id]);
+            }
+            $response = $this->get(route('student.srs.stats'))->assertOk();
+            $stats = $response->viewData('stats')->first();
+            $this->assertSame($reviewed, $stats['reviewed_cards']);
+            $this->assertSame(200, $stats['total_cards']);
+            $this->assertSame($percentage, $stats['progress_pct']);
+            $crawler = new Crawler($response->getContent());
+            $bar = $crawler->filter('[role="progressbar"][aria-label="Прогресс колоды Test deck"]');
+            $this->assertCount(1, $bar);
+            $this->assertSame((string) $reviewed, $bar->attr('aria-valuenow'));
+            $this->assertSame('200', $bar->attr('aria-valuemax'));
+            $this->assertSame('width: '.$percentage.'%', $bar->children('div')->attr('style'));
+        }
     }
 
     public function test_stats_batches_thirty_decks_and_caps_errors_per_deck(): void

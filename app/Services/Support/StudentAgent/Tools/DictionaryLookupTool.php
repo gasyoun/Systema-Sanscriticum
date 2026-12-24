@@ -37,26 +37,18 @@ final class DictionaryLookupTool implements StudentAgentTool
 
         $words = DictionaryWord::query()->with('dictionary');
         $useFulltext = $words->getConnection()->getDriverName() === 'mysql'
-            && mb_strlen($term) >= 3;
+            && mb_strlen($term) >= 3
+            && strpbrk($term, '%_!') === false;
 
-        if ($useFulltext) {
-            $boolean = $this->booleanFulltextTerm($term);
-            if ($boolean !== '') {
-                $words->whereFullText(
-                    ['devanagari', 'iast', 'cyrillic', 'translation'],
-                    $boolean,
-                    ['mode' => 'boolean'],
-                );
-            }
-        }
-
-        if (! $useFulltext || $this->booleanFulltextTerm($term) === '') {
-            $words->where(function ($query) use ($term) {
-                $query->where('devanagari', 'like', '%'.$term.'%')
-                    ->orWhere('iast', 'like', '%'.$term.'%')
-                    ->orWhere('cyrillic', 'like', '%'.$term.'%')
-                    ->orWhere('translation', 'like', '%'.$term.'%');
-            });
+        $boolean = $useFulltext ? $this->booleanFulltextTerm($term) : '';
+        if ($boolean !== '') {
+            $words->whereFullText(
+                ['devanagari', 'iast', 'cyrillic', 'translation'],
+                $boolean,
+                ['mode' => 'boolean'],
+            );
+        } else {
+            $words->whereLiteralSubstring($term);
         }
 
         $hits = $words->limit(self::LIMIT)->get()->map(fn (DictionaryWord $w) => [

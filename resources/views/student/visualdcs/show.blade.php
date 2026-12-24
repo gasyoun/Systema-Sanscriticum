@@ -4,11 +4,16 @@
 @section('header', $item['title'])
 
 @section('content')
+@php
+    $query = request()->query('q');
+    $returnSearch = is_string($query) ? trim($query) : '';
+    $returnPage = filter_var(request()->query('page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]);
+@endphp
 <div class="max-w-3xl mx-auto px-4 sm:px-6 pb-12 overflow-x-hidden">
     <p class="text-sm text-gray-500 mb-4">
         {{-- H2869: оранжевый текст на кремовом фоне — 3.3:1 < AA; темный текст
              с фирменным подчеркиванием сохраняет акцент и проходит аудит. --}}
-        <a href="{{ route('student.visualdcs.index', $surface) }}" class="font-bold text-gray-900 underline decoration-brand decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">← к списку</a>
+        <a href="{{ route('student.visualdcs.index', ['surface' => $surface, 'q' => $returnSearch !== '' ? $returnSearch : null, 'page' => $returnPage !== false ? $returnPage : null]) }}" class="font-bold text-gray-900 underline decoration-brand decoration-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">← к списку</a>
     </p>
 
     @if (session('success'))
@@ -46,7 +51,7 @@
                     <tbody>
                         @foreach(($item['cells'] ?? []) as $cell)
                             <tr class="border-t border-gray-100">
-                                <td class="py-2 pr-3 font-mono text-xs break-all">{{ $cell['cellId'] ?? ($cell['cell'] ?? '') }}</td>
+                                <th scope="row" class="py-2 pr-3 font-mono text-xs break-all text-left font-normal">{{ $cell['cellId'] ?? ($cell['cell'] ?? '') }}</th>
                                 <td class="py-2 break-words">
                                     @forelse(($cell['forms'] ?? []) as $form)
                                         <span class="mr-2">{{ is_array($form) ? ($form[1] ?? '') : $form }}</span>

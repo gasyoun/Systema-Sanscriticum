@@ -12,6 +12,7 @@ use App\Services\Learning\VisualDcsReleaseImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class VisualDcsSurfacesTest extends TestCase
@@ -101,6 +102,27 @@ class VisualDcsSurfacesTest extends TestCase
             ->assertOk()
             ->assertSee('deva')
             ->assertDontSee('indriya');
+    }
+
+    public function test_imported_catalog_distinguishes_empty_search_and_out_of_range_page(): void
+    {
+        config(['features.visualdcs_nominal' => true, 'visualdcs.page_size' => 1]);
+        $this->actingAs($this->paidUser());
+
+        $this->get('/dvaram/visualdcs/nominal?q=zz_fixture_no_match')
+            ->assertOk()
+            ->assertSee('По запросу ничего не найдено')
+            ->assertDontSee('релиз еще не импортирован')
+            ->assertSee('value="zz_fixture_no_match"', false);
+
+        $url = route('student.visualdcs.index', ['surface' => 'nominal', 'page' => 1, 'q' => 'deva']);
+        $response = $this->get('/dvaram/visualdcs/nominal?q=deva&page=99')->assertOk()
+            ->assertSee('На этой странице нет записей')
+            ->assertDontSee('релиз еще не импортирован');
+        $link = (new Crawler($response->getContent()))->selectLink('К первой странице');
+        $this->assertCount(1, $link);
+        $this->assertSame($url, $link->attr('href'));
+        $this->get($url)->assertOk()->assertSee('deva')->assertDontSee('indriya');
     }
 
     public function test_list_summaries_omit_cells(): void

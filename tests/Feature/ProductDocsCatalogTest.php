@@ -9,11 +9,16 @@ use App\Filament\Resources\ProductDocResource;
 use App\Filament\Resources\ProductDocResource\Pages\CreateProductDoc;
 use App\Models\ProductDoc;
 use App\Models\User;
+use App\Support\MarkdownGuide;
 use App\Support\ProductDocSearch;
 use App\Support\Roles;
 use Database\Seeders\ProductDocSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Symfony\Component\DomCrawler\Crawler;
@@ -179,6 +184,41 @@ class ProductDocsCatalogTest extends TestCase
             $hits->contains(fn (array $hit): bool => $hit['doc']->slug === 'homework'
                 || mb_stripos($hit['heading'], 'домашн') !== false),
         );
+    }
+
+    public function test_duplicate_heading_search_links_reach_each_actual_guide_section(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        $this->seedCatalog();
+        $this->panel();
+        $this->actingAs($this->user(Roles::ADMIN));
+
+        $catalog = new Crawler($this->get(DocumentationCatalog::getUrl().'?q='.urlencode('Шаги'))
+            ->assertOk()->getContent());
+        foreach (['student', 'teacher', 'curator'] as $slug) {
+            $book = ProductDoc::query()->where('slug', $slug)->firstOrFail();
+            $guideHtml = $slug === 'student'
+                ? MarkdownGuide::html($book->source_path)
+                : $this->get($book->href())->assertOk()->getContent();
+            $this->assertNotNull($guideHtml);
+
+            $expected = (new Crawler($guideHtml))->filter('h3[id]')->reduce(
+                fn (Crawler $heading): bool => trim($heading->text()) === 'Шаги',
+            )->each(fn (Crawler $heading): string => $book->href().'#'.$heading->attr('id'));
+            $this->assertGreaterThan(1, count($expected), $slug);
+            $this->assertCount(count($expected), array_unique($expected), $slug);
+            $links = $catalog->filter('a[href]')->reduce(
+                fn (Crawler $link): bool => trim($link->text()) === 'Шаги'
+                    && str_starts_with($link->attr('href'), $book->href().'#'),
+            )->each(fn (Crawler $link): string => $link->attr('href'));
+            $this->assertSame($expected, $links, $slug);
+        }
+        Mail::assertNothingSent();
+        Notification::assertNothingSent();
+        Queue::assertNothingPushed();
     }
 
     public function test_source_path_jail_rejects_env(): void

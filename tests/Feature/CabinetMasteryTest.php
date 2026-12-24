@@ -166,6 +166,13 @@ class CabinetMasteryTest extends TestCase
             ->assertOk()
             ->assertSee('Отметьте вариант.');
         $page = new Crawler($response->getContent());
+        $this->assertCount(32, $page->filter('input[type="radio"][required]'));
+        $errorId = 'mastery-error-'.$questions[2]['id'];
+        $fieldset = $page->filter('fieldset[aria-describedby="'.$errorId.'"]');
+        $this->assertCount(1, $fieldset);
+        $this->assertCount(4, $fieldset->filter('input[type="radio"][aria-invalid="true"]'));
+        $this->assertCount(1, $page->filter('[id="'.$errorId.'"]'));
+        $this->assertSame('Отметьте вариант.', $page->filter('[id="'.$errorId.'"]')->text());
         $checked = $page->filter('input[type="radio"][checked]');
         $this->assertCount(2, $checked);
         foreach ($selected as $id => $answer) {

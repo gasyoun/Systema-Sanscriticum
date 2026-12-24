@@ -3,6 +3,7 @@
 
     props:
       favoriteKey  — «c:{course_id}» | «w:{waitlist_slug}`
+      favoriteLabel — необязательное имя курса для стабильной подписи переключателя
       favorited    — начальное состояние (сервер: flag OFF / гость → false)
       size         — 'sm' | 'md' (по умолчанию sm)
 
@@ -24,7 +25,12 @@
             x-on:keydown.enter.prevent="toggle($el)"
             :aria-pressed="String(active)"
             :title="active ? 'Убрать из избранного' : 'В избранное'"
-            :aria-label="active ? 'Убрать из избранного' : 'В избранное'"
+            @isset($favoriteLabel)
+                aria-label="Избранное: {{ $favoriteLabel }}"
+                aria-pressed="{{ $favoriteActive ? 'true' : 'false' }}"
+            @else
+                :aria-label="active ? 'Убрать из избранного' : 'В избранное'"
+            @endisset
             class="favorite-heart inline-flex items-center justify-center transition-colors {{ $heartSize }}"
             :class="active ? 'text-rose-400 hover:text-rose-300' : 'text-slate-500 hover:text-rose-400'">
         <i class="fa-heart" :class="active ? 'fas' : 'far'"></i>

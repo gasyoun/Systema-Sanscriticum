@@ -43,7 +43,7 @@
 
     @foreach($bands as $band)
         <section class="mb-12">
-            <h2 class="text-lg font-bold text-gray-200 mb-1">
+            <h2 id="sandhi-frequency-{{ $band['cutoff'] }}" class="text-lg font-bold text-gray-200 mb-1">
                 @if($band['from'] === 0)
                     Первые {{ count($band['rules']) }} правил: половина всех стыков
                 @else
@@ -51,7 +51,7 @@
                 @endif
             </h2>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left text-gray-300">
+                <table aria-labelledby="sandhi-frequency-{{ $band['cutoff'] }}" class="w-full text-sm text-left text-gray-300">
                     <thead class="text-xs text-gray-500 border-b border-gray-700">
                         <tr>
                             <th class="py-2 pr-3">№</th>
@@ -100,7 +100,7 @@
         @foreach($teachingGroups as $group)
             @php($pr = count($group['rules']))
             @php($prWord = $pr % 10 == 1 && $pr % 100 != 11 ? 'правило' : (in_array($pr % 10, [2, 3, 4]) && ($pr % 100 < 10 || $pr % 100 >= 20) ? 'правила' : 'правил'))
-            <h3 class="text-sm font-semibold text-gray-300 mt-6 mb-2">
+            <h3 id="sandhi-curriculum-{{ $group['lesson'] ?? 'tail' }}" class="text-sm font-semibold text-gray-300 mt-6 mb-2">
                 @if($group['lesson'] !== null)
                     Урок {{ $group['lesson'] }} <span class="text-gray-500 font-normal">({{ $pr }} {{ $prWord }})</span>
                 @else
@@ -108,7 +108,7 @@
                 @endif
             </h3>
             <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left text-gray-300">
+                <table aria-labelledby="sandhi-curriculum-{{ $group['lesson'] ?? 'tail' }}" class="w-full text-sm text-left text-gray-300">
                     <thead class="text-xs text-gray-500 border-b border-gray-700">
                         <tr>
                             <th class="py-2 pr-3">№ в программе</th>

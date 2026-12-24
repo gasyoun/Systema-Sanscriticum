@@ -124,7 +124,7 @@ class MaterialsController extends Controller
         $parts = parse_url($url);
         $host = strtolower($parts['host'] ?? '');
 
-        if (! in_array($host, ['www.youtube.com', 'youtube.com', 'm.youtube.com'], true)
+        if (! in_array($host, ['www.youtube.com', 'youtube.com', 'm.youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com'], true)
             || ! preg_match('~^/embed/([A-Za-z0-9_-]{11})/?$~D', $parts['path'] ?? '', $video)) {
             return $url;
         }

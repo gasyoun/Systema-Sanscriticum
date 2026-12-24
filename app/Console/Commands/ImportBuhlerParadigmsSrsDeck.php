@@ -237,7 +237,10 @@ class ImportBuhlerParadigmsSrsDeck extends Command
      */
     private function splitLemmaAndLabel(string $colB): array
     {
-        $parts = preg_split('/\s+/', $colB, 2);
+        // CSV exports can contain NBSP or narrow NBSP between the IAST
+        // lemma and the case label. Keep the label itself verbatim.
+        $colB = preg_replace('/^\s+|\s+$/u', '', $colB) ?? $colB;
+        $parts = preg_split('/\s+/u', $colB, 2) ?: preg_split('/\s+/', $colB, 2);
         $lemma = $parts[0] ?? $colB;
         $label = $parts[1] ?? '';
 

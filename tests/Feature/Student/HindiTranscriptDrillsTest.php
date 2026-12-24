@@ -15,6 +15,7 @@ use App\Services\HindiTranscriptDrillExtractor;
 use App\Services\HindiTranscriptDrills;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -200,6 +201,49 @@ class HindiTranscriptDrillsTest extends TestCase
             ->get(route('student.programme.hindi'))
             ->assertOk()
             ->assertDontSee('data-testid="hindi-playlist-drills"', false);
+    }
+
+    public function test_malformed_transcript_source_metadata_fails_closed_without_breaking_drill_page(): void
+    {
+        Http::preventStrayRequests();
+        config([
+            'features.hindi_transcript_drills' => true,
+            'features.hindi_youtube_nova3_drills' => false,
+            'features.hindi_attachment_drills' => false,
+        ]);
+        [$user, $course, $lesson] = $this->seedHindiLessonWithFixture();
+        $original = json_decode(
+            (string) Storage::disk('public')->get($lesson->transcript_file),
+            true,
+        );
+
+        $url = route('student.lesson.drills', [$course->slug, $lesson->id]);
+        $drills = app(HindiTranscriptDrills::class);
+
+        // Different fixture paths prevent same-second cache key collisions.
+        foreach ([
+            [HindiTranscriptDrills::SOURCE_YOUTUBE_NOVA3],
+            [HindiTranscriptDrills::SOURCE_YOUTUBE_AUTO],
+            42,
+        ] as $i => $source) {
+            $data = $original;
+            $data['metadata']['source'] = $source;
+            $path = 'transcripts/fixture-invalid-source-'.$i.'.json';
+            Storage::disk('public')->put($path, json_encode($data, JSON_UNESCAPED_UNICODE));
+            $lesson->forceFill(['transcript_file' => $path])->saveQuietly();
+
+            $this->actingAs($user)->get($url)
+                ->assertOk()
+                ->assertDontSee('data-testid="hindi-drill-item"', false);
+            $this->assertSame(['source' => '', 'items' => []], $drills->itemsWithSourceFor($lesson->fresh()));
+            $this->assertSame([], $drills->itemsFor($lesson->fresh(), true));
+        }
+
+        $original['metadata']['source'] = null;
+        $path = 'transcripts/fixture-null-source.json';
+        Storage::disk('public')->put($path, json_encode($original, JSON_UNESCAPED_UNICODE));
+        $lesson->forceFill(['transcript_file' => $path])->saveQuietly();
+        $this->get($url)->assertOk()->assertSee('data-testid="hindi-drill-item"', false);
     }
 
     public function test_youtube_auto_ru_orig_source_yields_no_drills(): void

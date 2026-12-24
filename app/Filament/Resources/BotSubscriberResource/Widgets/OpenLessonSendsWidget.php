@@ -30,6 +30,7 @@ class OpenLessonSendsWidget extends TableWidget
         return $table
             ->query(
                 Schedule::query()
+                    ->select('schedules.id', 'schedules.title', 'schedules.start')
                     ->where('bot_card_enabled', true)
                     ->withCount([
                         'openLessonCardSends as announce_count' => $delivered(OpenLessonCardSend::STAGE_ANNOUNCE),

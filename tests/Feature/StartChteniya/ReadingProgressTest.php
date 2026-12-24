@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Feature\StartChteniya;
 
+use App\Filament\Pages\StartChteniyaStalledLemmas;
 use App\Models\ActivityEvent;
 use App\Models\Course;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\StartChteniyaProgress;
+use App\Support\Roles;
 use App\Support\StartChteniyaSrsDeck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -64,7 +69,7 @@ class ReadingProgressTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function opening_a_word_logs_a_lookup_event_once_per_position(): void
     {
         $this->enableBothGates();
@@ -83,7 +88,7 @@ class ReadingProgressTest extends TestCase
             ->count());
     }
 
-    /** @test */
+    #[Test]
     public function lookup_requires_entitlement_and_positions(): void
     {
         $this->enableBothGates();
@@ -98,7 +103,7 @@ class ReadingProgressTest extends TestCase
             ->assertSessionHasErrors(['sentence', 'token']);
     }
 
-    /** @test */
+    #[Test]
     public function lookup_percent_reflects_distinct_lemmas_looked_up(): void
     {
         $this->enableBothGates();
@@ -209,7 +214,7 @@ class ReadingProgressTest extends TestCase
         $this->assertSame(100, StartChteniyaProgress::lookupPercentFor($user, $pack));
     }
 
-    /** @test */
+    #[Test]
     public function unique_lemma_count_reflects_the_cohort_srs_deck(): void
     {
         $this->enableBothGates();
@@ -228,7 +233,7 @@ class ReadingProgressTest extends TestCase
             ->assertSeeText('1 лемма');
     }
 
-    /** @test */
+    #[Test]
     public function top_stalled_lemmas_ranks_lookups_that_never_converted(): void
     {
         $this->enableBothGates();
@@ -255,7 +260,49 @@ class ReadingProgressTest extends TestCase
         $this->assertSame(3, $top['stalled_score']); // 4 lookups - 1 converted student
     }
 
-    /** @test */
+    public function test_stalled_lemma_report_reads_only_required_fields_across_chunks(): void
+    {
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+        $events = [];
+        foreach (range(1, 1001) as $i) {
+            $events[] = [
+                'user_id' => $i % 2 === 0 ? $first->id : $second->id,
+                'event_type' => ActivityEvent::TYPE_READING_TOKEN_LOOKUP,
+                'event_data' => json_encode(['pack' => 'synthetic-pack', 'lemma_slp1' => $i <= 600 ? 'rAma' : 'deva']),
+                'created_at' => now(),
+            ];
+        }
+        foreach (array_chunk($events, 100) as $chunk) {
+            DB::table('activity_events')->insert($chunk);
+        }
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $response = $this->get(StartChteniyaStalledLemmas::getUrl(panel: 'admin'))->assertOk();
+            $queries = DB::getQueryLog();
+        } finally {
+            DB::disableQueryLog();
+        }
+        $reads = array_filter($queries, fn (array $query): bool => str_contains($query['query'], 'activity_events')
+            && in_array(ActivityEvent::TYPE_READING_TOKEN_LOOKUP, $query['bindings'], true));
+        $this->assertCount(2, $reads);
+        foreach ($reads as $query) {
+            $sql = strtolower(str_replace(['"', chr(96)], '', $query['query']));
+            $this->assertStringStartsWith('select id, user_id, event_data from activity_events', $sql);
+        }
+
+        $crawler = new Crawler($response->getContent());
+        $rows = $crawler->filter('table tbody tr')->each(fn ($row): array => $row->filter('td')->each(fn ($cell): string => $cell->text()));
+        $this->assertSame([
+            ['rAma', 'synthetic-pack', '600', '2', '0'],
+            ['deva', 'synthetic-pack', '401', '2', '0'],
+        ], $rows);
+    }
+
+    #[Test]
     public function the_srs_deck_slug_matches_what_stalled_lemmas_queries(): void
     {
         // Guards the raw srs_decks subquery in StartChteniyaProgress::topStalledLemmas

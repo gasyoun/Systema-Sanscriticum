@@ -44,15 +44,23 @@ final class TeachingGlossaryController extends Controller
         $terms = TeachingGlossaryTerm::query()
             ->when($query !== '', function ($builder) use ($query): void {
                 $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $query).'%';
-                $builder->where(function ($inner) use ($like): void {
+                // SLP1 uses case to distinguish phonemes; other query formats
+                // keep their existing LIKE patterns on all three fields.
+                $plainSlp1 = preg_match('/\A[a-zA-Z]+\z/', $query) === 1;
+                $builder->where(function ($inner) use ($like, $plainSlp1): void {
                     $inner->where('cyrillic_form', 'like', $like)
                         ->orWhere('ru_gloss', 'like', $like)
-                        ->orWhere('lemma_slp1', 'like', $like);
+                        ->orWhereLike('lemma_slp1', $like, caseSensitive: $plainSlp1);
                 });
             })
             ->orderByDesc('corpus_freq')
-            ->limit(self::TERM_LIMIT)
+            ->limit(self::TERM_LIMIT + 1)
             ->get();
+
+        $hasMoreTerms = $terms->count() > self::TERM_LIMIT;
+        if ($hasMoreTerms) {
+            $terms->pop();
+        }
 
         $courses = TeachingGlossaryCourse::query()->orderByDesc('n_headwords')->get();
 
@@ -63,6 +71,7 @@ final class TeachingGlossaryController extends Controller
 
         return view('teaching-glossary.index', [
             'terms' => $terms,
+            'hasMoreTerms' => $hasMoreTerms,
             'courses' => $courses,
             'query' => $query,
             'activeCourse' => $inCourses,

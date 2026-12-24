@@ -29,6 +29,46 @@ class ExerciseValidatorSamplerTest extends TestCase
 
     }
 
+    public function test_whitespace_only_answers_are_invalid_after_unicode_normalization(): void
+    {
+        $v = new ExerciseValidator;
+        $blank = "\u{00A0}\u{202F}\u{2003}";
+        $payload = [
+            'id' => 'ex:grammar-lab:synthetic-answer',
+            'topic_id' => 'subject:grammar-lab:synthetic-topic',
+            'risk_class' => 'deterministic',
+            'prompt_ru' => 'Синтетический вопрос?',
+            'answer' => $blank,
+            'answer_normalized' => $blank,
+            'source_ids' => ['synthetic-source'],
+        ];
+        $this->assertSame('', $v->normalize($blank));
+        $this->assertContains('answer', $v->errors($payload, false));
+        $this->assertContains('answer_normalized', $v->errors($payload, false));
+        $this->assertSame([], $v->errors(array_replace($payload, [
+            'answer' => "\u{00A0}GUN\u{0323}A\u{202F}",
+            'answer_normalized' => 'guṇa',
+        ]), false));
+        $this->assertSame([], $v->errors(array_replace($payload, [
+            'answer' => ' 0 ',
+            'answer_normalized' => '0',
+        ]), false));
+    }
+
+    public function test_empty_expected_answer_cannot_match_an_empty_submission(): void
+    {
+        $v = new ExerciseValidator;
+        foreach (['', "\u{00A0}\u{202F}", "\t\n"] as $blank) {
+            $this->assertFalse($v->answersMatch(['answer' => $blank], $blank));
+            $this->assertFalse($v->answersMatch(['answer' => 'guṇa', 'answer_normalized' => $blank], $blank));
+        }
+        $this->assertFalse($v->answersMatch([], ''));
+        $this->assertFalse($v->answersMatch(['answer' => 'guṇa'], "\u{00A0}"));
+        $this->assertTrue($v->answersMatch(['answer' => 'guṇa'], "\u{202F}GUN\u{0323}A\u{00A0}"));
+        $this->assertTrue($v->answersMatch(['answer' => 'धर्मः'], "\u{202F}धर्मः\u{00A0}"));
+        $this->assertTrue($v->answersMatch(['answer' => '0'], ' 0 '));
+    }
+
     public function test_rejects_duplicate_distractors_and_missing_sources(): void
     {
         $v = new ExerciseValidator;

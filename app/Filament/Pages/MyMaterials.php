@@ -69,7 +69,7 @@ class MyMaterials extends Page implements HasTable
             ->query($this->coursesQuery())
             ->defaultSort('title')
             ->columns([
-                TextColumn::make('title')->label('Курс')->searchable()->wrap()->limit(70),
+                TextColumn::make('title')->label('Курс')->searchable()->wrap(),
 
                 BadgeColumn::make('submission_status')->label('Статус заявки')
                     ->getStateUsing(fn (Course $record): string => self::submissionForDisplay($record)?->statusLabel() ?? 'Не подано')

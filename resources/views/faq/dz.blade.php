@@ -2,13 +2,15 @@
 
 @section('title', 'Как сдавать домашние задания — FAQ')
 @section('meta_description', 'Инструкция для учеников ОРС: где сдавать ДЗ в кабинете, лимиты файлов, статусы, как исправить ошибочный файл.')
+@section('og_title', 'Как сдавать домашние задания — FAQ')
+@section('og_description', 'Инструкция для учеников ОРС: где сдавать ДЗ в кабинете, лимиты файлов, статусы, как исправить ошибочный файл.')
 
 @push('head')
     <meta name="robots" content="index, follow">
 @endpush
 
 @section('content')
-<div class="container mx-auto px-4 max-w-3xl py-10 md:py-14 font-nunito">
+<main class="container mx-auto px-4 max-w-3xl py-10 md:py-14 font-nunito">
 
     <nav class="mb-6 text-sm text-gray-500">
         <a href="{{ url('/') }}" class="hover:text-brand transition-colors">Главная</a>
@@ -65,9 +67,9 @@
         </figure>
     </div>
     <figure class="mb-3">
-        <video src="{{ asset('images/faq/dz-example-phone.mp4') }}" controls playsinline preload="none"
+        <video src="{{ asset('images/faq/dz-example-phone.mp4') }}" controls playsinline preload="none" aria-labelledby="homework-demo-video-caption"
                class="w-full max-w-[300px] mx-auto rounded-2xl border border-gray-200 shadow-sm"></video>
-        <figcaption class="text-sm text-gray-500 mt-2 text-center">
+        <figcaption id="homework-demo-video-caption" class="text-sm text-gray-500 mt-2 text-center">
             Видео: заполняем форму с телефона
         </figcaption>
     </figure>
@@ -154,5 +156,5 @@
             <i class="fas fa-arrow-right text-xs"></i>
         </a>
     </p>
-</div>
+</main>
 @endsection

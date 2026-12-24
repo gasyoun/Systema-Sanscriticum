@@ -80,6 +80,33 @@ class FavoritesByDirectionChartTest extends TestCase
         $this->assertSame(['Учебное направление 1' => 1], $this->buckets());
     }
 
+    public function test_duplicate_direction_labels_and_reserved_label_do_not_drop_hearts(): void
+    {
+        $owner = User::factory()->create();
+        foreach ([
+            ['Дубликат', 'fixture-first', 3],
+            ['Дубликат', 'fixture-second', 2],
+            ['Без направления', 'fixture-named-no-direction', 4],
+            ['Обычное', 'fixture-normal', 1],
+        ] as [$name, $slug, $count]) {
+            $id = DB::table('categories')->insertGetId(compact('name', 'slug'));
+            for ($i = 0; $i < $count; $i++) {
+                $this->favorite($owner, [$id]);
+            }
+        }
+        $this->addUncategorizedFavorites($owner);
+
+        $data = $this->buckets();
+        $this->assertSame([
+            'Без направления (fixture-named-no-direction)' => 4,
+            'Дубликат (fixture-first)' => 3,
+            'Дубликат (fixture-second)' => 2,
+            'Обычное' => 1,
+            'Без направления' => 2,
+        ], $data);
+        $this->assertSame(12, array_sum($data));
+    }
+
     private function category(int $suffix): int
     {
         return DB::table('categories')->insertGetId([

@@ -967,7 +967,7 @@ trait StudentDashboardConcerns
         // Ответы преподавателя, требующие действия студента (работа возвращена на
         // доработку) — чтобы он узнал сразу в кабинете, а не только из письма.
         $homeworkAlerts = $user->homeworkSubmissions()
-            ->where('status', HomeworkSubmission::STATUS_NEEDS_REVISION)
+            ->needsStudentRevision()
             ->with(['lesson:id,course_id,title', 'course:id,slug,title'])
             ->latest('reviewed_at')
             ->get()
