@@ -26,8 +26,6 @@ class ZoomUrlValidationNoOracleTest extends TestCase
 
     private const SECRET = 'testsecret';
 
-    private const TS = '1700000000';
-
     private function postZoom(array $payload, bool $sign): TestResponse
     {
         config(['services.zoom.webhook_secret' => self::SECRET]);
@@ -36,8 +34,9 @@ class ZoomUrlValidationNoOracleTest extends TestCase
         $headers = ['Content-Type' => 'application/json', 'Accept' => 'application/json'];
 
         if ($sign) {
-            $headers['x-zm-request-timestamp'] = self::TS;
-            $headers['x-zm-signature'] = 'v0='.hash_hmac('sha256', 'v0:'.self::TS.':'.$body, self::SECRET);
+            $timestamp = $this->zoomTimestamp();
+            $headers['x-zm-request-timestamp'] = $timestamp;
+            $headers['x-zm-signature'] = 'v0='.hash_hmac('sha256', 'v0:'.$timestamp.':'.$body, self::SECRET);
         }
 
         return $this->call('POST', '/api/webhooks/zoom', [], [], [], $this->transformHeadersToServerVars($headers), $body);
@@ -48,7 +47,7 @@ class ZoomUrlValidationNoOracleTest extends TestCase
     {
         // Классический оракул-пейлоад: plainToken = точная рамка подписи
         // сфабрикованного события participant_joined.
-        $attackerPlain = 'v0:'.self::TS.':{"event":"meeting.participant_joined","payload":{"object":{"participant":{"user_name":"forged"}}}}';
+        $attackerPlain = 'v0:'.$this->zoomTimestamp().':{"event":"meeting.participant_joined","payload":{"object":{"participant":{"user_name":"forged"}}}}';
 
         $response = $this->postZoom([
             'event' => 'endpoint.url_validation',
@@ -75,8 +74,8 @@ class ZoomUrlValidationNoOracleTest extends TestCase
         $body = json_encode(['event' => 'endpoint.url_validation', 'payload' => ['plainToken' => 'plain-abc']]);
         $this->call('POST', '/api/webhooks/zoom', [], [], [], $this->transformHeadersToServerVars([
             'Content-Type' => 'application/json',
-            'x-zm-request-timestamp' => self::TS,
-            'x-zm-signature' => 'v0='.hash_hmac('sha256', 'v0:'.self::TS.':wrong-body', self::SECRET),
+            'x-zm-request-timestamp' => $this->zoomTimestamp(),
+            'x-zm-signature' => 'v0='.hash_hmac('sha256', 'v0:'.$this->zoomTimestamp().':wrong-body', self::SECRET),
         ]), $body)->assertStatus(403);
     }
 
@@ -95,5 +94,10 @@ class ZoomUrlValidationNoOracleTest extends TestCase
             'plainToken' => 'plain-abc',
             'encryptedToken' => hash_hmac('sha256', 'plain-abc', self::SECRET),
         ]);
+    }
+
+    private function zoomTimestamp(): string
+    {
+        return (string) now()->timestamp;
     }
 }

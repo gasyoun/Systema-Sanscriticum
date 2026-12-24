@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\CourseWaitlistItemResource\Pages;
 use App\Filament\Resources\CourseWaitlistItemResource\RelationManagers\VotesRelationManager;
+use App\Models\CourseFavorite;
 use App\Models\CourseWaitlistItem;
 use App\Models\MarketingSetting;
 use App\Services\Waitlist\ZhdunVoterNotifier;
@@ -15,6 +16,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * «Список ожидания» (MG ruling 31-08-2026): курсы-кандидаты, за которые голосуют
@@ -181,6 +183,11 @@ class CourseWaitlistItemResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->addSelect([
+                'hearts_count' => CourseFavorite::query()
+                    ->selectRaw('count(*)')
+                    ->whereColumn('course_favorites.waitlist_slug', 'course_waitlist_items.slug'),
+            ]))
             ->columns([
                 Tables\Columns\TextColumn::make('course_title')
                     ->label('Курс')
@@ -232,7 +239,7 @@ class CourseWaitlistItemResource extends Resource
                 // H5134 — сердечки «Избранное» на карточке ждуна (по slug).
                 Tables\Columns\TextColumn::make('hearts')
                     ->label('♥ Сердца')
-                    ->getStateUsing(fn (CourseWaitlistItem $record): int => $record->heartsCount())
+                    ->getStateUsing(fn (CourseWaitlistItem $record): int => (int) ($record->hearts_count ?? $record->heartsCount()))
                     ->badge()
                     ->color('danger'),
 
