@@ -70,7 +70,7 @@ class PublicWidgetController extends Controller
             ->orderBy('title')
             ->limit(10)
             ->with('groups')
-            ->get()
+            ->get(['id', 'title'])
             ->map(fn ($course): array => [
                 'title' => (string) $course->title,
                 'posts' => FullSchedulePost::forCourse($course),
