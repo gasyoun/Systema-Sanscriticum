@@ -37,4 +37,34 @@ final class CdslLinksUnicodeHyphenTest extends TestCase
             $this->assertSame([], CdslLinks::forIast($iast), $iast);
         }
     }
+
+    public function test_hyphen_removal_trims_newly_exposed_unicode_boundary_spaces_only(): void
+    {
+        foreach ([
+            "-\u{00A0}akṣa" => '- akṣa',
+            "sam\u{202F}-" => 'sam -',
+            "\u{2010}\u{2009}akṣa" => '-akṣa',
+            "sam\u{00A0}\u{2011}" => 'sam-',
+            "/\u{202F}-\u{00A0}akṣa\u{2009}/" => '-akṣa',
+            "-\u{00A0}akṣa, anya" => '-akṣa',
+        ] as $iast => $control) {
+            $expected = CdslLinks::forIast($control);
+            $this->assertSame(['mw', 'pwg'], array_column($expected, 'code'), $control);
+            $this->assertSame($expected, CdslLinks::forIast($iast), $iast);
+        }
+
+        foreach ([
+            'deva datta',
+            "deva\u{00A0}datta",
+            "deva-\u{00A0}datta",
+            "deva \u{2011} datta",
+            "deva\u{2013}datta",
+            "so\u{2019}ham",
+            "so'ham",
+            "\u{2011}\u{00A0}-",
+            "\u{00A0}",
+        ] as $iast) {
+            $this->assertSame([], CdslLinks::forIast($iast), $iast);
+        }
+    }
 }
