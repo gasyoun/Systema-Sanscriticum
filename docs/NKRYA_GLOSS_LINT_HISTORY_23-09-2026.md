@@ -1,4 +1,4 @@
-_Created: 16-12-2026 · Last updated: 23-12-2026 (§sheet-8 received — the strict-rare tail generation pass)_
+_Created: 16-12-2026 · Last updated: 24-12-2026 (§sheet-8 voted 23-12-2026, applied 24-12-2026 — WhitneyRoots #128, delta exactly 2 rows; vote record to the archive tier, token-size gate)_
 
 # НКРЯ-линт: history companion (superseded sections of the pass report)
 
