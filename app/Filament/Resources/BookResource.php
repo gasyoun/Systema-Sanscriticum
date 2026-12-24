@@ -144,7 +144,11 @@ class BookResource extends Resource
 
                 Tables\Columns\IconColumn::make('is_active')
                     ->label('На витрине')
-                    ->boolean(),
+                    ->boolean()
+                    ->extraAttributes(fn (Book $record): array => [
+                        'role' => 'img',
+                        'aria-label' => $record->is_active ? 'Показывается на витрине' : 'Не показывается на витрине',
+                    ]),
 
                 Tables\Columns\TextColumn::make('updated_at')
                     ->label('Обновлена')
