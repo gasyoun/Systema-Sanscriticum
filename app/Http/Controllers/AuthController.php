@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Testimonial;
 use App\Models\User;
+use App\Support\LegacyImportPassword;
 use App\Support\LoginThrottle;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -94,6 +95,16 @@ class AuthController extends Controller
             && ! (bool) ($knownUser->is_admin ?? false);
 
         if (Auth::attempt($credentials, $remember)) {
+            if (LegacyImportPassword::matches((string) $credentials['password'])) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()->withErrors([
+                    'email' => LegacyImportPassword::MESSAGE,
+                ])->onlyInput('email');
+            }
+
             LoginThrottle::clear($email, $ip);
             $request->session()->regenerate();
 
@@ -173,6 +184,17 @@ class AuthController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Неверный email или пароль.',
+            ], 422);
+        }
+
+        if (LegacyImportPassword::matches((string) $credentials['password'])) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return response()->json([
+                'success' => false,
+                'message' => LegacyImportPassword::MESSAGE,
             ], 422);
         }
 
