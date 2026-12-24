@@ -6,11 +6,12 @@ namespace Tests\Unit;
 
 use App\Support\DurationLabel;
 use Carbon\Carbon;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class DurationLabelTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function uses_whole_days_only_under_a_week(): void
     {
         $now = Carbon::parse('2026-08-21 12:00:00');
@@ -21,7 +22,7 @@ class DurationLabelTest extends TestCase
         $this->assertSame('6 дней', DurationLabel::since($now->copy()->subDays(6)->subHours(6), $now));
     }
 
-    /** @test */
+    #[Test]
     public function switches_to_weeks_then_months_without_decimals(): void
     {
         $now = Carbon::parse('2026-08-21 12:00:00');
@@ -44,7 +45,7 @@ class DurationLabelTest extends TestCase
         $this->assertSame('1 год', DurationLabel::since($year, $now));
     }
 
-    /** @test */
+    #[Test]
     public function never_emits_a_fractional_day_string(): void
     {
         $now = Carbon::parse('2026-08-21 18:00:00');
