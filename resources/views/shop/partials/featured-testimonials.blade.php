@@ -11,9 +11,9 @@
         @foreach($testimonials as $t)
             <figure class="flex flex-col rounded-2xl bg-[#111622] border border-[#1F2636] p-6">
                 @if($t->rating)
-                    <div class="flex gap-0.5 mb-3 text-brand">
+                    <div class="flex gap-0.5 mb-3 text-brand" role="img" aria-label="Оценка: {{ $t->rating }} из 5">
                         @for($i = 1; $i <= 5; $i++)
-                            <i class="fa{{ $i <= $t->rating ? 's' : 'r' }} fa-star text-xs"></i>
+                            <i class="fa{{ $i <= $t->rating ? 's' : 'r' }} fa-star text-xs" aria-hidden="true"></i>
                         @endfor
                     </div>
                 @endif
