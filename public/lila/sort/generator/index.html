@@ -202,6 +202,9 @@
 
   function validate(cfg) {
     if (cfg.validationError) return cfg.validationError;
+    for (var i = 0; i < cfg.groups.length; i++) {
+      if (!cfg.groups[i].items.length) return "Группа «" + cfg.groups[i].label + "»: добавьте хотя бы один элемент.";
+    }
     var real = cfg.groups.filter(function (g) { return g.items.length; });
     if (real.length < 2) return "Нужны минимум две группы, в каждой хотя бы один элемент.";
     return null;
