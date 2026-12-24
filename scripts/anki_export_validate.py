@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         if not csv_path.is_file():
             return fail(f"level file missing: {csv_path}")
 
-        with csv_path.open(encoding="utf-8", newline="") as f:
+        with csv_path.open(encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f)
             if not reader.fieldnames:
                 return fail(f"empty CSV header: {csv_path}")

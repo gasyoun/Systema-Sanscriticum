@@ -216,7 +216,9 @@
 .article-page .article-intro p:last-child { margin-bottom: 0; }
  
 /* ── SECTION ── */
-.article-page .article-section { margin-bottom: 64px; scroll-margin-top: 100px; }
+.article-page .article-section { margin-bottom: 64px; }
+.article-page .article-section,
+.article-page .article-body h2[id] { scroll-margin-top: 100px; }
 .article-page .section-header { display: flex; align-items: flex-start; gap: 18px; margin-bottom: 32px; }
 .article-page .section-number {
     flex-shrink: 0; width: 52px; height: 52px; background: var(--art-accent); color: #fff;
