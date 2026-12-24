@@ -34,6 +34,11 @@
   }
   .sgx-locale-btn.active { background: #a8451f; border-color: #a8451f; color: #fff; }
   @media (prefers-color-scheme: dark) { .sgx-locale-btn { border-color: #423628; background: #26201a; color: #b3a488; } .sgx-locale-btn.active { background: #e07a4e; border-color: #e07a4e; color: #1c1712; } }
+  .catalog-back { display: inline-flex; align-items: center; min-height: 44px; gap: .3em; margin: 0 0 12px; color: #6b5d47; font: 13px system-ui, sans-serif; }
+  .catalog-back:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  @media (prefers-color-scheme: dark) { .catalog-back { color: #b3a488; } }
+  :root[data-theme="dark"] .catalog-back { color: #b3a488; }
+  :root[data-theme="light"] .catalog-back { color: #6b5d47; }
 </style>
 </head>
 <body>
@@ -54,6 +59,7 @@
   Spot-checked all 40 rows before shipping (logged in the H1678 PR body).
 -->
 <div class="page">
+  <a class="catalog-back" href="../"><span aria-hidden="true">←</span> Упражнения на пары</a>
   <div id="locale-toggle"></div>
   <p class="eyebrow">संस्कृतम् · लिप्यन्तरणम्</p>
   <h1>IAST ↔ кириллица</h1>
