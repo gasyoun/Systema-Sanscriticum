@@ -23,14 +23,18 @@ class TelegramFormatter
      */
     public static function toHtml(string $text): string
     {
-        // 1. Вырезаем уже валидные теги модели в плейсхолдеры, чтобы не экранировать
-        //    их на шаге 2 и не сломать конвертацией Markdown на шаге 3.
+        // 1. Вырезаем валидные теги и однострочный инлайн-код в плейсхолдеры,
+        //    чтобы Markdown не менял буквальный текст кода.
         $tags = [];
+        // Такой префикс нельзя получить из исходного текста даже после удаления разметки.
+        $tagPrefix = str_repeat("\x00", substr_count($text, "\x00") + 1).'TAG';
         $text = preg_replace_callback(
-            '#</?(?:'.implode('|', self::ALLOWED_TAGS).')(?:\s[^<>]*)?>#i',
-            function (array $m) use (&$tags): string {
-                $key = "\x00TAG".count($tags)."\x00";
-                $tags[$key] = $m[0];
+            '#`([^`\r\n]+?)`|</?(?:'.implode('|', self::ALLOWED_TAGS).')(?:\s[^<>]*)?>#i',
+            function (array $m) use (&$tags, $tagPrefix): string {
+                $key = $tagPrefix.count($tags)."\x00";
+                $tags[$key] = isset($m[1])
+                    ? '<code>'.str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $m[1]).'</code>'
+                    : $m[0];
 
                 return $key;
             },
@@ -97,9 +101,6 @@ class TelegramFormatter
         // Курсив: *текст* и _текст_ (одиночные, не затрагивая уже снятые двойные).
         $text = preg_replace('/(?<![\*\w])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![\*\w])/su', '<i>$1</i>', $text);
         $text = preg_replace('/(?<![_\w])_(?!\s)([^_\n]+?)(?<!\s)_(?![_\w])/su', '<i>$1</i>', $text);
-
-        // Инлайн-код: `текст` → <code>текст</code>.
-        $text = preg_replace('/`([^`\n]+?)`/su', '<code>$1</code>', $text);
 
         // Ссылки [текст](url) → <a href="url">текст</a>.
         $text = preg_replace_callback(
