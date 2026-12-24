@@ -9,6 +9,7 @@ use App\Models\Group;
 use App\Models\MarketingSetting;
 use App\Models\Schedule;
 use App\Models\TelegramChatPost;
+use App\Services\Access\StudentScheduleVisibility;
 use App\Services\TeacherVacation;
 use App\Support\Timezone;
 use Illuminate\Console\Command;
@@ -127,6 +128,12 @@ class RemindZapisiClasses extends Command
             }
 
             if (TeacherVacation::covers($group, $schedule->start)) {
+                continue;
+            }
+
+            // Архивный курс пропадает из кабинета. Ссылку в чат не шлём и не
+            // помечаем: если курс снова откроют до старта, напоминание уйдёт.
+            if (! StudentScheduleVisibility::courseOpen($schedule)) {
                 continue;
             }
 
