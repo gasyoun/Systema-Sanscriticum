@@ -12,6 +12,7 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Lexical stock CRUD for admins and teachers (H2050: Elena Trefilova main
@@ -64,6 +65,14 @@ class DictionaryWordResource extends Resource
     public static function getGloballySearchableAttributes(): array
     {
         return ['devanagari', 'iast', 'cyrillic', 'translation'];
+    }
+
+    /** @param DictionaryWord $record */
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        $headword = $record->headword();
+
+        return $headword !== '' ? $headword : static::getModelLabel();
     }
 
     public static function form(Form $form): Form
