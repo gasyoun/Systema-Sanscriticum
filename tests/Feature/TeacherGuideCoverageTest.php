@@ -10,6 +10,7 @@ use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
@@ -67,21 +68,26 @@ class TeacherGuideCoverageTest extends TestCase
      */
     private function census(): array
     {
-        $output = tempnam(sys_get_temp_dir(), 'nav-census').'.json';
+        $directory = sys_get_temp_dir().DIRECTORY_SEPARATOR.'nav-census-'.bin2hex(random_bytes(16));
+        if (! mkdir($directory, 0700)) {
+            throw new \RuntimeException('Cannot create navigation census fixture directory.');
+        }
 
-        $exit = Artisan::call('teacher:nav-census', ['--output' => $output]);
+        try {
+            $output = $directory.'/census.json';
+            $exit = Artisan::call('teacher:nav-census', ['--output' => $output]);
 
-        $this->assertSame(0, $exit, 'teacher:nav-census завершилась с ошибкой: '.Artisan::output());
-        $this->assertFileExists($output);
+            $this->assertSame(0, $exit, 'teacher:nav-census завершилась с ошибкой: '.Artisan::output());
+            $this->assertFileExists($output);
 
-        $payload = json_decode((string) file_get_contents($output), true);
+            $payload = json_decode((string) file_get_contents($output), true);
+            $this->assertIsArray($payload);
+            $this->assertArrayHasKey('items', $payload);
 
-        @unlink($output);
-
-        $this->assertIsArray($payload);
-        $this->assertArrayHasKey('items', $payload);
-
-        return $payload;
+            return $payload;
+        } finally {
+            File::deleteDirectory($directory);
+        }
     }
 
     /** @test */
