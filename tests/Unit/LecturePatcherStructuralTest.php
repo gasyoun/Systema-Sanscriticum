@@ -134,6 +134,7 @@ class LecturePatcherStructuralTest extends TestCase
         $this->assertCount(1, $paras);
         $this->assertSame('Один два три Четыре пять', $paras[0]['text']);
         $this->assertSame(2, $paras[0]['t']); // метаданные предыдущего абзаца сохранены
+        $this->assertSame(0, $paras[0]['dg_ref'] ?? null); // нулевой индекс ссылки тоже сохраняется
     }
 
     /** @test */

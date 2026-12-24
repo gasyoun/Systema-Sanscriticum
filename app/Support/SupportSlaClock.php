@@ -61,7 +61,7 @@ final class SupportSlaClock
             return 0;
         }
 
-        $minutes = 0;
+        $seconds = 0;
         $cursor = $start;
 
         // Шагаем по рабочим окнам суток, а не по минутам: окон максимум по
@@ -83,7 +83,7 @@ final class SupportSlaClock
             }
 
             $segmentEnd = $end->lessThan($windowEnd) ? $end : $windowEnd;
-            $minutes += (int) floor(($segmentEnd->getTimestamp() - $cursor->getTimestamp()) / 60);
+            $seconds += $segmentEnd->getTimestamp() - $cursor->getTimestamp();
             $cursor = $segmentEnd;
 
             if ($cursor->greaterThanOrEqualTo($windowEnd)) {
@@ -91,7 +91,7 @@ final class SupportSlaClock
             }
         }
 
-        return $minutes;
+        return intdiv($seconds, 60);
     }
 
     private function isQuiet(CarbonImmutable $moment): bool

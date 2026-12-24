@@ -114,6 +114,10 @@ class ZoomWebhookController extends Controller
             return false;
         }
 
+        if (! ctype_digit($timestamp) || abs(time() - (int) $timestamp) > 300) {
+            return false;
+        }
+
         $message = 'v0:'.$timestamp.':'.$request->getContent();
         $expected = 'v0='.hash_hmac('sha256', $message, $secret);
 
