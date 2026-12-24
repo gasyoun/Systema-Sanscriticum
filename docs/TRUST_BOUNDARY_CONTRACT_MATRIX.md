@@ -25,7 +25,7 @@ Invariant (shared): **no export cell may serialize as a formula-shaped value** (
 
 | Surface (writer) | Source | Sink | Authority | Negative regression | Status |
 |---|---|---|---|---|---|
-| `LeadController::export()` (`GET /admin/leads/export`, `admin` middleware) | anonymous lead form (name, contact, utm_*) | CSV download (`;`, BOM) | staff (admin) | `H5093TrustBoundaryContractMatrixTest::boundary_a_guest_formulas_never_reach_export_cells` + `H5086CsvExportFormulaNeutralizedTest` | GUARDED |
+| `LeadController::export()` (`GET /admin/leads/export`) | anonymous lead form (name, contact, utm_*) | CSV download (`;`, BOM) | staff (admin, manager) | `H5093TrustBoundaryContractMatrixTest::boundary_a_guest_formulas_never_reach_export_cells` + `H5086CsvExportFormulaNeutralizedTest` + `LeadExportStaffGateTest` | GUARDED |
 | `SurveyPageController::exportCsv()` (`GET /admin/surveys/{slug}/export`) | anonymous survey answers | CSV download (`;`, BOM) | staff | `H5086CsvExportFormulaNeutralizedTest` (writer wired via same `FormulaGuard::row`) | GUARDED |
 | `Filament\Pages\AttendanceDashboard::exportCsv()` | self-chosen student names | CSV download | staff (Filament panel) | `H5086CsvExportFormulaNeutralizedTest` (writer wired via `FormulaGuard::row`) | GUARDED |
 | `CourseStreamComparisonExport::studentMatrix()` | self-chosen student names | xlsx (PhpSpreadsheet) | staff | `H5086CsvExportFormulaNeutralizedTest::xlsx_stream_comparison_neutralizes_guest_student_names` | GUARDED |
