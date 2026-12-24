@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CourseResource\Pages;
 
 use App\Filament\Resources\CourseResource;
+use App\Support\RoleGate;
 use Filament\Resources\Pages\EditRecord;
 
 class EditCourse extends EditRecord
@@ -17,6 +18,22 @@ class EditCourse extends EditRecord
             'salary_type' => $t->pivot->salary_type,
             'salary_value' => $t->pivot->salary_value,
         ])->all();
+
+        return $data;
+    }
+
+    /**
+     * Скрытый тогл не должен попасть в запись из состояния Livewire:
+     * учитель иначе архивирует курс и закрывает кабинет оплатившим.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (! RoleGate::adminOnly()) {
+            unset($data['is_active']);
+        }
 
         return $data;
     }

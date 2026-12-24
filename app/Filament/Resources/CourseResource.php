@@ -205,12 +205,17 @@ class CourseResource extends Resource
                                     ->default(false)
                                     ->onColor('warning'), // Золотой цвет для выделения
 
+                                // Архивация закрывает кабинет даже оплатившим.
+                                // Учитель правит содержание курса, доступ
+                                // студентам переключает только админ.
                                 Forms\Components\Toggle::make('is_active')
                                     ->label('Доступен студентам в ЛК')
                                     ->helperText('Если выключить — курс исчезнет из личных кабинетов студентов, даже если они его купили. Используйте для архивации.')
                                     ->default(true)
                                     ->onColor('success')
-                                    ->inline(false),
+                                    ->inline(false)
+                                    ->visible(fn () => RoleGate::adminOnly())
+                                    ->dehydrated(fn () => RoleGate::adminOnly()),
 
                                 Forms\Components\Toggle::make('guest_visit_enabled')
                                     ->label('Разовое бесплатное посещение')
