@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Support\CourseFamilyMatcher;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -22,7 +23,7 @@ class CourseFamilyMatcherTest extends TestCase
         $this->matcher = new CourseFamilyMatcher;
     }
 
-    /** @test */
+    #[Test]
     public function three_shivaism_streams_collapse_into_one_family(): void
     {
         $slugs = [
@@ -37,9 +38,8 @@ class CourseFamilyMatcherTest extends TestCase
     /**
      * Контрпримеры: разные курсы НЕ должны схлопнуться в одну семью. Это тот
      * риск, ради которого бэкфил по умолчанию только печатает (§4 VERIFICATION).
-     *
-     * @test
      */
+    #[Test]
     public function different_courses_do_not_collapse(): void
     {
         $pairs = [
@@ -58,7 +58,7 @@ class CourseFamilyMatcherTest extends TestCase
         }
     }
 
-    /** @test */
+    #[Test]
     public function tails_are_stripped_but_the_subject_survives(): void
     {
         $this->assertSame('sanskrit-s-nulia', $this->matcher->familySlug('Санскрит с нуля (3 поток, 2026)'));
@@ -67,7 +67,7 @@ class CourseFamilyMatcherTest extends TestCase
         $this->assertSame('sanskrit-s-nulia', $this->matcher->familySlug('Санскрит с нуля 2024'));
     }
 
-    /** @test */
+    #[Test]
     public function title_that_is_only_a_tail_yields_no_family(): void
     {
         // Иначе «мусорная» пустая семья схлопнула бы разные курсы в одну кучу.
@@ -75,7 +75,7 @@ class CourseFamilyMatcherTest extends TestCase
         $this->assertSame('', $this->matcher->familySlug('2025'));
     }
 
-    /** @test */
+    #[Test]
     public function stream_role_is_live_when_blocks_or_tariffs_exist(): void
     {
         // Оба признака — живой поток.
@@ -86,7 +86,7 @@ class CourseFamilyMatcherTest extends TestCase
         $this->assertSame(CourseFamilyMatcher::ROLE_LIVE, $this->matcher->streamRole(0, 3, 0));
     }
 
-    /** @test */
+    #[Test]
     public function stream_role_is_recording_only_without_blocks_and_tariffs(): void
     {
         // Ровно случай курса 424: ни блоков, ни тарифов, но деньги пришли.
@@ -95,7 +95,7 @@ class CourseFamilyMatcherTest extends TestCase
         $this->assertSame(CourseFamilyMatcher::ROLE_UNKNOWN, $this->matcher->streamRole(0, 0, 0));
     }
 
-    /** @test */
+    #[Test]
     public function ordinal_is_read_from_the_title(): void
     {
         $this->assertSame(1, $this->matcher->ordinal('Кашмирский шиваизм (1 поток, 2025)'));
@@ -128,7 +128,7 @@ class CourseFamilyMatcherTest extends TestCase
         $this->assertSame(0, $this->matcher->ordinal($base.' 3 ч. лекции'));
     }
 
-    /** @test */
+    #[Test]
     public function unnumbered_streams_sort_by_first_payment_after_numbered_ones(): void
     {
         [$n1, $k1] = $this->matcher->ordinalFor('Курс (1 поток, 2025)', Carbon::parse('2025-09-01'));
