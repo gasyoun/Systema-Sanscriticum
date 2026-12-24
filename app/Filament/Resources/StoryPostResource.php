@@ -23,6 +23,13 @@ use Filament\Tables\Table;
  */
 class StoryPostResource extends Resource
 {
+    private const STATUS_LABELS = [
+        StoryPost::STATUS_DRAFT => 'Черновик',
+        StoryPost::STATUS_APPROVED => 'Одобрено',
+        StoryPost::STATUS_PUBLISHED => 'Опубликовано',
+        StoryPost::STATUS_SKIPPED => 'Пропущено',
+    ];
+
     protected static ?string $model = StoryPost::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-megaphone';
@@ -166,6 +173,7 @@ class StoryPostResource extends Resource
                 Tables\Columns\TextColumn::make('status')
                     ->label('Статус')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => self::STATUS_LABELS[$state] ?? $state)
                     ->colors([
                         'gray' => StoryPost::STATUS_DRAFT,
                         'warning' => StoryPost::STATUS_APPROVED,
@@ -187,12 +195,7 @@ class StoryPostResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('status')
                     ->label('Статус')
-                    ->options([
-                        StoryPost::STATUS_DRAFT => 'Черновик',
-                        StoryPost::STATUS_APPROVED => 'Одобрено',
-                        StoryPost::STATUS_PUBLISHED => 'Опубликовано',
-                        StoryPost::STATUS_SKIPPED => 'Пропущено',
-                    ]),
+                    ->options(self::STATUS_LABELS),
                 Tables\Filters\SelectFilter::make('source')
                     ->label('Источник')
                     ->options([

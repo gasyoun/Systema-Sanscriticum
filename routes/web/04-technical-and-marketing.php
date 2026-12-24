@@ -39,7 +39,7 @@ Route::get('/force-download/{file}', function (string $file) {
     // преподаватели из Filament. Студенту тут делать нечего — раньше любой
     // залогиненный мог скачать чужой архив по (предсказуемому) имени (IDOR).
     $u = auth()->user();
-    abort_unless($u && ($u->is_admin || $u->is_lecture_editor || $u->teacher_id), 403);
+    abort_unless($u && ($u->is_admin || $u->isAdminLike() || $u->is_lecture_editor || $u->teacher_id), 403);
 
     $safeFileName = basename($file); // защита от path traversal
     // Архивы сертификатов кладёт GenerateCertificatesArchive в приватный
@@ -49,6 +49,15 @@ Route::get('/force-download/{file}', function (string $file) {
 
     if (! Storage::disk('local')->exists($path)) {
         abort(404, 'Файл не найден.');
+    }
+
+    $ownerPath = $path.'.owner';
+    if (Storage::disk('local')->exists($ownerPath)) {
+        $ownerId = (int) trim((string) Storage::disk('local')->get($ownerPath));
+        abort_unless((int) $u->id === $ownerId || $u->is_admin || $u->isAdminLike(), 403);
+    } else {
+        // Старые архивы без владельца больше не отдаём любому staff по имени файла.
+        abort_unless($u->is_admin || $u->isAdminLike(), 403);
     }
 
     return Storage::disk('local')->download($path);
