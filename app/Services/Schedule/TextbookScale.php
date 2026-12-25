@@ -113,7 +113,14 @@ final class TextbookScale
      */
     public static function lessonWeights(iterable $lessons, string $family = 'kochergina'): array
     {
+        return self::sessionCounts($lessons, $family)[0];
+    }
+
+    /** @return array{array<int, int>, array<int, int>} Вес по каждому уроку и число занятий по максимальному затронутому уроку. */
+    private static function sessionCounts(iterable $lessons, string $family): array
+    {
         $weights = [];
+        $byHighestLesson = [];
         foreach ($lessons as $lesson) {
             $touched = [];
             foreach (self::parseTitle((string) $lesson->title) as $item) {
@@ -121,13 +128,20 @@ final class TextbookScale
                     $touched[$item['lesson']] = true;
                 }
             }
-            foreach (array_keys($touched) as $ln) {
+            if ($touched === []) {
+                continue;
+            }
+
+            $numbers = array_keys($touched);
+            foreach ($numbers as $ln) {
                 $weights[$ln] = ($weights[$ln] ?? 0) + 1;
             }
+            $highest = max($numbers);
+            $byHighestLesson[$highest] = ($byHighestLesson[$highest] ?? 0) + 1;
         }
         ksort($weights);
 
-        return $weights;
+        return [$weights, $byHighestLesson];
     }
 
     /**
@@ -143,7 +157,7 @@ final class TextbookScale
             return null;
         }
 
-        $weights = self::lessonWeights($lessons, $family);
+        [$weights, $byHighestLesson] = self::sessionCounts($lessons, $family);
         if ($weights === []) {
             return null;
         }
@@ -155,7 +169,9 @@ final class TextbookScale
         }
 
         $recentLessons = count($recent);
-        $recentSessions = max(1, array_sum($recent)); // занятий, потраченных на эти уроки
+        // Занятие коснулось последних M уроков ровно тогда, когда его максимальный урок в этом окне.
+        // Так запись с несколькими темами считается один раз, а две записи за один день — дважды.
+        $recentSessions = array_sum(array_intersect_key($byHighestLesson, $recent));
 
         return [
             'remaining_lessons' => $remaining,
