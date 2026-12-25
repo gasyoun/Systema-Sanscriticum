@@ -65,7 +65,7 @@ class AttendanceDashboard extends Page
     /**
      * H5087 (remediation of H5046): teacher_id для скоупа — паттерн
      * TeacherAnalytics::scopeTeacherId. Преподаватель видит только свои
-     * курсы/группы (посещаемость + ростер); админ-подобные — null (вся школа).
+     * курсы/группы (посещаемость, ростер, канва); админ-подобные — null (вся школа).
      */
     private function scopeTeacherId(): ?int
     {
@@ -76,6 +76,23 @@ class AttendanceDashboard extends Page
         }
 
         return null;
+    }
+
+    /**
+     * Живые видимые курсы с группами. Преподаватель — только свои
+     * (основной или со-преподаватель), как у ростера канвы.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Course>
+     */
+    private function canvasCourses()
+    {
+        $teacherId = $this->scopeTeacherId();
+
+        return Course::query()
+            ->where('is_active', true)
+            ->where('is_visible', true)
+            ->whereHas('groups')
+            ->when($teacherId !== null, fn ($query) => $query->forTeacher(max(0, $teacherId)));
     }
 
     /** @return array{students: Collection, groups: Collection, courses: Collection, weekly: Collection, chronic: Collection} */
@@ -137,9 +154,7 @@ class AttendanceDashboard extends Page
     {
         $rows = [];
         $without = 0;
-        $grammar = Course::query()
-            ->where('is_active', true)->where('is_visible', true)
-            ->whereHas('groups')
+        $grammar = $this->canvasCourses()
             ->orderBy('title')->get(['id', 'title'])
             ->filter(fn (Course $course): bool => TextbookScale::courseFamilyPublic((string) $course->title) !== null);
         $timingsByCourse = $grammar->isEmpty()
@@ -179,9 +194,7 @@ class AttendanceDashboard extends Page
      */
     public function canvasTransfer(): array
     {
-        $courses = Course::query()
-            ->where('is_active', true)->where('is_visible', true)
-            ->whereHas('groups')
+        $courses = $this->canvasCourses()
             ->with('groups')
             ->orderBy('title')->get();
 
