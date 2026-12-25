@@ -8,6 +8,7 @@ use App\Filament\Pages\StartChteniyaStalledLemmas;
 use App\Models\ActivityEvent;
 use App\Models\Course;
 use App\Models\Payment;
+use App\Models\SrsCard;
 use App\Models\User;
 use App\Services\StartChteniyaProgress;
 use App\Support\Roles;
@@ -231,6 +232,33 @@ class ReadingProgressTest extends TestCase
         $this->get('/dvaram/reading/hitopadesa-0')
             ->assertOk()
             ->assertSeeText('1 лемма');
+    }
+
+    public function test_cohort_progress_counts_distinct_case_sensitive_lemmas_across_packs(): void
+    {
+        $this->enableBothGates();
+        $user = $this->entitledUser();
+        $deck = StartChteniyaSrsDeck::deckFor($user);
+
+        foreach ([['first', 'bala'], ['second', 'bala'], ['second', 'bAla'], ['second', '']] as [$pack, $lemma]) {
+            StartChteniyaSrsDeck::createCard($deck, ['pack' => $pack, 'lemma_slp1' => $lemma]);
+        }
+
+        // Legacy/manual cards may have JSON null or no lemma key at all. The
+        // MySQL JSON selector otherwise turns JSON null into the text "null".
+        foreach ([['lemma_slp1' => null], ['pack' => 'first']] as $fields) {
+            SrsCard::create(['deck_id' => $deck->id, 'direction' => 'front_back', 'fields' => $fields]);
+        }
+        StartChteniyaSrsDeck::createCard($deck, ['pack' => 'third', 'lemma_slp1' => '0']);
+
+        $otherDeck = StartChteniyaSrsDeck::deckFor(User::factory()->create());
+        StartChteniyaSrsDeck::createCard($otherDeck, ['pack' => 'first', 'lemma_slp1' => 'vana']);
+
+        $this->actingAs($user)->get('/dvaram/reading')->assertOk()
+            ->assertViewHas('uniqueLemmas', 3)
+            ->assertSeeText('3 леммы.');
+        $this->get('/dvaram/reading/hitopadesa-0')->assertOk()
+            ->assertViewHas('unique_lemmas', 3);
     }
 
     #[Test]
