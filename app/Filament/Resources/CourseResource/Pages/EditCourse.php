@@ -39,6 +39,8 @@ class EditCourse extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $data = CourseResource::withoutAdminCommercialFields($data);
+
         if (! RoleGate::adminOnly()) {
             unset($data['is_active']);
         }
