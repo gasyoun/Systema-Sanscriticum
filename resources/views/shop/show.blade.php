@@ -808,6 +808,11 @@ document.addEventListener('DOMContentLoaded', function () {
                                         $isTrialSession = $course->trial_schedule_id
                                             && (int) $course->trial_schedule_id === (int) $session->id;
                                         $enrolled = ! empty($purchasedKeys);
+                                        // Занятие чужой группы: оплата курса сама по себе не открывает
+                                        // ссылку входа. Пустой group_id остаётся доступен записавшемуся.
+                                        $sessionGroupId = $session->group_id !== null ? (int) $session->group_id : null;
+                                        $inSessionGroup = $sessionGroupId === null
+                                            || in_array($sessionGroupId, $viewerGroupIds ?? [], true);
                                     @endphp
                                     @if($isTrialSession && ! empty($showTrialCta))
                                         <button type="button"
@@ -816,7 +821,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             <i class="fas fa-graduation-cap text-[11px]"></i>
                                             Купить пробное
                                         </button>
-                                    @elseif($enrolled && $session->link)
+                                    @elseif($enrolled && $inSessionGroup && $session->link)
                                         <a href="{{ $session->link }}" target="_blank" rel="noopener"
                                            class="shrink-0 inline-flex items-center gap-1.5 py-2.5 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold transition-all whitespace-nowrap">
                                             <i class="fas fa-video text-[11px]"></i>
