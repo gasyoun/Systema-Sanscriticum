@@ -33,7 +33,8 @@ class EditCourse extends EditRecord
     /**
      * Скрытый тогл не должен попасть в запись из состояния Livewire:
      * учитель иначе архивирует курс и закрывает кабинет оплатившим.
-     * Цену брони, цену пробного и гостевое место сохраняет только администратор.
+     * Цену брони, цену пробного, гостевое место и семью потоков
+     * сохраняет только администратор.
      * Предшественника программы и номер первого занятия — тоже только администратор.
      *
      * @param  array<string, mixed>  $data
@@ -43,6 +44,7 @@ class EditCourse extends EditRecord
     {
         $data = CourseResource::withoutAdminCommercialFields($data);
         $data = CourseResource::withoutAdminProgrammeFields($data);
+        $data = CourseResource::withoutAdminFamilyField($data);
 
         if (! RoleGate::adminOnly()) {
             unset($data['is_active']);
