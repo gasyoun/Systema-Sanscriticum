@@ -7,6 +7,7 @@ use App\Models\Teacher;
 use App\Support\RoleGate;
 use App\Support\Roles;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Get;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -93,6 +94,7 @@ class TeacherVacationResource extends Resource
                             ->label('Начало каникул'),
                         DatePicker::make('on_vacation_until')
                             ->label('Конец каникул')
+                            ->afterOrEqual(fn (Get $get): ?string => $get('on_vacation_from'))
                             ->helperText('Пусто = дата выхода неизвестна («уточняется»).'),
                     ]),
             ])
