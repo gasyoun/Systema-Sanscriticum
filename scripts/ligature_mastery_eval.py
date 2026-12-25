@@ -97,6 +97,14 @@ def acc(rows: list[dict]) -> tuple[float | None, int, int]:
     return ok / len(rows), ok, len(rows)
 
 
+def probe_acc(rows: list[dict]) -> tuple[float | None, int, int]:
+    """Доля правильных twins/контроль-проб (не FSRS rating)."""
+    if not rows:
+        return None, 0, 0
+    ok = sum(1 for r in rows if r["correct"])
+    return ok / len(rows), ok, len(rows)
+
+
 def fmt(x: float | None, num: int, den: int) -> str:
     return "N/A (знаменатель 0)" if x is None else f"{x:.3f}  [{num}/{den}]"
 
@@ -111,6 +119,8 @@ def main() -> int:
     snap = json.loads(args.snapshot.read_text(encoding="utf-8"))
     logs = snap["review_logs"]
     probes = snap.get("twins_probes", [])
+    if any(not isinstance(p.get("correct"), bool) for p in probes):
+        raise SystemExit("twins_probes.correct must be boolean")
     decks = {d["id"]: d for d in snap["decks"]}
     lig_deck_ids = {i for i, d in decks.items() if "ligature" in (d["slug"] or "").lower()}
     lig_card_ids = {c["id"] for c in snap.get("ligature_cards", [])}
@@ -129,8 +139,8 @@ def main() -> int:
     # --- M3: дельта на близнецах (пробы близнец-дискриминации) ---------------
     tw = [p for p in probes if p.get("is_twins") is True]
     ct = [p for p in probes if p.get("is_twins") is False]
-    a_tw, n_tw, d_tw = acc(tw)
-    a_ct, n_ct, d_ct = acc(ct)
+    a_tw, n_tw, d_tw = probe_acc(tw)
+    a_ct, n_ct, d_ct = probe_acc(ct)
     m3 = None if a_tw is None or a_ct is None else a_tw - a_ct
 
     # --- harm: каноничность контента колоды -----------------------------------
@@ -145,6 +155,9 @@ def main() -> int:
     # --- per-user «освоено» (лигатурный срез, пороги спеки) -------------------
     mastered = 0
     mastered_eligible_users = set()
+    probes_by_user: dict[str, list[dict]] = {}
+    for p in probes:
+        probes_by_user.setdefault(p["u"], []).append(p)
     if lig_deck_ids or lig_card_ids:
         by_user: dict[str, list[dict]] = {}
         for l in lig_logs:
@@ -154,7 +167,11 @@ def main() -> int:
             window = rows[-20:]
             v1, _, d1 = m1(rows)
             v2, _, d2 = m2(window)
-            if d1 and d2 and v1 is not None and v2 is not None and v1 >= 0.90 and v2 >= 0.90 and (m3 is not None and m3 >= 0):
+            user_probes = probes_by_user.get(u, [])
+            user_tw, _, _ = probe_acc([p for p in user_probes if p.get("is_twins") is True])
+            user_ct, _, _ = probe_acc([p for p in user_probes if p.get("is_twins") is False])
+            user_m3 = None if user_tw is None or user_ct is None else user_tw - user_ct
+            if d1 and d2 and v1 is not None and v2 is not None and v1 >= 0.90 and v2 >= 0.90 and (user_m3 is not None and user_m3 >= 0):
                 mastered += 1
 
     def rel(p: Path) -> str:
