@@ -29,6 +29,9 @@ class LecturePublisher
             throw new RuntimeException("Публиковать можно только черновик в статусе 'built' (сейчас: {$draft->status})");
         }
 
+        // До записи публичного HTML: иначе отказ всё равно оставит страницу в /lectures.
+        $this->assertLessonBelongsToDraftCourse($draft, $lessonId);
+
         $workingDir = $this->storage->absoluteWorkingDir($draft);
         $sourceHtml = $workingDir.DIRECTORY_SEPARATOR.'output'.DIRECTORY_SEPARATOR.'lecture.html';
         if (! is_file($sourceHtml)) {
@@ -93,6 +96,8 @@ class LecturePublisher
                 throw new RuntimeException("Lesson #{$lessonId} не найден");
             }
 
+            $this->assertLessonBelongsToDraftCourse($draft, $lesson->id);
+
             return $lesson;
         }
 
@@ -101,6 +106,8 @@ class LecturePublisher
             if ($lesson === null) {
                 throw new RuntimeException("Lesson #{$draft->lesson_id} помечен в черновике, но не существует");
             }
+
+            $this->assertLessonBelongsToDraftCourse($draft, $lesson->id);
 
             return $lesson;
         }
@@ -122,5 +129,26 @@ class LecturePublisher
             'is_published' => true,
             'block_number' => $meta['lesson_number'] ?? 1,
         ]);
+    }
+
+    /**
+     * Черновик с курсом публикуется только в урок этого курса.
+     * Список в форме уже сужен, но id урока приходит из запроса.
+     */
+    private function assertLessonBelongsToDraftCourse(LectureDraft $draft, ?int $lessonId): void
+    {
+        if ($draft->course_id === null) {
+            return;
+        }
+
+        $targetId = $lessonId ?? $draft->lesson_id;
+        if ($targetId === null) {
+            return;
+        }
+
+        $lesson = Lesson::query()->find($targetId);
+        if ($lesson !== null && (int) $lesson->course_id !== (int) $draft->course_id) {
+            throw new RuntimeException('Этот урок не относится к курсу черновика.');
+        }
     }
 }
