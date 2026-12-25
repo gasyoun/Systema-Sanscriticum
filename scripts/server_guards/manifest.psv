@@ -75,6 +75,17 @@ sbin/systema-socks91-watch.sh|/usr/local/sbin/systema-socks91-watch.sh|755|warni
 sbin/socks-alarm-relay.sh|/usr/local/sbin/socks-alarm-relay.sh|755|warning
 systemd/systema-socks91-watch.service|/etc/systemd/system/systema-socks91-watch.service|644|warning
 systemd/systema-socks91-watch.timer|/etc/systemd/system/systema-socks91-watch.timer|644|warning
+systemd/systema-onfail-page@.service|/etc/systemd/system/systema-onfail-page@.service|644|warning
+
+# 25-12-2026 — само-лечение прокси-цепочки Hermes на .92. После возврата
+# NL-выхода 25-12 оба юнита (hermes-exit-socks, hermes-relay) остались active
+# на мёртвом форвардинге — Restart=always повода не видел, канал поднял ручной
+# рестарт пары в 07:57:09 UTC (ZR54 §3.1). Эта проба — единственный читатель
+# 127.0.0.1:8119: живой прокси → GREEN; мёртвый → один рестарт пары (cooldown
+# 900 c) и страница в «Вестник» (дедуп 3600 c).
+sbin/systema-hermes-proxy-watch.sh|/usr/local/sbin/systema-hermes-proxy-watch.sh|755|warning
+systemd/systema-hermes-proxy-watch.service|/etc/systemd/system/systema-hermes-proxy-watch.service|644|warning
+systemd/systema-hermes-proxy-watch.timer|/etc/systemd/system/systema-hermes-proxy-watch.timer|644|warning
 
 # 16-12-2026 — агентный egress-fence одним файлом + proxy-выравнивание hermes.service.
 # Фенс: канонический nft-файл (побайтовое воспроизведение живых правил 16-12,

@@ -112,6 +112,43 @@ class PublicScheduleTeacherVacationTest extends TestCase
         $this->assertSame('2026-09-30', $row['group']['vacation_resume_date']);
     }
 
+    public function test_an_open_group_vacation_does_not_inherit_the_teachers_resume_date(): void
+    {
+        $teacher = Teacher::create(['name' => 'Синтетический преподаватель']);
+        $course = Course::create([
+            'title' => 'Синтетический курс',
+            'slug' => 'synthetic-group-vacation-course',
+            'teacher_id' => $teacher->id,
+        ]);
+        $group = Group::create(['name' => 'Синтетическая группа']);
+        $course->groups()->attach($group->id);
+        $teacher->forceFill([
+            'on_vacation_from' => '2031-02-01',
+            'on_vacation_until' => '2031-02-10',
+        ])->save();
+
+        $group->forceFill(['is_on_vacation' => true, 'vacation_resume_date' => null])->save();
+        $schedule = Schedule::create([
+            'title' => 'Синтетическое занятие',
+            'start' => '2031-02-05 14:00:00',
+            'group_id' => $group->id,
+        ])->setRelation('group', $group)->setRelation('course', $course);
+
+        $paused = $this->render($schedule);
+        $this->assertTrue($paused['group']['is_on_vacation']);
+        $this->assertNull($paused['group']['vacation_resume_date']);
+
+        $group->forceFill(['vacation_resume_date' => '2031-02-20']);
+        $dated = $this->render($schedule);
+        $this->assertTrue($dated['group']['is_on_vacation']);
+        $this->assertSame('2031-02-20', $dated['group']['vacation_resume_date']);
+
+        $group->forceFill(['is_on_vacation' => false]);
+        $teacherOnly = $this->render($schedule);
+        $this->assertTrue($teacherOnly['group']['is_on_vacation']);
+        $this->assertSame('2031-02-10', $teacherOnly['group']['vacation_resume_date']);
+    }
+
     public function test_primary_teachers_load_in_one_query_and_public_vacation_fields_stay_correct(): void
     {
         Http::preventStrayRequests();

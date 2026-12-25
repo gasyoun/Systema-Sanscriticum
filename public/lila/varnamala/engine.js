@@ -321,8 +321,12 @@
     el.canvas.addEventListener("keydown", function (e) {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        poke();
+        if (!e.repeat) poke();
       }
+    });
+    el.btnPoke.addEventListener("keydown", function (e) {
+      // Native Enter repeats click; Space clicks once on release.
+      if (e.key === "Enter" && e.repeat) e.preventDefault();
     });
     el.btnPoke.addEventListener("click", poke);
     el.btnSay.addEventListener("click", function () {

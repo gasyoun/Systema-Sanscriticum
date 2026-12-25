@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\LandingPage;
 use App\Models\Tariff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class CourseStreamsBlockTest extends TestCase
@@ -80,6 +81,34 @@ class CourseStreamsBlockTest extends TestCase
         $response->assertDontSee('Повышение цены через:');
         $response->assertDontSee('Осталось мало!');
         $response->assertDontSee('Акция');
+    }
+
+    public function test_midnight_price_deadlines_display_the_same_moscow_time_with_or_without_an_offset(): void
+    {
+        $course = Course::factory()->create();
+        $tariff = Tariff::factory()->create(['course_id' => $course->id]);
+
+        $this->travelTo(Carbon::parse('2031-02-01T20:59:59Z'), function () use ($tariff) {
+            foreach (['local' => '2031-02-02 00:00:00', 'utc' => '2031-02-01T21:00:00Z'] as $variant => $deadline) {
+                $landing = LandingPage::create([
+                    'title' => 'Синтетический срок действия цены',
+                    'slug' => 'course-deadline-midnight-'.$variant,
+                    'is_active' => true,
+                    'content' => [[
+                        'type' => 'course_streams_block',
+                        'data' => [
+                            'timer_end' => $deadline,
+                            'streams' => [
+                                ['name' => 'Поток 1', 'schedule' => 'Пн/Ср 19:00', 'tariff_id' => $tariff->id],
+                            ],
+                        ],
+                    ]],
+                ]);
+
+                $this->get('/'.$landing->slug)->assertOk()
+                    ->assertSeeText('02 февраля, 00:00 МСК');
+            }
+        });
     }
 
     /** @test */

@@ -43,6 +43,24 @@ class CourseCatalogProviderTest extends TestCase
         $this->assertStringContainsString('4 800 ₽ за блок', $md); // блоки одной цены — сжато
     }
 
+    public function test_course_formats_distinguish_recruitment_from_recordings(): void
+    {
+        foreach ([
+            'live' => 'Живые занятия',
+            'enrolling' => 'Открытый набор',
+            'recorded' => 'Курс в записи',
+        ] as $format => $title) {
+            $course = Course::factory()->create(['title' => $title, 'format' => $format]);
+            Tariff::factory()->for($course)->create();
+        }
+
+        $md = app(CourseCatalogProvider::class)->markdown();
+
+        $this->assertStringContainsString("## Живые занятия\n- Формат: живые занятия (онлайн)", $md);
+        $this->assertStringContainsString("## Открытый набор\n- Формат: набор и донабор", $md);
+        $this->assertStringContainsString("## Курс в записи\n- Формат: видеозаписи", $md);
+    }
+
     public function test_catalog_includes_real_course_payment_url(): void
     {
         config(['app.url' => 'https://samskrte.ru']);

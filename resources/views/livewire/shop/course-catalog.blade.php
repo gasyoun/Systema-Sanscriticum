@@ -48,7 +48,7 @@
         {{-- ===== Строка A: формат + преподаватель + сброс ===== --}}
         <div class="flex flex-wrap items-center gap-2">
             {{-- Все курсы --}}
-            <a href="{{ route('shop.index') }}" wire:click.prevent="$set('format', '')"
+            <a href="{{ $this->formatLinks[''] }}" wire:click.prevent="$set('format', '')"
                     @class([
                         'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold border transition whitespace-nowrap cursor-pointer',
                         'bg-brand text-white border-brand' => $format === '',
@@ -58,7 +58,7 @@
             </a>
 
             {{-- Идут сейчас --}}
-            <a href="{{ route('shop.index.facets', ['facets' => 'format/live']) }}" wire:click.prevent="$set('format', 'live')"
+            <a href="{{ $this->formatLinks['live'] }}" wire:click.prevent="$set('format', 'live')"
                     @class([
                         'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold border transition whitespace-nowrap cursor-pointer',
                         'bg-rose-500 text-white border-rose-500' => $format === 'live',
@@ -73,7 +73,7 @@
             </a>
 
             {{-- Идёт набор / донабор (живой курс, ещё продаётся) --}}
-            <a href="{{ route('shop.index.facets', ['facets' => 'format/enrolling']) }}" wire:click.prevent="$set('format', 'enrolling')"
+            <a href="{{ $this->formatLinks['enrolling'] }}" wire:click.prevent="$set('format', 'enrolling')"
                     @class([
                         'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold border transition whitespace-nowrap cursor-pointer',
                         'bg-amber-500 text-white border-amber-500' => $format === 'enrolling',
@@ -84,7 +84,7 @@
             </a>
 
             {{-- В записи --}}
-            <a href="{{ route('shop.index.facets', ['facets' => 'format/recorded']) }}" wire:click.prevent="$set('format', 'recorded')"
+            <a href="{{ $this->formatLinks['recorded'] }}" wire:click.prevent="$set('format', 'recorded')"
                     @class([
                         'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold border transition whitespace-nowrap cursor-pointer',
                         'bg-indigo-500 text-white border-indigo-500' => $format === 'recorded',
@@ -242,7 +242,7 @@
                 </a>
 
                 {{-- Идут сейчас → format filter --}}
-                <a href="{{ route('shop.index.facets', ['facets' => 'format/live']) }}"
+                <a href="{{ $this->formatLinks['live'] }}"
                         wire:click.prevent="$set('format', 'live')"
                         @class([
                             'group flex flex-col text-left rounded-2xl border p-5 transition-all cursor-pointer',
@@ -261,7 +261,7 @@
                 </a>
 
                 {{-- Библиотека записей → format filter (явный режим, не «остатки») --}}
-                <a href="{{ route('shop.index.facets', ['facets' => 'format/recorded']) }}"
+                <a href="{{ $this->formatLinks['recorded'] }}"
                         wire:click.prevent="$set('format', 'recorded')"
                         @class([
                             'group flex flex-col text-left rounded-2xl border p-5 transition-all cursor-pointer',
