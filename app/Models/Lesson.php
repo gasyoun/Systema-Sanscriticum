@@ -642,6 +642,7 @@ class Lesson extends Model
     {
         return $query->where('show_on_main', true)
             ->where('is_free', true)
-            ->where('is_published', true);
+            ->where('is_published', true)
+            ->whereHas('course', fn (Builder $course) => $course->where('is_active', true));
     }
 }
