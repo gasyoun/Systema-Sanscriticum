@@ -22,6 +22,7 @@ use App\Services\Prana\PranaService;
 use App\Services\Prana\PranaSettings;
 use App\Services\ReferralService;
 use App\Support\Consent\ConsentRules;
+use App\Support\CoursePurchaseGate;
 use App\Support\EnrollmentGroupLink;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
@@ -103,6 +104,7 @@ class PaymentController extends Controller
         }
 
         $tariff = $tariffQuery->findOrFail($request->input('tariff_id'));
+        CoursePurchaseGate::abortUnlessTariff($tariff);
 
         // H8790: тир и цена — только из строки тарифа, никогда из запроса.
         // При включённом предложении платёж по тарифу вне утверждённой сетки
