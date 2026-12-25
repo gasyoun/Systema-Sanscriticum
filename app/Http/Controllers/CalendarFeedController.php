@@ -22,12 +22,7 @@ class CalendarFeedController extends Controller
 {
     public function show(User $user, string $token, IcsFeedBuilder $builder): Response
     {
-        $feedToken = $user->feedTokens()
-            ->whereNull('revoked_at')
-            ->where('token', $token)
-            ->first();
-
-        abort_if($feedToken === null, 404);
+        abort_if(FeedToken::findActive($user, $token) === null, 404);
 
         return response($builder->build($user), 200, [
             'Content-Type' => 'text/calendar; charset=utf-8',
