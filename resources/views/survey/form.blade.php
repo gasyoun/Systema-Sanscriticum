@@ -82,7 +82,7 @@
                                         @php $smin = $question['min'] ?? 1; $smax = $question['max'] ?? 5; @endphp
                                         <div class="flex flex-wrap gap-2">
                                             @foreach(range($smin, $smax) as $n)
-                                                <label class="cursor-pointer"><input type="radio" name="{{ $question['id'] }}" value="{{ $n }}" @checked($old == $n) @if($question['required'] ?? false) required @endif class="peer sr-only"><span class="inline-flex w-10 h-10 items-center justify-center rounded-lg bg-[#0A0D14]/60 border border-[#1F2636] text-sm font-bold text-slate-300 peer-checked:bg-brand peer-checked:text-white peer-checked:border-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 transition-colors">{{ $n }}</span></label>
+                                                <label class="cursor-pointer"><input type="radio" name="{{ $question['id'] }}" value="{{ $n }}" @checked(is_scalar($old) && (string) $old === (string) $n) @if($question['required'] ?? false) required @endif class="peer sr-only"><span class="inline-flex w-10 h-10 items-center justify-center rounded-lg bg-[#0A0D14]/60 border border-[#1F2636] text-sm font-bold text-slate-300 peer-checked:bg-brand peer-checked:text-white peer-checked:border-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 transition-colors">{{ $n }}</span></label>
                                             @endforeach
                                             <span class="text-xs text-slate-500 self-center ml-2">{{ $smin }} → {{ $smax }}</span>
                                         </div>

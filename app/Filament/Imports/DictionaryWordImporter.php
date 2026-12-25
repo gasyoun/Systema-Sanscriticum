@@ -34,6 +34,7 @@ class DictionaryWordImporter extends Importer
                 ->label('Кириллица (Чтение)'),
             ImportColumn::make('translation')
                 ->requiredMapping()
+                ->rules(['required'])
                 ->label('Перевод / Значение'),
             ImportColumn::make('page')
                 ->label('Страница/Источник'),

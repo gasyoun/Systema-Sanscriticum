@@ -31,6 +31,27 @@ class SrsMediaTest extends TestCase
         $this->assertStringContainsString('storage/srs/anki_454628379/clip.mp3', $url);
     }
 
+    public function test_url_encodes_literal_local_filename_segments(): void
+    {
+        Storage::fake('public');
+        $deck = new SrsDeck(['slug' => 'anki-TESTMEDIAURL-level-1']);
+        foreach (['clip.mp3', 'clip #1.mp3', 'उच्चारण 50%.mp3'] as $name) {
+            $relative = 'srs/anki_TESTMEDIAURL/'.$name;
+            Storage::disk('public')->put($relative, 'synthetic bytes');
+            $expected = '/storage/srs/anki_TESTMEDIAURL/'.rawurlencode($name);
+
+            $fromLegacy = SrsMedia::url('media/'.$name, $deck);
+            $fromRelative = SrsMedia::url($relative);
+            $this->assertSame($fromRelative, $fromLegacy);
+            $this->assertSame($expected, parse_url($fromRelative, PHP_URL_PATH));
+            $this->assertNull(parse_url($fromRelative, PHP_URL_FRAGMENT));
+            $this->assertSame('synthetic bytes', Storage::disk('public')->get(substr(rawurldecode($expected), strlen('/storage/'))));
+        }
+
+        $alreadyUrl = '/storage/srs/anki_TESTMEDIAURL/clip%20name.mp3';
+        $this->assertSame($alreadyUrl, SrsMedia::url($alreadyUrl));
+    }
+
     public function test_url_returns_null_when_file_missing(): void
     {
         Storage::fake('public');
