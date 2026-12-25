@@ -60,7 +60,7 @@ class CourseBlockParticipantsReport
 
         $blockRows = $blocks->map(function (CourseBlock $block) use ($payments, &$paidAny): array {
             $n = (int) $block->number;
-            $h1 = $h2 = $whole = [];
+            $h1 = $h2 = [];
 
             foreach ($payments as $p) {
                 if (! $p->user_id) {
@@ -77,16 +77,13 @@ class CourseBlockParticipantsReport
                     $h2[$p->user_id] = true;
                     $paidAny[$p->user_id] = true;
                 }
-                if ($c1 && $c2) {
-                    $whole[$p->user_id] = true;
-                }
             }
 
             return [
                 'number' => $n,
                 'title' => $block->title,
                 'starts_at' => $block->starts_at,
-                'whole' => count($whole),
+                'whole' => count(array_intersect_key($h1, $h2)),
                 'half1' => count($h1),
                 'half2' => count($h2),
             ];
