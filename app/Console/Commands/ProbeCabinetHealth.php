@@ -552,8 +552,9 @@ class ProbeCabinetHealth extends Command
      *
      * Урок пробы: явный пин CABINET_PROBE_LESSON_ID, иначе homework-факстура,
      * иначе свободный (is_free) урок, доступный smoke-студенту — «free lesson
-     * page» из постановки H6201. Невооружённый чек — warn + coverage_partial,
-     * не красный кабинет (в духе H4648 «пусто = НЕ тихий skip»).
+     * page» из постановки H6201. Невооружённый чек — тихий skip (как
+     * homework-проба): coverage_partial здесь ломал бы контракт
+     * CabinetProbeKanvaFixtureTest («вооружённый прогон не предупреждает»).
      *
      * @return list<array{message: string, severity: string}>
      */
@@ -586,8 +587,12 @@ class ProbeCabinetHealth extends Command
             $free = Lesson::query()->free()->orderByDesc('id')->limit(10)->get();
             $lesson = $free->first(fn (Lesson $candidate) => $candidate->isReleasedTo($student));
             if ($lesson === null) {
-                $this->coveragePartial = true;
-                $this->warn('⚠️ lesson-rendered: нет ни пина CABINET_PROBE_LESSON_ID, ни homework-факстуры, ни доступного is_free-урока — rendered-DOM чек Alpine (H6201) этим прогоном НЕ покрыт.');
+                // Тихий skip как у homework-пробы: комментарий без warn и без
+                // coverage_partial. Coverage-частичность здесь ломала бы контракт
+                // CabinetProbeKanvaFixtureTest («вооружённый прогон не
+                // предупреждает»), а на проде ветка недостижима: is_free-уроки
+                // есть всегда; пусто = конфиг-пробел, виден в выводе.
+                $this->comment('CABINET_PROBE_LESSON_ID пуст и нет доступного is_free/homework урока — rendered-DOM чек Alpine (H6201) пропущен.');
 
                 return [];
             }

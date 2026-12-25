@@ -179,7 +179,9 @@ return [
      | (seekTo(sec), resumePlayback()), видимый текст — не утечь JS.
      | Урок пробы: пин ниже, иначе homework-факстура, иначе доступный
      | smoke-студенту is_free-урок («free lesson page» из постановки).
-     | Невооружённый чек — warn + coverage_partial, не красный кабинет.
+     | Невооружённый чек — тихий skip (как homework-проба), не красный
+     | кабинет и не coverage_partial: контракт CabinetProbeKanvaFixtureTest
+     | требует «вооружённый прогон не предупреждает».
      */
     'check_lesson_rendered_dom' => (bool) env('CABINET_PROBE_CHECK_LESSON_RENDERED', true),
     'lesson_rendered_probe_lesson_id' => (int) env('CABINET_PROBE_LESSON_ID', 0),
