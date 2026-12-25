@@ -42,7 +42,7 @@ _Created: 07-07-2026 · Last updated: 05-10-2026_
 ## Ключевые свойства
 
 - **Сравнение секретов — `hash_equals`** во всех middleware (constant-time, защита от timing-атак).
-- **Секреты шифруются в БД.** `MarketingSetting` кастует `tg_bot_token`/`tg_webhook_secret`/`vk_access_token`/`vk_callback_secret`/`max_bot_token`/`max_webhook_secret`/`zapisi_bot_token`/`zapisi_webhook_secret` как `encrypted` (Eloquent cast, свойство `$casts`). Утечка дампа БД не раскрывает секреты.
+- **Секреты шифруются в БД.** `MarketingSetting` кастует `tg_bot_token`/`tg_webhook_secret`/`vk_access_token`/`vk_callback_secret`/`max_bot_token`/`max_webhook_secret`/`zapisi_bot_token`/`zapisi_webhook_secret` как `encrypted` (Eloquent cast, свойство `$casts`). Токен персонального календарного фида (`FeedToken`) тоже кастуется как `encrypted`; поиск по предъявленному токену идёт по SHA-256. Утечка дампа БД не раскрывает секреты.
 - **Все деньги-/доступ-критичные эндпоинты fail-closed** (Tochka, sync-lessons, from-zoom), **как и легаси-бот-вебхуки** (Telegram, VK — с 02-07-2026) **и Zoom** (пусто → 503). URL-validation is a signed challenge once the secret exists; it is not a fail-open gate.
 - **Идемпотентность** на эффектах: Tochka — `lockForUpdate` на платеже; from-zoom/zoom-recording — upsert по `(course_id, group_id, lesson_date)`; vk/max-magnet — по токену привязки.
 
