@@ -75,8 +75,11 @@ class HiddenCourseStorefrontCheckoutTest extends TestCase
         ])->count());
     }
 
-    public function test_visible_course_still_accepts_deposit_when_cabinet_flag_is_off(): void
+    public function test_visible_archived_course_refuses_deposit_after_course_purchase_gate(): void
     {
+        // #6208 (refuse new purchases of archived courses): is_active=false is an
+        // archived course even while is_visible=true, so the deposit is refused
+        // like every other checkout surface.
         $course = Course::factory()->create([
             'slug' => 'visible-inactive-deposit',
             'is_visible' => true,
@@ -87,13 +90,11 @@ class HiddenCourseStorefrontCheckoutTest extends TestCase
         $this->post(route('deposit.create', $course->slug), [
             'name' => 'Видимый',
             'email' => 'visible-deposit@example.test',
-        ])->assertRedirect('https://pay.tochka.com/redirect/storefront');
+        ])->assertNotFound();
 
-        $this->assertDatabaseHas('payments', [
+        $this->assertDatabaseMissing('payments', [
             'course_id' => $course->id,
             'tariff' => 'deposit',
-            'status' => 'pending',
-            'amount' => 1200,
         ]);
     }
 

@@ -225,9 +225,9 @@ class Lesson extends Model
      * записанная до мутатора или в обход модели, иначе попала бы на страницу
      * урока как есть. Тот же приём, что у Course::description_html.
      */
-    public function getContentHtmlAttribute(?string $value): string
+    public function getContentHtmlAttribute(?string $value): ?string
     {
-        return RichHtml::sanitizeBody($value);
+        return $value === null ? null : RichHtml::sanitizeBody($value);
     }
 
     /** Богатое тело урока: санитизируем при записи. */

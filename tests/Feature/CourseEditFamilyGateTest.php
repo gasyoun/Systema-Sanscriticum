@@ -31,7 +31,7 @@ class CourseEditFamilyGateTest extends TestCase
             ->test(EditCourse::class, ['record' => $course->getRouteKey()])
             ->assertOk()
             ->assertDontSee('Семья потоков')
-            ->assertSee('Доступен студентам в ЛК');
+            ->assertSee('Показывать на сайте');
     }
 
     public function test_teacher_save_cannot_move_a_public_status_landing(): void

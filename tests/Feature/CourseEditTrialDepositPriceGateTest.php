@@ -31,7 +31,7 @@ class CourseEditTrialDepositPriceGateTest extends TestCase
             ->assertDontSee('Цена пробного')
             ->assertDontSee('Сумма депозита')
             ->assertDontSee('Разовое бесплатное посещение')
-            ->assertSee('Доступен студентам в ЛК');
+            ->assertSee('Показывать на сайте');
     }
 
     public function test_teacher_save_cannot_open_trial_deposit_or_guest_visit(): void

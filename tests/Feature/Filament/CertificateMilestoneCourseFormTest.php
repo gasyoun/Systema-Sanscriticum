@@ -12,7 +12,6 @@ use App\Models\Course;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\CertificateService;
-use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -38,7 +37,9 @@ final class CertificateMilestoneCourseFormTest extends TestCase
         $this->app->instance(CertificateService::class, $pdf);
 
         $teacher = Teacher::factory()->create();
-        $author = User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]);
+        // #6231: a teacher may only issue a certificate to a student of the
+        // selected course; this test exercises the milestone-clearing rule.
+        $author = User::factory()->create(['role' => 'admin', 'is_admin' => true]);
         $student = User::factory()->create(['name' => 'Синтетический студент']);
         $first = Course::factory()->create(['teacher_id' => $teacher->id, 'title' => 'Учебный курс А']);
         $second = Course::factory()->create(['teacher_id' => $teacher->id, 'title' => 'Учебный курс Б']);

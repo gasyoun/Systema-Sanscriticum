@@ -30,7 +30,7 @@ class CourseEditPredecessorGateTest extends TestCase
             ->assertOk()
             ->assertDontSee('Начало программы')
             ->assertDontSee('С какого занятия этот поток')
-            ->assertSee('Доступен студентам в ЛК');
+            ->assertSee('Показывать на сайте');
     }
 
     public function test_teacher_save_cannot_point_at_a_hidden_foreign_predecessor(): void

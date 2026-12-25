@@ -69,6 +69,8 @@ class SrsCardCsvDirectionTest extends TestCase
     {
         Http::preventStrayRequests();
         Queue::fake();
+        config(['srs.enabled' => true]);
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_admin' => true]));
         $deck = StartChteniyaSrsDeck::deckFor(User::factory()->create());
         $import = new SrsCardImporter(new Import, ['deck_id' => 'deck_id', 'translation' => 'translation'], []);
         $import(['deck_id' => (string) $deck->id, 'translation' => 'учение']);
@@ -81,6 +83,8 @@ class SrsCardCsvDirectionTest extends TestCase
     {
         Http::preventStrayRequests();
         Queue::fake();
+        config(['srs.enabled' => true]);
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_admin' => true]));
         $deck = StartChteniyaSrsDeck::deckFor(User::factory()->create());
         $row = ['deck_id' => (string) $deck->id, 'translation' => 'учение', 'alt_answers_json' => '["a", ["b"]]'];
         $import = new SrsCardImporter(new Import, array_combine(array_keys($row), array_keys($row)), []);

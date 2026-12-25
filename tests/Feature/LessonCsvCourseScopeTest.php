@@ -179,6 +179,7 @@ final class LessonCsvCourseScopeTest extends TestCase
     {
         Bus::fake();
         Http::preventStrayRequests();
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_admin' => true]));
         $course = Course::factory()->create();
         $unmappedCourse = Course::factory()->create(['title' => 'Несопоставленный столбец курса']);
         $lesson = Lesson::factory()->for($course)->create([
