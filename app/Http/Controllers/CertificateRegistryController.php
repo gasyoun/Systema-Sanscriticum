@@ -6,6 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Certificate;
 use App\Models\Course;
+use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -19,14 +21,26 @@ use Illuminate\View\View;
  */
 class CertificateRegistryController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        $course = null;
         $validated = $request->validate([
             'sort' => ['nullable', 'in:name,date,group'],
-            'course' => ['nullable', 'string', 'max:255', 'exists:courses,slug'],
+            'course' => ['bail', 'nullable', 'string', 'max:255', function (string $attribute, string $value, Closure $fail) use (&$course): void {
+                $course = Course::resolveBySlug($value);
+                if ($course === null) {
+                    $fail('validation.exists')->translate();
+                }
+            }],
             'year' => ['nullable', 'integer', 'min:2020', 'max:'.(now()->year + 1)],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
+
+        // An old bookmarked filter is still the same course after a slug rename.
+        // Use a temporary redirect: a slug can later become another course's canonical slug.
+        if ($course !== null && $validated['course'] !== $course->slug) {
+            return redirect()->route('certificate.registry', array_replace($validated, ['course' => $course->slug]));
+        }
 
         $sort = $validated['sort'] ?? 'date';
 
@@ -39,9 +53,8 @@ class CertificateRegistryController extends Controller
             ])
             ->with(['user:id,name', 'course:id,title', 'group:id,name']);
 
-        if (! empty($validated['course'])) {
-            $course = Course::resolveBySlug($validated['course']);
-            $query->where('certificates.course_id', $course?->id ?? 0);
+        if ($course !== null) {
+            $query->where('certificates.course_id', $course->id);
         }
 
         if (! empty($validated['year'])) {
