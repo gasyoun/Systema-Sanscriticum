@@ -639,6 +639,13 @@ class ShopController extends Controller
             abort(404, 'Курс не найден');
         }
 
+        // Ворота записи уже закрывают пробное видео неактивного курса.
+        // Страница примера не должна отдавать прямой video_url в обход этих ворот.
+        $viewer = $request->user();
+        if (! $course->is_active && ($viewer === null || ! $viewer->isAdminLike())) {
+            abort(404, 'Курс не найден');
+        }
+
         // Жёсткий гейт: урок принадлежит ЭТОМУ курсу И is_preview И опубликован.
         $lesson = $course->lessons()
             ->preview()
