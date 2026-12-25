@@ -1,0 +1,30 @@
+# systema-onfail-page@.service — общий OnFailure-пейджер managed-сторожей
+# (ZR55, 25-12-2026).
+# MANAGED FILE — ставится scripts/server_guards_apply.sh (профиль app, .92);
+# править копию в репозитории, не на сервере: расхождение видно guards:verify.
+#
+# ЗАЧЕМ. Сторож, который умер, не добежав до собственного крика, молчит:
+# systema-socks91-watch за время NL-аварии 25-12-2026 падал 75 раз с пустым
+# OnFailure (доклад INFRA_CRITICAL_NEXT_HERMES_ACCESS_25-12-2026 — отказ
+# доставки internally попадает в pending_pages.txt, но юнит, который ВООБЩЕ
+# не запустился (нет скрипта, TimeoutStartSec, kill), до этой строки не доходит).
+# Шаблон дёргается строчкой OnFailure=systema-onfail-page@%n.service в
+# [Unit] охраняемого юнита и кричит в канонический канал «Вестник»
+# (H4686/C8, uprava_alert); %i — экранированное имя упавшего юнита.
+#
+# СКОП. Только oneshot-сторожа. Юнитам с Restart=always не подключать:
+# systemd будет пейджить на каждом crash-restart такте — дедуп там принадлежит
+# собственному alarm-пути юнита.
+#
+# Хост в тексте постоянный (samskrtam150/.92): шаблон ставится только
+# профилем app. Откат: убрать строку OnFailure= из юнитов + строку из
+# manifest.psv, apply, daemon-reload.
+[Unit]
+Description=Page «Вестник» when %i fails (ZR55)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/uprava_alert "systemd: managed guard %i FAILED on samskrtam150 (.92) — журнал: journalctl -u %i -n 30. ZR55 25-12-2026"
+TimeoutStartSec=60
+Nice=10
