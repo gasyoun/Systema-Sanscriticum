@@ -62,3 +62,77 @@ for(const [name,first,login] of [
         }
     });
 }
+
+test('two waitlist controls for the same course share one pending request, with retry after a failure', async () => {
+    const requests = [];
+    const updated = [];
+    const controls = [];
+    let submit;
+    let goals = 0;
+    const window = { location: { origin, href: origin + '/course' }, shopReachGoal: () => { goals++; } };
+    const document = {
+        querySelectorAll: () => controls.map(control => control.region),
+        querySelector: () => null,
+        createElement: () => ({ content: { firstElementChild: {} } }),
+        addEventListener(name, callback) { if (name === 'submit') submit = callback; },
+    };
+    function control(slug, part, choice) {
+        const button = { disabled: false, isConnected: true };
+        const region = {
+            getAttribute: name => name === 'data-waitlist-slug' ? slug : part,
+            replaceWith: () => { updated.push([slug, part]); },
+        };
+        let busy = false;
+        const form = {
+            isConnected: true,
+            closest: selector => selector === '[data-waitlist-region]' ? region : form,
+            querySelector: selector => ({
+                'button[type="submit"]': button,
+                '[name="slot_preference"]': { value: choice },
+                'input[name="_token"]': { value: 'synthetic' },
+            })[selector] ?? null,
+            setAttribute(name, value) { if (name === 'aria-busy') busy = value === 'true'; },
+            removeAttribute(name) { if (name === 'aria-busy') busy = false; },
+            getAttribute: name => name === 'action' ? origin + '/vote' : 'fixture-goal',
+        };
+        const value = { form, button, region, isBusy: () => busy };
+        controls.push(value);
+        return value;
+    }
+    const hero = control('synthetic-a', 'hero', 'evening');
+    const box = control('synthetic-a', 'course', 'day');
+    const other = control('synthetic-b', 'card', 'morning');
+    const fetch = (_url, options) => new Promise((resolve, reject) => {
+        requests.push({ data: JSON.parse(options.body), resolve, reject });
+    });
+    vm.runInNewContext(script, { window, document, fetch, URL, Promise });
+    const click = ({ form }) => submit({ target: form, preventDefault() {} });
+    const tick = () => new Promise(resolve => setImmediate(resolve));
+
+    click(hero);
+    click(box);
+    click(other);
+    assert.deepEqual(requests.map(request => request.data.slug), ['synthetic-a', 'synthetic-b']);
+    assert.equal(hero.button.disabled, true);
+    assert.equal(hero.isBusy(), true);
+    assert.equal(other.button.disabled, true);
+
+    requests[0].reject(new Error('offline'));
+    await tick();
+    assert.equal(hero.button.disabled, false);
+    assert.equal(hero.isBusy(), false);
+    assert.equal(other.button.disabled, true);
+    assert.deepEqual(updated, []);
+    click(box);
+    assert.deepEqual(requests[2].data, { slug: 'synthetic-a', regions: ['hero', 'course'], slot_preference: 'day' });
+
+    requests[2].resolve(reply(200, 'application/json', false, origin + '/vote', {
+        ok: true, regions: { hero: '<section></section>', course: '<section></section>' },
+    }));
+    requests[1].resolve(reply(200, 'application/json'));
+    await tick();
+    assert.deepEqual(updated, [['synthetic-a', 'hero'], ['synthetic-a', 'course']]);
+    assert.equal(goals, 1);
+    assert.equal(box.button.disabled, false);
+    assert.equal(other.button.disabled, false);
+});
