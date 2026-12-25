@@ -12,6 +12,8 @@ use App\Services\Leads\LeadFlashBuilder;
 use App\Services\Messaging\SocialChannelParser;
 use App\Support\Consent\ConsentRules;
 use App\Support\FormulaGuard;
+use App\Support\RoleGate;
+use App\Support\Roles;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -111,9 +113,12 @@ class LeadController extends Controller
             ? ['email', $data['email']]
             : ['contact', $data['contact']];
 
+        // Неактивный лендинг снаружи 404. Заявка с его id не должна выдавать
+        // магнит или токен подписки: иначе скрытую раздачу можно забрать,
+        // просто подставив числовой id.
         $landing = null;
         if (! empty($data['landing_page_id'])) {
-            $landing = LandingPage::find($data['landing_page_id']);
+            $landing = $this->activeLanding((int) $data['landing_page_id']);
         }
 
         $existing = null;
@@ -203,22 +208,26 @@ class LeadController extends Controller
 
         [$dupColumn, $dupValue] = $email !== null ? ['email', $email] : ['contact', $contact];
 
-        $landing = LandingPage::find($validated['landing_page_id']);
-        $subscriptionLanding = $landing && ($landing->hasStatusBlock() || $landing->hasLeadMagnet());
+        $landing = $this->activeLanding((int) $validated['landing_page_id']);
+        $subscriptionLanding = $landing->hasStatusBlock() || $landing->hasLeadMagnet();
 
         $existing = Lead::where($dupColumn, $dupValue)
             ->where('landing_page_id', $validated['landing_page_id'])
             ->first();
 
         if ($existing) {
+            // H5085: совпадение email в профиле не доказывает владение чужой
+            // заявкой. Ссылки с magnet_token отдаём только заявке этого кабинета.
+            $ownsLead = (int) $existing->user_id === (int) $user->id;
+
             // H3339: досыпаем binding заявке, сделанной до появления подписки.
-            if ($subscriptionLanding && ! $existing->magnet_token) {
+            if ($ownsLead && $subscriptionLanding && ! $existing->magnet_token) {
                 $this->attachBinding($existing, $landing, $this->channelFromProfile($user, $landing));
             }
 
             return back()->with(array_merge(
                 ['success' => 'Вы уже в листе ожидания — напишем вам при открытии набора.'],
-                $this->statusFlash($existing, $landing)
+                $ownsLead ? $this->statusFlash($existing, $landing) : []
             ));
         }
 
@@ -268,7 +277,12 @@ class LeadController extends Controller
 
     public function export()
     {
-        abort_unless(auth()->check() && auth()->user()->is_admin, 403, 'Доступ к выгрузке запрещен.');
+        $user = auth()->user();
+        abort_unless(
+            $user && ($user->is_admin || RoleGate::any(Roles::ADMIN, Roles::MANAGER)),
+            403,
+            'Доступ к выгрузке запрещен.'
+        );
 
         $fileName = 'leads_full_'.date('Y-m-d_H-i').'.csv';
 
@@ -321,6 +335,18 @@ class LeadController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    private function activeLanding(int $landingPageId): LandingPage
+    {
+        $landing = LandingPage::query()
+            ->whereKey($landingPageId)
+            ->where('is_active', true)
+            ->first();
+
+        abort_if($landing === null, 404);
+
+        return $landing;
     }
 
     /**

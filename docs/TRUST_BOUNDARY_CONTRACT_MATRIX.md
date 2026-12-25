@@ -1,6 +1,6 @@
 # Trust-Boundary Contract Matrix — anonymous input, capability tokens, destructive lifecycle
 
-_Created: 18-09-2026 · Last updated: 18-09-2026_
+_Created: 18-09-2026 · Last updated: 24-12-2026_
 
 _Provenance: H5093 · failure classes evidenced by H5046 security-audit run-1 and remediated in [PR #2670](https://github.com/gasyoun/Systema-Sanscriticum/pull/2670) (csv-export-formula-injection), [PR #2672](https://github.com/gasyoun/Systema-Sanscriticum/pull/2672) (lead-duplicate-flash-magnet-token-disclosure), [PR #2675](https://github.com/gasyoun/Systema-Sanscriticum/pull/2675) (payment-hard-delete-skips-access-revocation)._
 _Shared assertions: [tests/Concerns/AssertsTrustBoundaries.php](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/tests/Concerns/AssertsTrustBoundaries.php) · representative regressions: [tests/Feature/Sandbox/H5093TrustBoundaryContractMatrixTest.php](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/tests/Feature/Sandbox/H5093TrustBoundaryContractMatrixTest.php)_
@@ -25,11 +25,12 @@ Invariant (shared): **no export cell may serialize as a formula-shaped value** (
 
 | Surface (writer) | Source | Sink | Authority | Negative regression | Status |
 |---|---|---|---|---|---|
-| `LeadController::export()` (`GET /admin/leads/export`, `admin` middleware) | anonymous lead form (name, contact, utm_*) | CSV download (`;`, BOM) | staff (admin) | `H5093TrustBoundaryContractMatrixTest::boundary_a_guest_formulas_never_reach_export_cells` + `H5086CsvExportFormulaNeutralizedTest` | GUARDED |
+| `LeadController::export()` (`GET /admin/leads/export`) | anonymous lead form (name, contact, utm_*) | CSV download (`;`, BOM) | staff (admin, manager) | `H5093TrustBoundaryContractMatrixTest::boundary_a_guest_formulas_never_reach_export_cells` + `H5086CsvExportFormulaNeutralizedTest` + `LeadExportStaffGateTest` | GUARDED |
 | `SurveyPageController::exportCsv()` (`GET /admin/surveys/{slug}/export`) | anonymous survey answers | CSV download (`;`, BOM) | staff | `H5086CsvExportFormulaNeutralizedTest` (writer wired via same `FormulaGuard::row`) | GUARDED |
 | `Filament\Pages\AttendanceDashboard::exportCsv()` | self-chosen student names | CSV download | staff (Filament panel) | `H5086CsvExportFormulaNeutralizedTest` (writer wired via `FormulaGuard::row`) | GUARDED |
+| `Filament\Pages\MiniCourseProgress::exportCsv()` | self-chosen student names, email, signup source, promo code | CSV download (`;`, BOM) | staff (admin, manager) | `MiniCourseProgressFormulaGuardTest` (writer wired via `FormulaGuard::row`) | GUARDED |
 | `CourseStreamComparisonExport::studentMatrix()` | self-chosen student names | xlsx (PhpSpreadsheet) | staff | `H5086CsvExportFormulaNeutralizedTest::xlsx_stream_comparison_neutralizes_guest_student_names` | GUARDED |
-| `SurveyAudienceCommand` (`survey:audience`) | lead/user names + contacts (user-controlled) | CLI-written CSV (`;`, BOM) in `storage/app/survey-audience/` | staff console | **none — GAP**: writer has no `FormulaGuard`; opened by staff in Excel ⇒ same evaluation risk as #2670, one staff step removed | **OPEN — residual @DO filed 18-09-2026; needs its own remediation unit** |
+| `SurveyAudienceCommand` (`survey:audience`) | lead/user names + contacts (user-controlled) | CLI-written CSV (`;`, BOM) in `storage/app/survey-audience/` | staff console | `SurveyAudienceFormulaGuardTest` (writer wired via `FormulaGuard::row`) | GUARDED |
 | `BuildCanonicalCsv` (`storage/app/imports/*`) | staff-imported CSV file | canonical CSV beside source | staff console (no anonymous source) | none — guard recommended when command surfaces beyond CLI | N/A (staff-only source; residual note) |
 | `MoneySli\MoneySliAlerter` TSV | internal money rows (admin-set titles) | TSV alert attachment | system/alerting | none — no guest-controlled field identified | N/A (internal source) |
 
@@ -40,7 +41,7 @@ Invariant (shared): **knowing a dedupe key (email/contact/phone) never returns t
 | Surface | Source | Sink | Authority | Negative regression | Status |
 |---|---|---|---|---|---|
 | `LeadController::store()` duplicate branch (`buildDuplicateFlash()` → `thankyou.blade.php`) | anonymous submitter (dedupe key only) | session flash + rendered thank-you page | anonymous | `H5093TrustBoundaryContractMatrixTest::boundary_b_duplicate_submission_discloses_no_victim_capability_tokens` + `H5085LeadDuplicateNoTokenTest` | GUARDED |
-| `LeadController::oneClick()` waitlist duplicate branch | **authenticated user whose profile contact dedupes** | `status_connect_links` built from the EXISTING lead's `magnet_token` (`statusFlash()` → `LeadFlashBuilder::statusConnectLinks()`) | authenticated profile owner | **none on main** — `H5085LeadDuplicateNoTokenTest` covers `store()` + marathon only; `WaitlistGuestSubscriptionTest` asserts the pre-fix behavior for this branch | **OPEN — `status_connect_links` still carry the victim token on the oneClick duplicate branch; remediated on PR #2672 (rotate + plain success), residual @DO filed 18-09-2026 to verify/merge** |
+| `LeadController::oneClick()` waitlist duplicate branch | authenticated user whose profile contact dedupes | `status_connect_links` only when `leads.user_id` is the current cabinet | cabinet that created the lead | `OneClickLeadTokenGateTest` | GUARDED — a checkout session that only typed the lead email does not receive the existing `magnet_token` |
 | Marathon register resume (`/online/konsultaciya`) | anonymous submitter (dedupe key only) | `marathon_telegram_link` flash | anonymous | `H5085LeadDuplicateNoTokenTest::marathon_duplicate_does_not_re_disclose_victim_telegram_link` | GUARDED |
 | `magnet_token` lifecycle on re-submission | anonymous duplicate submission | token rotation (`rotateMagnetToken()`) invalidating minted links | anonymous | owned by PR #2672 branch tests | **OPEN — PR #2672 pending merge** |
 | Magnet landing / status pages | token holder (bearer) | lead-specific content | bearer token only | bearer semantics covered by #2672 rotation above | GUARDED (bearer) |

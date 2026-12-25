@@ -20,6 +20,7 @@ use App\Services\Membership\ThreeTierOffer;
 use App\Services\Prana\PranaService;
 use App\Services\Prana\PranaSettings;
 use App\Support\Consent\ConsentRules;
+use App\Support\CoursePurchaseGate;
 use App\Support\EnrollmentGroupLink;
 use App\Support\FlagshipExperiments;
 use Illuminate\Http\JsonResponse;
@@ -33,6 +34,8 @@ class CheckoutController extends Controller
         if (! $tariff->is_active) {
             abort(404, 'Тариф недоступен для покупки.');
         }
+
+        CoursePurchaseGate::abortUnlessTariff($tariff);
 
         // H8790: при включённом предложении цена подписочного тарифа обязана
         // совпадать с утверждённой сеткой; расхождение — отказ ДО формы оплаты.
@@ -85,6 +88,7 @@ class CheckoutController extends Controller
             if ($promo
                 && $promo->isValid()
                 && $promo->appliesToCourse($tariff->course_id, $tariff->block_number)
+                && $promo->appliesToUser(Auth::id())
                 && ! $this->alreadyUsedByCurrentUser($promo)
             ) {
                 session()->put('promo_code', $promo->code);
@@ -149,13 +153,14 @@ class CheckoutController extends Controller
     public function applyPromo(Request $request, Tariff $tariff, PranaService $prana)
     {
         abort_unless($tariff->is_active, 404, 'Тариф недоступен для покупки.');
+        CoursePurchaseGate::abortUnlessTariff($tariff);
 
         $request->validate(['code' => 'required|string']);
 
         $code = $this->normalizeCode($request->code);
         $promo = PromoCode::where('code', $code)->first();
 
-        if (! $promo || ! $promo->isValid()) {
+        if (! $promo || ! $promo->isValid() || ! $promo->appliesToUser(Auth::id())) {
             $message = 'Промокод не найден или истек срок его действия.';
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json(['ok' => false, 'message' => $message], 422);
@@ -205,6 +210,7 @@ class CheckoutController extends Controller
     public function requestInstallments(Request $request, Tariff $tariff, PranaService $prana, CuratorNotifier $notifier)
     {
         abort_unless($tariff->is_active, 404, 'Тариф недоступен для покупки.');
+        CoursePurchaseGate::abortUnlessTariff($tariff);
 
         $validated = $request->validateWithBag('installments', [
             // Гость анонимен — без контакта куратору некуда писать.
@@ -242,6 +248,7 @@ class CheckoutController extends Controller
     public function removePromo(Request $request, Tariff $tariff, PranaService $prana)
     {
         abort_unless($tariff->is_active, 404, 'Тариф недоступен для покупки.');
+        CoursePurchaseGate::abortUnlessTariff($tariff);
 
         session()->forget('promo_code');
 
@@ -320,7 +327,9 @@ class CheckoutController extends Controller
                 // Код валиден. Применяем, только если он подходит этому курсу
                 // И юзер его ещё не гасил (один человек — один раз). При несовпадении
                 // курса из сессии НЕ убираем — он может подойти на чекауте своего курса.
-                if ($promo->appliesToCourse($tariff->course_id, $tariff->block_number) && ! $this->alreadyUsedByCurrentUser($promo)) {
+                if ($promo->appliesToCourse($tariff->course_id, $tariff->block_number)
+                    && $promo->appliesToUser($user?->id)
+                    && ! $this->alreadyUsedByCurrentUser($promo)) {
                     $appliedPromo = $promo;
                     $priceWithPromo = $promo->calculateDiscountedPrice($finalPrice);
                     $discountAmount = $finalPrice - $priceWithPromo;

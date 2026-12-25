@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\Access\StaffArchiveAccess;
 use App\Services\ExitSurveyAutoTrigger;
+use App\Services\Membership\PrivateArchiveEligibility;
 use App\Support\CourseCadence;
 use App\Support\RichHtml;
 use App\Support\VideoEmbed;
@@ -397,6 +398,21 @@ class Course extends Model
     public function scopeWithOwnCatalogCard(Builder $query): Builder
     {
         return $query->whereNull('recording_of_course_id');
+    }
+
+    /**
+     * Страница `/k/{slug}` открывается только у видимого курса, и не у
+     * закрытого архивного предложения. Избранное не должно называть курс,
+     * которого витрина уже не показывает.
+     */
+    public function isListedOnStorefront(): bool
+    {
+        if (! $this->is_visible) {
+            return false;
+        }
+
+        return ! ((bool) config('features.membership_private_archives', false)
+            && in_array($this->slug, PrivateArchiveEligibility::privateOfferSlugs(), true));
     }
 
     /**
@@ -909,6 +925,21 @@ class Course extends Model
     public function waitlistItems(): HasMany
     {
         return $this->hasMany(CourseWaitlistItem::class);
+    }
+
+    /**
+     * Новая покупка: активный курс, либо выключенный курс, у которого ждун
+     * уже открыл оплату. Архив иначе закрыт — кабинет такого курса 404.
+     */
+    public function allowsPurchase(): bool
+    {
+        if ((bool) $this->is_active) {
+            return true;
+        }
+
+        return $this->waitlistItems()
+            ->where('status', CourseWaitlistItem::STATUS_PAYMENT_OPEN)
+            ->exists();
     }
 
     /**

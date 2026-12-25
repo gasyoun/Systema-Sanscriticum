@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Exports;
 
 use App\Models\Course;
+use App\Support\RoleGate;
+use App\Support\Roles;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
@@ -15,7 +17,7 @@ class CourseExporter extends Exporter
 
     public static function getColumns(): array
     {
-        return [
+        $columns = [
             ExportColumn::make('id')
                 ->label('ID'),
 
@@ -27,17 +29,24 @@ class CourseExporter extends Exporter
 
             ExportColumn::make('description')
                 ->label('Описание'),
+        ];
 
-            ExportColumn::make('chat_url')
-                ->label('Ссылка на чат'),
+        // Ссылка на чат есть в форме курса, которую открывают админ и
+        // преподаватель своего курса. Куратор карточку не редактирует.
+        if (RoleGate::any(Roles::ADMIN, Roles::TEACHER)) {
+            $columns[] = ExportColumn::make('chat_url')
+                ->label('Ссылка на чат');
+        }
 
-            ExportColumn::make('lessons_count')
-                ->label('Кол-во уроков'),
+        $columns[] = ExportColumn::make('lessons_count')
+            ->label('Кол-во уроков');
 
-            ExportColumn::make('hours_count')
-                ->label('Академ. часов'),
+        $columns[] = ExportColumn::make('hours_count')
+            ->label('Академ. часов');
 
-            ExportColumn::make('salary_type')
+        // Схема и ставка на форме курса — только админу.
+        if (RoleGate::adminOnly()) {
+            $columns[] = ExportColumn::make('salary_type')
                 ->label('Схема ЗП')
                 ->formatStateUsing(fn (?string $state): string => match ($state) {
                     'percent' => 'Процент от продаж',
@@ -46,10 +55,13 @@ class CourseExporter extends Exporter
                     'percent_per_block' => 'Процент с блока',
                     'fix_per_block' => 'Фикс за блок',
                     default => '—',
-                }),
+                });
 
-            ExportColumn::make('salary_value')
-                ->label('Ставка'),
+            $columns[] = ExportColumn::make('salary_value')
+                ->label('Ставка');
+        }
+
+        return array_merge($columns, [
 
             ExportColumn::make('is_visible')
                 ->label('Виден на сайте')
@@ -68,7 +80,7 @@ class CourseExporter extends Exporter
 
             ExportColumn::make('updated_at')
                 ->label('Обновлён'),
-        ];
+        ]);
     }
 
     public static function getCompletedNotificationBody(Export $export): string

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AttributionService;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\CuratorNotifier;
+use App\Support\CoursePurchaseGate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -118,6 +119,7 @@ final class CompanyInvoiceController extends Controller
     {
         abort_unless((bool) config('billing.company_invoice.enabled'), 404);
         abort_unless($tariff->is_active, 404, 'Тариф недоступен для покупки.');
+        CoursePurchaseGate::abortUnlessTariff($tariff);
     }
 
     /** @return array{0: ?int, 1: ?int} */
