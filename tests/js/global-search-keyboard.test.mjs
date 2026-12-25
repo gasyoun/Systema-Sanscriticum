@@ -65,3 +65,37 @@ for (const input of ['inputDesktop', 'inputMobile']) {
         assert.equal(state.resultsQuery, null);
     });
 }
+
+test('mobile search trigger is a native search link when Alpine is unavailable', () => {
+    const trigger = template.match(/<a\b[^>]*\blg:hidden\b[^>]*aria-label="Поиск по сайту"[^>]*>/)?.[0];
+    assert.ok(trigger, 'the mobile trigger must be a real link');
+    assert.match(trigger, /\bhref="\/poisk"/);
+    assert.doesNotMatch(trigger, /\bx-cloak\b/);
+});
+
+test('the mobile search link opens the overlay on a plain click and preserves native modified clicks', () => {
+    const trigger = template.match(/<a\b[^>]*\blg:hidden\b[^>]*aria-label="Поиск по сайту"[^>]*>/)?.[0];
+    const handler = trigger?.match(/@click="([^"]+)"/)?.[1];
+    assert.ok(handler, 'the mobile link must bind the overlay opener');
+    const window = { matchMedia: () => ({ matches: false }) };
+    const state = runInNewContext('(' + data + ')', { window });
+    let focusCount = 0;
+    state.$refs = { inputMobile: { focus() { focusCount++; } } };
+    state.$nextTick = fn => fn();
+
+    function click(overrides = {}) {
+        let prevented = false;
+        const event = { preventDefault() { prevented = true; }, ...overrides };
+        runInNewContext('with (state) { ' + handler + ' }', { state, $event: event });
+        return prevented;
+    }
+
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+        assert.equal(click({ [modifier]: true }), false);
+        assert.equal(state.mobileOpen, false);
+        assert.equal(focusCount, 0);
+    }
+    assert.equal(click(), true);
+    assert.equal(state.mobileOpen, true);
+    assert.equal(focusCount, 1);
+});
