@@ -18,6 +18,7 @@ use App\Services\HomeworkService;
 use App\Services\Schedule\TextbookScale;
 use App\Support\Deploy\DeployDriftInspector;
 use App\Support\Egress\EgressPinger;
+use App\Support\LessonAlpineRenderCheck;
 use App\Support\Roles;
 use App\Support\ServerGuards\CabinetProbeAlertState;
 use App\Support\ServerGuards\CompiledViewsOwnershipInspector;
@@ -121,6 +122,9 @@ class ProbeCabinetHealth extends Command
                         authenticated: true,
                     ));
                     $failures = array_merge($failures, $this->probeHomeworkUploadSynthetic());
+                    // H6201: rendered-DOM чек Alpine-состояния student lesson
+                    // (инцидент 23-24-12: HTTP 200 при сломанном x-data).
+                    $failures = array_merge($failures, $this->probeLessonRenderedDom());
                 }
                 Auth::logout();
             } else {
@@ -534,6 +538,89 @@ class ProbeCabinetHealth extends Command
         }
 
         return $failures;
+    }
+
+    /**
+     * H6201: rendered-DOM чек страницы student lesson.
+     *
+     * Инцидент 23–24-12: raw `"` внутри x-data портил HTML так, что страница
+     * отвечала HTTP 200 и все серверные проверки были зелёными, а Alpine не
+     * маунтился вовсе (JS над мёртвым плеером). Класс порчи виден только
+     * клиентским парсингом отданного HTML — здесь он и ловится
+     * (LessonAlpineRenderCheck), в том же student-контуре, что и остальные
+     * student-пробы.
+     *
+     * Урок пробы: явный пин CABINET_PROBE_LESSON_ID, иначе homework-факстура,
+     * иначе свободный (is_free) урок, доступный smoke-студенту — «free lesson
+     * page» из постановки H6201. Невооружённый чек — тихий skip (как
+     * homework-проба): coverage_partial здесь ломал бы контракт
+     * CabinetProbeKanvaFixtureTest («вооружённый прогон не предупреждает»).
+     *
+     * @return list<array{message: string, severity: string}>
+     */
+    private function probeLessonRenderedDom(): array
+    {
+        if (! config('cabinet_probe.check_lesson_rendered_dom', true)) {
+            return [];
+        }
+
+        $student = Auth::user();
+        if (! $student instanceof User) {
+            return [['message' => 'lesson-rendered: нет auth-студента для пробы', 'severity' => 'critical']];
+        }
+
+        $lesson = null;
+        $pinnedId = (int) config('cabinet_probe.lesson_rendered_probe_lesson_id', 0);
+        if ($pinnedId > 0) {
+            $lesson = Lesson::find($pinnedId);
+            if ($lesson === null) {
+                return [['message' => 'lesson-rendered: пин CABINET_PROBE_LESSON_ID='.$pinnedId.' не найден', 'severity' => 'soft']];
+            }
+        }
+        if ($lesson === null) {
+            $homeworkId = (int) config('cabinet_probe.homework_probe_lesson_id', 0);
+            if ($homeworkId > 0) {
+                $lesson = Lesson::find($homeworkId);
+            }
+        }
+        if ($lesson === null) {
+            $free = Lesson::query()->free()->orderByDesc('id')->limit(10)->get();
+            $lesson = $free->first(fn (Lesson $candidate) => $candidate->isReleasedTo($student));
+            if ($lesson === null) {
+                // Тихий skip как у homework-пробы: комментарий без warn и без
+                // coverage_partial. Coverage-частичность здесь ломала бы контракт
+                // CabinetProbeKanvaFixtureTest («вооружённый прогон не
+                // предупреждает»), а на проде ветка недостижима: is_free-уроки
+                // есть всегда; пусто = конфиг-пробел, виден в выводе.
+                $this->comment('CABINET_PROBE_LESSON_ID пуст и нет доступного is_free/homework урока — rendered-DOM чек Alpine (H6201) пропущен.');
+
+                return [];
+            }
+        }
+
+        if (! $lesson->isReleasedTo($student)) {
+            return [['message' => 'lesson-rendered: probe-урок #'.$lesson->id.' не released smoke-студенту — пинь доступный урок в CABINET_PROBE_LESSON_ID', 'severity' => 'soft']];
+        }
+
+        try {
+            $uri = route('student.lesson', [$lesson->course->slug, $lesson->id], false);
+            $response = $this->getAuthenticated($uri);
+        } catch (Throwable $e) {
+            return [['message' => 'lesson-rendered: HTTP-проба урока #'.$lesson->id.' упала — '.$e->getMessage(), 'severity' => 'critical']];
+        }
+
+        if ($response->getStatusCode() !== 200) {
+            return [['message' => 'lesson-rendered: страница урока #'.$lesson->id.' ответила '.$response->getStatusCode().' (ожидался 200)', 'severity' => 'critical']];
+        }
+
+        $problem = LessonAlpineRenderCheck::check((string) $response->getContent());
+        if ($problem !== null) {
+            return [['message' => $problem.' [урок #'.$lesson->id.']', 'severity' => 'critical']];
+        }
+
+        $this->info('lesson-rendered: x-data Alpine урока #'.$lesson->id.' цел.');
+
+        return [];
     }
 
     /**
