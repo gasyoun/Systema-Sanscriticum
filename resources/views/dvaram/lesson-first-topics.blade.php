@@ -37,7 +37,7 @@
             <div class="text-xs text-gray-400 font-mono">{{ $topic['key'] }}</div>
             <div class="flex flex-wrap gap-1.5 pt-1">
                 @foreach($topic['lessons'] as $s)
-                    <a href="{{ route('student.lesson-first', ['lesson' => $s['lesson']]) }}"
+                    <a href="{{ route('student.lesson-first', ['lesson' => $s['lesson']]) }}#{{ \App\Support\LessonFirstTopicAnchor::id((string) $s['lesson'], (string) $topic['key']) }}"
                        class="inline-block bg-stone-50 border border-stone-300 rounded px-2 py-1 text-xs text-indigo-700 hover:bg-indigo-50"
                        title="{{ $s['title'] }}">
                         Урок {{ $s['lesson'] }}
