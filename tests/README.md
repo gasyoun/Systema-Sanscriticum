@@ -1,21 +1,23 @@
 # tests
 
-PHPUnit-тесты. Используют SQLite в памяти — внешняя БД не нужна.
+По умолчанию unit- и feature-тесты используют SQLite в памяти через [`phpunit.xml`](../phpunit.xml). Для обычного локального прогона отдельный сервер БД не нужен.
 
 ## Запуск
 
 ```bash
-php artisan test                          # все тесты
+php artisan test                          # обычный набор PHPUnit
 php artisan test --filter=CourseBlockTest # конкретный класс
 php artisan test tests/Unit/              # только unit
 php artisan test tests/Feature/           # только feature
 ```
 
+Не путайте этот набор с браузерными тестами [Dusk](../docs/DUSK_LOCAL_WINDOWS.md) и отдельной [проверкой MySQL 8.4 в CI](../.github/workflows/ci.yml) для транзакций оплаты и вебхуков.
+
 ## Структура
 
 ```
 tests/
-├── TestCase.php             # базовый класс с RefreshDatabase
+├── TestCase.php             # базовый класс тестов Laravel
 ├── CreatesApplication.php   # трейт для bootstrap приложения
 ├── Unit/
 │   ├── CourseBlockTest.php  # логика isCurrent() с граничными датами
@@ -32,7 +34,7 @@ tests/
 
 ## Конфигурация (`phpunit.xml`)
 
-- **БД**: SQLite in-memory (`:memory:`) — миграции прогоняются заново для каждого теста.
+- **БД обычного набора**: SQLite in-memory (`:memory:`). Подготовку и очистку БД задаёт сам тест, например с помощью `RefreshDatabase`.
 - **Env**: `APP_ENV=testing`, `CACHE_DRIVER=array`, `QUEUE_CONNECTION=sync`.
 - **Покрытие**: источник — `app/` directory.
 
