@@ -71,7 +71,12 @@ class CourseCatalogProvider
             $heading = $course->title.($teacher ? ' — '.$teacher : '');
             $lines[] = '## '.$heading;
 
-            $lines[] = '- Формат: '.($course->isLive() ? 'живые занятия (онлайн)' : 'видеозаписи');
+            $format = match (true) {
+                $course->isLive() => 'живые занятия (онлайн)',
+                $course->isEnrolling() => 'набор и донабор',
+                default => 'видеозаписи',
+            };
+            $lines[] = '- Формат: '.$format;
 
             if ($blocksLine = $this->blocksLine($course)) {
                 $lines[] = '- '.$blocksLine;
