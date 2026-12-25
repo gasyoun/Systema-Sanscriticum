@@ -122,7 +122,7 @@ class AttendanceNoticeService
      */
     public function resolveUpcomingForUser(User $user, ?int $preferGroupId = null): ?Schedule
     {
-        $groupIds = $user->groups()->pluck('groups.id');
+        $groupIds = $user->activeGroups()->pluck('groups.id');
         if ($groupIds->isEmpty()) {
             return null;
         }
@@ -130,8 +130,10 @@ class AttendanceNoticeService
         $query = Schedule::query()
             ->with(['course', 'group'])
             ->where(function ($q) use ($groupIds): void {
+                // Как в ростере: занятие группы относится к ней, а не ко всем группам курса.
                 $q->whereIn('group_id', $groupIds)
-                    ->orWhereHas('course.groups', fn ($g) => $g->whereIn('groups.id', $groupIds));
+                    ->orWhere(fn ($shared) => $shared->whereNull('group_id')
+                        ->whereHas('course.groups', fn ($g) => $g->whereIn('groups.id', $groupIds)));
             })
             ->where(function ($q): void {
                 $q->where('end', '>=', now())
