@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Services\Access\LessonGate;
 use App\Services\Membership\BuhlerPupilSupplements;
 use App\Support\BuhlerLessonPages;
-use App\Support\GatedStoredPath;
+use App\Support\LessonDownloadPath;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -36,7 +36,7 @@ class GatedAssetController extends Controller
         $path = (string) $lesson->transcript_file;
 
         // Абсолютный URL (опубликованная лекция) — не наш файл.
-        if (! GatedStoredPath::isSafe($path) || BuhlerPupilSupplements::isReservedStoredPath($path)) {
+        if (! LessonDownloadPath::canServeAsTranscript($path)) {
             abort(404);
         }
 
@@ -116,7 +116,7 @@ class GatedAssetController extends Controller
             }
         }
 
-        if ($stored === null || ! GatedStoredPath::isSafe($stored) || BuhlerPupilSupplements::isReservedStoredPath($stored)) {
+        if ($stored === null || ! LessonDownloadPath::canServeAsLessonFile($stored)) {
             abort(404);
         }
 
