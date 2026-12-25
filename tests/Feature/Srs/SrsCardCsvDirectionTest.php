@@ -29,6 +29,8 @@ class SrsCardCsvDirectionTest extends TestCase
     {
         Http::preventStrayRequests();
         Queue::fake();
+        config(['srs.enabled' => true]);
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_admin' => true]));
         $deck = StartChteniyaSrsDeck::deckFor(User::factory()->create());
         $source = new SrsCard;
         $source->deck_id = $deck->id;
