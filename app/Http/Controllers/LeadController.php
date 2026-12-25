@@ -111,9 +111,12 @@ class LeadController extends Controller
             ? ['email', $data['email']]
             : ['contact', $data['contact']];
 
+        // Неактивный лендинг снаружи 404. Заявка с его id не должна выдавать
+        // магнит или токен подписки: иначе скрытую раздачу можно забрать,
+        // просто подставив числовой id.
         $landing = null;
         if (! empty($data['landing_page_id'])) {
-            $landing = LandingPage::find($data['landing_page_id']);
+            $landing = $this->activeLanding((int) $data['landing_page_id']);
         }
 
         $existing = null;
@@ -203,8 +206,8 @@ class LeadController extends Controller
 
         [$dupColumn, $dupValue] = $email !== null ? ['email', $email] : ['contact', $contact];
 
-        $landing = LandingPage::find($validated['landing_page_id']);
-        $subscriptionLanding = $landing && ($landing->hasStatusBlock() || $landing->hasLeadMagnet());
+        $landing = $this->activeLanding((int) $validated['landing_page_id']);
+        $subscriptionLanding = $landing->hasStatusBlock() || $landing->hasLeadMagnet();
 
         $existing = Lead::where($dupColumn, $dupValue)
             ->where('landing_page_id', $validated['landing_page_id'])
@@ -321,6 +324,18 @@ class LeadController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    private function activeLanding(int $landingPageId): LandingPage
+    {
+        $landing = LandingPage::query()
+            ->whereKey($landingPageId)
+            ->where('is_active', true)
+            ->first();
+
+        abort_if($landing === null, 404);
+
+        return $landing;
     }
 
     /**
