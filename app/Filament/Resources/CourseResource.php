@@ -205,12 +205,17 @@ class CourseResource extends Resource
                                     ->default(false)
                                     ->onColor('warning'), // Золотой цвет для выделения
 
+                                // Архивация закрывает кабинет даже оплатившим.
+                                // Учитель правит содержание курса, доступ
+                                // студентам переключает только админ.
                                 Forms\Components\Toggle::make('is_active')
                                     ->label('Доступен студентам в ЛК')
                                     ->helperText('Если выключить — курс исчезнет из личных кабинетов студентов, даже если они его купили. Используйте для архивации.')
                                     ->default(true)
                                     ->onColor('success')
-                                    ->inline(false),
+                                    ->inline(false)
+                                    ->visible(fn () => RoleGate::adminOnly())
+                                    ->dehydrated(fn () => RoleGate::adminOnly()),
 
                                 Forms\Components\Toggle::make('guest_visit_enabled')
                                     ->label('Разовое бесплатное посещение')
@@ -502,55 +507,58 @@ class CourseResource extends Resource
                 // ==========================================
                 // Тарифы — admin-only: иначе учитель сможет переписать цену
                 // своего курса или включить/выключить тарифы.
-                Forms\Components\Section::make('Тарифы и цены')
-                    ->visible(fn () => RoleGate::adminOnly())
-                    ->schema([
-                        Forms\Components\Repeater::make('tariffs')
-                            ->relationship('tariffs')
-                            ->schema([
-                                Forms\Components\TextInput::make('title')
-                                    ->label('Название тарифа (например: Блок 1, Полный курс)')
-                                    ->required(),
+                // Секцию нельзя оставлять в схеме скрытой: relationship-репитер
+                // всё равно кладёт цены, включая выключенные тарифы, в состояние страницы.
+                ...(RoleGate::adminOnly() ? [
+                    Forms\Components\Section::make('Тарифы и цены')
+                        ->schema([
+                            Forms\Components\Repeater::make('tariffs')
+                                ->relationship('tariffs')
+                                ->schema([
+                                    Forms\Components\TextInput::make('title')
+                                        ->label('Название тарифа (например: Блок 1, Полный курс)')
+                                        ->required(),
 
-                                Forms\Components\Select::make('type')
-                                    ->label('Тип доступа')
-                                    ->options([
-                                        'full' => 'Весь курс целиком',
-                                        'block' => 'Отдельный блок',
-                                    ])
-                                    ->required(),
+                                    Forms\Components\Select::make('type')
+                                        ->label('Тип доступа')
+                                        ->options([
+                                            'full' => 'Весь курс целиком',
+                                            'block' => 'Отдельный блок',
+                                        ])
+                                        ->required(),
 
-                                Forms\Components\TextInput::make('block_number')
-                                    ->label('Номер блока')
-                                    ->numeric(),
+                                    Forms\Components\TextInput::make('block_number')
+                                        ->label('Номер блока')
+                                        ->numeric(),
 
-                                Forms\Components\TextInput::make('price')
-                                    ->label('Цена (₽)')
-                                    ->numeric()
-                                    ->required(),
+                                    Forms\Components\TextInput::make('price')
+                                        ->label('Цена (₽)')
+                                        ->numeric()
+                                        ->required(),
 
-                                Forms\Components\TextInput::make('old_price')
-                                    ->label('Старая цена (₽)')
-                                    ->numeric(),
+                                    Forms\Components\TextInput::make('old_price')
+                                        ->label('Старая цена (₽)')
+                                        ->numeric(),
 
-                                Forms\Components\Textarea::make('description')
-                                    ->label('Описание тарифа')
-                                    ->rows(2),
+                                    Forms\Components\Textarea::make('description')
+                                        ->label('Описание тарифа')
+                                        ->rows(2),
 
-                                Forms\Components\Toggle::make('is_active')
-                                    ->label('Активен')
-                                    ->default(true),
+                                    Forms\Components\Toggle::make('is_active')
+                                        ->label('Активен')
+                                        ->default(true),
 
-                                Forms\Components\Toggle::make('is_recording')
-                                    ->label('Тариф-запись (evergreen)')
-                                    ->helperText('Продаёт запись завершённого курса, а не участие в живом потоке.')
-                                    ->default(false),
-                            ])
-                            ->columns(2)
-                            ->addActionLabel('Добавить тариф')
-                            ->reorderable()
-                            ->collapsible(),
-                    ]),
+                                    Forms\Components\Toggle::make('is_recording')
+                                        ->label('Тариф-запись (evergreen)')
+                                        ->helperText('Продаёт запись завершённого курса, а не участие в живом потоке.')
+                                        ->default(false),
+                                ])
+                                ->columns(2)
+                                ->addActionLabel('Добавить тариф')
+                                ->reorderable()
+                                ->collapsible(),
+                        ]),
+                ] : []),
             ]);
     }
 

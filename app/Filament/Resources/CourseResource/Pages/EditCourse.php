@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CourseResource\Pages;
 
 use App\Filament\Resources\CourseResource;
+use App\Support\RoleGate;
 use Filament\Resources\Pages\EditRecord;
 
 class EditCourse extends EditRecord
@@ -12,6 +13,14 @@ class EditCourse extends EditRecord
     /** Подтянуть со-преподов из pivot в репитер формы. */
     protected function mutateFormDataBeforeFill(array $data): array
     {
+        // Секция ставки скрыта у учителя, но fill всё равно кладёт salary_*
+        // и co_teachers в состояние Livewire. Со-препод видит чужую ставку.
+        if (! RoleGate::adminOnly()) {
+            unset($data['salary_type'], $data['salary_value'], $data['teacher_id'], $data['co_teachers']);
+
+            return $data;
+        }
+
         $data['co_teachers'] = $this->record->teachers->map(fn ($t) => [
             'teacher_id' => $t->id,
             'salary_type' => $t->pivot->salary_type,
@@ -21,8 +30,29 @@ class EditCourse extends EditRecord
         return $data;
     }
 
+    /**
+     * Скрытый тогл не должен попасть в запись из состояния Livewire:
+     * учитель иначе архивирует курс и закрывает кабинет оплатившим.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (! RoleGate::adminOnly()) {
+            unset($data['is_active']);
+        }
+
+        return $data;
+    }
+
     protected function afterSave(): void
     {
+        // Пустой co_teachers у учителя иначе снял бы со-преподов с курса.
+        if (! RoleGate::adminOnly()) {
+            return;
+        }
+
         CourseResource::syncCoTeachers($this->record, $this->data['co_teachers'] ?? []);
     }
 }

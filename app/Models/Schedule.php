@@ -76,6 +76,18 @@ class Schedule extends Model
         'zoom_recording_received_at',
     ];
 
+    /**
+     * Host start URLs are not a teacher or student field. The schedule edit
+     * form fills from the record array, so a visible column would land in the
+     * Livewire page state.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'zoom_start_url',
+        'meeting_start_url',
+    ];
+
     protected $casts = [
         'bot_card_enabled' => 'boolean',
         'stream_links' => 'array',
