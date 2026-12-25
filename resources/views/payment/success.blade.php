@@ -11,6 +11,11 @@
 @php
     // Пиксель ВК витрины (layouts/shop → partials/shop-vk-pixel) уже считает просмотр.
     $shopVkPixelId = \App\Support\ShopVkPixel::id();
+    // Сумма и номер заказа уходят в счётчики только владельцу платежа.
+    // Гость с подписанной ссылкой видит просьбу войти, без суммы в HTML.
+    $viewerOwnsPayment = auth()->check()
+        && $payment
+        && (int) auth()->id() === (int) $payment->user_id;
 
     // Название покупки: курс — как раньше; подписка — её уровень и срок, теми же
     // именами, что на /klub (MembershipLabels). Только отображение: уровень
@@ -189,7 +194,7 @@
     <script>
     document.addEventListener("DOMContentLoaded", function () {
         {{-- A return URL is not proof of payment; only the webhook-confirmed state is. --}}
-        @if($confirmed && $payment)
+        @if($confirmed && $viewerOwnsPayment)
             @if(session('yandex_id'))
                 if (typeof ym !== 'undefined') {
                     ym({{ session('yandex_id') }}, 'reachGoal', 'payment_success');
@@ -207,7 +212,7 @@
              платеж подтвержден = продление завершено (повторная оплата = LTV).
              Truth — access.renewal.complete в activity_events
              (PaymentTelemetryObserver); здесь только браузерный дубль. --}}
-        @if($confirmed && ($payment?->is_self_service ?? false))
+        @if($confirmed && $viewerOwnsPayment && ($payment?->is_self_service ?? false))
             if (typeof window.shopReachGoal === 'function') {
                 window.shopReachGoal('access_renewal_complete');
             }
@@ -218,7 +223,7 @@
              раз на платёж (повторное открытие страницы 30-09-2026 дало две
              конверсии на одну тестовую оплату). value — сумма платежа, для
              выручки/ROMI в кабинете VK Ads. --}}
-        @if($confirmed && $payment && (session('vk_id') || $shopVkPixelId))
+        @if($confirmed && $viewerOwnsPayment && (session('vk_id') || $shopVkPixelId))
             (function () {
                 var onceKey = 'vk_payment_success_{{ $payment->id }}';
                 try {
