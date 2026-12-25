@@ -108,7 +108,7 @@ class Element {
 }
 
 
-function fixture(){
+function fixture(cfg){
     active=null;
     const app=new Element('div');
     const window={};
@@ -116,7 +116,8 @@ function fixture(){
     const sandbox={document,window,setInterval:()=>1};
     runInNewContext(engine,sandbox);
     sandbox.MatchExercise=window.MatchExercise;
-    runInNewContext(inline,sandbox);
+    if (cfg) window.MatchExercise.mount(app,cfg);
+    else runInNewContext(inline,sandbox);
     const board=app.querySelector('.board');
     return {app,board,window,left:()=>board.querySelectorAll('.side-l .card'),right:()=>board.querySelectorAll('.side-r .card'),
       escape(target,key='Escape'){
@@ -170,4 +171,32 @@ test('mouse pair, keyboard unlink, drag/check/reset remain unchanged',()=>{
     assert.equal(f.right().length,20);
     assert.ok(f.left().every(c=>c.getAttribute('aria-pressed')==='false'));
     assert.equal(f.window.SGX_ROUND_RESULT,undefined);
+});
+
+test('reset ignores a drop from the previous round and keeps new cards unlinked', () => {
+    const f = fixture({
+        pairs: [
+            { left: { text: 'प्र' }, right: { text: 'pra' } },
+            { left: { text: 'त्र' }, right: { text: 'tra' } },
+        ],
+        shuffle: false,
+    });
+    const dataTransfer = { setData() {}, effectAllowed: '' };
+    const old = f.left()[0];
+    old.events.get('dragstart')({ dataTransfer });
+    f.app.querySelectorAll('.ghost').find(node => node.textContent === 'Заново').click();
+
+    const fresh = f.left()[0];
+    const right = f.right()[0];
+    right.events.get('drop')({ preventDefault() {} });
+    old.events.get('dragend')();
+    assert.equal(right.classList.contains('linked'), false);
+    assert.equal(right.dataset.linkId, undefined);
+    assert.equal(f.app.querySelector('.score').textContent, 'Соединено 0 / 2');
+
+    fresh.events.get('dragstart')({ dataTransfer });
+    right.events.get('drop')({ preventDefault() {} });
+    fresh.events.get('dragend')();
+    assert.equal(right.classList.contains('linked'), true);
+    assert.equal(f.app.querySelector('.score').textContent, 'Соединено 1 / 2');
 });
