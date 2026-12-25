@@ -500,7 +500,6 @@ Route::middleware(['auth', 'track.activity', 'student.maintenance'])->group(func
         ->name('student.certificate.download.jpg');
 
     Route::get('/admin/leads/export', [LeadController::class, 'export'])
-        ->middleware('admin')
         ->name('leads.export');
 
     // H3313: GET — инструкция, выдача токена только CSRF-защищённым POST.

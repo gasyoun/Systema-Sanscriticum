@@ -12,6 +12,8 @@ use App\Services\Leads\LeadFlashBuilder;
 use App\Services\Messaging\SocialChannelParser;
 use App\Support\Consent\ConsentRules;
 use App\Support\FormulaGuard;
+use App\Support\RoleGate;
+use App\Support\Roles;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -275,7 +277,12 @@ class LeadController extends Controller
 
     public function export()
     {
-        abort_unless(auth()->check() && auth()->user()->is_admin, 403, 'Доступ к выгрузке запрещен.');
+        $user = auth()->user();
+        abort_unless(
+            $user && ($user->is_admin || RoleGate::any(Roles::ADMIN, Roles::MANAGER)),
+            403,
+            'Доступ к выгрузке запрещен.'
+        );
 
         $fileName = 'leads_full_'.date('Y-m-d_H-i').'.csv';
 
