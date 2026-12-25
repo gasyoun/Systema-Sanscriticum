@@ -164,6 +164,7 @@ trait StudentCourseContentConcerns
     {
         $user = auth()->user();
         $course = Course::resolveBySlugOrFail($courseSlug);
+        abort_unless($course->is_active, 404);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
         abort_unless($lesson->isReleasedTo($user), 404);
 
@@ -359,6 +360,7 @@ trait StudentCourseContentConcerns
     private function ensureLessonAccessible($user, string $courseSlug, $lessonId): void
     {
         $course = Course::resolveBySlugOrFail($courseSlug);
+        abort_unless($course->is_active, 404);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
         abort_unless($lesson->isReleasedTo($user), 404);
 
