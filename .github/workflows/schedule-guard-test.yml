@@ -96,10 +96,14 @@ jobs:
       # (live 2026-10-01 report, H6286 census). The suite also proves the P1
       # paging on broken creds, scratch cleanup confinement, secret-free logs
       # and — when a restic binary exists — a real encrypted fixture restoring
-      # to a matching sha256. On ubuntu runners restic is absent, so case 9
-      # is expected to print SKIP-NO-RESTIC (portable-only evidence).
+      # to a matching sha256. Require the encrypted fixture in CI.
       - name: Run test_restore_drill.sh
-        run: bash scripts/server_guards/sbin/test_restore_drill.sh
+        env:
+          REQUIRE_RESTIC: "1"
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends restic
+          bash scripts/server_guards/sbin/test_restore_drill.sh
 
   n8n-verify-offsite-parser-test:
     name: n8n verify off-site parser (newest snapshot, not first JSON entry)

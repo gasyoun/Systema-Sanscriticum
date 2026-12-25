@@ -448,7 +448,7 @@ return [
     // Anons publishing v2 (H5049): declarative manifests, idempotent
     // publications, visible CTA plaques burned into pixels.
     'anons' => [
-        // TTF для CTA-плашки (кириллица). null → env ANONS_CTA_FONT →
+        // TTF для CTA-плашки (кириллица). ANONS_CTA_FONT →
         // известные системные пути (DejaVu на Linux) → ASCII-fallback GD.
         'cta_font' => env('ANONS_CTA_FONT'),
         // Потолок попыток на один destination-run до blocked (fail-closed).
