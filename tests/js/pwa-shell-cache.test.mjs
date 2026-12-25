@@ -8,7 +8,7 @@ const source = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf
 const shell = 'ors-cabinet-shell-v3';
 const content = 'systema-offline-spike-encrypted-v1';
 
-function worker(stores, fetchAsset = async () => { throw new Error("offline"); }) {
+function worker(stores, fetchAsset = async () => { throw new Error("offline"); }, { unavailableMatch = false } = {}) {
   const key = (req) => typeof req === "string" ? req : new URL(req.url).pathname + new URL(req.url).search;
   const events = new Map();
   const caches = {
@@ -23,6 +23,7 @@ function worker(stores, fetchAsset = async () => { throw new Error("offline"); }
       };
     },
     match: async (req, options) => {
+      if (unavailableMatch) throw new Error('test-only CacheStorage unavailable');
       const path = key(req);
       assert.equal(options?.cacheName, shell);
       return stores.get(options.cacheName)?.get(path);
@@ -34,7 +35,7 @@ function worker(stores, fetchAsset = async () => { throw new Error("offline"); }
     skipWaiting: async () => {},
     clients: { claim: async () => { claimed = true; } },
   };
-  runInNewContext(source, { self, caches, URL, fetch: fetchAsset });
+  runInNewContext(source, { self, caches, URL, Response, fetch: fetchAsset });
 
   return async function dispatch(name, request) {
     let pending;
@@ -96,5 +97,36 @@ test('temporary shell asset errors are not cached and recovery is cached', async
   assert.equal(await recovered.text(), 'manifest');
   const cached = await dispatch('fetch', req);
   assert.equal(cached.status, 200);
+  assert.equal(requests, 2);
+});
+
+test('offline navigation returns a response even if the cached offline page was evicted', async () => {
+  const stores = new Map();
+  const dispatch = worker(stores);
+  await dispatch('install');
+  stores.get(shell).delete('/offline.html');
+
+  const nav = { method: 'GET', mode: 'navigate', url: 'https://example.test/dvaram' };
+  const response = await dispatch('fetch', nav);
+  assert.equal(response?.status, 503);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  assert.match(await response.text(), /Нет подключения/);
+});
+
+test('if cache reads are unavailable, assets still use the network and offline navigation has a response', async () => {
+  let requests = 0;
+  const dispatch = worker(new Map(), async (request) => {
+    requests++;
+    if (request.mode === 'navigate') throw new Error('offline');
+    return new Response('icon', { status: 200 });
+  }, { unavailableMatch: true });
+  const icon = { method: 'GET', mode: 'same-origin', url: 'https://example.test/favicon.ico' };
+  const response = await dispatch('fetch', icon);
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), 'icon');
+
+  const nav = { method: 'GET', mode: 'navigate', url: 'https://example.test/dvaram' };
+  const offline = await dispatch('fetch', nav);
+  assert.equal(offline.status, 503);
   assert.equal(requests, 2);
 });
