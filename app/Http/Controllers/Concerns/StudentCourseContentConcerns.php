@@ -471,6 +471,11 @@ trait StudentCourseContentConcerns
                     return false;
                 }
 
+                $membersOnly = app(BuhlerMembersOnlyLessons::class);
+                if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
+                    return false;
+                }
+
                 $lesson->setRelation('course', $course);
 
                 // Preview остаётся видимым только своей группе: тарифный замок

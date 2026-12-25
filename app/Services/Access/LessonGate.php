@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
 use App\Models\User;
+use App\Services\Membership\BuhlerMembersOnlyLessons;
 use App\Services\Membership\ClubEntitlement;
 
 /**
@@ -48,6 +49,14 @@ final class LessonGate
 
         // Черновик не отдаём студенту даже при оплате, гранте или is_free.
         if (! $lesson->isReleasedTo($user)) {
+            return false;
+        }
+
+        // Конспекты Бюлера XXX/XXXI — отдельный платный материал. Купленный
+        // блок, грант и is_free не открывают их без «Шикши»/«Ария»; персонал
+        // из Roles::staff() проходит, как на странице урока.
+        $membersOnly = app(BuhlerMembersOnlyLessons::class);
+        if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
             return false;
         }
 
