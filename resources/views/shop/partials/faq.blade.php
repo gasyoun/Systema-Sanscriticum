@@ -22,9 +22,9 @@
     <div class="space-y-3 max-w-3xl">
         @foreach($faqs as $i => $faq)
             <div class="rounded-2xl bg-[#111622] border border-[#1F2636] overflow-hidden">
-                <button type="button"
+                <button type="button" disabled x-bind:disabled="false"
                         @click="open === {{ $i }} ? open = null : open = {{ $i }}"
-                        aria-expanded="false"
+                        aria-expanded="true"
                         :aria-expanded="open === {{ $i }} ? 'true' : 'false'"
                         aria-controls="course-faq-answer-{{ $i }}"
                         data-analytics="faq-expand"
@@ -33,7 +33,7 @@
                     <i aria-hidden="true" class="fas fa-chevron-down text-slate-500 text-sm transition-transform shrink-0"
                        :class="open === {{ $i }} ? 'rotate-180' : ''"></i>
                 </button>
-                <div id="course-faq-answer-{{ $i }}" x-show="open === {{ $i }}" x-transition style="display:none" class="border-t border-[#1F2636]">
+                <div id="course-faq-answer-{{ $i }}" x-show="open === {{ $i }}" x-transition class="border-t border-[#1F2636]">
                     <div class="px-5 py-4 text-slate-300 leading-relaxed whitespace-pre-line">{{ $faq['answer'] }}</div>
                 </div>
             </div>
