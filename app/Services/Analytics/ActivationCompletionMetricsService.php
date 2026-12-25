@@ -13,6 +13,7 @@ use App\Models\LessonView;
 use App\Models\User;
 use App\Services\StudentUnitEconomicsService;
 use App\Support\Roles;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -318,17 +319,16 @@ final class ActivationCompletionMetricsService
             ->groupBy('course_id')
             ->pluck('c', 'course_id');
 
-        $enrolled = DB::table('course_user')
+        $enrollments = DB::table('course_user')
             ->join('users', 'users.id', '=', 'course_user.user_id')
             ->where(function ($q) {
                 $q->whereNull('users.role')->orWhereNotIn('users.role', array_keys(Roles::all()));
-            })
-            ->select('course_user.course_id', 'course_user.user_id')
-            ->get()
-            ->groupBy('course_id');
+            });
+
+        $enrolled = $enrollments->get(['course_user.course_id', 'course_user.user_id'])->groupBy('course_id');
 
         $paidPerCourse = $this->paidStudentsPerCourse();
-        $completedPerCourse = $this->completedLessonCounts();
+        $completedPerCourse = $this->completedLessonCounts($enrollments);
         $certifiedPerCourse = $this->certifiedStudentsPerCourse();
         $courseNames = Course::query()->pluck('title', 'id');
 
@@ -554,12 +554,19 @@ final class ActivationCompletionMetricsService
      *
      * @return array<int, array<int, int>>
      */
-    private function completedLessonCounts(): array
+    private function completedLessonCounts(Builder $enrollments): array
     {
         $out = [];
         DB::table('lesson_user')
             ->join('lessons', 'lessons.id', '=', 'lesson_user.lesson_id')
             ->where('lesson_user.is_completed', true)
+            // The course report only uses counts for the same student-course pairs as its denominator.
+            ->whereExists(
+                (clone $enrollments)
+                    ->selectRaw('1')
+                    ->whereColumn('course_user.course_id', 'lessons.course_id')
+                    ->whereColumn('course_user.user_id', 'lesson_user.user_id'),
+            )
             ->select('lessons.course_id', 'lesson_user.user_id', DB::raw('COUNT(*) as c'))
             ->groupBy('lessons.course_id', 'lesson_user.user_id')
             ->get()
