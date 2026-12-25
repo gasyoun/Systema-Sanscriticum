@@ -129,6 +129,84 @@ final class MembershipStatusSurfacesTest extends MembershipTestCase
             ->assertSee('Запросы по стенограммам, презентациям и видео', false);
     }
 
+    public function test_basic_card_renew_button_links_to_the_basic_checkout(): void
+    {
+        // H8973 (S-F1): «Оптимальный» (basic) снят с витрины трёхплановым
+        // предложением H8790 — на включённой /klub карточки basic нет, и кнопка
+        // «Продлить» вела туда, где его план не купить. Теперь она ведёт сразу
+        // на штатный чекаут месячного базового тарифа.
+        config()->set('features.cabinet_hybrid', true);
+        $tariff = $this->clubTariff(1, MembershipTier::Basic);
+        $user = User::factory()->create();
+        $this->period($user, ['tier_code' => MembershipTier::Basic]);
+
+        $response = $this->actingAs($user)->get(route('student.dashboard'));
+        $response->assertOk();
+
+        // Сверяем внутри секции карточки: в остальной странице /klub законно
+        // ссылается баннер лестницы, его deep-link не касается.
+        $html = (string) $response->getContent();
+        $cardStart = strpos($html, 'data-membership-status');
+        $this->assertNotFalse($cardStart, 'Карточки статуса нет на главной кабинета.');
+        $cardEnd = strpos($html, '</section>', $cardStart);
+        $this->assertNotFalse($cardEnd, 'Карточка статуса не закрыта </section>.');
+        $card = (string) substr($html, $cardStart, $cardEnd - $cardStart);
+
+        $this->assertStringContainsString('>«Оптимальный»</h3>', $card);
+        $this->assertStringContainsString('href="'.route('checkout.show', $tariff).'"', $card, '«Продлить» не ведёт на чекаут базового тарифа.');
+        $this->assertMatchesRegularExpression('/>\s*Продлить\s*<\/a>/u', $card);
+        $this->assertStringNotContainsString(route('membership.landing'), $card, 'Карточка «Оптимального» всё ещё зовёт на витрину без его плана.');
+    }
+
+    public function test_vitrine_tiers_keep_the_klub_renew_link(): void
+    {
+        // Уровни витрины («Максимальный»/club) продаются на /klub — их кнопка
+        // не переезжает: deep-link только у снятого с витрины basic.
+        config()->set('features.cabinet_hybrid', true);
+        $user = User::factory()->create();
+        $this->payClub($user, 1, MembershipTier::Club);
+
+        $this->actingAs($user)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('href="'.route('membership.landing').'"', false);
+    }
+
+    public function test_basic_card_has_no_renew_button_while_the_contour_is_off(): void
+    {
+        // Ноль изменений при ВЫКЛ контура (пин #4715): карточки нет вовсе —
+        // контроллер не передаёт период, ни «Продлить», ни чекаут-ссылки.
+        config()->set('features.cabinet_hybrid', true);
+        config()->set('features.club_membership', false);
+        $this->clubTariff(1, MembershipTier::Basic);
+        $user = User::factory()->create();
+        $this->period($user, ['tier_code' => MembershipTier::Basic]);
+
+        $response = $this->actingAs($user)
+            ->get(route('student.dashboard'));
+        $response->assertOk()
+            ->assertDontSee('data-membership-status', false)
+            ->assertDontSee('/checkout/', false);
+
+        $this->assertDoesNotMatchRegularExpression(
+            '/>\s*Продлить\s*<\/a>/u',
+            (string) $response->getContent(),
+        );
+    }
+
+    public function test_retired_basic_checkout_still_resolves_for_the_live_basic_case(): void
+    {
+        // Stop-условие H8973: план снят с витрины, но исторические тарифы
+        // продаются как были (ThreeTierOffer::SOLD_TIERS = club/top, легаси и
+        // архивные тиры guardCheckout не трогает). Чекаут basic — не 404/409.
+        config()->set('features.membership_three_tier_offer', true);
+        $tariff = $this->clubTariff(1, MembershipTier::Basic);
+
+        $this->get(route('checkout.show', $tariff))
+            ->assertOk()
+            ->assertSee('Оформление заказа');
+    }
+
     public function test_plan_names_follow_the_vitrine_while_the_ladder_is_off(): void
     {
         // Лестница ВЫКЛ: колонки /klub названы «Клуб» и «Базовый» — кабинет говорит то же.

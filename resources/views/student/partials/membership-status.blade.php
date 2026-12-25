@@ -45,6 +45,27 @@
     $renewalOff = $membership->renewalCancelled();
     $paidUntil = $membership->ends_at->translatedFormat('d F Y');
     $landingUrl = config('features.club_membership') ? route('membership.landing') : '';
+    // H8973 S-F1: «Оптимальный» (basic) снят с витрины трёхплановым предложением
+    // H8790 — на включённой /klub карточки basic нет, и «Продлить» вёл туда, где
+    // его план не купить. Уровням витрины остаётся /klub, «Оптимальному» — прямая
+    // ссылка на штатный чекаут месячного базового тарифа (тот же builder, что на
+    // витрине: route('checkout.show', $tariff)). Строки нет или она не активна —
+    // остаётся витрина, маршрут не выдумываем. Только отображение: ни
+    // PaymentController, ни цены, ни права доступа это не затрагивает.
+    $renewalUrl = $landingUrl;
+    if ($planTier === \App\Enums\MembershipTier::Basic && $landingUrl !== '') {
+        $basicTariff = \App\Models\Course::query()
+            ->where('slug', (string) config('membership.club.course_slug', 'club'))
+            ->first()
+            ?->tariffs()
+            ->where('is_active', true)
+            ->where('membership_months', 1)
+            ->where('membership_tier', \App\Enums\MembershipTier::Basic->value)
+            ->first();
+        $renewalUrl = $basicTariff instanceof \App\Models\Tariff
+            ? route('checkout.show', $basicTariff)
+            : $landingUrl;
+    }
     $included = $labels->includesFor($planTier);
 @endphp
 @if(! empty($compact))
@@ -80,7 +101,7 @@
                  есть «Включить продление обратно», а пара «Продление отключено» +
                  «Продлить» читается как противоречие. --}}
             @if(! $renewalOff && $landingUrl !== '' && empty($suppressOffers))
-                <a href="{{ $landingUrl }}"
+                <a href="{{ $renewalUrl }}"
                    class="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-bold transition-colors">
                     Продлить
                 </a>

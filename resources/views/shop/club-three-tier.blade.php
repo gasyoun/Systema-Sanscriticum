@@ -216,7 +216,9 @@
                     <li><span class="kl-mark">✓</span><span>Один доступный урок в месяц из ранее купленного курса</span></li>
                     <li><span class="kl-mark">✓</span><span>Открытые уроки других курсов — 1 место в месяц</span></li>
                     @if(config('features.lesson_ai'))
-                        <li><span class="kl-mark">✓</span><span>3 пробных запроса к ИИ Сократу</span></li>
+                        {{-- H8973 S-H1: число — из config('lesson_ai.trial_requests'), тот же источник,
+                             что списывает «Спроси Сократа» (PR #4711), чтобы витрина и помощник не разошлись. --}}
+                        <li><span class="kl-mark">✓</span><span>{{ (int) config('lesson_ai.trial_requests', 3) }} пробных запроса к ИИ Сократу</span></li>
                     @endif
                 </ul>
                 <p class="kl-sublabel">Не входит</p>
@@ -319,7 +321,8 @@
                 $rows = [
                     ['Игры и открытые вводные уроки', 'check', 'check', 'check'],
                     ['Открытые уроки других курсов — мест в месяц', '1', '3', '6'],
-                    ['Пробные запросы к ИИ Сократу — один раз', '3', '3', '3'],
+                    // H8973 S-H1: ячейки — из config('lesson_ai.trial_requests'), как и строка карточки «Чандалы».
+                    ['Пробные запросы к ИИ Сократу — один раз', (string) config('lesson_ai.trial_requests', 3), (string) config('lesson_ai.trial_requests', 3), (string) config('lesson_ai.trial_requests', 3)],
                     ['Напоминания, когда платить', 'cross', 'check', 'check'],
                     ['Библиотека и стандартные упражнения', 'cross', 'check', 'check'],
                     ['Конкорданс грамматик и методички', 'cross', 'check', 'check'],
