@@ -505,6 +505,16 @@ else
         && ok "systema-socks91-watch.timer включён (свидетель SOCKS .91)" \
         || warn "systema-socks91-watch.timer не включился: systemctl status systema-socks91-watch.timer"
     fi
+    # 25-12-2026 — само-лечение прокси-цепочки Hermes (.92). Свой таймер, такт
+    # 5 мин: проба 127.0.0.1:8119 через настоящий запрос и один ограниченный
+    # рестарт пары hermes-exit-socks + hermes-relay, если форвардинг мёртв при
+    # живом процессе (ZR54 §3.1: 25-12 оба юнита стояли active, канал подняли
+    # руками). Без таймера проба — мёртвый файл, и .92 снова немой.
+    if touched 'systema-hermes-proxy-watch.timer'; then
+      systemctl enable --now systema-hermes-proxy-watch.timer >/dev/null 2>&1 \
+        && ok "systema-hermes-proxy-watch.timer включён (само-лечение прокси Hermes 8119)" \
+        || warn "systema-hermes-proxy-watch.timer не включился: systemctl status systema-hermes-proxy-watch.timer"
+    fi
     # 16-12-2026 — агентный egress-fence. Свой oneshot-юнит, а не блок в
     # nftables.conf: юнит заказан Before=hermes.service/openclaw.service, так что
     # фенс гарантированно накатан ДО старта агентов, даже если nftables.service

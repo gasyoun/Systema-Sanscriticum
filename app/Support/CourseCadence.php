@@ -116,6 +116,7 @@ final class CourseCadence
                 }
             })
             ->orderBy('start')
+            ->orderBy('id')
             ->get();
 
         // Distribute in query order, counting a direct + group match only once.

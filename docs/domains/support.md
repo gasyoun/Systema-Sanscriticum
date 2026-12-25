@@ -45,11 +45,13 @@ php artisan test --filter=TelegramSupportAnalyticsTest
 
 Добавь профильные тесты изменения: дедупликация импорта, manual link precedence, объединение каналов, флаги AI/privacy, маршрутизация ответа, queue failure или responder mapping.
 
-Для sample-импорта без live Telegram:
+Для проверки импорта без подключения к Telegram используй [синтетический тест](../../tests/Feature/TelegramSupportAnalyticsTest.php). Он повторно передаёт тестовые сообщения в сервис и проверяет дедупликацию и дневную аналитику. Стандартный `phpunit.xml` использует тестовую SQLite в памяти. Перед запуском проверь, что эффективная конфигурация действительно использует отдельную SQLite `:memory:`, а не рабочую БД.
 
 ```bash
-php artisan telegram-support:sync --payload=storage/app/support-sample.json
+php artisan test tests/Feature/TelegramSupportAnalyticsTest.php --filter=test_sync_is_idempotent_and_builds_daily_support_metrics
 ```
+
+Файла `storage/app/support-sample.json` в репозитории нет. Ручной импорт с `--payload` записывает данные в выбранную БД; для этой проверки он не нужен.
 
 Первый live login/session интерактивен и выполняется пользователем. Не выдумывать credentials и не считать sample-проверку доказательством production enablement.
 

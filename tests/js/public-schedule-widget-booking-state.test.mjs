@@ -6,7 +6,8 @@ const script = readFileSync(new URL('../../public/widgets/schedule.js', import.m
 
 async function fixture() {
     const requests = [];
-    let rootHtml = '', wraps = [], click;
+    let rootHtml = '', wraps = [];
+    const handlers = new Map();
     const token = 'fixture-token';
     function makeWrap(token, html) {
         let rendered = '';
@@ -18,7 +19,13 @@ async function fixture() {
                 rendered = markup;
                 const inputTag = markup.match(/<input[^>]+>/)?.[0];
                 const buttonTag = markup.match(/<button[^>]+>/)?.[0];
-                this.input = inputTag ? { value: inputTag.match(/value="([^"]*)"/)?.[1] || '', disabled: / disabled/.test(inputTag), focus() {} } : null;
+                this.input = inputTag ? {
+                    value: inputTag.match(/value="([^"]*)"/)?.[1] || '',
+                    disabled: / disabled/.test(inputTag),
+                    matches: selector => selector === '.sw-email-input' && /class="sw-email-input"/.test(inputTag),
+                    closest: selector => selector === '.sw-book' ? this : null,
+                    focus() {},
+                } : null;
                 this.btn = buttonTag ? { disabled: / disabled/.test(buttonTag), closest: selector => selector === '.sw-book' ? this : this.btn } : null;
                 for (const [key, node] of [['input', this.input], ['btn', this.btn]]) {
                     if (node) node.parentNode = { removeChild: () => { this[key] = null; } };
@@ -42,7 +49,11 @@ async function fixture() {
             wraps = [...value.matchAll(/<div class="sw-book" data-token="([^"]+)">([\s\S]*?)<\/div>/g)].map(m=>makeWrap(m[1],m[2]));
         },
         get innerHTML() { return rootHtml; },
-        addEventListener(event, callback) { assert.equal(event, 'click'); click = callback; },
+        addEventListener(event, callback) {
+            assert.ok(['click', 'input'].includes(event), `Unexpected widget event: ${event}`);
+            assert.equal(handlers.has(event), false);
+            handlers.set(event, callback);
+        },
         querySelectorAll(selector) { assert.equal(selector, '.sw-book'); return wraps; },
     };
     const dropdown = () => ({ value: '', appendChild() {}, addEventListener(event, fn) { this.onChange=fn; } });
@@ -67,13 +78,20 @@ async function fixture() {
     });
     await new Promise(resolve=>setImmediate(resolve));
     function select(value) { teacher.value=value; teacher.onChange(); }
+    function type(email) {
+        const input = wraps[0]?.input;
+        assert.ok(input && !input.disabled, 'User can type in the current booking form');
+        input.value = email;
+        handlers.get('input')?.({ target: input });
+    }
+    function click(btn) { handlers.get('click')({ target: btn }); }
     return {
-        requests, select, current:()=>wraps[0], count:()=>wraps.length,
-        forceClick(btn) { click({target:btn}); },
+        requests, select, type, current:()=>wraps[0], count:()=>wraps.length,
+        forceClick: click,
         submit(email) {
             const w=wraps[0];
-            if (w?.input && email !== undefined && !w.input.disabled) w.input.value=email;
-            if (w?.btn && !w.btn.disabled) click({target:w.btn});
+            if (w?.input && email !== undefined && !w.input.disabled) type(email);
+            if (w?.btn && !w.btn.disabled) click(w.btn);
         },
     };
 }
@@ -143,4 +161,21 @@ test('synthetic email is safely escaped during rerender and cleared on completio
     assert.ok(!f.current().innerHTML.includes('example.invalid'));
     f.select('Teacher two'); f.select('');
     assert.ok(!f.current().innerHTML.includes('example.invalid'));
+});
+
+test('typing without submitting preserves and clears the draft across teacher filters', async () => {
+    const f = await fixture();
+    const before = f.current().input;
+    f.type(email);
+    f.select('Teacher two');
+    assert.equal(f.count(), 0);
+    f.select('');
+    assert.notEqual(f.current().input, before);
+    assert.equal(f.current().input.value, email);
+
+    f.type('');
+    f.select('Teacher two');
+    f.select('');
+    assert.equal(f.current().input.value, '');
+    assert.equal(f.requests.length, 0);
 });

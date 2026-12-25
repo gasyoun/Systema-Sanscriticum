@@ -21,7 +21,7 @@ class ArticleController extends Controller
     /**
      * Список статей: /s/{facets} — рубрика/поиск словами в пути (H3093-паттерн),
      * Старые ?category=/?q= обычно перенаправляются на эквивалентный маршрут.
-     * Поиск со слэшем сохраняется в ?q=; пагинация остаётся в ?page=.
+     * Поиск с буквальными /, ? или # сохраняется в ?q=; пагинация остаётся в ?page=.
      */
     public function index(Request $request, ?string $facets = null): View|RedirectResponse
     {
@@ -39,8 +39,8 @@ class ArticleController extends Controller
             $categorySlug = $filters['category'] ?? null;
             $search = $filters['q'] ?? null;
 
-            // A literal slash cannot round-trip in a single poisk path segment.
-            if ($search === null || ! str_contains($search, '/')) {
+            // A literal slash, question mark or hash cannot round-trip in an unescaped poisk segment.
+            if ($search === null || strpbrk($search, '/?#') === false) {
                 $target = ArticlesCatalogUrl::build($categorySlug, $search);
                 if ($request->filled('page')) {
                     $target .= '?page='.(int) $request->input('page');

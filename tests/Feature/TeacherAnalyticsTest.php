@@ -6,7 +6,9 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\TeacherAnalytics as TeacherAnalyticsPage;
 use App\Filament\Widgets\DisciplineByGroupWidget;
+use App\Jobs\TrackLessonViewJob;
 use App\Models\Course;
+use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\LessonView;
 use App\Models\Schedule;
@@ -40,8 +42,11 @@ class TeacherAnalyticsTest extends TestCase
             'first_opened_at' => $firstOpened ?? now(),
             'last_opened_at' => now(),
             'open_count' => 1,
-            'is_completed' => $completed,
+            'is_completed' => false,
         ]);
+        if ($completed) {
+            User::findOrFail($userId)->completedLessons()->attach($lesson->id, ['is_completed' => true]);
+        }
     }
 
     /** @test */
@@ -59,7 +64,7 @@ class TeacherAnalyticsTest extends TestCase
     }
 
     /** @test */
-    public function funnel_and_progress_are_computed_from_lesson_views(): void
+    public function funnel_and_progress_use_completion_pivot_for_viewed_lessons(): void
     {
         $teacher = Teacher::create(['name' => 'T', 'email' => 't@example.test']);
         $course = Course::factory()->create(['teacher_id' => $teacher->id]);
@@ -154,6 +159,85 @@ class TeacherAnalyticsTest extends TestCase
             ['Тестовый Борис', 'Тестовый курс Б', '25%', '1 / 4'],
             ['Тестовая Алиса', 'Тестовый курс А', '100%', '2 / 2'],
         ], $rows);
+    }
+
+    public function test_teacher_report_counts_real_lesson_completions_once(): void
+    {
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        Http::preventStrayRequests();
+
+        $teacher = Teacher::create(['name' => 'Преподаватель фикстуры']);
+        $otherTeacher = Teacher::create(['name' => 'Другой преподаватель фикстуры']);
+        $course = Course::factory()->create(['title' => 'Учебный курс', 'teacher_id' => $teacher->id]);
+        $otherCourse = Course::factory()->create(['title' => 'Другой учебный курс', 'teacher_id' => $otherTeacher->id]);
+        $group = Group::create(['name' => 'Группа фикстуры']);
+        $course->groups()->attach($group);
+        $otherCourse->groups()->attach($group);
+        $lessons = Lesson::factory()->free()->count(2)->for($course)->create(['group_id' => $group->id]);
+        $otherLesson = Lesson::factory()->free()->for($otherCourse)->create(['group_id' => $group->id]);
+        $learner = User::factory()->create(['name' => 'Синтетический ученик']);
+        $reader = User::factory()->create(['name' => 'Синтетический читатель']);
+        $other = User::factory()->create(['name' => 'Синтетический другой ученик']);
+
+        foreach ([[$learner, $course, $lessons[0]], [$reader, $course, $lessons[0]], [$other, $otherCourse, $otherLesson]] as [$student, $visitedCourse, $lesson]) {
+            $student->groups()->attach($group);
+            $this->actingAs($student)->get(route('student.lesson', [$visitedCourse->slug, $lesson->id]))->assertOk();
+            // The GET is asynchronous in production. Run its actual queued view job locally.
+            Queue::pushed(TrackLessonViewJob::class, fn ($job) => $job->userId === $student->id && $job->lessonId === $lesson->id)
+                ->sole()->handle();
+        }
+
+        $completeUrl = route('student.lesson.complete', [$course->slug, $lessons[0]->id]);
+        $this->actingAs($learner)->post($completeUrl)->assertRedirect();
+        $this->post($completeUrl)->assertRedirect();
+        $this->assertSame(1, $learner->completedLessons()->count());
+        // The pivot has no unique constraint; historical duplicate marks must not inflate progress.
+        $learner->completedLessons()->attach($lessons[0]->id, ['is_completed' => true]);
+        $this->assertSame(2, $learner->completedLessons()->count());
+
+        $this->actingAs($reader)->postJson(route('student.lesson.note', [$course->slug, $lessons[0]->id]), [
+            'notes' => 'Заметка без завершения',
+        ])->assertOk()->assertJson(['saved' => true]);
+        $this->assertSame(0, $reader->completedLessons()->count());
+        $this->actingAs($other)->post(route('student.lesson.complete', [$otherCourse->slug, $otherLesson->id]))->assertRedirect();
+        $this->assertSame(1, $other->completedLessons()->count());
+        $this->assertSame(3, LessonView::query()->where('is_completed', false)->count());
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]));
+        $response = $this->get(TeacherAnalyticsPage::getUrl())->assertOk()->assertDontSeeText($other->name);
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($dom);
+        foreach ([
+            'Студентов начали' => '2',
+            'Прошли ≥1 урок' => '1',
+            'Уроков в курсах' => '2',
+            'Прохождений уроков' => '1',
+        ] as $label => $value) {
+            $node = $xpath->query('//div[normalize-space(.)="'.$label.'"]/following-sibling::div[1]');
+            $this->assertCount(1, $node);
+            $this->assertSame($value, trim($node->item(0)->textContent), $label);
+        }
+        $rows = [];
+        foreach ($xpath->query('//table[thead//th[normalize-space(.)="Прогресс"]]//tbody/tr') as $row) {
+            $rows[] = array_map(
+                fn ($cell): string => trim($cell->textContent),
+                iterator_to_array($xpath->query('./td[position() <= 4]', $row)),
+            );
+        }
+        $this->assertSame([
+            [$reader->name, $course->title, '0%', '0 / 2'],
+            [$learner->name, $course->title, '50%', '1 / 2'],
+        ], $rows);
+
+        // A contradictory legacy view flag is not an authoritative completion either.
+        LessonView::query()->where('user_id', $reader->id)->update(['is_completed' => true]);
+        $analytics = TeacherAnalytics::for($teacher->id);
+        $this->assertSame(1, $analytics->funnel()['views_completed']);
+        $this->assertSame(0, $analytics->studentProgress()->firstWhere('user_id', $reader->id)['completed']);
     }
 
     /** @test */

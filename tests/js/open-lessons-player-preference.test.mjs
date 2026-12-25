@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 const source = readFileSync(new URL('../../resources/views/components/open-lessons-carousel.blade.php', import.meta.url), 'utf8');
-const methods = source.slice(source.indexOf("cookieName: 'preferredVideoPlatform'"), source.indexOf('                pick(opt)'));
+const methods = source.slice(source.indexOf("cookieName: 'preferredVideoPlatform'"), source.indexOf('                close()'));
 assert.ok(methods.includes('open(options)'));
 const options = [
     { platform: 'youtube', embed: '/synthetic-youtube' },
@@ -37,4 +37,34 @@ test('single-platform lessons bypass saved preference parsing', () => {
     player.open([options[0]]);
     assert.equal(player.videoOpen, true);
     assert.equal(player.embedUrl, '/synthetic-youtube');
+});
+
+test('unavailable cookie reads leave the player chooser usable', () => {
+    const document = { get cookie() { throw new DOMException('Unavailable', 'SecurityError'); } };
+    const player = runInNewContext('({ videoOpen: false, embedUrl: "", chooserOptions: [], ' + methods + '})', { document });
+
+    player.open(options);
+    assert.equal(player.videoOpen, true);
+    assert.equal(player.embedUrl, '');
+    assert.equal(player.chooserOptions.length, options.length);
+});
+
+test('unavailable cookie writes do not block the selected video', () => {
+    let attempted = 0;
+    const document = {
+        get cookie() { return ''; },
+        set cookie(value) {
+            assert.match(value, /^preferredVideoPlatform=youtube;/);
+            attempted++;
+            throw new DOMException('Unavailable', 'SecurityError');
+        },
+    };
+    const player = runInNewContext('({ videoOpen: false, embedUrl: "", chooserOptions: [], ' + methods + '})', { document });
+
+    player.open(options);
+    player.pick(options[0]);
+    assert.equal(attempted, 1);
+    assert.equal(player.videoOpen, true);
+    assert.equal(player.embedUrl, options[0].embed);
+    assert.equal(player.chooserOptions.length, 0);
 });

@@ -165,13 +165,9 @@ def split_front(front_raw: str) -> tuple[str, str]:
 
 def split_back(back_raw: str) -> str:
     """English (or target-language) gloss from Back, ignoring images."""
-    back = IMG_SRC_RE.sub("", back_raw or "")
-    parts = [strip_html(p) for p in BR_SPLIT_RE.split(back)]
-    parts = [p for p in parts if p]
-    if not parts:
-        return strip_html(back_raw)
-    # Prefer the last non-empty plain part (image alt junk often first)
-    return parts[-1]
+    # Strip whole tags per line: IMG_SRC_RE only captures the image's src.
+    parts = [strip_html(p) for p in BR_SPLIT_RE.split(back_raw or "")]
+    return next((part for part in reversed(parts) if part), "")
 
 
 def open_collection(extract_dir: Path) -> sqlite3.Connection:

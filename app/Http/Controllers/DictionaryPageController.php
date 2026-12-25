@@ -38,6 +38,7 @@ class DictionaryPageController extends Controller
             ->whereHas('dictionary', fn ($q) => $q->where('is_active', true))
             ->when($activeDictionary, fn ($q) => $q->where('dictionary_id', $activeDictionary->id))
             ->orderBy('iast')
+            ->orderBy('id')
             ->paginate(60, ['id', 'dictionary_id', 'slug', 'iast', 'devanagari', 'cyrillic'])
             ->withQueryString();
 

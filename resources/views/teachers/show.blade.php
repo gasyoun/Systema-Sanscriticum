@@ -172,6 +172,7 @@
                     @foreach($courses as $course)
                         <x-shop.course-card
                             :course="$course"
+                            :cadence="$cadenceByCourse[$course->id] ?? null"
                             :waitlist="$waitlistByCourse[$course->id] ?? null"
                             :votedWaitlistIds="$votedWaitlistIds" />
                     @endforeach

@@ -1,0 +1,21 @@
+# systema-hermes-proxy-watch.service — само-лечение прокси-цепочки Hermes на .92
+# (25-12-2026). MANAGED FILE — см. scripts/server_guards/sbin/systema-hermes-proxy-watch.sh.
+# Свой таймер, не строка в cron (H4929: у каждого сторожа своя судьба).
+[Unit]
+Description=Probe the Hermes HTTP-CONNECT proxy 127.0.0.1:8119 and restart hermes-exit-socks+hermes-relay when the path is dead (25-12-2026)
+After=network-online.target
+# Правило ZR55: юнитам с Restart=always OnFailure не подключаем, но ЭТОТ юнит —
+# oneshot-сторож: «не запустился вовсе» (нет скрипта, TimeoutStartSec, kill)
+# иначе было бы тишиной. Скрипт сам пейджит инциденты; сюда идут только
+# операционные отказы (exit 1).
+OnFailure=systema-onfail-page@%N.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/systema-hermes-proxy-watch.sh
+TimeoutStartSec=120
+Nice=10
+# exit 2 = инцидент найден, страница отправлена или задедуплена скриптом;
+# это НЕ failed — OnFailure не дублирует крик. exit 1 (доставка не ушла, нет
+# curl) остаётся failed и уходит в OnFailure-пейджер.
+SuccessExitStatus=2

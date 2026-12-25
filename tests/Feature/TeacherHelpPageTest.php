@@ -60,6 +60,7 @@ class TeacherHelpPageTest extends TestCase
         $this->get(route('help.teacher'))
             ->assertOk()
             ->assertSee($example)
+            ->assertSee('Даты и время указывайте по Москве (МСК), даже если вы находитесь в другом часовом поясе.')
             ->assertSee('Остановку серии подтвердите кнопкой')
             ->assertSee('однозначного переноса отдельное подтверждение не нужно')
             ->assertDontSee('«переносим на 14:00»')
