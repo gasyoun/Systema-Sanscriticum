@@ -256,8 +256,8 @@ class MiniCourseProgress extends Page implements HasTable
                 $join->on('course_user.user_id', '=', 'users.id')
                     ->where('course_user.course_id', $course?->id ?? 0);
             })
-            ->select('users.*', 'course_user.created_at AS enrolled_at')
-            ->orderByDesc('course_user.created_at');
+            // The table's default and selected sorts must control the order.
+            ->select('users.*', 'course_user.created_at AS enrolled_at');
     }
 
     private function progressRows(): Collection
