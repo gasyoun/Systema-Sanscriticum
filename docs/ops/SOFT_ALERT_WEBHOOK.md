@@ -1,6 +1,6 @@
 # Soft-alert webhook → issue → agent (skeleton)
 
-_Created: 02-08-2026 · Last updated: 23-11-2026_
+_Created: 02-08-2026 · Last updated: 02-12-2026_
 
 **Status:** **ENABLED** on prod 02-08-2026 (H2148 enablement).  
 n8n workflow `softAlertH2148` active on `.91`; prod `SOFT_ALERT_WEBHOOK_URL` set.  
@@ -179,9 +179,38 @@ incident, `CABINET_PROBE_SOFT_GREEN_GRACE_TICKS`, default 2) + single-flight
 lock land in the app; this receiver-side dedup makes the webhook idempotent
 per fingerprint. The unit itself fails on `reserve_exhausted` (empty content
 queue) — that trigger is an owner action (refill the queue / normalize the
-service), tracked separately from the code fix. `SoftFailureFingerprint`
+service), tracked separately from the code fix. Read-only unit/timer evidence
+for the recurrence (`ready.json` window 06–19.10.2026, `scheduled` empty,
+7/7 `samskrte` reserves spent, runner returns `reserve_exhausted` → exit 1 at
+11:00 MSK) is logged in
+[SERVER_SOFT_ALERT_PLAYBOOK.md](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/docs/SERVER_SOFT_ALERT_PLAYBOOK.md)
+(2026-12-01 row, issue #4621): it is a content queue refill, not a receiver or
+timer fault — the `*/10` timer itself fires and fails honestly.
+`SoftFailureFingerprint`
 уже нормализует волатильный класс из issue #1144 (метки времени/SHA, H2335/H3227)
 — расширения охвата отпечатка не потребовалось.
+
+### Live-runtime defects found on `.91` (27-11-2026) — и их пины
+
+Реплей гоняет ту форму экспорта, которую понимает симулятор; настоящий n8n
+повёл себя иначе трижды (каждый дефект закрыт ПИНОМ, а не текстом):
+
+| Receipt | Дефект → форма |
+|---|---|
+| execution 17389 | `ExpressionExtensionError`: `extendSyntax` не принимает template literals с backtick'ами/вложенной интерполяцией внутри `={{ }}` `jsonBody` → тела собираются в Code-узлах, HTTP-узлы несут плоские выражения |
+| execution 17392 `Credentials not found` | экспорт нёс `predefinedCredentialType`/`githubApi` → все девять GitHub-узлов на env-заголовках (`Bearer {{$env.SOFT_ALERT_GITHUB_TOKEN}}` + `Accept` + `X-GitHub-Api-Version` + пиннутый `User-Agent`) |
+| execution 17395 | **`IF we are the duplicate` — boolean без `value2`** → n8n берёт TRUE-ветку при ОБОИХ исходах, свежий уникальный issue сам себя закрывал (повторные сходились, новый класс терялся) → `number[rivals_count larger 0]`, как у `IF existing open issue` |
+
+Пины: `N8nSoftAlertWorkflowJsTest` (реальный JS Code-узлов через node),
+`test_github_auth_is_env_token_headers_not_credential_refs`,
+`N8nSoftAlertDuplicateIfContractTest` (структура + «ни один IF не живёт на
+неявном `value2`» + негативный контроль: реплей БРОСАЕТ на boolean без
+`value2`). Сквозная проверка обеих половин приёмки —
+`test_separate_new_fingerprint_gets_its_own_issue_and_failed_units_land`.
+
+**Owner step:** экспорт на `.91` надо пере-импортировать (`softAlertH2148`,
+шаг 2 rollout-контракта) — деплой правку в n8n НЕ привозит. После импорта:
+новый отпечаток → `202` и issue открыт; активный → `200 deduped`.
 
 ---
 
