@@ -240,13 +240,7 @@ class DebtorsReport
      */
     public function query(): Builder
     {
-        $refs = $this->referenceBlocks();
-
-        if ($refs->isEmpty()) {
-            return User::query()->whereRaw('1 = 0');
-        }
-
-        [$pairsSql, $pairsBindings] = $this->buildPairsUnion($refs);
+        [$pairsSql, $pairsBindings] = $this->buildPairsUnion($this->referenceBlocks());
 
         $sub = DB::query()->fromRaw('('.$pairsSql.') AS d', $pairsBindings);
 
@@ -298,6 +292,15 @@ class DebtorsReport
      */
     private function buildPairsUnion(Collection $refs): array
     {
+        if ($refs->isEmpty()) {
+            // Consumers can still filter and sort the empty report by its usual columns.
+            return [<<<'SQL'
+                SELECT NULL AS user_id, NULL AS course_id, NULL AS ref_block_number,
+                    NULL AS debt_type, NULL AS last_payment_id, NULL AS course_user_status,
+                    NULL AS course_user_left_after_block WHERE 1 = 0
+                SQL, []];
+        }
+
         [$refSql, $refBindings] = $this->buildReferenceInlineSql($refs);
 
         $paidIn = implode(',', array_fill(0, count(self::PAID_STATUSES), '?'));
