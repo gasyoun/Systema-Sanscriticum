@@ -136,6 +136,24 @@ class LessonResource extends Resource
                         return Course::find($courseId)
                             ?->groups()->pluck('name', 'groups.id')->all() ?? [];
                     })
+                    // Список групп уже сужен выбранным курсом, но POST может
+                    // передать group_id чужого курса. Такой урок видит только
+                    // эта чужая группа, а студенты своего курса его не видят.
+                    ->rule(fn (Forms\Get $get) => function (string $attribute, $value, \Closure $fail) use ($get): void {
+                        if ($value === null || $value === '') {
+                            return;
+                        }
+
+                        $courseId = $get('course_id');
+                        $belongs = $courseId && Course::query()
+                            ->whereKey($courseId)
+                            ->whereHas('groups', fn (Builder $groups) => $groups->whereKey($value))
+                            ->exists();
+
+                        if (! $belongs) {
+                            $fail('Эта группа не относится к выбранному курсу.');
+                        }
+                    })
                     ->searchable()
                     ->nullable(),
 
