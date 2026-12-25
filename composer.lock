@@ -5999,16 +5999,16 @@
         },
         {
             "name": "laravel/framework",
-            "version": "v13.47.0",
+            "version": "v13.49.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/framework.git",
-                "reference": "bc2c3c7b9b24767c9b70616a4071e4f007288797"
+                "reference": "c784622ee7ca60c909fe97bd02acbd26bc1df6ac"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/framework/zipball/bc2c3c7b9b24767c9b70616a4071e4f007288797",
-                "reference": "bc2c3c7b9b24767c9b70616a4071e4f007288797",
+                "url": "https://api.github.com/repos/laravel/framework/zipball/c784622ee7ca60c909fe97bd02acbd26bc1df6ac",
+                "reference": "c784622ee7ca60c909fe97bd02acbd26bc1df6ac",
                 "shasum": ""
             },
             "require": {
@@ -6228,7 +6228,7 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-15T13:58:42+00:00"
+            "time": "2026-12-22T15:23:42+00:00"
         },
         {
             "name": "laravel/horizon",
@@ -6370,16 +6370,16 @@
         },
         {
             "name": "laravel/reverb",
-            "version": "v1.14.0",
+            "version": "v1.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/reverb.git",
-                "reference": "0547bcc5f0dcc8331a1be4818bb9a8bbc94ec1d4"
+                "reference": "866e5b4672030bdd81b6acdec3788433dc2247a3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/reverb/zipball/0547bcc5f0dcc8331a1be4818bb9a8bbc94ec1d4",
-                "reference": "0547bcc5f0dcc8331a1be4818bb9a8bbc94ec1d4",
+                "url": "https://api.github.com/repos/laravel/reverb/zipball/866e5b4672030bdd81b6acdec3788433dc2247a3",
+                "reference": "866e5b4672030bdd81b6acdec3788433dc2247a3",
                 "shasum": ""
             },
             "require": {
@@ -6444,9 +6444,9 @@
                 "websocket"
             ],
             "support": {
-                "source": "https://github.com/laravel/reverb/tree/v1.14.0"
+                "source": "https://github.com/laravel/reverb/tree/v1.15.0"
             },
-            "time": "2026-11-16T17:01:04+00:00"
+            "time": "2026-12-08T15:19:50+00:00"
         },
         {
             "name": "laravel/sanctum",
@@ -8561,16 +8561,16 @@
         },
         {
             "name": "nesbot/carbon",
-            "version": "3.15.2",
+            "version": "3.16.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/CarbonPHP/carbon.git",
-                "reference": "43b160763c066ffa86450b215fde6253e5c866b1"
+                "reference": "c4507bf22f272f3d632e77322a5e17a86f1de766"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/CarbonPHP/carbon/zipball/43b160763c066ffa86450b215fde6253e5c866b1",
-                "reference": "43b160763c066ffa86450b215fde6253e5c866b1",
+                "url": "https://api.github.com/repos/CarbonPHP/carbon/zipball/c4507bf22f272f3d632e77322a5e17a86f1de766",
+                "reference": "c4507bf22f272f3d632e77322a5e17a86f1de766",
                 "shasum": ""
             },
             "require": {
@@ -8657,13 +8657,9 @@
                 {
                     "url": "https://opencollective.com/Carbon#sponsor",
                     "type": "opencollective"
-                },
-                {
-                    "url": "https://tidelift.com/subscription/pkg/packagist-nesbot-carbon?utm_source=packagist-nesbot-carbon&utm_medium=referral&utm_campaign=readme",
-                    "type": "tidelift"
                 }
             ],
-            "time": "2026-12-02T10:25:43+00:00"
+            "time": "2026-12-21T21:25:25+00:00"
         },
         {
             "name": "nette/schema",
