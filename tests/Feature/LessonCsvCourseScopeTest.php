@@ -32,6 +32,7 @@ final class LessonCsvCourseScopeTest extends TestCase
     {
         Bus::fake();
         Http::preventStrayRequests();
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_admin' => true]));
         $course = Course::factory()->create(['title' => 'Синтетический курс']);
         $columns = ['course', 'title', 'block_number', 'lesson_date', 'topic', 'youtube_url', 'rutube_url'];
         $importer = new LessonImporter(new Import, array_combine($columns, $columns), []);
@@ -63,6 +64,7 @@ final class LessonCsvCourseScopeTest extends TestCase
     {
         Bus::fake();
         Http::preventStrayRequests();
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_admin' => true]));
         $firstCourse = Course::factory()->create(['title' => 'Синтетический курс А']);
         $secondCourse = Course::factory()->create(['title' => 'Синтетический курс Б']);
         $title = 'Первый урок';
