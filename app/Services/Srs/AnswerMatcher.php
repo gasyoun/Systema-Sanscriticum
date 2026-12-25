@@ -61,6 +61,10 @@ final class AnswerMatcher
         $s = preg_replace('/\s+/u', ' ', $s) ?? $s;
         $s = preg_replace('/[.,;:!?«»"\'()]+/u', '', $s) ?? $s;
 
+        // A terminal danda is sentence punctuation, like a full stop. Do not
+        // strip internal verse boundaries or a standalone punctuation answer.
+        $s = preg_replace('/([\p{sc=Latin}\p{sc=Devanagari}]\p{M}*)\s*[।॥]+\s*$/u', '$1', $s) ?? $s;
+
         // ё → е (Russian typing).
         $s = str_replace('ё', 'е', $s);
 

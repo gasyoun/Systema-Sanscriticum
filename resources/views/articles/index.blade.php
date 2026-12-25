@@ -103,9 +103,9 @@
             <div class="articles-grid">
                 @foreach($articles as $article)
                     <a href="{{ route('articles.show', $article->slug) }}" class="article-card" style="text-decoration: none; color: inherit;">
-                        <div class="article-card__cover">
+                        <div class="article-card__cover" aria-hidden="true">
                             @if($article->cover_url)
-                                <img src="{{ $article->cover_url }}" alt="{{ $article->title }}" loading="lazy">
+                                <img src="{{ $article->cover_url }}" alt="" loading="lazy">
                             @else
                                 <div style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: linear-gradient(135deg, #1a1008, #2d1a09);">
                                     <span style="font-family: var(--art-serif); font-size: 3rem; color: rgba(255,255,255,.15);">संस्कृत</span>
