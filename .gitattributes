@@ -7,6 +7,6 @@
 *.php diff=php
 
 /.github export-ignore
-CHANGELOG.md export-ignore
+/.ai_state.md export-ignore
 .styleci.yml export-ignore
 deploy/n8n/workflows/** linguist-generated

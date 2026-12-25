@@ -134,7 +134,8 @@ final class PublicationManifest
                 $media = $frame[$mediaField] ?? null;
                 if (! is_string($media) || $media === '') {
                     $errors[] = "frames[{$i}].{$mediaField} is required (kind={$kind}).";
-                } elseif (! str_starts_with($media, '/')) {
+                } elseif (! str_starts_with($media, '/')
+                    && ! (PHP_OS_FAMILY === 'Windows' && preg_match('~^[A-Za-z]:[\\\\/]~', $media))) {
                     $errors[] = "frames[{$i}].{$mediaField} must be an ABSOLUTE path (ambiguity guard).";
                 } elseif (! is_file($media) || ! is_readable($media)) {
                     $errors[] = "frames[{$i}].{$mediaField} is missing/unreadable: {$media}.";

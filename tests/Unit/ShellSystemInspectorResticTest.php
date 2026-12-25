@@ -83,6 +83,32 @@ LOG);
         $this->assertSame(strtotime('2026-10-17T09:34:17Z'), $row['newestAt'], 'последняя УСПЕШНАЯ строка, а не последняя вообще');
     }
 
+    public function test_ambiguous_or_impossible_records_cannot_refresh_offsite(): void
+    {
+        $row = $this->resticRow($this->withLog(<<<'LOG'
+2026-10-17T09:34:17Z run_complete overall_rc=0 systema=OK
+2026-10-17T10:00:00Z run_complete other_systema=OK systema=FAIL
+2026-10-17T11:00:00Z run_complete systema=OK_PARTIAL
+2026-10-17T12:00:00Z run_complete_retry systema=OK
+2026-10-17T13:00:00Z run_complete systema=OK systema=FAIL
+2099-01-01T00:00:00Z run_complete systema=OK
+tomorrow run_complete systema=OK
+LOG));
+        $this->assertSame(strtotime('2026-10-17T09:34:17Z'), $row['newestAt'] ?? null);
+    }
+
+    public function test_only_exact_completion_tokens_and_valid_dates_count(): void
+    {
+        $row = $this->resticRow($this->withLog(<<<'LOG'
+2026-10-17T10:00:00Z run_complete other_systema=OK systema=FAIL
+2026-10-17T11:00:00Z run_complete systema=OK_PARTIAL
+2026-10-17T12:00:00Z run_complete_retry systema=OK
+2026-10-17T13:00:00Z run_complete systema=OK systema=FAIL
+2026-02-31T12:00:00Z run_complete systema=OK
+LOG));
+        $this->assertNull($row);
+    }
+
     public function test_an_empty_journal_yields_no_destination(): void
     {
         $inspector = $this->withLog('');
