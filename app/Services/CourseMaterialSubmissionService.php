@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use League\Flysystem\FilesystemException;
+use League\Flysystem\UnableToWriteFile;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 /**
  * Единственная точка записи заявок «Мои материалы» (H4325): препод шлёт
@@ -71,11 +74,8 @@ class CourseMaterialSubmissionService
         if ($badge) {
             $extension = $this->assertAllowedImage($badge);
             $disk = (string) config('design_assets.image_disk', 'public');
-            $path = $badge->storeAs(
-                'course-material-submissions/'.$course->id,
-                'badge-'.Str::random(8).'.'.$extension,
-                ['disk' => $disk],
-            );
+            $path = 'course-material-submissions/'.$course->id.'/badge-'.Str::random(8).'.'.$extension;
+            $this->storeBadge($badge, $disk, $path);
             $written = [$disk, $path];
             [$width, $height] = $this->dimensions($badge);
 
@@ -213,6 +213,39 @@ class CourseMaterialSubmissionService
         }
 
         return $submission;
+    }
+
+    private function storeBadge(UploadedFile $badge, string $disk, string $path): void
+    {
+        $storage = Storage::disk($disk);
+        $stream = null;
+
+        try {
+            if ($badge instanceof TemporaryUploadedFile) {
+                // Livewire's storeAs() returns the target path even when put() fails.
+                $stream = $badge->readStream();
+                $saved = is_resource($stream) && $storage->put($path, $stream);
+            } else {
+                $saved = $storage->putFileAs(dirname($path), $badge, basename($path)) !== false;
+            }
+
+            if (! $saved) {
+                throw UnableToWriteFile::atLocation($path);
+            }
+        } catch (FilesystemException $e) {
+            // A failed write may have left a partial new file. Never touch the old one.
+            try {
+                $storage->delete($path);
+            } catch (FilesystemException $cleanup) {
+                report($cleanup);
+            }
+
+            throw UnableToWriteFile::atLocation($path, previous: $e);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
     }
 
     private function assertAllowedImage(UploadedFile $file): string
