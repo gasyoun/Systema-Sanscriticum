@@ -104,6 +104,29 @@ class MaterialsHubTest extends TestCase
             ->assertSee(route('shop.start'), false);
     }
 
+    public function test_video_card_uses_a_recognized_youtube_poster_when_the_primary_url_is_invalid(): void
+    {
+        $course = Course::factory()->create();
+        Lesson::factory()->for($course)->create([
+            'title' => 'Бесплатная беседа с резервной ссылкой',
+            'is_free' => true,
+            'is_published' => true,
+            'show_on_main' => true,
+            'youtube_url' => 'https://www.youtube.com/',
+            'rutube_url' => null,
+            'video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        ]);
+
+        $response = $this->get('/online/materialy')->assertOk();
+        $card = (new Crawler($response->getContent()))
+            ->filter('[data-analytics="materials-card"]')
+            ->reduce(fn (Crawler $candidate) => str_contains($candidate->text(), 'Бесплатная беседа с резервной ссылкой'));
+
+        $this->assertCount(1, $card);
+        $this->assertSame('https://www.youtube.com/watch?v=dQw4w9WgXcQ', $card->filter('a[target="_blank"]')->first()->attr('href'));
+        $this->assertSame('/video-thumb/dQw4w9WgXcQ.jpg', $card->filter('img')->attr('src'));
+    }
+
     #[DataProvider('publicVideoLinks')]
     public function test_video_cards_open_the_public_watch_page(string $source, string $expected): void
     {
