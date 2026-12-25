@@ -15,6 +15,7 @@ use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\PublicChatController;
 use App\Http\Controllers\PublicPresenceController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SubscriberMagnetFileController;
 use App\Http\Controllers\SurveyPageController;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Models\User;
@@ -108,6 +109,13 @@ Route::get('/admin/surveys/{slug}', [SurveyPageController::class, 'funnel'])
 Route::get('/gift/{certificate}/download', [GiftCertificateController::class, 'download'])
     ->middleware(['auth', 'throttle:10,1'])
     ->name('gift.download');
+
+// Файл магнита подписчика: подписанная ссылка из письма, кабинета и бота.
+// Прямой /storage больше не отдаёт файл. Неактивный магнит закрыт даже по старой подписи.
+Route::get('/subscriber-magnets/{magnet}/file', [SubscriberMagnetFileController::class, 'show'])
+    ->middleware(['signed', 'throttle:30,1'])
+    ->whereNumber('magnet')
+    ->name('subscriber-magnet.file');
 
 // --- КОРОТКАЯ ССЫЛКА НА КАРТОЧКУ СТУДЕНТА (для заметок в Telegram-контактах) ---
 // ВАЖНО: до catch-all /{slug}. Префикс /u (а не /s — тот занят блогом, prefix('s')).
