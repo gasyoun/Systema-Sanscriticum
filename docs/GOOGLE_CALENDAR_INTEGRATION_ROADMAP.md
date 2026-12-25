@@ -135,7 +135,7 @@ the whole effort — build it first.
 `feed_tokens` table + [`FeedToken`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Models/FeedToken.php)
 model, `User::calendarFeedToken()`, [`IcsFeedBuilder`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Services/Calendar/IcsFeedBuilder.php)
 (hand-rolled RFC 5545 serializer — no new Composer dependency), token-gated
-`GET /calendar/feed/{user}/{token}.ics` route +
+`GET /calendar/feed/{user}/{token}.ics` route (the token is encrypted at rest and looked up by SHA-256) +
 [`CalendarFeedController`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/app/Http/Controllers/CalendarFeedController.php),
 subscribe/copy/regenerate UI in
 [`student/calendar.blade.php`](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/resources/views/student/calendar.blade.php),

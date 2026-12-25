@@ -72,6 +72,7 @@
 <script>
   var I18N = {
     ru: {
+      lang: "ru",
       h1: "Топ-25 корней по-русски",
       about: "Те же 25 самых частых санскритских глагольных корней (Digital Corpus of Sanskrit, " +
              "Oliver Hellwig, CC BY 4.0) — но карточки на этот раз без деванагари: соедините русский " +
@@ -84,6 +85,7 @@
       rightTitle: "Корень (IAST)"
     },
     en: {
+      lang: "en",
       h1: "Top-25 roots in Russian",
       about: "The same 25 most frequent Sanskrit verbal roots (Digital Corpus of Sanskrit, " +
              "Oliver Hellwig, CC BY 4.0) — no Devanāgarī needed this time: match the Russian " +
@@ -100,8 +102,15 @@
   var locale = window.SgxLocale;
   function localize(key) { return locale ? locale.pick(I18N, key) : I18N.ru[key]; }
 
-  document.getElementById("pg-h1").textContent = localize("h1");
-  document.getElementById("pg-about").textContent = localize("about");
+  var english = localize("lang") === "en";
+  function markEnglish(node) { if (english) node.lang = "en"; }
+
+  var heading = document.getElementById("pg-h1");
+  var about = document.getElementById("pg-about");
+  heading.textContent = localize("h1");
+  about.textContent = localize("about");
+  markEnglish(heading);
+  markEnglish(about);
   if (locale) locale.renderToggle(document.getElementById("locale-toggle"));
 
   if (!window.ROOT_BANDS || !Array.isArray(window.ROOT_BANDS.top25) || !window.ROOT_BANDS.top25.length ||
@@ -120,7 +129,7 @@
         right: { text: row.iast, hint: row.top_form }
       };
     });
-    MatchExercise.mount(document.getElementById("app"), {
+    var exercise = MatchExercise.mount(document.getElementById("app"), {
       task: localize("task"),
       feedback: localize("feedback"),
       leftTitle: localize("leftTitle"),
@@ -129,6 +138,9 @@
       acceptIdenticalLeftText: true,
       pairs: pairs
     });
+    if (english && exercise && exercise.element) {
+      exercise.element.querySelectorAll(".task, .col-title, .feedback > span:last-child").forEach(markEnglish);
+    }
   }
 </script>
 </body>
