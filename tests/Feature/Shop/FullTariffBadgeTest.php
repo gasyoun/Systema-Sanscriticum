@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Shop;
 
 use App\Models\Course;
+use App\Models\Payment;
 use App\Models\StudentDiscount;
 use App\Models\Tariff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
@@ -64,5 +66,34 @@ class FullTariffBadgeTest extends TestCase
         $this->assertStringContainsString('9 000 ₽', $card->text());
         $this->assertStringContainsString('10 000 ₽', $card->text());
         $this->assertSame(route('checkout.show', $full), $card->filter('a')->attr('href'));
+    }
+
+    public function test_purchased_cards_do_not_report_the_new_list_price_as_the_amount_paid(): void
+    {
+        Http::preventStrayRequests();
+        $course = Course::factory()->create();
+        $full = Tariff::factory()->for($course)->create(['price' => 7500]);
+        Tariff::factory()->for($course)->block(1)->create();
+        Tariff::factory()->for($course)->block(2)->create();
+        $user = User::factory()->create();
+
+        Payment::withoutEvents(fn () => Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'amount' => $full->price,
+            'tariff' => 'full',
+            'status' => 'paid',
+        ]));
+        $full->update(['price' => 12000]);
+
+        $html = $this->actingAs($user)->get(route('shop.course.show', $course))->assertOk()->getContent();
+        $cards = (new Crawler($html))->filter('[data-testid="full-tariff-card"]');
+        $this->assertCount(2, $cards);
+        foreach ($cards as $node) {
+            $card = new Crawler($node);
+            $this->assertStringContainsString('Доступ открыт', $card->text());
+            $this->assertSame(route('student.course', $course->slug), $card->filter('a')->attr('href'));
+            $this->assertStringNotContainsString('Оплачено: 12 000 ₽', $card->text());
+        }
     }
 }
