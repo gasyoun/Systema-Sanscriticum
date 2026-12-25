@@ -43,6 +43,9 @@
                 font-size: .9rem;
             }
             .student-guide th { font-weight: 700; background: #fff7ed; }
+            @media (width < 40rem) {
+                .student-guide th, .student-guide td { overflow-wrap: anywhere; }
+            }
             .student-guide img { max-width: 100%; height: auto; border-radius: 0.75rem; margin: .75rem 0; border: 1px solid #e5e7eb; }
             .student-guide hr { margin: 1.5rem 0; opacity: .3; }
         </style>
