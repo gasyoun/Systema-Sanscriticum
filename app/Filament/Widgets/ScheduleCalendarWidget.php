@@ -17,9 +17,8 @@ use Saade\FilamentFullCalendar\Widgets\FullCalendarWidget;
 /**
  * Календарь расписания (Google-Calendar-like) поверх модели Schedule.
  *
- * Скоуп преподавателя зеркалит ScheduleResource::getEloquentQuery(): учитель
- * видит/правит только события своих курсов. Форма модалок — общая со ScheduleResource
- * (ScheduleResource::formSchema()), поэтому валидация course_id по teacher_id одинакова.
+ * Календарь показывает те же назначенные курсы, что и список расписания.
+ * Совместные курсы ведут в существующий список, не расширяя доступ к модалкам.
  */
 class ScheduleCalendarWidget extends FullCalendarWidget
 {
@@ -40,7 +39,7 @@ class ScheduleCalendarWidget extends FullCalendarWidget
         return RoleGate::any(Roles::ADMIN, Roles::TEACHER);
     }
 
-    /** Тот же teacher-scope, что и в ресурсе: events и резолв записей по ссылке. */
+    /** Область существующих действий календаря; совместные занятия добавлены только для чтения. */
     protected function getEloquentQuery(): Builder
     {
         $query = Schedule::query();
@@ -65,21 +64,38 @@ class ScheduleCalendarWidget extends FullCalendarWidget
         $from = Carbon::parse($info['start'], $timezone)->setTimezone($timezone);
         $until = Carbon::parse($info['end'], $timezone)->setTimezone($timezone);
 
+        $user = auth()->user();
+        $teacherId = $user?->isTeacher() ? $user->teacher_id : null;
+
         // FullCalendar's range end is exclusive. Events with no end are selected by start.
-        return $this->getEloquentQuery()
+        return ScheduleResource::getEloquentQuery()
+            ->when($teacherId !== null, fn (Builder $q) => $q->withExists([
+                'course as primary_for_calendar' => fn (Builder $courses) => $courses->where('teacher_id', $teacherId),
+            ]))
             ->where('start', '<', $until)
             ->where(function (Builder $query) use ($from): void {
                 $query->where('start', '>=', $from)->orWhere('end', '>', $from);
             })
             ->get()
-            ->map(fn (Schedule $s): array => EventData::make()
-                ->id($s->id)
-                ->title(blank($s->title) ? 'Событие' : $s->title)
-                ->start($s->start)
-                ->end($s->end)
-                ->backgroundColor($s->color ?: '#3788d8')
-                ->borderColor($s->color ?: '#3788d8')
-                ->toArray())
+            ->map(function (Schedule $s) use ($teacherId): array {
+                $event = EventData::make()
+                    ->id($s->id)
+                    ->title(blank($s->title) ? 'Событие' : $s->title)
+                    ->start($s->start)
+                    ->end($s->end)
+                    ->backgroundColor($s->color ?: '#3788d8')
+                    ->borderColor($s->color ?: '#3788d8');
+
+                if ($teacherId !== null && ! $s->primary_for_calendar) {
+                    $event->extraProperties(['editable' => false])
+                        ->url(ScheduleResource::getUrl('index', ['tableFilters' => [
+                            'course_id' => ['value' => $s->course_id],
+                            'time_range' => ['value' => ''],
+                        ]]));
+                }
+
+                return $event->toArray();
+            })
             ->all();
     }
 
