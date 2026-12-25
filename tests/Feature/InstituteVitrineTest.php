@@ -9,6 +9,8 @@ use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 class InstituteVitrineTest extends TestCase
@@ -54,6 +56,48 @@ class InstituteVitrineTest extends TestCase
                 $label,
                 $xpath->evaluate('normalize-space(.//label[@for="'.$id.'"])', $form),
             );
+        }
+    }
+
+    #[TestWith(['name'])]
+    #[TestWith(['contact'])]
+    public function test_invalid_application_redisplays_answers_and_links_to_the_error(string $invalid): void
+    {
+        $url = route('institute.landing');
+        $values = [
+            'name' => 'Тестовый слушатель',
+            'contact' => 'learner@example.test',
+            'experience' => 'Опыт < 2 лет & читаю санскрит',
+        ];
+        $response = $this->get($url)->assertOk();
+        $form = (new Crawler($response->getContent()))->selectButton('Подать заявку')->form();
+        $form->setValues(array_merge($values, [$invalid => '   ', 'pd_consent' => '1']));
+
+        $this->from($url)->post($form->getUri(), $form->getPhpValues())
+            ->assertRedirect($url)->assertSessionHasErrors($invalid);
+        $error = session('errors')->first($invalid);
+        $this->assertSame(0, Lead::count());
+
+        $retry = $this->get($url)->assertOk();
+        $page = new Crawler($retry->getContent());
+        $fields = $page->selectButton('Подать заявку')->form()->getPhpValues();
+        $this->assertSame($values['experience'], $fields['experience']);
+        $other = $invalid === 'name' ? 'contact' : 'name';
+        $this->assertSame($values[$other], $fields[$other]);
+        $link = $page->filter('[role="alert"] a[href="#institute-'.$invalid.'"]');
+        $this->assertCount(1, $link);
+        $this->assertSame($error, $link->text());
+    }
+
+    public function test_unrelated_flashed_input_does_not_prefill_the_application(): void
+    {
+        $response = $this->withSession(['_old_input' => [
+            'name' => 'Другой ввод', 'contact' => 'other@example.test', 'experience' => 'Другая форма',
+        ]])->get('/institut')->assertOk();
+        $fields = (new Crawler($response->getContent()))->selectButton('Подать заявку')->form()->getPhpValues();
+
+        foreach (['name', 'contact', 'experience'] as $field) {
+            $this->assertSame('', $fields[$field]);
         }
     }
 
