@@ -6,7 +6,7 @@
 
 @php
     $met = (int) $item->votes_count >= (int) $item->min_payers;
-    $heartKey = $item->course_id ? 'c:'.$item->course_id : 'w:'.$item->slug;
+    $heartKey = ($item->course_id && $item->course?->is_visible) ? 'c:'.$item->course_id : 'w:'.$item->slug;
 @endphp
 
 <div class="flex items-center justify-between mt-auto pt-4"
