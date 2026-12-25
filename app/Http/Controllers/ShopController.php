@@ -628,6 +628,13 @@ class ShopController extends Controller
      */
     public function preview(Course $course, Request $request, StorefrontAnalytics $storefront)
     {
+        // Закрытый архив и скрытый курс страница /k/{slug} не показывает.
+        // Пробный урок — та же витрина: прямой URL не должен его открывать.
+        if ((bool) config('features.membership_private_archives', false)
+            && in_array($course->slug, PrivateArchiveEligibility::privateOfferSlugs(), true)) {
+            abort(404, 'Курс не найден');
+        }
+
         if (! $course->is_visible) {
             abort(404, 'Курс не найден');
         }
