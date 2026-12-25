@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\BookClubOrder;
+use App\Support\FormulaGuard;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -261,7 +262,7 @@ class ExportBookClubShipment extends Command
         $fh = fopen('php://temp', 'r+');
         fputcsv($fh, $header);
         foreach ($rows as $row) {
-            fputcsv($fh, $row);
+            fputcsv($fh, FormulaGuard::row($row));
         }
         rewind($fh);
         File::put($path, stream_get_contents($fh));
