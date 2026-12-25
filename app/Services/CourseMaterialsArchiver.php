@@ -55,7 +55,8 @@ class CourseMaterialsArchiver
             $lessons->pluck('id')->all(),
         ]));
         // Never serve a pre-fence cached ZIP; ordinary contents are rebuilt unchanged.
-        $cacheKey = sprintf('course_materials:v4:%d:%s', $course->id, $scope);
+        // Bump the format version for collision-safe material entry names.
+        $cacheKey = sprintf('course_materials:v5:%d:%s', $course->id, $scope);
 
         $cachedPath = Cache::get($cacheKey);
 
@@ -149,6 +150,7 @@ class CourseMaterialsArchiver
                 $lessonNum = str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT);
                 $lessonFolder = $courseFolder.'/Урок '.$lessonNum.' - '.$this->sanitizeFolderName($lesson->title);
 
+                $lessonFiles = [];
                 foreach ($lesson->attachments as $item) {
                     $relativePath = $this->attachmentPath($item);
                     if (BuhlerPupilSupplements::isReservedStoredPath($relativePath)) {
@@ -172,16 +174,21 @@ class CourseMaterialsArchiver
                         );
                     }
 
-                    $fileName = basename($relativePath);
-                    $entryName = $lessonFolder.'/'.$fileName;
+                    $lessonFiles[] = ['path' => $absolutePath, 'name' => basename($relativePath)];
+                    $totalSize += $fileSize;
+                }
+
+                // Reserve genuine filenames, including those that already end in "(2)".
+                $originalNames = array_fill_keys(array_column($lessonFiles, 'name'), true);
+                foreach ($lessonFiles as $file) {
+                    $fileName = $file['name'];
+                    $entryName = $this->uniqueMaterialEntryName($zipFile, $lessonFolder, $fileName, $originalNames);
 
                     $compressionMethod = $this->shouldCompress($fileName)
                         ? ZipCompressionMethod::DEFLATED
                         : ZipCompressionMethod::STORED;
 
-                    $zipFile->addFile($absolutePath, $entryName, $compressionMethod);
-
-                    $totalSize += $fileSize;
+                    $zipFile->addFile($file['path'], $entryName, $compressionMethod);
                     $filesAdded++;
                 }
             }
@@ -291,6 +298,30 @@ class CourseMaterialsArchiver
 
         // BOM для корректного отображения кириллицы в Windows Notepad
         return "\xEF\xBB\xBF".implode("\r\n", $lines);
+    }
+
+    /**
+     * @param  array<string, true>  $originalNames
+     */
+    private function uniqueMaterialEntryName(ZipFile $zipFile, string $folder, string $fileName, array $originalNames): string
+    {
+        $entryName = $folder.'/'.$fileName;
+        if (! $zipFile->hasEntry($entryName)) {
+            return $entryName;
+        }
+
+        $stem = pathinfo($fileName, PATHINFO_FILENAME);
+        $extension = pathinfo($fileName, PATHINFO_EXTENSION);
+        $extension = $extension === '' ? '' : '.'.$extension;
+
+        $index = 2;
+        do {
+            $candidate = $stem.' ('.$index.')'.$extension;
+            $index++;
+            $entryName = $folder.'/'.$candidate;
+        } while (isset($originalNames[$candidate]) || $zipFile->hasEntry($entryName));
+
+        return $entryName;
     }
 
     /**
