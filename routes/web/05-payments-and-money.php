@@ -115,17 +115,23 @@ Route::post('/invoice/{tariff}', [CompanyInvoiceController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('invoice.claim.store');
 
-// Приватный чек PayPal-заявки: только персонал (сверка платежа в админке).
-// Диск 'local' (не public) — скрин может содержать личные/платёжные данные.
+// Приватный чек заявки: персонал, который уже видит платёж в «Финансах»
+// (админ, менеджер, бухгалтер). Диск 'local' (не public) — скрин может
+// содержать личные/платёжные данные. Путь с «..» или абсолютный не отдаём.
 Route::get('/admin/payments/{payment}/paypal-proof', function (Payment $payment) {
-    $u = auth()->user();
-    abort_unless($u && $u->is_admin, 403);
+    abort_unless(RoleGate::any(Roles::ADMIN, Roles::MANAGER, Roles::ACCOUNTANT), 403);
+
+    $path = (string) $payment->proof_path;
     abort_unless(
-        filled($payment->proof_path) && Storage::disk('local')->exists($payment->proof_path),
+        filled($path)
+        && ! str_contains($path, '..')
+        && ! str_starts_with($path, '/')
+        && ! str_starts_with($path, '\\')
+        && Storage::disk('local')->exists($path),
         404
     );
 
-    return Storage::disk('local')->download($payment->proof_path);
+    return Storage::disk('local')->download($path);
 })->middleware('auth')->name('paypal.proof');
 
 // H445 Phase 4 (H546) — Day-2 mantra-reading voice note (marathon).
