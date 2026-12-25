@@ -290,9 +290,13 @@ class Lesson extends Model
     {
         $ext = pathinfo((string) $this->transcript_file, PATHINFO_EXTENSION) ?: 'json';
         $number = str_pad((string) ($this->sort_order ?: $this->id), 3, '0', STR_PAD_LEFT);
-        $slug = Str::slug((string) $this->title);
+        $suffix = '-'.$this->id.'.'.$ext;
+        // A ZIP entry may be longer than an extractable filesystem name.
+        // Keep the order, lesson ID and extension; trim only the title slug.
+        $slugBytes = max(0, 255 - strlen($number) - strlen($suffix) - 1);
+        $slug = rtrim(mb_strcut(Str::slug((string) $this->title), 0, $slugBytes, 'UTF-8'), '-');
 
-        return $number.($slug !== '' ? '-'.$slug : '').'-'.$this->id.'.'.$ext;
+        return $number.($slug !== '' ? '-'.$slug : '').$suffix;
     }
 
     public function hasTranscript(): bool
