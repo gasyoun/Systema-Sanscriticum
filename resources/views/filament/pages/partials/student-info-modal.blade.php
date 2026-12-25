@@ -202,7 +202,7 @@
             @endisset
 
             {{-- P0: ближайшее занятие / Zoom --}}
-            @isset($info['next_schedule'])
+            @if(array_key_exists('next_schedule', $info))
                 <div>
                     <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #9ca3af; margin-bottom: 8px;">Ближайшее занятие</div>
                     @if($info['next_schedule'])
@@ -222,10 +222,10 @@
                         <div style="font-size: 13px; color: #9ca3af;">Ближайших занятий нет</div>
                     @endif
                 </div>
-            @endisset
+            @endif
 
             {{-- P0: следующий урок --}}
-            @isset($info['next_lesson'])
+            @if(array_key_exists('next_lesson', $info))
                 <div>
                     <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #9ca3af; margin-bottom: 8px;">Следующий урок</div>
                     @if($info['next_lesson'])
@@ -240,7 +240,7 @@
                         <div style="font-size: 13px; color: #9ca3af;">Нет следующего урока</div>
                     @endif
                 </div>
-            @endisset
+            @endif
 
             {{-- P0: недавние обращения --}}
             @isset($info['recent_conversations'])

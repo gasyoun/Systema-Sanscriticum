@@ -379,7 +379,7 @@ class CourseDesignAssets extends Page implements HasTable
                     ->maxSize((int) config('design_assets.max_psd_kb'))
                     ->helperText('Только если PSD проходит по лимиту — на проде это 100 МБ. Тяжёлые исходники учитываются ссылкой.'),
             ])
-            ->action(function (Course $record, array $data, CourseDesignAssetService $service): void {
+            ->action(function (Course $record, array $data, CourseDesignAssetService $service, Tables\Actions\Action $action): void {
                 try {
                     $asset = $service->store(
                         $record,
@@ -391,6 +391,8 @@ class CourseDesignAssets extends Page implements HasTable
                     );
                 } catch (\Throwable $e) {
                     Notification::make()->title('Не сохранили')->body($e->getMessage())->danger()->send();
+                    // Keep the selected format and source link in the upload dialog for retry.
+                    $action->halt();
 
                     return;
                 }

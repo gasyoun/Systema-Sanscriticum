@@ -1,4 +1,8 @@
-<x-filament-panels::page>
+<x-filament-panels::page x-data="{
+    get resultMatches() {
+        return $wire.result?.details.every(row => $wire.answers[row.id] === row.given) ?? false;
+    }
+}">
     @php($bank = $this->bank())
     @php($questions = $this->questions())
 
@@ -6,7 +10,7 @@
     <p class="mt-1 text-sm text-gray-500">Зачет — {{ $bank['pass'] }} из {{ count($questions) }}.</p>
 
     @if ($result)
-        <div @class([
+        <div x-show="resultMatches" @class([
             'mt-4 rounded-xl p-4 text-sm ring-1',
             'bg-green-50 ring-green-500/20 text-green-900 dark:bg-green-500/10 dark:text-green-200' => $result['passed'],
             'bg-amber-50 ring-amber-500/20 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200' => ! $result['passed'],
@@ -20,6 +24,9 @@
                 @endif
             </p>
         </div>
+        <p x-show="!resultMatches" role="status" class="mt-4 text-sm text-gray-600 dark:text-gray-300">
+            Ответы изменены. Проверьте их ещё раз.
+        </p>
     @endif
 
     <form wire:submit="submit" class="mt-6 space-y-6">
@@ -48,7 +55,7 @@
                 @if ($result)
                     @foreach ($result['details'] as $row)
                         @if ($row['id'] === $qid)
-                            <p @class([
+                            <p x-show="resultMatches" @class([
                                 'mt-3 text-sm',
                                 'text-green-700 dark:text-green-300' => $row['ok'],
                                 'text-danger-600 dark:text-danger-400' => ! $row['ok'],

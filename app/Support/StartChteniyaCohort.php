@@ -45,6 +45,9 @@ final class StartChteniyaCohort
      * never for a deposit/trial/conditional (promised, not yet paid) row. Mirrors
      * the access-granting filter Payment::accessGrantingPaymentsForUser() uses
      * elsewhere in the money core.
+     *
+     * An archived course (`is_active=false`) closes the cabinet page, so the
+     * same payment no longer opens the cohort reader.
      */
     public static function hasEntitlement(?User $user): bool
     {
@@ -57,7 +60,7 @@ final class StartChteniyaCohort
         }
 
         $course = self::course();
-        if (! $course) {
+        if (! $course || ! $course->is_active) {
             return false;
         }
 
@@ -86,7 +89,7 @@ final class StartChteniyaCohort
         }
 
         $course = self::course();
-        if (! $course) {
+        if (! $course || ! $course->is_active) {
             return collect();
         }
 
