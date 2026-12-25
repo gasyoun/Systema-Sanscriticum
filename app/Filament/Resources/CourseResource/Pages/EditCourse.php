@@ -30,6 +30,22 @@ class EditCourse extends EditRecord
         return $data;
     }
 
+    /**
+     * Скрытый тогл не должен попасть в запись из состояния Livewire:
+     * учитель иначе архивирует курс и закрывает кабинет оплатившим.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (! RoleGate::adminOnly()) {
+            unset($data['is_active']);
+        }
+
+        return $data;
+    }
+
     protected function afterSave(): void
     {
         // Пустой co_teachers у учителя иначе снял бы со-преподов с курса.
