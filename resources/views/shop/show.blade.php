@@ -12,7 +12,8 @@
     $courseDepositAmount = (float) ($course->deposit_amount ?? 0);
     $showDepositCta = ($deposit ?? null)?->deposit_enabled
         && $courseDepositAmount > 0
-        && empty($purchasedKeys);
+        && empty($purchasedKeys)
+        && $course->allowsPurchase();
 
     // A published sample has its own anchor. Preserve the advertised intake flows.
     $noTariffActions = $course->tariffs->isEmpty()

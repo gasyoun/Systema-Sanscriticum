@@ -13,6 +13,7 @@ use App\Services\AttributionService;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\Crm\TrialBookingService;
 use App\Services\Payments\TochkaPaymentService;
+use App\Support\CoursePurchaseGate;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,7 @@ final class TrialController extends Controller
             403,
             'Пробное занятие для этого курса сейчас недоступно.'
         );
+        CoursePurchaseGate::abortUnlessCourse($course);
 
         // Резолв пользователя — вне транзакции (может бросить ValidationException).
         $user = $this->resolveUser($request);
