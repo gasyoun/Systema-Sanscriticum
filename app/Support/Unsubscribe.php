@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support;
 
-use Illuminate\Support\Facades\URL;
-
 /**
  * Ссылка отписки от рекламной рассылки (152-ФЗ ст. 9 ч. 2, 38-ФЗ ст. 18).
  *
@@ -18,7 +16,7 @@ final class Unsubscribe
 {
     public static function url(string $email): string
     {
-        return URL::signedRoute('unsubscribe', ['e' => self::encode($email)]);
+        return CanonicalUrl::signedRoute('unsubscribe', ['e' => self::encode($email)]);
     }
 
     public static function encode(string $email): string

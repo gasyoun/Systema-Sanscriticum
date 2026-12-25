@@ -7,6 +7,7 @@ namespace App\Services\Access;
 use App\Mail\CabinetEmailVerificationMail;
 use App\Models\MagicLinkToken;
 use App\Models\User;
+use App\Support\CanonicalUrl;
 use Illuminate\Support\Facades\Mail;
 
 /** Мягкое подтверждение почты для кабинетов, созданных через /кабинет. */
@@ -32,7 +33,7 @@ final class CabinetEmailVerification
 
         Mail::to($user->email)->queue(new CabinetEmailVerificationMail(
             $user->greetingName(),
-            route('cabinet.verify-email', $token),
+            CanonicalUrl::route('cabinet.verify-email', $token),
         ));
     }
 }

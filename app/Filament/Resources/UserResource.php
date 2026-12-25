@@ -20,6 +20,7 @@ use App\Services\Prana\PranaService;
 use App\Services\Schedule\CanvasMoney;
 use App\Services\Schedule\TextbookScale;
 use App\Services\StuckStudentsReport;
+use App\Support\CanonicalUrl;
 use App\Support\CourseNoteBlockParser;
 use App\Support\GreetingName;
 use App\Support\Impersonation;
@@ -44,7 +45,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -1981,8 +1981,8 @@ class UserResource extends Resource
 
             Mail::to($email)->queue(new LessonAiInviteMail(
                 $user,
-                URL::temporarySignedRoute('lesson-ai.consent', $ttl, ['user' => $user->id]),
-                URL::temporarySignedRoute('lesson-ai.consent', $ttl, ['user' => $user->id, 'intent' => 'no']),
+                CanonicalUrl::temporarySignedRoute('lesson-ai.consent', $ttl, ['user' => $user->id]),
+                CanonicalUrl::temporarySignedRoute('lesson-ai.consent', $ttl, ['user' => $user->id, 'intent' => 'no']),
             ));
             $sent++;
         }

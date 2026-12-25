@@ -7,6 +7,7 @@ namespace App\Services\Access;
 use App\Models\AccessAttempt;
 use App\Models\MagicLinkToken;
 use App\Models\User;
+use App\Support\CanonicalUrl;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -32,7 +33,7 @@ class StudentUnblockService
         $clearedIps = $this->clearThrottle($user);
 
         $token = MagicLinkToken::issueFor($user, self::MAGIC_PURPOSE, MagicLinkToken::DEFAULT_TTL_MINUTES);
-        $loginLink = url('/login-link/'.$token);
+        $loginLink = CanonicalUrl::to('/login-link/'.$token);
 
         $password = null;
         if ($resetPassword) {

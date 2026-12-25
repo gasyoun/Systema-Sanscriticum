@@ -14,6 +14,7 @@ use App\Services\AttributionService;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\MiniCourseQuickEnrollment;
 use App\Services\ReferralService;
+use App\Support\CanonicalUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -128,7 +129,7 @@ class MiniCourseQuickEnrollController extends Controller
 
     private function sendMagicLink(User $user, Course $course): void
     {
-        $url = route('mini-course.quick.magic', MagicLinkToken::issueFor($user, self::MAGIC_PURPOSE));
+        $url = CanonicalUrl::route('mini-course.quick.magic', MagicLinkToken::issueFor($user, self::MAGIC_PURPOSE));
 
         try {
             Mail::to($user->email)->send(new MiniCourseMagicLinkMail($user, $course->title, $url));
