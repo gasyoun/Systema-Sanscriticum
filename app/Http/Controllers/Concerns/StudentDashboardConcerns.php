@@ -17,6 +17,7 @@ use App\Models\ScheduleAccessGrant;
 use App\Models\SubscriberMagnet;
 use App\Models\WaitlistVote;
 use App\Services\Access\GuestSeatEligibility;
+use App\Services\Access\ScheduleGate;
 use App\Services\Access\GuestSeatRecordings;
 use App\Services\AccessDiagnosticsService;
 use App\Services\Activity\CabinetTelemetry;
@@ -420,6 +421,10 @@ trait StudentDashboardConcerns
         }
 
         $event = Schedule::with(['course', 'group'])
+            ->when(
+                ! app(ScheduleGate::class)->staffSeesEveryClass($user),
+                fn ($query) => $query->visibleInStudentCabinet(),
+            )
             ->whereIn('group_id', $groupIds)
             ->where(function ($query) {
                 $query->where('end', '>=', now())

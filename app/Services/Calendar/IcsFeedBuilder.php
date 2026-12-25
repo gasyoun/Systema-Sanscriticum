@@ -8,6 +8,7 @@ use App\Models\CourseBlock;
 use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Services\Access\ScheduleGate;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -70,6 +71,10 @@ class IcsFeedBuilder
         $defaultDurationStart = $now->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS);
 
         return Schedule::with(['course', 'group'])
+            ->when(
+                ! app(ScheduleGate::class)->staffSeesEveryClass($user),
+                fn ($query) => $query->visibleInStudentCabinet(),
+            )
             ->where(function ($query) use ($groupIds) {
                 $query->whereIn('group_id', $groupIds)
                     ->orWhereNull('group_id');
@@ -93,6 +98,10 @@ class IcsFeedBuilder
 
         return CourseBlock::whereIn('course_id', $courseIds)
             ->whereNotNull('starts_at')
+            ->when(
+                ! app(ScheduleGate::class)->staffSeesEveryClass($user),
+                fn ($query) => $query->whereHas('course', fn ($course) => $course->where('is_active', true)),
+            )
             ->with('course')
             ->orderBy('starts_at')
             ->get();

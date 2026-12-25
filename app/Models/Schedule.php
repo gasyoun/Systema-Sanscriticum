@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -101,6 +102,26 @@ class Schedule extends Model
                 $schedule->group_link_posted_at = null;
                 $schedule->zapisi_reminded_at = null;
             }
+        });
+    }
+
+    /**
+     * Занятие, которое ещё можно показывать студенту в кабинете.
+     * Архивный курс (`is_active = false`) пропадает из кабинета; занятие без
+     * курса остаётся, пока его группа не привязана только к архивным курсам.
+     */
+    public function scopeVisibleInStudentCabinet(Builder $query): Builder
+    {
+        return $query->where(function (Builder $outer): void {
+            $outer->whereHas('course', fn (Builder $course) => $course->where('is_active', true))
+                ->orWhere(function (Builder $unscoped): void {
+                    $unscoped->whereNull('course_id')
+                        ->where(function (Builder $group): void {
+                            $group->whereNull('group_id')
+                                ->orWhereDoesntHave('group.courses')
+                                ->orWhereHas('group.courses', fn (Builder $course) => $course->where('is_active', true));
+                        });
+                });
         });
     }
 
