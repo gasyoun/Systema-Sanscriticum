@@ -201,8 +201,21 @@ homework:
 
 ## Воспроизведение
 
+Запускайте команды из корня репозитория в Python-окружении с PyYAML.
+Если пакет не установлен, добавьте его в активное виртуальное окружение:
+`python -m pip install PyYAML`.
+
+Даже `--self-test` требует локального модуля `stenogrammy_exposure_scan.py`
+из каталога `tools` репозитория Uprava. Если каталог не находится по умолчанию,
+укажите его явно: `--uprava-tools "ПУТЬ_К_TOOLS_UPRAVA"`.
+
 ```sh
 python tools/frame_classifier.py --self-test
+```
+
+Остальные команды обрабатывают исходные данные и не нужны для этой проверки:
+
+```sh
 python tools/frame_classifier.py --pilot
 python tools/frame_classifier.py --emit-candidates
 python tools/frame_classifier.py --gold-run --works-run
