@@ -144,7 +144,7 @@ class LeadController extends Controller
             }
 
             return redirect()->route('thank.you')->with(
-                $this->buildDuplicateFlash($existing)
+                $this->buildDuplicateFlash($existing, $data['email'] ?? null)
             );
         }
 
@@ -354,7 +354,7 @@ class LeadController extends Controller
      * строим deep-link исходного канала, чтобы юзер вернулся туда же, где получил магнит.
      * Иначе — отдаём только базовые поля, шаблон сам деградирует на хардкод-кнопку Telegram.
      */
-    private function buildDuplicateFlash(Lead $existing): array
+    private function buildDuplicateFlash(Lead $existing, ?string $submittedEmail): array
     {
         // H5085: знание email/контакта — НЕ доказательство владения ими.
         // Дубликатная ветка раньше выдавала deep-link с bearer magnet_token
@@ -362,10 +362,18 @@ class LeadController extends Controller
         // токен-страниц марафона). Теперь — только generic-копия, без ссылок
         // и токенов исходного лида; настоящий владелец получает свой канал
         // по магните/статусам через первичную выдачу или почту.
-        return [
+        // Адрес показываем только тому, кто сам его ввёл. Повтор по телефону
+        // или нику не должен раскрывать почту уже сохранённой заявки.
+        $submitted = User::normalizeEmail($submittedEmail);
+        $stored = User::normalizeEmail($existing->email);
+        $flash = [
             'is_duplicate' => true,
-            'duplicate_email' => $existing->email,
         ];
+        if (filled($submitted) && filled($stored) && $submitted === $stored) {
+            $flash['duplicate_email'] = $existing->email;
+        }
+
+        return $flash;
     }
 
     /**
