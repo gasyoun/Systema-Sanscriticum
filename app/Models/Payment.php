@@ -884,6 +884,14 @@ class Payment extends Model
                 && in_array($payment->status, self::PAID_STATUSES, true)
                 && (! config('features.checkout_promo_reservations') || $enteredPaid)
             ) {
+                // Ссылка Точки без TTL переживает payments:expire-stale-checkouts:
+                // pending→failed уже вернул прану и реферальный кредит, а поздний
+                // APPROVED иначе открывает доступ по уже сниженной сумме и
+                // оставляет возвращённый кредит у студента.
+                if (in_array($payment->getOriginal('status'), ['failed', 'canceled', 'cancelled'], true)) {
+                    $payment->reholdCheckoutCreditsAfterLatePaid();
+                }
+
                 self::fireOnPaid($payment);
             }
 
@@ -1884,12 +1892,153 @@ class Payment extends Model
             return;
         }
 
+        $latest = $this->latestPranaCheckoutMovement();
+        if ($latest !== null && (int) $latest->amount > 0) {
+            return;
+        }
+
+        $amount = $latest !== null ? abs((int) $latest->amount) : (int) $this->prana_spent;
+        if ($amount <= 0) {
+            return;
+        }
+
+        $refunds = $this->pranaCheckoutMovements()
+            ->where('amount', '>', 0)
+            ->count();
+
         app(PranaService::class)->refund(
             $this->user,
-            (int) $this->prana_spent,
-            'refund_failed',
+            $amount,
+            $refunds === 0 ? 'refund_failed' : 'refund_failed_'.$refunds,
             $this,
         );
+    }
+
+    /**
+     * Поздняя оплата после возврата кредита снова удерживает прану и
+     * реферальный кредит. Нехватка баланса не отменяет уже прошедший платёж:
+     * банк сумму уже принял, недостача пишется в claim_meta и лог.
+     */
+    public function reholdCheckoutCreditsAfterLatePaid(): void
+    {
+        $this->reholdPranaAfterLatePaid();
+        $this->reholdReferralCreditAfterLatePaid();
+    }
+
+    private function reholdPranaAfterLatePaid(): void
+    {
+        if (! $this->user || (int) $this->prana_spent <= 0) {
+            return;
+        }
+
+        $latest = $this->latestPranaCheckoutMovement();
+        if ($latest === null || (int) $latest->amount < 0) {
+            return;
+        }
+
+        $need = (int) $this->prana_spent;
+        $balance = (int) ($this->user->fresh()->prana_balance ?? 0);
+        $take = min($need, max(0, $balance));
+        $holds = $this->pranaCheckoutMovements()->where('amount', '<', 0)->count();
+
+        if ($take > 0) {
+            try {
+                app(PranaService::class)->spend(
+                    $this->user,
+                    $take,
+                    $holds <= 1 ? 'spent_on_late_paid' : 'spent_on_late_paid_'.$holds,
+                    $this,
+                );
+            } catch (\RuntimeException $e) {
+                $take = 0;
+                Log::warning('late_paid.prana_rehold_failed', [
+                    'payment_id' => $this->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        if ($take < $need) {
+            $this->rememberCheckoutShortfall('prana_shortfall', $need - $take);
+            Log::warning('late_paid.prana_shortfall', [
+                'payment_id' => $this->id,
+                'needed' => $need,
+                'held' => $take,
+            ]);
+        } else {
+            $this->forgetCheckoutShortfall('prana_shortfall');
+        }
+    }
+
+    private function reholdReferralCreditAfterLatePaid(): void
+    {
+        if (! $this->user) {
+            return;
+        }
+
+        $refunded = (float) $this->claimMeta('checkout_referral_refunded', 0);
+        $priorShortfall = (float) $this->claimMeta('referral_credit_shortfall', 0);
+        $owed = round($refunded + $priorShortfall, 2);
+        if ($owed <= 0 || (float) ($this->referral_credit_applied ?? 0) > 0) {
+            return;
+        }
+
+        $wallet = (float) ($this->user->fresh()->referral_credit ?? 0);
+        $take = min($owed, max(0, $wallet));
+
+        if ($take > 0) {
+            $this->user->decrement('referral_credit', $take);
+            $this->updateQuietly(['referral_credit_applied' => $take]);
+        }
+
+        $meta = is_array($this->claim_meta) ? $this->claim_meta : [];
+        unset($meta['checkout_referral_refunded'], $meta['referral_credit_shortfall']);
+        if ($take < $owed) {
+            $meta['referral_credit_shortfall'] = round($owed - $take, 2);
+            Log::warning('late_paid.referral_credit_shortfall', [
+                'payment_id' => $this->id,
+                'needed' => $owed,
+                'held' => $take,
+            ]);
+        }
+        $this->updateQuietly(['claim_meta' => $meta === [] ? null : $meta]);
+    }
+
+    private function rememberCheckoutShortfall(string $key, int|float $amount): void
+    {
+        $meta = is_array($this->claim_meta) ? $this->claim_meta : [];
+        $meta[$key] = $amount;
+        $this->updateQuietly(['claim_meta' => $meta]);
+    }
+
+    private function forgetCheckoutShortfall(string $key): void
+    {
+        $meta = is_array($this->claim_meta) ? $this->claim_meta : [];
+        if (! array_key_exists($key, $meta)) {
+            return;
+        }
+
+        unset($meta[$key]);
+        $this->updateQuietly(['claim_meta' => $meta === [] ? null : $meta]);
+    }
+
+    /** @return Builder<PranaTransaction> */
+    private function pranaCheckoutMovements()
+    {
+        return PranaTransaction::query()
+            ->where('user_id', $this->user_id)
+            ->where('source_type', $this->getMorphClass())
+            ->where('source_id', $this->getKey())
+            ->where(function ($query): void {
+                $query->whereIn('reason', ['spent_on_purchase', 'refund_failed', 'spent_on_late_paid'])
+                    ->orWhere('reason', 'like', 'spent_on_late_paid_%')
+                    ->orWhere('reason', 'like', 'refund_failed_%');
+            });
+    }
+
+    private function latestPranaCheckoutMovement(): ?PranaTransaction
+    {
+        return $this->pranaCheckoutMovements()->orderByDesc('id')->first();
     }
 
     /**
@@ -1905,7 +2054,12 @@ class Payment extends Model
         }
 
         $this->user->increment('referral_credit', $applied);
-        $this->updateQuietly(['referral_credit_applied' => 0]);
+        $meta = is_array($this->claim_meta) ? $this->claim_meta : [];
+        $meta['checkout_referral_refunded'] = $applied;
+        $this->updateQuietly([
+            'referral_credit_applied' => 0,
+            'claim_meta' => $meta,
+        ]);
     }
 
     // ==========================================

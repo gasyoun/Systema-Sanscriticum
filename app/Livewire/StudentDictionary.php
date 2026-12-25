@@ -30,8 +30,11 @@ class StudentDictionary extends Component
     {
         $dictionaries = Dictionary::where('is_active', true)->get();
 
-        // Сразу подгружаем словарь, чтобы не было лишних запросов к базе (N+1 проблема)
-        $words = DictionaryWord::with('dictionary');
+        // Сразу подгружаем словарь, чтобы не было лишних запросов к базе (N+1 проблема).
+        // Выключенный словарь скрыт и в списке, и в выдаче: иначе студент видит
+        // слова, которые админ снял с показа («Активен (виден студентам)»).
+        $words = DictionaryWord::with('dictionary')
+            ->whereHas('dictionary', fn ($query) => $query->where('is_active', true));
 
         if ($this->dictionary_id !== 'all') {
             $words->where('dictionary_id', $this->dictionary_id);

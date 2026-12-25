@@ -45,6 +45,7 @@ class MarketingSetting extends Model
         'vk_callback_secret',
         'vk_confirmation_code',
         'vk_confirmation_completed_at',
+        'vk_bot_confirmation_completed_at',
         'max_bot_username',
         'max_bot_token',
         'max_webhook_secret',
@@ -182,6 +183,7 @@ class MarketingSetting extends Model
         'prana_reward_payment_success' => 'integer',
 
         'vk_confirmation_completed_at' => 'datetime',
+        'vk_bot_confirmation_completed_at' => 'datetime',
 
         // Bot-токены и webhook-секреты шифруются на уровне модели —
         // в БД лежит шифр, не plaintext. Без этого утечка дампа БД

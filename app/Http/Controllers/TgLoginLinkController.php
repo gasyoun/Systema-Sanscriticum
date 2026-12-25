@@ -32,7 +32,7 @@ class TgLoginLinkController extends Controller
             return UsedLoginLinkResponse::make();
         }
 
-        Auth::login($link->user, remember: true);
+        Auth::login($link->user, remember: $link->user->allowsRememberLogin());
 
         return redirect()->route('student.dashboard')
             ->with('status', 'С возвращением! Вы вошли в кабинет через Telegram.');

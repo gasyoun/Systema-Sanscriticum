@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Auth\GuestChatUser;
 use App\Models\SupportConversation;
 use App\Models\User;
+use App\Services\Auth\TwoFactorService;
 
 /**
  * Единственный источник правды авторизации приватного канала
@@ -16,7 +17,9 @@ use App\Models\User;
  * Три класса подписчиков:
  *  - гость (`GuestChatUser`): токен совпадает с `guest_token` треда;
  *  - студент (`User`): владелец треда (`user_id`);
- *  - оператор (`User` с ролью админа): слушает любой тред (Helpdesk, Phase 5).
+ *  - оператор (`User` с ролью админа): слушает любой тред (Helpdesk, Phase 5),
+ *    но только после второго фактора, когда он обязателен. Helpdesk живёт в
+ *    панели, а `/broadcasting/auth` идёт мимо её middleware.
  */
 final class SupportChannelAuth
 {
@@ -32,7 +35,7 @@ final class SupportChannelAuth
         if ($user instanceof User) {
             // Оператор поддержки (админ/супер-админ) слушает любой тред.
             if ($user->isAdminLike()) {
-                return true;
+                return self::operatorPassedTwoFactor($user);
             }
 
             // Студент — только собственный тред.
@@ -43,5 +46,17 @@ final class SupportChannelAuth
         }
 
         return false;
+    }
+
+    private static function operatorPassedTwoFactor(User $user): bool
+    {
+        $twoFactor = app(TwoFactorService::class);
+        if (! $twoFactor->requiredFor($user)) {
+            return true;
+        }
+
+        $request = request();
+
+        return $request->hasSession() && $twoFactor->passed($request, $user);
     }
 }
