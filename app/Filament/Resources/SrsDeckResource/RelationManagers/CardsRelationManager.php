@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\SrsDeckResource\RelationManagers;
 
+use App\Models\SrsCard;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Support\Arr;
 
 class CardsRelationManager extends RelationManager
 {
@@ -88,7 +90,14 @@ class CardsRelationManager extends RelationManager
                 Tables\Actions\CreateAction::make()->label('Добавить карточку'),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->mutateFormDataUsing(function (array $data, SrsCard $record): array {
+                        // Imported media and alternate answers are not fields of this form.
+                        $editable = Arr::only($data['fields'] ?? [], ['devanagari', 'iast', 'cyrillic', 'translation']);
+                        $data['fields'] = array_replace($record->fields ?? [], $editable);
+
+                        return $data;
+                    }),
                 Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
