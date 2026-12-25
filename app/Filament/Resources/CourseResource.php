@@ -502,55 +502,58 @@ class CourseResource extends Resource
                 // ==========================================
                 // Тарифы — admin-only: иначе учитель сможет переписать цену
                 // своего курса или включить/выключить тарифы.
-                Forms\Components\Section::make('Тарифы и цены')
-                    ->visible(fn () => RoleGate::adminOnly())
-                    ->schema([
-                        Forms\Components\Repeater::make('tariffs')
-                            ->relationship('tariffs')
-                            ->schema([
-                                Forms\Components\TextInput::make('title')
-                                    ->label('Название тарифа (например: Блок 1, Полный курс)')
-                                    ->required(),
+                // Секцию нельзя оставлять в схеме скрытой: relationship-репитер
+                // всё равно кладёт цены, включая выключенные тарифы, в состояние страницы.
+                ...(RoleGate::adminOnly() ? [
+                    Forms\Components\Section::make('Тарифы и цены')
+                        ->schema([
+                            Forms\Components\Repeater::make('tariffs')
+                                ->relationship('tariffs')
+                                ->schema([
+                                    Forms\Components\TextInput::make('title')
+                                        ->label('Название тарифа (например: Блок 1, Полный курс)')
+                                        ->required(),
 
-                                Forms\Components\Select::make('type')
-                                    ->label('Тип доступа')
-                                    ->options([
-                                        'full' => 'Весь курс целиком',
-                                        'block' => 'Отдельный блок',
-                                    ])
-                                    ->required(),
+                                    Forms\Components\Select::make('type')
+                                        ->label('Тип доступа')
+                                        ->options([
+                                            'full' => 'Весь курс целиком',
+                                            'block' => 'Отдельный блок',
+                                        ])
+                                        ->required(),
 
-                                Forms\Components\TextInput::make('block_number')
-                                    ->label('Номер блока')
-                                    ->numeric(),
+                                    Forms\Components\TextInput::make('block_number')
+                                        ->label('Номер блока')
+                                        ->numeric(),
 
-                                Forms\Components\TextInput::make('price')
-                                    ->label('Цена (₽)')
-                                    ->numeric()
-                                    ->required(),
+                                    Forms\Components\TextInput::make('price')
+                                        ->label('Цена (₽)')
+                                        ->numeric()
+                                        ->required(),
 
-                                Forms\Components\TextInput::make('old_price')
-                                    ->label('Старая цена (₽)')
-                                    ->numeric(),
+                                    Forms\Components\TextInput::make('old_price')
+                                        ->label('Старая цена (₽)')
+                                        ->numeric(),
 
-                                Forms\Components\Textarea::make('description')
-                                    ->label('Описание тарифа')
-                                    ->rows(2),
+                                    Forms\Components\Textarea::make('description')
+                                        ->label('Описание тарифа')
+                                        ->rows(2),
 
-                                Forms\Components\Toggle::make('is_active')
-                                    ->label('Активен')
-                                    ->default(true),
+                                    Forms\Components\Toggle::make('is_active')
+                                        ->label('Активен')
+                                        ->default(true),
 
-                                Forms\Components\Toggle::make('is_recording')
-                                    ->label('Тариф-запись (evergreen)')
-                                    ->helperText('Продаёт запись завершённого курса, а не участие в живом потоке.')
-                                    ->default(false),
-                            ])
-                            ->columns(2)
-                            ->addActionLabel('Добавить тариф')
-                            ->reorderable()
-                            ->collapsible(),
-                    ]),
+                                    Forms\Components\Toggle::make('is_recording')
+                                        ->label('Тариф-запись (evergreen)')
+                                        ->helperText('Продаёт запись завершённого курса, а не участие в живом потоке.')
+                                        ->default(false),
+                                ])
+                                ->columns(2)
+                                ->addActionLabel('Добавить тариф')
+                                ->reorderable()
+                                ->collapsible(),
+                        ]),
+                ] : []),
             ]);
     }
 
