@@ -214,14 +214,18 @@ class LeadController extends Controller
             ->first();
 
         if ($existing) {
+            // H5085: совпадение email в профиле не доказывает владение чужой
+            // заявкой. Ссылки с magnet_token отдаём только заявке этого кабинета.
+            $ownsLead = (int) $existing->user_id === (int) $user->id;
+
             // H3339: досыпаем binding заявке, сделанной до появления подписки.
-            if ($subscriptionLanding && ! $existing->magnet_token) {
+            if ($ownsLead && $subscriptionLanding && ! $existing->magnet_token) {
                 $this->attachBinding($existing, $landing, $this->channelFromProfile($user, $landing));
             }
 
             return back()->with(array_merge(
                 ['success' => 'Вы уже в листе ожидания — напишем вам при открытии набора.'],
-                $this->statusFlash($existing, $landing)
+                $ownsLead ? $this->statusFlash($existing, $landing) : []
             ));
         }
 
