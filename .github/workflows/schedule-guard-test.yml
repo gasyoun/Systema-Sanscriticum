@@ -133,3 +133,23 @@ jobs:
       # doesn't help -> CHANNEL DEAD brief untouched.
       - name: Run test_socks_liveness_selfrepair.sh
         run: bash scripts/server_guards_n8n/sbin/test_socks_liveness_selfrepair.sh
+
+  hermes-proxy-watch-test:
+    name: hermes proxy watch 8119 (probe, bounded self-heal, dedup, fail-loud)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # 25-12-2026: after the NL exit returned, .92's hermes-exit-socks and
+      # hermes-relay stayed `active` on a dead forward (process alive, CONNECT
+      # fails) — Restart=always had no cause to fire and the chain was healed
+      # only by a manual restart at 07:57 UTC (ZR54 §3.1). The test runs the
+      # REAL script with fake curl/systemctl/uprava_alert in a temp dir:
+      # healthy -> GREEN, no restart, no page; dead + restart heals -> exactly
+      # one restart of the pair + HEALED page; restart doesn't help -> FAIL
+      # page; inside the 900 s cooldown -> no restart; inside the 3600 s page
+      # window -> no page; expired window -> page again; GREEN past the window
+      # clears the dedup; delivery failed -> exit 1 + pending_pages.txt;
+      # HOME-less unit still delivers; missing curl -> exit 1 (not silent).
+      - name: Run test_systema_hermes_proxy_watch.sh
+        run: bash scripts/server_guards/sbin/test_systema_hermes_proxy_watch.sh
