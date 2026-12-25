@@ -64,19 +64,10 @@ trait StudentMiscConcerns
     {
         $user = auth()->user();
 
-        // Добавили круглые скобки () и явно указали таблицу, чтобы избежать конфликтов!
-        $userGroupIds = $user->groups()->pluck('groups.id')->toArray();
-
         $messages = Announcement::where('is_published', true)
             ->orderBy('created_at', 'desc')
             ->get()
-            ->filter(function ($announcement) use ($userGroupIds) {
-                if (empty($announcement->target_groups)) {
-                    return true;
-                }
-
-                return count(array_intersect($announcement->target_groups, $userGroupIds)) > 0;
-            });
+            ->filter(fn (Announcement $announcement): bool => $announcement->isVisibleTo($user));
 
         return view('student.messages', compact('messages'));
     }
