@@ -87,6 +87,14 @@ sbin/systema-hermes-proxy-watch.sh|/usr/local/sbin/systema-hermes-proxy-watch.sh
 systemd/systema-hermes-proxy-watch.service|/etc/systemd/system/systema-hermes-proxy-watch.service|644|warning
 systemd/systema-hermes-proxy-watch.timer|/etc/systemd/system/systema-hermes-proxy-watch.timer|644|warning
 
+# 25-12-2026 — ZZK: OnFailure-пейджер бэкапа hermes→Yandex Disk на .92. У
+# hermes-temporal-yandex-backup.service (timer каждые 10 мин) OnFailure был пуст:
+# падение бэкапа не пейджило никого. Drop-in зовёт выделенный юнит с дедупом
+# 3600 c (таймер 10-минутный — systema-onfail-page@ давал бы 6 страниц в час).
+sbin/systema-yandex-backup-alert.sh|/usr/local/sbin/systema-yandex-backup-alert.sh|755|warning
+systemd/systema-yandex-backup-alert.service|/etc/systemd/system/systema-yandex-backup-alert.service|644|warning
+systemd/hermes-temporal-yandex-backup.service.d/onfailure.conf|/etc/systemd/system/hermes-temporal-yandex-backup.service.d/onfailure.conf|644|warning
+
 # 16-12-2026 — агентный egress-fence одним файлом + proxy-выравнивание hermes.service.
 # Фенс: канонический nft-файл (побайтовое воспроизведение живых правил 16-12,
 # снимок в snapshots/) + oneshot-юнит Before=hermes.service/openclaw.service,
