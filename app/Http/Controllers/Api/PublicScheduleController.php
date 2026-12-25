@@ -102,7 +102,9 @@ class PublicScheduleController extends Controller
 
         $ordered = $schedules
             ->unique(fn (Schedule $schedule): string => $schedule->course->slug.'#'.$schedule->getKey())
-            ->sortBy(fn (Schedule $schedule) => $schedule->start)
+            ->sort(fn (Schedule $left, Schedule $right): int => ($left->start <=> $right->start)
+                ?: strcmp($left->course->slug, $right->course->slug)
+                ?: ($left->getKey() <=> $right->getKey()))
             ->values();
 
         return PublicScheduleResource::collection($ordered)->resolve();
