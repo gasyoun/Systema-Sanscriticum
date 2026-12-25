@@ -17,6 +17,8 @@ use Filament\Infolists\Infolist;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class ViewHomeworkSubmission extends ViewRecord
 {
@@ -190,7 +192,11 @@ class ViewHomeworkSubmission extends ViewRecord
             ->multiple()
             ->disk('local')
             ->directory('homework/feedback/'.$this->getRecord()->id)
-            ->preserveFilenames()
+            // Separate every upload, including same-named files in one review,
+            // while keeping the original basename for the student's download.
+            ->getUploadedFileNameForStorageUsing(
+                static fn (TemporaryUploadedFile $file): string => Str::uuid().'/'.basename(str_replace('\\', '/', $file->getClientOriginalName())),
+            )
             // Порог проверяющего свой (40 МБ): он кладёт разбор ПОВЕРХ работы.
             // Пустой ключ — откат к студенческому порогу, а не к нулю.
             ->maxSize((int) (config('homework.feedback_max_file_kb') ?: config('homework.max_file_kb', 30720)))
