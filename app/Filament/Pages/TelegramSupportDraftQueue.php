@@ -8,9 +8,11 @@ use App\Models\SupportAnswerSuggestion;
 use App\Models\TelegramSupportMessage;
 use App\Services\Support\HumanSend\HumanSendAuthorization;
 use App\Services\Support\HumanSend\SupportHumanSendService;
+use App\Services\Support\SupportDraftReplyLookup;
 use App\Services\Support\SupportHintSendButton;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -32,11 +34,26 @@ use Illuminate\Support\Collection;
  * очередь принимает и web-черновики (chat_message) — их отправляет
  * {@see SupportHumanSendService} с обязательным аутентифицированным
  * человеком-актёром; флаг OFF — страница ведёт себя как раньше, только TG.
+ *
+ * Защита от повторного ответа: черновик, на вопрос которого уже ответили
+ * ({@see SupportDraftReplyLookup}), уходит из списка под переключатель и не
+ * отправляется; черновик старше support.hint_send_button_max_age_days виден, но
+ * тоже не отправляется — вопрос без ответа не должен исчезнуть молча. Обе
+ * проверки повторяются в send(): страница могла быть открыта до ответа.
  */
 class TelegramSupportDraftQueue extends Page
 {
     /** Событие отправки из очереди — отдельно от нажатия кнопки в Telegram. */
     public const EVENT_QUEUE_SENT = 'dm_queue_sent';
+
+    /** Сколько карточек показываем разом. */
+    private const DISPLAY_LIMIT = 50;
+
+    /**
+     * Сколько pending-черновиков просматриваем. Больше показа намеренно: иначе
+     * отвеченные свежие вытеснили бы за край старый вопрос без ответа.
+     */
+    private const SCAN_LIMIT = 200;
 
     protected static ?string $cluster = TelegramSupport::class;
 
@@ -59,6 +76,12 @@ class TelegramSupportDraftQueue extends Page
 
     public string $editingText = '';
 
+    /** Показать черновики, на вопрос которых уже ответили (по умолчанию скрыты). */
+    public bool $showAnswered = false;
+
+    /** @var array<int, array{at: ?Carbon, text: string}|null> ответы за один запрос */
+    private array $replies = [];
+
     public static function canAccess(): bool
     {
         // Тот же гейт, что у «Аналитики» (преподаватель не видит поддержку),
@@ -72,14 +95,54 @@ class TelegramSupportDraftQueue extends Page
         return static::canAccess();
     }
 
-    /** @return Collection<int, SupportAnswerSuggestion> */
+    /**
+     * Черновики, по которым ещё есть что решать: ответа на вопрос не было.
+     *
+     * @return Collection<int, SupportAnswerSuggestion>
+     */
     public function getDraftsProperty(): Collection
+    {
+        return $this->pendingDrafts
+            ->filter(fn (SupportAnswerSuggestion $draft): bool => $this->replyFor($draft) === null)
+            ->take(self::DISPLAY_LIMIT)
+            ->values();
+    }
+
+    /** @return Collection<int, SupportAnswerSuggestion> */
+    public function getAnsweredDraftsProperty(): Collection
+    {
+        return $this->pendingDrafts
+            ->filter(fn (SupportAnswerSuggestion $draft): bool => $this->replyFor($draft) !== null)
+            ->values();
+    }
+
+    /**
+     * Ответ, который студент уже получил на этот вопрос.
+     *
+     * @return array{at: ?Carbon, text: string}|null
+     */
+    public function replyFor(SupportAnswerSuggestion $draft): ?array
+    {
+        if (! array_key_exists($draft->id, $this->replies)) {
+            $this->replies[$draft->id] = app(SupportDraftReplyLookup::class)->replyTo($draft);
+        }
+
+        return $this->replies[$draft->id];
+    }
+
+    public function toggleAnswered(): void
+    {
+        $this->showAnswered = ! $this->showAnswered;
+    }
+
+    /** @return Collection<int, SupportAnswerSuggestion> */
+    public function getPendingDraftsProperty(): Collection
     {
         $query = SupportAnswerSuggestion::query()
             ->pending()
             ->with('user')
             ->orderByDesc('id')
-            ->limit(50);
+            ->limit(self::SCAN_LIMIT);
 
         // H6183: под флагом human-send очередь принимает и web-черновики —
         // их единственный путь отправки как раз здесь, «одним нажатием
@@ -101,7 +164,7 @@ class TelegramSupportDraftQueue extends Page
     {
         $draft = $this->findPending($id);
 
-        if ($draft === null) {
+        if ($draft === null || $draft->isTooOldToSend()) {
             return;
         }
 
@@ -156,6 +219,28 @@ class TelegramSupportDraftQueue extends Page
 
         if ($draft === null) {
             Notification::make()->danger()->title('Черновик уже обработан.')->send();
+
+            return;
+        }
+
+        if ($draft->isTooOldToSend()) {
+            Notification::make()->warning()
+                ->title('Черновик старше '.SupportAnswerSuggestion::maxSendAgeDays().' дн. — ответьте вручную.')
+                ->send();
+
+            $this->cancelEdit();
+
+            return;
+        }
+
+        // Спрашиваем заново, а не из памяти страницы: коллега мог ответить,
+        // пока черновик был открыт.
+        if (app(SupportDraftReplyLookup::class)->replyTo($draft) !== null) {
+            Notification::make()->warning()
+                ->title('На этот вопрос уже ответили — черновик не отправлен.')
+                ->send();
+
+            $this->cancelEdit();
 
             return;
         }
