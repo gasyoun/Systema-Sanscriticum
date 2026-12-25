@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Livewire\AuthorizedCuratorCuration;
 use App\Livewire\AuthorizedCuratorPanel;
+use App\Livewire\Hooks\AuthorizeFilamentRelationManager;
 use App\Livewire\Hooks\AuthorizeFilamentWidget;
 use App\Models\Article;
 use App\Models\ArticleView;
@@ -128,10 +129,18 @@ class AppServiceProvider extends ServiceProvider
         $registerWidgetHook = function (): void {
             Livewire::componentHook(AuthorizeFilamentWidget::class);
         };
+        // Livewire snapshots component hooks when it boots, so the relation
+        // manager gate must be registered during provider registration.
+        // afterResolving does not replay for an already resolved singleton.
+        $registerRelationManagerHook = function (): void {
+            Livewire::componentHook(AuthorizeFilamentRelationManager::class);
+        };
         if ($this->app->resolved(LivewireManager::class)) {
             $registerWidgetHook();
+            $registerRelationManagerHook();
         } else {
             $this->app->afterResolving(LivewireManager::class, $registerWidgetHook);
+            $this->app->afterResolving(LivewireManager::class, $registerRelationManagerHook);
         }
 
         // 24-11-2026: имя отправителя писем — .env, кеш конфига и очередь в одном
