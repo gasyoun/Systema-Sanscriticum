@@ -4,6 +4,7 @@ namespace App\Filament\Imports;
 
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Support\RoleGate;
 use Carbon\Carbon;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
@@ -100,11 +101,53 @@ class LessonImporter extends Importer
             $lesson ??= new Lesson($attributes);
         }
 
+        if (! $this->actorMayImport($lesson)) {
+            return null;
+        }
+
         if (! $lesson->exists) {
             $lesson->slug = Str::slug($title).'-'.rand(10000, 99999);
         }
 
         return $lesson;
+    }
+
+    /**
+     * Импорт пишет урок в курс. Учитель может трогать только свой курс:
+     * и целевой курс строки, и курс уже найденного урока.
+     */
+    private function actorMayImport(Lesson $lesson): bool
+    {
+        if (RoleGate::adminOnly()) {
+            return true;
+        }
+
+        $courseMapped = filled($this->columnMap['course'] ?? null);
+        $targetCourseId = null;
+        if ($courseMapped) {
+            $targetCourseId = Course::query()->where('title', $this->data['course'] ?? null)->value('id');
+            if ($targetCourseId === null || ! $this->actorMayEditCourse((int) $targetCourseId)) {
+                return false;
+            }
+        }
+
+        if ($lesson->exists) {
+            return $this->actorMayEditCourse($lesson->course_id !== null ? (int) $lesson->course_id : null);
+        }
+
+        return $targetCourseId !== null;
+    }
+
+    private function actorMayEditCourse(?int $courseId): bool
+    {
+        $user = auth()->user();
+        if (! $user?->isTeacher() || $user->teacher_id === null || $courseId === null) {
+            return false;
+        }
+
+        $course = Course::query()->find($courseId);
+
+        return $course !== null && $course->isTaughtBy((int) $user->teacher_id);
     }
 
     public static function getCompletedNotificationBody(Import $import): string
