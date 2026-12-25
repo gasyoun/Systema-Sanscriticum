@@ -75,6 +75,7 @@ sbin/systema-socks91-watch.sh|/usr/local/sbin/systema-socks91-watch.sh|755|warni
 sbin/socks-alarm-relay.sh|/usr/local/sbin/socks-alarm-relay.sh|755|warning
 systemd/systema-socks91-watch.service|/etc/systemd/system/systema-socks91-watch.service|644|warning
 systemd/systema-socks91-watch.timer|/etc/systemd/system/systema-socks91-watch.timer|644|warning
+systemd/systema-onfail-page@.service|/etc/systemd/system/systema-onfail-page@.service|644|warning
 
 # 16-12-2026 — агентный egress-fence одним файлом + proxy-выравнивание hermes.service.
 # Фенс: канонический nft-файл (побайтовое воспроизведение живых правил 16-12,

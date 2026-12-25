@@ -56,11 +56,20 @@ final class StreamProgressReport
             return [];
         }
 
-        $history = $this->history($recent);
-
-        return $recent
+        $streams = $recent
             ->groupBy(fn (Schedule $s) => self::streamKey($s))
-            ->map(fn (Collection $sessions, string $key) => $this->row($key, $sessions, $history->get($key, collect()), $now))
+            ->map(fn (Collection $sessions): array => [
+                'next' => $sessions->first(fn (Schedule $s) => self::endOf($s)->gte($now)),
+                'last_past' => $sessions->filter(fn (Schedule $s) => self::endOf($s)->lt($now))->last(),
+            ]);
+
+        $referenceStarts = $streams->map(
+            fn (array $stream): ?Carbon => ($stream['next'] ?? $stream['last_past'])?->start,
+        );
+        $history = $this->history($recent, $referenceStarts);
+
+        return $streams
+            ->map(fn (array $stream, string $key) => $this->row($key, $stream['next'], $stream['last_past'], $history[$key] ?? null))
             ->filter()
             ->sortBy(fn (array $row) => mb_strtolower($row['course_title'].' '.$row['group_name']))
             ->values()
@@ -68,13 +77,10 @@ final class StreamProgressReport
     }
 
     /**
-     * @param  Collection<int, Schedule>  $sessions  занятия потока в окне, по дате
-     * @param  Collection<int, Schedule>  $history  все занятия потока, включая мягко удалённые
+     * @param  array{total: int, through_reference: int, max_tag: int|null}|null  $history
      */
-    private function row(string $key, Collection $sessions, Collection $history, Carbon $now): ?array
+    private function row(string $key, ?Schedule $next, ?Schedule $lastPast, ?array $history): ?array
     {
-        $next = $sessions->first(fn (Schedule $s) => self::endOf($s)->gte($now));
-        $lastPast = $sessions->filter(fn (Schedule $s) => self::endOf($s)->lt($now))->last();
         $ref = $next ?? $lastPast;
 
         if ($ref === null) {
@@ -85,16 +91,11 @@ final class StreamProgressReport
         $numberedBy = self::BY_TAG;
 
         if ($number === null) {
-            $number = $history
-                ->filter(fn (Schedule $s) => $s->deleted_at === null && $s->start->lte($ref->start))
-                ->count();
+            $number = $history['through_reference'] ?? 0;
             $numberedBy = self::BY_ORDER;
         }
 
-        $tags = $history->map(fn (Schedule $s) => LessonSeriesInfo::number($s->title))->filter();
-        $total = $tags->isNotEmpty()
-            ? (int) $tags->max()
-            : ($numberedBy === self::BY_ORDER ? $history->whereNull('deleted_at')->count() : null);
+        $total = $history['max_tag'] ?? ($numberedBy === self::BY_ORDER ? ($history['total'] ?? 0) : null);
 
         $group = $ref->group;
         $course = $ref->course ?? $group?->courses->first();
@@ -116,27 +117,52 @@ final class StreamProgressReport
     }
 
     /**
-     * Вся история затронутых потоков одним запросом — для общего числа занятий
-     * (максимум тега, с мягко удалёнными, как LessonSeriesInfo::totalForGroup)
-     * и номера по порядку, когда тега нет.
+     * Читаем историю одним запросом, сохраняя только счётчики потока.
+     * Максимум тега включает мягко удалённые строки, номер по порядку — нет.
      *
      * @param  Collection<int, Schedule>  $recent
-     * @return Collection<string, Collection<int, Schedule>>
+     * @param  Collection<string, Carbon|null>  $referenceStarts
+     * @return array<string, array{total: int, through_reference: int, max_tag: int|null}>
      */
-    private function history(Collection $recent): Collection
+    private function history(Collection $recent, Collection $referenceStarts): array
     {
         $groupIds = $recent->pluck('group_id')->filter()->unique()->values();
         $courseIds = $recent->whereNull('group_id')->pluck('course_id')->filter()->unique()->values();
 
-        return $this->lessons()
+        $schedules = $this->lessons()
             ->withTrashed()
             ->where(function (Builder $q) use ($groupIds, $courseIds) {
                 $q->whereIn('group_id', $groupIds)
                     ->orWhere(fn (Builder $w) => $w->whereNull('group_id')->whereIn('course_id', $courseIds));
             })
             ->orderBy('start')
-            ->get(['id', 'group_id', 'course_id', 'title', 'start', 'deleted_at'])
-            ->groupBy(fn (Schedule $s) => self::streamKey($s));
+            ->select(['id', 'group_id', 'course_id', 'title', 'start', 'deleted_at'])
+            ->cursor();
+
+        $history = [];
+        foreach ($schedules as $schedule) {
+            $key = self::streamKey($schedule);
+            $referenceStart = $referenceStarts->get($key);
+            if ($referenceStart === null) {
+                continue;
+            }
+
+            $history[$key] ??= ['total' => 0, 'through_reference' => 0, 'max_tag' => null];
+
+            $tag = LessonSeriesInfo::number($schedule->title);
+            if ($tag) {
+                $history[$key]['max_tag'] = max($history[$key]['max_tag'] ?? 0, $tag);
+            }
+
+            if ($schedule->deleted_at === null) {
+                $history[$key]['total']++;
+                if ($schedule->start->lte($referenceStart)) {
+                    $history[$key]['through_reference']++;
+                }
+            }
+        }
+
+        return $history;
     }
 
     /** @return Builder<Schedule> */
