@@ -143,6 +143,7 @@ class CourseQuizResource extends Resource
                         ->label('Варианты (по одному на строку)')
                         ->required()
                         ->rows(4)
+                        ->live(onBlur: true)
                         ->formatStateUsing(fn ($state): string => is_array($state) ? implode("\n", $state) : (string) $state)
                         ->dehydrateStateUsing(fn ($state): array => CourseQuizResource::parseLines((string) $state))
                         ->columnSpanFull(),
@@ -150,6 +151,8 @@ class CourseQuizResource extends Resource
                     Forms\Components\Select::make('correct_option')
                         ->label('Правильный вариант')
                         ->required()
+                        ->in(fn (Forms\Get $get): array => array_keys(CourseQuizResource::parseLines((string) ($get('options') ?? ''))))
+                        ->validationMessages(['in' => 'Выберите правильный ответ из текущего списка вариантов.'])
                         ->options(function (Forms\Get $get): array {
                             $lines = CourseQuizResource::parseLines((string) ($get('options') ?? ''));
 
