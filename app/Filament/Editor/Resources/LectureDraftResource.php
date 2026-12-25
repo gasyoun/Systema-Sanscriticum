@@ -167,7 +167,11 @@ class LectureDraftResource extends Resource
         $user = auth()->user();
         $query = parent::getEloquentQuery();
 
-        if ($user && ! $user->is_admin) {
+        if ($user === null) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if (! $user->isAdminLike() && ! $user->is_admin) {
             $query->where('created_by', $user->id);
         }
 
