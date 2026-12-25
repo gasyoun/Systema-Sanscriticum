@@ -136,15 +136,87 @@ class CabinetMasteryTest extends TestCase
             $answers[$question['id']] = $question['correct'];
         }
 
-        $this->actingAs($student)
+        $response = $this->actingAs($student)
             ->post(route('student.cabinet-mastery.submit'), ['answers' => $answers])
-            ->assertOk()
-            ->assertSee('зачет', false);
+            ->assertStatus(303);
 
         $row = CabinetMasteryAttempt::query()->where('user_id', $student->id)->first();
         $this->assertNotNull($row);
         $this->assertTrue($row->passed);
         $this->assertSame(CabinetMastery::AUDIENCE_STUDENT, $row->audience);
+        $resultUrl = route('student.cabinet-mastery', ['attempt' => $row->id]);
+        $response->assertRedirect($resultUrl);
+        $this->get($resultUrl)->assertOk()->assertSeeText('зачет');
+        $this->get($resultUrl)->assertOk()->assertSeeText('зачет');
+        $this->assertDatabaseCount('cabinet_mastery_attempts', 1);
+    }
+
+    public function test_student_can_review_a_failed_attempt_and_explicitly_try_again(): void
+    {
+        $student = User::factory()->create();
+        $url = route('student.cabinet-mastery');
+        $page = new Crawler($this->actingAs($student)->get($url)->assertOk()->getContent());
+        $form = $page->selectButton('Проверить')->form();
+        $questions = CabinetMastery::questionsForDisplay(CabinetMastery::AUDIENCE_STUDENT, (int) $student->id);
+        $answers = [];
+        foreach ($questions as $question) {
+            $answer = collect(array_keys($question['options']))->first(fn ($key) => $key !== $question['correct']);
+            $answers[$question['id']] = $answer;
+            $form->setValues(['answers['.$question['id'].']' => $answer]);
+        }
+
+        $response = $this->from($url)->post($form->getUri(), $form->getPhpValues())->assertStatus(303);
+        $attempt = CabinetMasteryAttempt::query()->sole();
+        $this->assertFalse($attempt->passed);
+        $resultUrl = route('student.cabinet-mastery', ['attempt' => $attempt->id]);
+        $response->assertRedirect($resultUrl);
+
+        $page = new Crawler($this->get($resultUrl)->assertOk()->assertSeeText('Не то.')->getContent());
+        $questionsRegion = $page->filter('#cabinet-mastery-questions');
+        $this->assertCount(count($questions), $questionsRegion->filter('fieldset[disabled]'));
+        $this->assertCount(0, $questionsRegion->filter('button[type="submit"]'));
+        foreach ($answers as $id => $answer) {
+            $this->assertSame($answer, $questionsRegion->filter('input[name="answers['.$id.']"][checked]')->attr('value'));
+        }
+        $this->get($resultUrl)->assertOk();
+        $this->assertDatabaseCount('cabinet_mastery_attempts', 1);
+
+        $fresh = $page->selectLink('Пройти заново')->link()->getUri();
+        $newPage = new Crawler($this->get($fresh)->assertOk()->getContent());
+        $this->assertCount(0, $newPage->filter('#cabinet-mastery-questions input[checked]'));
+        $newForm = $newPage->selectButton('Проверить')->form();
+        foreach ($questions as $question) {
+            $newForm->setValues(['answers['.$question['id'].']' => $question['correct']]);
+        }
+        $this->from($url)->post($newForm->getUri(), $newForm->getPhpValues())->assertStatus(303);
+        $this->assertDatabaseCount('cabinet_mastery_attempts', 2);
+        // The earlier result URL still shows that attempt, not the latest attempt.
+        $this->get($resultUrl)->assertOk()->assertSeeText('0 из '.count($questions))->assertSeeText('Результат сохранён.');
+    }
+
+    public function test_student_can_only_reopen_own_student_attempt_and_sees_its_saved_score(): void
+    {
+        $student = User::factory()->create();
+        $other = User::factory()->create();
+        $attributes = ['audience' => CabinetMastery::AUDIENCE_STUDENT, 'score' => 4, 'total' => 5, 'passed' => true, 'answers' => []];
+        $older = CabinetMasteryAttempt::create(['user_id' => $student->id] + $attributes);
+        $foreign = CabinetMasteryAttempt::create(['user_id' => $other->id] + $attributes);
+        $otherAudience = CabinetMasteryAttempt::create([
+            'user_id' => $student->id,
+            'audience' => CabinetMastery::AUDIENCE_CURATOR,
+        ] + $attributes);
+
+        $resultUrl = route('student.cabinet-mastery', ['attempt' => $older->id]);
+        $this->actingAs($student)->get($resultUrl)
+            ->assertOk()
+            ->assertSeeText('4 из 5')
+            ->assertSeeText('зачет.')
+            ->assertSeeText('Результат сохранён.')
+            ->assertDontSee('name="answers[', false);
+        foreach ([$foreign, $otherAudience] as $attempt) {
+            $this->get(route('student.cabinet-mastery', ['attempt' => $attempt->id]))->assertNotFound();
+        }
+        $this->assertDatabaseCount('cabinet_mastery_attempts', 3);
     }
 
     public function test_student_get_after_validation_preserves_only_previously_selected_answers(): void
