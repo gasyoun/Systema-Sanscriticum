@@ -943,6 +943,24 @@ class Course extends Model
     }
 
     /**
+     * Публичное пробное: видимый активный курс, либо видимый курс,
+     * который ещё стоит на витрине ждуна (обычно is_active=false до старта).
+     * Архивный курс без открытой позиции ждуна запись не принимает.
+     */
+    public function allowsPublicTrial(): bool
+    {
+        if (! $this->is_visible) {
+            return false;
+        }
+
+        if ($this->is_active) {
+            return true;
+        }
+
+        return $this->waitlistItems()->onShowcase()->exists();
+    }
+
+    /**
      * Охват «Дизайна курсов»: активные курсы И курсы с открытой позицией
      * ждуна. Курс из ждуна ещё не запущен (обычно is_active=false), но его
      * карточка на /online/zhdun уже показывает обложку курса — дизайнеру он
