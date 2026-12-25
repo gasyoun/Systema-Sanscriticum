@@ -49,6 +49,8 @@
     @else
         <form method="post" action="{{ route('student.grammar-lab.attempt', $topic->slug) }}" class="mb-8">
             @csrf
+            <input type="hidden" name="exercise_id" value="{{ $exercise->exercise_id }}">
+            <input type="hidden" name="content_hash" value="{{ $exercise->content_hash }}">
             @if(!empty($payload['choices']) && is_array($payload['choices']))
                 <fieldset class="space-y-2 mb-4">
                     <legend class="sr-only">Варианты ответа</legend>
