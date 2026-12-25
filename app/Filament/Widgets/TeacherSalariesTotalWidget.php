@@ -18,6 +18,20 @@ use Livewire\Attributes\Reactive;
  */
 class TeacherSalariesTotalWidget extends BaseWidget
 {
+    // Шапка ведомости: бухгалтер видит школьные суммы, преподаватель — свою
+    // карточку. Куратор и обычный админ страницу «Зарплаты» не открывают,
+    // поэтому и виджет им не монтируется.
+    public static function canView(): bool
+    {
+        return RoleGate::seesOwnSalary();
+    }
+
+    public function mount(): void
+    {
+        // Первый Livewire-mount не проходит hydrateCanAuthorizeAccess.
+        abort_unless(static::canView(), 403);
+    }
+
     protected static ?int $sort = 0;
 
     protected int|string|array $columnSpan = 'full';

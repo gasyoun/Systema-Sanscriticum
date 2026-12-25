@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Middleware\RequireTwoFactor;
+use App\Livewire\Hooks\AuthorizeFilamentWidget;
 use App\Models\Article;
 use App\Models\ArticleView;
 use App\Models\ContentCandidate;
@@ -63,6 +64,7 @@ use Illuminate\Support\ServiceProvider;
 use League\Flysystem\Filesystem;
 use League\Flysystem\WebDAV\WebDAVAdapter;
 use Livewire\Livewire;
+use Livewire\LivewireManager;
 use Sabre\DAV\Client;
 use Spatie\Backup\Commands\BackupCommand;
 use Spatie\Backup\Commands\ListCommand;
@@ -117,6 +119,18 @@ class AppServiceProvider extends ServiceProvider
             DeployDriftInspector::class,
             fn () => new DeployDriftInspector(base_path()),
         );
+
+        // Livewire snapshots component hooks when it boots, so the widget gate
+        // must be registered during provider registration. afterResolving does
+        // not replay for an already resolved singleton.
+        $registerWidgetHook = function (): void {
+            Livewire::componentHook(AuthorizeFilamentWidget::class);
+        };
+        if ($this->app->resolved(LivewireManager::class)) {
+            $registerWidgetHook();
+        } else {
+            $this->app->afterResolving(LivewireManager::class, $registerWidgetHook);
+        }
 
         // 24-11-2026: имя отправителя писем — .env, кеш конфига и очередь в одном
         // объекте, потому что правка .env без config:cache и queue:restart не

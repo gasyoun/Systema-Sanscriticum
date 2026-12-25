@@ -23,7 +23,7 @@ class LectureProcessingWidgetTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $admin = User::factory()->create(['is_admin' => true]);
+        $admin = User::factory()->create(['role' => 'admin', 'is_admin' => true]);
         $this->actingAs($admin);
         Filament::setCurrentPanel(Filament::getPanel('editor'));
     }
