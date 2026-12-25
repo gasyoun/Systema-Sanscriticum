@@ -25,6 +25,9 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+# HOME обязателен: uprava_alert при set -u читает $HOME/.config/uprava/alert.env,
+# а systemd-окружение HOME не несёт (живой тест ZR55 25-12: unbound variable).
+Environment=HOME=/root
 ExecStart=/usr/local/bin/uprava_alert "systemd: managed guard %i FAILED on samskrtam150 (.92) — журнал: journalctl -u %i -n 30. ZR55 25-12-2026"
 TimeoutStartSec=60
 Nice=10
