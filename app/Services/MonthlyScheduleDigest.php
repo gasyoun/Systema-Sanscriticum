@@ -128,11 +128,17 @@ class MonthlyScheduleDigest
             return [];
         }
 
-        $events = Schedule::query()
+        $direct = Schedule::query()
             ->whereIn('course_id', $courseIds)
             ->whereBetween('start', [$start, $end])
-            ->orderBy('start')
-            ->get(['course_id', 'start']);
+            ->select(['course_id', 'start']);
+        $group = Schedule::query()
+            ->join('course_group', 'course_group.group_id', '=', 'schedules.group_id')
+            ->whereIn('course_group.course_id', $courseIds)
+            ->whereBetween('schedules.start', [$start, $end])
+            ->select(['course_group.course_id as course_id', 'schedules.start']);
+
+        $events = $direct->union($group)->orderBy('start')->get();
 
         return $events
             ->groupBy('course_id')
