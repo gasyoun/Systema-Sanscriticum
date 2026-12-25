@@ -121,7 +121,11 @@ class CourseResource extends Resource
                                     ->label('Семья потоков')
                                     ->maxLength(190)
                                     ->placeholder('kasmirskii-sivaizm')
-                                    ->helperText('Заполняется автоматически по названию (команда courses:backfill-families); ручное значение всегда побеждает. Курсы с одинаковым значением встают в одну таблицу «Потоки курса». Пусто — курс вне семьи.'),
+                                    ->helperText('Заполняется автоматически по названию (команда courses:backfill-families); ручное значение всегда побеждает. Курсы с одинаковым значением встают в одну таблицу «Потоки курса». Пусто — курс вне семьи.')
+                                    // Семью ставит администратор: публичный статус-блок
+                                    // лендинга выбирает группу по course_family.
+                                    ->visible(fn (): bool => RoleGate::adminOnly())
+                                    ->dehydrated(fn (): bool => RoleGate::adminOnly()),
                             ]),
 
                         // БЛОК 2: Описание
@@ -746,6 +750,24 @@ class CourseResource extends Resource
             $data['trial_schedule_id'],
             $data['guest_visit_enabled'],
         );
+
+        return $data;
+    }
+
+    /**
+     * Учитель правит контент своего курса. Семью потоков сохраняет только
+     * администратор: по ней публичный статус-блок выбирает группу набора.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withoutAdminFamilyField(array $data): array
+    {
+        if (RoleGate::adminOnly()) {
+            return $data;
+        }
+
+        unset($data['course_family']);
 
         return $data;
     }
