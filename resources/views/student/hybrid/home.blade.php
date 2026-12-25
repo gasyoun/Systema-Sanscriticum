@@ -231,6 +231,10 @@
         @endforelse
     </div>
 
+    @unless ($suppressOffers)
+        @include('student.partials.favorites-card')
+    @endunless
+
     {{-- Offer slot: R29 precedence — recovery → zero offers --}}
     @unless ($suppressOffers)
         {{-- Phase 1: no ladder/ownership offers yet (Phase 2–3). Slot reserved. --}}
