@@ -7,6 +7,7 @@ use App\Filament\Resources\UserResource;
 use App\Mail\StudentWelcomeMail;
 use App\Models\Group;
 use App\Models\User;
+use App\Support\RoleGate;
 use Filament\Actions;
 use Filament\Actions\Exports\Enums\ExportFormat;
 use Filament\Forms\Components\Actions\Action as FormAction;
@@ -32,6 +33,9 @@ class ListUsers extends ListRecords
                 ->label('Импорт CSV')
                 ->icon('heroicon-o-arrow-up-tray')
                 ->color('info')
+                // Список видят бухгалтер и менеджер; создавать студентов и
+                // вешать их на группу может только админ (как canCreate).
+                ->visible(fn (): bool => RoleGate::adminOnly())
                 ->form([
                     Select::make('group_id')
                         ->label('В какую группу добавить?')
@@ -86,6 +90,9 @@ class ListUsers extends ListRecords
      */
     public function importFromCsv(array $data): int
     {
+        // Livewire вызывает публичный метод и мимо скрытой кнопки.
+        abort_unless(RoleGate::adminOnly(), 403);
+
         // Путь к файлу: FileUpload без storeFiles(false) кладёт строку пути,
         // но на всякий случай разворачиваем и массив — так было и раньше.
         $fileData = $data['csv_file'];
