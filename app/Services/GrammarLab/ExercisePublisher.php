@@ -44,7 +44,9 @@ final class ExercisePublisher
         $row->payload = $exercise;
         if ($hashChanged) {
             $row->previous_content_hash = $previousHash;
-            $row->version_n = (int) $row->version_n + 1;
+            // Rollback can point the active exercise at an older version,
+            // while newer snapshots remain in its version history.
+            $row->version_n = max((int) $row->version_n, (int) $row->versions()->max('version_n')) + 1;
         } elseif (! $row->exists) {
             $row->version_n = 1;
         }
