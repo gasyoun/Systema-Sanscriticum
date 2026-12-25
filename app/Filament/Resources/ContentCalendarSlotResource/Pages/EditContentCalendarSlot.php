@@ -17,6 +17,7 @@ use Filament\Actions;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Support\Carbon;
 
 class EditContentCalendarSlot extends EditRecord
 {
@@ -36,7 +37,21 @@ class EditContentCalendarSlot extends EditRecord
     /** @param  array<string, mixed>  $data */
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        return $this->applyRubric($data, (int) $this->getRecord()->getKey());
+        /** @var ContentCalendarSlot $slot */
+        $slot = $this->getRecord();
+
+        // For an unpublished, admin-created post the calendar day is derived
+        // from its Moscow publish time. Imported/reserved dates stay independent.
+        if ($slot->slot_type === ContentCalendarSlot::TYPE_MANUAL && $slot->source_kind === 'admin'
+            && $slot->status === ContentCalendarSlot::STATUS_SCHEDULED && filled($data['publish_at'] ?? null)
+            && $slot->publish_at !== null && $slot->slot_date->isSameDay($slot->publish_at)) {
+            $day = Carbon::parse($data['publish_at'], 'Europe/Moscow')->toDateString();
+            if ($day !== $slot->slot_date->toDateString() && $slot->publications()->doesntExist()) {
+                $data['slot_date'] = $day;
+            }
+        }
+
+        return $this->applyRubric($data, (int) $slot->getKey());
     }
 
     protected function getHeaderActions(): array
