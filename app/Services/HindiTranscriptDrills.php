@@ -190,7 +190,7 @@ final class HindiTranscriptDrills
     private function cachedPayload(Lesson $lesson): ?array
     {
         $path = $lesson->transcript_file;
-        $diskName = is_string($path) && $path !== ''
+        $diskName = is_string($path) && TranscriptParser::isStoredTranscriptPath($path)
             ? app(HindiAttachmentTextExtractor::class)->diskFor($path)
             : null;
         if (! is_string($path) || $path === '' || $diskName === null) {

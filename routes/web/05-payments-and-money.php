@@ -18,6 +18,7 @@ use App\Models\Payment;
 use App\Services\Design\CourseDesignArchiver;
 use App\Services\Materials\TranscriptArchiver;
 use App\Support\RoleGate;
+use App\Support\TranscriptParser;
 use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -205,7 +206,8 @@ Route::get('/admin/lessons/{lesson}/transcript', function (Lesson $lesson) {
 
     $path = (string) $lesson->transcript_file;
     // Абсолютный URL опубликованной лекции — не наш файл (как в GatedAssetController).
-    abort_if($path === '' || preg_match('#^https?://#i', $path) === 1 || str_starts_with($path, '/'), 404);
+    // Путь вне transcripts/ тоже не отдаём: иначе сохранённая строка читает чужой файл.
+    abort_unless(TranscriptParser::isStoredTranscriptPath($path), 404);
 
     foreach (['local', 'public'] as $disk) {
         if (Storage::disk($disk)->exists($path)) {
