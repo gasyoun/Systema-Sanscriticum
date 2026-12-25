@@ -150,10 +150,35 @@ class SrsDeckResource extends Resource
 
                 Forms\Components\Select::make('user_id')
                     ->label('Владелец')
-                    ->relationship('owner', 'name')
+                    ->relationship(
+                        name: 'owner',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: function (Builder $query): void {
+                            $user = auth()->user();
+                            // Преподаватель не выбирает чужого владельца: иначе
+                            // в списке оказываются имена студентов.
+                            if ($user?->isTeacher() && ! $user->isAdminLike()) {
+                                $query->whereKey($user->id);
+                            }
+                        },
+                    )
                     ->searchable()
                     ->preload()
                     ->nullable()
+                    // Relationship-Select проверяет только exists. Учитель иначе
+                    // сохраняет приватную колоду на чужого студента.
+                    ->rule(fn () => function (string $attribute, $value, \Closure $fail): void {
+                        if ($value === null || $value === '') {
+                            return;
+                        }
+
+                        $user = auth()->user();
+                        if ($user?->isTeacher()
+                            && ! $user->isAdminLike()
+                            && (int) $value !== (int) $user->id) {
+                            $fail('Владельцем колоды можно указать только себя.');
+                        }
+                    })
                     ->helperText('NULL = системная колода без личного владельца.'),
 
                 Forms\Components\Textarea::make('description')
