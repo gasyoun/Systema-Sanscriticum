@@ -14,6 +14,8 @@ use App\Services\AttributionService;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\CuratorNotifier;
 use App\Support\CoursePurchaseGate;
+use App\Support\RoleGate;
+use App\Support\Roles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -93,7 +95,7 @@ final class CompanyInvoiceController extends Controller
     }
 
     /**
-     * Printable HTML invoice. Owner or admin only.
+     * Printable HTML invoice. Owner, or the staff who already open the payment list.
      */
     public function print(Payment $payment): View
     {
@@ -101,7 +103,7 @@ final class CompanyInvoiceController extends Controller
         abort_unless(
             auth()->check() && (
                 auth()->id() === $payment->user_id
-                || (bool) auth()->user()?->is_admin
+                || RoleGate::any(Roles::ADMIN, Roles::MANAGER, Roles::ACCOUNTANT)
             ),
             403
         );
