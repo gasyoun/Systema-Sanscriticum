@@ -28,7 +28,7 @@ class Lesson extends Model
         'slug',
         'topic',
         // Богатое тело урока (мини-курсы): HTML, санитизируется при записи
-        // (setContentHtmlAttribute) — в шаблоне печатается как есть.
+        // и при чтении — шаблон печатает уже очищенное значение.
         'content_html',
         'lesson_date',
         'video_url',
@@ -220,7 +220,17 @@ class Lesson extends Model
     // же логику в SQL для фильтров/счётчиков (паритет проверяется тестом).
     // ===================================================================
 
-    /** Богатое тело урока: санитизируем при записи — в шаблоне печатается как есть. */
+    /**
+     * Богатое тело урока для `{!! !!}`. Санитизируем и при чтении: строка,
+     * записанная до мутатора или в обход модели, иначе попала бы на страницу
+     * урока как есть. Тот же приём, что у Course::description_html.
+     */
+    public function getContentHtmlAttribute(?string $value): string
+    {
+        return RichHtml::sanitizeBody($value);
+    }
+
+    /** Богатое тело урока: санитизируем при записи. */
     public function setContentHtmlAttribute(?string $value): void
     {
         $this->attributes['content_html'] = RichHtml::sanitizeBody($value);
