@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\MembershipTier;
 use App\Http\Controllers\PublicCabinetGuideController;
 use App\Http\Controllers\StudentCabinetGuideController;
+use App\Services\Membership\ThreeTierOffer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -241,6 +243,54 @@ class CabinetDocsFreshnessTest extends TestCase
             $lastSurfaceCommit,
             "Поверхности кабинета правились {$lastSurfaceCommit}, а карта (docs/student-manual.md) стоит на {$docDate}. "
                 .'Обнови карту в том же коммите (разделы: вход/бот, заявки на курс, меню слева).'
+        );
+    }
+
+    public function test_manual_section_sixteen_describes_the_live_three_tier_offer(): void
+    {
+        // H8973 (S-H2): §16 описывал трёхплановое предложение как будущее
+        // («появятся», «когда школа включит»), хотя оно включено на проде с
+        // 08-12-2026 (PR #4714). Раздел обязан говорить о живой витрине в
+        // настоящем времени и держать цены утверждённой сетки H8790.
+        $manual = $this->read('docs/student-manual.md');
+
+        $start = strpos($manual, '## 16.');
+        $end = strpos($manual, '## 17.');
+        $this->assertNotFalse($start, 'В карте кабинета пропал раздел §16.');
+        $this->assertNotFalse($end, 'В карте кабинета пропал раздел §17 (граница §16).');
+        $section = (string) substr($manual, $start, $end - $start);
+
+        foreach (['Чандала', 'Шикша', 'Арий'] as $plan) {
+            $this->assertStringContainsString($plan, $section, "§16 не называет план «{$plan}».");
+        }
+
+        $this->assertStringNotContainsString('появятся', $section, '§16 описывает действующую витрину как будущую.');
+        $this->assertStringNotContainsString('Когда школа включит', $section, '§16 описывает действующую витрину как будущую.');
+
+        $offer = app(ThreeTierOffer::class);
+
+        foreach ([MembershipTier::Club, MembershipTier::Top] as $tier) {
+            foreach ([1, 3, 12] as $months) {
+                $this->assertStringContainsString(
+                    number_format((int) $offer->priceFor($tier, $months), 0, '.', ' ').' ₽',
+                    $section,
+                    "§16: цена {$tier->value} за {$months} мес расходится с сеткой offer_2026_12."
+                );
+            }
+        }
+
+        $this->assertStringContainsString(
+            (string) $offer->promisedIntroLessons().' бесплатных вводных занятия',
+            $section,
+            '§16: число вводных занятий «Чандалы» расходится с offer_2026_12.free.intro_lessons.'
+        );
+
+        // S-F1 (H8973): «Продлить» «Оптимального» — прямой чекаут, а не витрина,
+        // где его плана нет.
+        $this->assertStringContainsString(
+            'на чекаут месячного базового тарифа',
+            $section,
+            '§16 не описывает прямой чекаут «Оптимального» (H8973).'
         );
     }
 
