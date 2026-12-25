@@ -1,0 +1,1 @@
+A repeat marathon registration that only repeats the stored email no longer places that lead's other contact on the payment form. A repeat that typed the same contact can still open payment for an unpaid checked track.

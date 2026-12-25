@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\CourseResource\Pages;
+use App\Models\Category;
 use App\Models\Course;
 use App\Models\Schedule;
 use App\Models\Teacher;
@@ -262,7 +263,7 @@ class CourseResource extends Resource
                                     ->relationship('categories', 'name')
                                     ->preload()
                                     ->searchable()
-                                    ->createOptionForm([
+                                    ->createOptionForm(fn (): ?array => RoleGate::adminOnly() ? [
                                         // Создание категории прямо из формы курса — быстрый сценарий
                                         Forms\Components\TextInput::make('name')
                                             ->required()
@@ -275,7 +276,16 @@ class CourseResource extends Resource
                                         Forms\Components\TextInput::make('icon')
                                             ->placeholder('fa-om'),
                                         Forms\Components\ColorPicker::make('color'),
-                                    ])
+                                    ] : null)
+                                    ->createOptionUsing(function (array $data): int {
+                                        abort_unless(RoleGate::adminOnly(), 403);
+
+                                        $category = new Category;
+                                        $category->fill($data);
+                                        $category->save();
+
+                                        return (int) $category->getKey();
+                                    })
                                     ->helperText('Курс может относиться к нескольким категориям (Философия, Лингвистика и т.д.)')
                                     ->columnSpanFull(),
 
@@ -320,6 +330,10 @@ class CourseResource extends Resource
                                             }
                                         };
                                     })
+                                    // Цепочку программы ставит куратор: баннер кабинета
+                                    // печатает название предшественника, в том числе скрытого.
+                                    ->visible(fn (): bool => RoleGate::adminOnly())
+                                    ->dehydrated(fn (): bool => RoleGate::adminOnly())
                                     ->columnSpanFull(),
 
                                 Forms\Components\TextInput::make('continues_from_lesson')
@@ -329,6 +343,8 @@ class CourseResource extends Resource
                                     ->maxValue(999)
                                     ->nullable()
                                     ->helperText('Например 13 — «записи с 13-го занятия». Пусто — попробуем вывести из заголовка первого урока.')
+                                    ->visible(fn (): bool => RoleGate::adminOnly())
+                                    ->dehydrated(fn (): bool => RoleGate::adminOnly())
                                     ->columnSpanFull(),
                             ]),
                     ]),
@@ -686,6 +702,27 @@ class CourseResource extends Resource
             'create' => Pages\CreateCourse::route('/create'),
             'edit' => Pages\EditCourse::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * Учитель правит контент своего курса. Предшественника программы и номер
+     * первого занятия сохраняет только администратор.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withoutAdminProgrammeFields(array $data): array
+    {
+        if (RoleGate::adminOnly()) {
+            return $data;
+        }
+
+        unset(
+            $data['predecessor_course_id'],
+            $data['continues_from_lesson'],
+        );
+
+        return $data;
     }
 
     /**

@@ -619,7 +619,11 @@ class ShopController extends Controller
             ? app(LongCourseTermCatalog::class)->termOptionsForCourse($course, Auth::user())
             : [];
 
-        return view('shop.show', compact('course', 'page', 'purchasedKeys', 'currentBlock', 'currentBlockNumber', 'deposit', 'showTrialCta', 'trialIsRecording', 'scheduleGroups', 'cadence', 'lessonsByBlock', 'flagship', 'ctaAb', 'canonicalUrl', 'recordingOffers', 'fullSchedulePosts', 'waitlistItem', 'waitlistVoted', 'waitlistPref', 'heroSchedule', 'pageContent', 'intake', 'longCourseTerms') + [
+        $viewerGroupIds = Auth::check()
+            ? Auth::user()->groups()->pluck('groups.id')->map(fn ($id) => (int) $id)->all()
+            : [];
+
+        return view('shop.show', compact('course', 'page', 'purchasedKeys', 'viewerGroupIds', 'currentBlock', 'currentBlockNumber', 'deposit', 'showTrialCta', 'trialIsRecording', 'scheduleGroups', 'cadence', 'lessonsByBlock', 'flagship', 'ctaAb', 'canonicalUrl', 'recordingOffers', 'fullSchedulePosts', 'waitlistItem', 'waitlistVoted', 'waitlistPref', 'heroSchedule', 'pageContent', 'intake', 'longCourseTerms') + [
             // H5134 — сердечко на /k/{slug}: отмечен ли этот курс зрителем.
             'favoriteKeys' => CourseFavorite::heartKeysForCurrentViewer(),
         ]);

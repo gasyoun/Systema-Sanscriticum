@@ -30,7 +30,7 @@ class EditCourse extends EditRecord
         return $data;
     }
 
-    /**
+/**
      * Скрытый тогл не должен попасть в запись из состояния Livewire:
      * учитель иначе архивирует курс и закрывает кабинет оплатившим.
      *
@@ -39,6 +39,8 @@ class EditCourse extends EditRecord
      */
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $data = CourseResource::withoutAdminProgrammeFields($data);
+
         if (! RoleGate::adminOnly()) {
             unset($data['is_active']);
         }
