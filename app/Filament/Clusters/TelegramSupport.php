@@ -2,6 +2,7 @@
 
 namespace App\Filament\Clusters;
 
+use App\Support\RoleGate;
 use Filament\Clusters\Cluster;
 
 class TelegramSupport extends Cluster
@@ -19,6 +20,6 @@ class TelegramSupport extends Cluster
     // Тот же guard, что и у детей — чтобы пустой пункт не светился преподавателям
     public static function canAccess(): bool
     {
-        return auth()->user()?->isTeacher() !== true;
+        return RoleGate::supportStaff();
     }
 }

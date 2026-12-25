@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Support\MarkdownGuide;
+use App\Support\RoleGate;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Auth;
 
@@ -41,7 +42,7 @@ class CuratorGuide extends Page
             return false;
         }
 
-        return $user->isTeacher() !== true;
+        return RoleGate::supportStaff();
     }
 
     public static function shouldRegisterNavigation(): bool

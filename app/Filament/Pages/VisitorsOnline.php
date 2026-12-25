@@ -8,6 +8,7 @@ use App\Events\ChatMessageSent;
 use App\Models\ChatMessage;
 use App\Models\SupportVisitorPresence;
 use App\Services\Support\SupportConversationManager;
+use App\Support\RoleGate;
 use App\Support\SupportProactiveGate;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -51,7 +52,7 @@ class VisitorsOnline extends Page
     public static function canAccess(): bool
     {
         return (bool) config('features.support_visitor_presence')
-            && auth()->user()?->isTeacher() !== true;
+            && RoleGate::supportStaff();
     }
 
     /**

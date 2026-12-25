@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\LessonResource;
+use App\Models\User;
 use Filament\Pages\Dashboard as BaseDashboard;
 
 class Dashboard extends BaseDashboard
@@ -11,7 +12,13 @@ class Dashboard extends BaseDashboard
     // дашборд → 403). Самого препода уводим в mount(), дашборд он не видит.
     public static function canAccess(): bool
     {
-        return true;
+        $user = auth()->user();
+
+        // Преподавателю canAccess остаётся true: mount() уводит его с дашборда.
+        // Студент и гость панель не открывают, но /livewire/update идёт мимо
+        // middleware панели, поэтому отказ должен быть здесь.
+        return $user instanceof User
+            && ($user->canAccessPanel(filament()->getPanel('admin')) || (bool) $user->is_admin);
     }
 
     // Пункт «Dashboard» в меню по-прежнему скрыт от преподавателей.
