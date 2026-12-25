@@ -54,7 +54,8 @@
                             <span class="kg-asof">· актуально на {{ $row['canvasAsOf']->translatedFormat('d F Y') }}</span>
                         @endif
                         @if($row['canvasTotal'] > 0 && $row['canvasCursor'] > 0)
-                            · {{ $row['canvasTotal'] - $row['canvasCursor'] }} урок(ов) до конца учебника
+                            @php($remainingLessons = $row['canvasTotal'] - $row['canvasCursor'])
+                            · {{ $remainingLessons }} {{ \App\Support\Plural::ru($remainingLessons, 'урок', 'урока', 'уроков') }} до конца учебника
                         @endif
                     </p>
                     <div class="flex justify-end">
