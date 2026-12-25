@@ -28,10 +28,7 @@ final class ScheduleGenerator
      */
     public function generate(GeneratorConfig $config): Collection
     {
-        $today = Carbon::today();
-        $cutoff = $config->startDate->isFuture()
-            ? $config->startDate->copy()
-            : $today->copy();
+        $now = Carbon::now();
 
         $course = $config->courseId ? Course::find($config->courseId) : null;
 
@@ -53,11 +50,12 @@ final class ScheduleGenerator
         // Ссылка занятия: явная из модалки, иначе единая Zoom-ссылка курса.
         $link = $config->link ?: $course?->zoom_link;
 
-        return DB::transaction(function () use ($config, $today, $cutoff, $link) {
+        return DB::transaction(function () use ($config, $now, $link) {
             // 1. preserve: режем только будущие; иначе — всё по группе
             if ($config->preserve) {
                 Schedule::where('group_id', $config->groupId)
-                    ->where('start', '>=', $cutoff)
+                    ->where('start', '>=', $config->startDate)
+                    ->where('start', '>', $now)
                     ->delete();
             } else {
                 Schedule::where('group_id', $config->groupId)->delete();
@@ -65,8 +63,11 @@ final class ScheduleGenerator
 
             // 2. Стартовая дата для итерации (не уходим в прошлое при preserve)
             $calculationDate = $config->startDate->copy();
-            if ($config->preserve && $calculationDate->lt($today)) {
-                $calculationDate = $today->copy();
+            if ($config->preserve && $calculationDate->lte($now)) {
+                $calculationDate = $now->copy()->startOfDay();
+                if ($calculationDate->copy()->setTimeFromTimeString($config->startTime)->lte($now)) {
+                    $calculationDate->addDay();
+                }
             }
 
             $skipSet = array_flip($config->skipDates);
@@ -129,9 +130,8 @@ final class ScheduleGenerator
             // is_overview=true, в нумерацию занятий не попадает. Перегенерация
             // (preserve) удаляет будущие строки группы вместе с прошлым
             // обзорным и пересоздаёт его, если дата снова указана.
-            if ($config->overviewDate !== null) {
-                $overviewStart = $config->overviewDate->copy()->setTimeFromTimeString($config->startTime);
-
+            $overviewStart = $config->overviewDate?->copy()->setTimeFromTimeString($config->startTime);
+            if ($overviewStart !== null && (! $config->preserve || $overviewStart->gt($now))) {
                 $created->push(Schedule::create([
                     'title' => 'Обзорное занятие',
                     'description' => null,
