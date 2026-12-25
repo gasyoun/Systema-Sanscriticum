@@ -84,7 +84,13 @@ class ImportMemriseLeaderboard extends Command
             }
             $courseId = trim((string) ($row[$map['course_id']] ?? ''));
             $username = trim((string) ($row[$map['username']] ?? ''));
-            $points = (int) preg_replace('/[^\d]/', '', (string) ($row[$map['points']] ?? '0'));
+            $points = $this->parsePoints($row[$map['points']] ?? null);
+            if ($courseId === '' || $username === '' || $points === null) {
+                $skipped++;
+
+                continue;
+            }
+
             $period = isset($map['period'])
                 ? strtolower(trim((string) ($row[$map['period']] ?? 'all')))
                 : 'all';
@@ -94,12 +100,6 @@ class ImportMemriseLeaderboard extends Command
             $rank = isset($map['rank']) && $row[$map['rank']] !== '' && $row[$map['rank']] !== null
                 ? (int) $row[$map['rank']]
                 : null;
-
-            if ($courseId === '' || $username === '' || $points < 0) {
-                $skipped++;
-
-                continue;
-            }
 
             if ($dry) {
                 $this->line("[dry-run] {$courseId} / {$username} = {$points} ({$period})");
@@ -131,6 +131,22 @@ class ImportMemriseLeaderboard extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    private function parsePoints(?string $cell): ?int
+    {
+        $raw = trim($cell ?? '');
+        if (! preg_match('/\A\+?(?:[0-9]+|[0-9]{1,3}(?:[,\h][0-9]{3})+)\z/u', $raw)) {
+            return null;
+        }
+
+        // Keep plain integers and grouped thousands; do not turn missing/decimal scores into points.
+        $digits = preg_replace('/[^0-9]/', '', $raw);
+        $points = filter_var(ltrim($digits, '0') ?: '0', FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 0, 'max_range' => 4_294_967_295],
+        ]);
+
+        return $points === false ? null : $points;
     }
 
     private function linkRows(bool $dry): int
