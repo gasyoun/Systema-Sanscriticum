@@ -57,6 +57,14 @@ class SrsCardExporter extends Exporter
 
             ExportColumn::make('source_word_id')
                 ->label('ID слова словаря'),
+
+            ExportColumn::make('alt_answers_json')
+                ->label('Варианты ответа (JSON)')
+                ->state(function (SrsCard $record): string {
+                    $answers = $record->fields['alt_answers'] ?? $record->fields['alts'] ?? null;
+
+                    return $answers === null ? '' : json_encode($answers, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+                }),
         ];
     }
 
