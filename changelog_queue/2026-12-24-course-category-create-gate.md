@@ -1,0 +1,1 @@
+Teacher course edit can still attach an existing category. Creating a new catalog category from that form stays with the administrator. A teacher create previously added a visible category to the public catalog.

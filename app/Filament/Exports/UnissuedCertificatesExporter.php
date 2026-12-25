@@ -6,6 +6,7 @@ namespace App\Filament\Exports;
 
 use App\Models\CertificateMilestone;
 use App\Models\User;
+use App\Support\FormulaGuard;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
@@ -22,23 +23,36 @@ class UnissuedCertificatesExporter extends Exporter
     public static function getColumns(): array
     {
         return [
-            ExportColumn::make('id')->label('ID студента'),
-            ExportColumn::make('name')->label('Имя'),
-            ExportColumn::make('email')->label('Email'),
-            ExportColumn::make('phone')->label('Телефон'),
-            ExportColumn::make('telegram_id')->label('TG'),
-            ExportColumn::make('vk_id')->label('VK'),
+            ExportColumn::make('id')->label('ID студента')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('name')->label('Имя')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('email')->label('Email')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('phone')->label('Телефон')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('telegram_id')->label('TG')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('vk_id')->label('VK')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
-            ExportColumn::make('course_title')->label('Курс'),
+            ExportColumn::make('course_title')->label('Курс')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('document_type')
                 ->label('Документ')
-                ->formatStateUsing(fn (string $state): string => CertificateMilestone::DOCUMENT_TYPES[$state] ?? $state),
+                ->formatStateUsing(fn (string $state): mixed => FormulaGuard::exportState(
+                    CertificateMilestone::DOCUMENT_TYPES[$state] ?? $state
+                )),
 
-            ExportColumn::make('milestone_title')->label('Веха'),
-            ExportColumn::make('group_name')->label('Группа'),
-            ExportColumn::make('trigger_date')->label('Триггер созрел'),
-            ExportColumn::make('occurrence')->label('Итерация'),
+            ExportColumn::make('milestone_title')->label('Веха')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('group_name')->label('Группа')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('trigger_date')->label('Триггер созрел')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('occurrence')->label('Итерация')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
         ];
     }
 

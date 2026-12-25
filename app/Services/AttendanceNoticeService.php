@@ -130,7 +130,8 @@ class AttendanceNoticeService
         $query = Schedule::query()
             ->with(['course', 'group'])
             ->where(function ($q) use ($groupIds): void {
-                // Как в ростере: занятие группы относится к ней, а не ко всем группам курса.
+                // Занятие с группой относится только к этой группе. Общее занятие
+                // курса без group_id остаётся доступно участникам групп курса.
                 $q->whereIn('group_id', $groupIds)
                     ->orWhere(fn ($shared) => $shared->whereNull('group_id')
                         ->whereHas('course.groups', fn ($g) => $g->whereIn('groups.id', $groupIds)));
@@ -171,8 +172,10 @@ class AttendanceNoticeService
             return false;
         }
 
-        if ($schedule->group_id && $groupIds->contains($schedule->group_id)) {
-            return true;
+        // Группа занятия важнее курса: участник другой группы того же курса
+        // не пишет предупреждение на чужое занятие, даже если знает его id.
+        if ($schedule->group_id) {
+            return $groupIds->contains($schedule->group_id);
         }
 
         if ($schedule->course_id) {

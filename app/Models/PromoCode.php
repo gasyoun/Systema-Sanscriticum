@@ -37,6 +37,27 @@ class PromoCode extends Model
         return $this->belongsTo(Course::class);
     }
 
+    /**
+     * Персональный код награды мини-курса: PREP50-{user_id}.
+     * Другой покупатель не должен получить эту скидку, даже если знает код.
+     */
+    public function appliesToUser(?int $userId): bool
+    {
+        $prefix = mb_strtoupper((string) config('mini_courses.promo_code_prefix', 'PREP50')).'-';
+        $code = mb_strtoupper((string) $this->code);
+
+        if (! str_starts_with($code, $prefix)) {
+            return true;
+        }
+
+        $suffix = substr($code, strlen($prefix));
+        if ($suffix === '' || ! ctype_digit($suffix)) {
+            return true;
+        }
+
+        return $userId !== null && $userId === (int) $suffix;
+    }
+
     // Применим ли код к данному курсу: общий код (course_id = null) — всегда,
     // иначе курс тарифа должен совпасть с привязанным курсом. Если у кода задан
     // block_number — совпасть должен ещё и номер блока тарифа (скидка «на

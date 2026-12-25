@@ -9,6 +9,7 @@ use App\Services\Telegram\MadelineSessionContext;
 use App\Services\Telegram\MadelineSessionReaper;
 use App\Services\Telegram\MadelineSyncWatchdog;
 use App\Services\Telegram\TelegramFolderAudience;
+use App\Support\FormulaGuard;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
@@ -121,7 +122,7 @@ class TelegramFolderAudienceCommand extends Command
         fputcsv($handle, ['user_id', 'name', 'username', 'status', 'is_contact', 'first_inbound_at'], ';', '"', '');
         foreach ($result['recipients'] as $row) {
             $row['is_contact'] = $row['is_contact'] ? 1 : 0;
-            fputcsv($handle, array_values($row), ';', '"', '');
+            fputcsv($handle, FormulaGuard::row(array_values($row)), ';', '"', '');
         }
         fclose($handle);
 

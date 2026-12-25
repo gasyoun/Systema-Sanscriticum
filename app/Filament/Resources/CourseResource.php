@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\CourseResource\Pages;
+use App\Models\Category;
 use App\Models\Course;
 use App\Models\Schedule;
 use App\Models\Teacher;
@@ -120,7 +121,11 @@ class CourseResource extends Resource
                                     ->label('Семья потоков')
                                     ->maxLength(190)
                                     ->placeholder('kasmirskii-sivaizm')
-                                    ->helperText('Заполняется автоматически по названию (команда courses:backfill-families); ручное значение всегда побеждает. Курсы с одинаковым значением встают в одну таблицу «Потоки курса». Пусто — курс вне семьи.'),
+                                    ->helperText('Заполняется автоматически по названию (команда courses:backfill-families); ручное значение всегда побеждает. Курсы с одинаковым значением встают в одну таблицу «Потоки курса». Пусто — курс вне семьи.')
+                                    // Семью ставит администратор: публичный статус-блок
+                                    // лендинга выбирает группу по course_family.
+                                    ->visible(fn (): bool => RoleGate::adminOnly())
+                                    ->dehydrated(fn (): bool => RoleGate::adminOnly()),
                             ]),
 
                         // БЛОК 2: Описание
@@ -205,19 +210,27 @@ class CourseResource extends Resource
                                     ->default(false)
                                     ->onColor('warning'), // Золотой цвет для выделения
 
+                                // Архивация закрывает кабинет даже оплатившим.
+                                // Учитель правит содержание курса, доступ
+                                // студентам переключает только админ.
                                 Forms\Components\Toggle::make('is_active')
                                     ->label('Доступен студентам в ЛК')
                                     ->helperText('Если выключить — курс исчезнет из личных кабинетов студентов, даже если они его купили. Используйте для архивации.')
                                     ->default(true)
                                     ->onColor('success')
-                                    ->inline(false),
+                                    ->inline(false)
+                                    ->visible(fn () => RoleGate::adminOnly())
+                                    ->dehydrated(fn () => RoleGate::adminOnly()),
 
                                 Forms\Components\Toggle::make('guest_visit_enabled')
                                     ->label('Разовое бесплатное посещение')
                                     ->helperText('Студент с другого курса может один раз занять место на живом занятии этого курса. Курс появится у него в блоке «Бесплатное знакомство» в кабинете.')
                                     ->default(false)
                                     ->onColor('success')
-                                    ->inline(false),
+                                    ->inline(false)
+                                    // Гостевое место — доступ, а не контент курса. Учитель его не открывает.
+                                    ->visible(fn () => RoleGate::adminOnly())
+                                    ->dehydrated(fn () => RoleGate::adminOnly()),
 
                                 Forms\Components\Toggle::make('is_completed')
                                     ->label('Курс завершён (продаём записи)')
@@ -257,7 +270,7 @@ class CourseResource extends Resource
                                     ->relationship('categories', 'name')
                                     ->preload()
                                     ->searchable()
-                                    ->createOptionForm([
+                                    ->createOptionForm(fn (): ?array => RoleGate::adminOnly() ? [
                                         // Создание категории прямо из формы курса — быстрый сценарий
                                         Forms\Components\TextInput::make('name')
                                             ->required()
@@ -270,7 +283,16 @@ class CourseResource extends Resource
                                         Forms\Components\TextInput::make('icon')
                                             ->placeholder('fa-om'),
                                         Forms\Components\ColorPicker::make('color'),
-                                    ])
+                                    ] : null)
+                                    ->createOptionUsing(function (array $data): int {
+                                        abort_unless(RoleGate::adminOnly(), 403);
+
+                                        $category = new Category;
+                                        $category->fill($data);
+                                        $category->save();
+
+                                        return (int) $category->getKey();
+                                    })
                                     ->helperText('Курс может относиться к нескольким категориям (Философия, Лингвистика и т.д.)')
                                     ->columnSpanFull(),
 
@@ -315,6 +337,10 @@ class CourseResource extends Resource
                                             }
                                         };
                                     })
+                                    // Цепочку программы ставит куратор: баннер кабинета
+                                    // печатает название предшественника, в том числе скрытого.
+                                    ->visible(fn (): bool => RoleGate::adminOnly())
+                                    ->dehydrated(fn (): bool => RoleGate::adminOnly())
                                     ->columnSpanFull(),
 
                                 Forms\Components\TextInput::make('continues_from_lesson')
@@ -324,6 +350,8 @@ class CourseResource extends Resource
                                     ->maxValue(999)
                                     ->nullable()
                                     ->helperText('Например 13 — «записи с 13-го занятия». Пусто — попробуем вывести из заголовка первого урока.')
+                                    ->visible(fn (): bool => RoleGate::adminOnly())
+                                    ->dehydrated(fn (): bool => RoleGate::adminOnly())
                                     ->columnSpanFull(),
                             ]),
                     ]),
@@ -374,56 +402,55 @@ class CourseResource extends Resource
                     ->collapsible()
                     ->collapsed(),
 
-                // ==========================================
-                // БЛОК: ПРЕДОПЛАТА ЗА БРОНЬ
-                // ==========================================
-                Forms\Components\Section::make('📌 Предоплата за бронь курса')
-                    ->description('Сумма, за которую студент может «забронировать» этот курс. Будет зачтена при последующей оплате тарифа. Кнопка «Забронировать» показывается на витрине только если поле заполнено И глобальный тогл в маркетинг-настройках включён.')
-                    ->schema([
-                        Forms\Components\TextInput::make('deposit_amount')
-                            ->label('Сумма депозита, ₽')
-                            ->helperText('Пусто/0 — бронь для этого курса не предлагается, даже если глобально депозиты включены.')
-                            ->numeric()
-                            ->minValue(0)
-                            ->step('0.01')
-                            ->suffix('₽'),
-                    ])
-                    ->collapsible(),
+                // Цены брони и пробного, как тарифы, ведёт администратор.
+                // Секции не оставляем в схеме скрытыми: иначе учитель видит сумму
+                // и может сохранить новую цену.
+                ...(RoleGate::adminOnly() ? [
+                    Forms\Components\Section::make('📌 Предоплата за бронь курса')
+                        ->description('Сумма, за которую студент может «забронировать» этот курс. Будет зачтена при последующей оплате тарифа. Кнопка «Забронировать» показывается на витрине только если поле заполнено И глобальный тогл в маркетинг-настройках включён.')
+                        ->schema([
+                            Forms\Components\TextInput::make('deposit_amount')
+                                ->label('Сумма депозита, ₽')
+                                ->helperText('Пусто/0 — бронь для этого курса не предлагается, даже если глобально депозиты включены.')
+                                ->numeric()
+                                ->minValue(0)
+                                ->step('0.01')
+                                ->suffix('₽'),
+                        ])
+                        ->collapsible(),
 
-                // ==========================================
-                // БЛОК: ПРОБНОЕ ЗАНЯТИЕ
-                // ==========================================
-                Forms\Components\Section::make('🎟 Пробное занятие')
-                    ->description('Платное пробное занятие с витрины: купивший попадает на выбранное занятие из расписания — предстоящее (живьём по Zoom) или прошедшее (его запись). На сохранении курса создаётся урок-заготовка — n8n позже дозальёт в неё запись. Кнопка показывается, если задана цена И выбрано событие. Сумма зачтётся при покупке курса.')
-                    ->schema([
-                        Forms\Components\TextInput::make('trial_price')
-                            ->label('Цена пробного, ₽')
-                            ->helperText('Пусто/0 — пробное занятие не продаётся.')
-                            ->numeric()
-                            ->minValue(0)
-                            ->step('0.01')
-                            ->suffix('₽'),
+                    Forms\Components\Section::make('🎟 Пробное занятие')
+                        ->description('Платное пробное занятие с витрины: купивший попадает на выбранное занятие из расписания — предстоящее (живьём по Zoom) или прошедшее (его запись). На сохранении курса создаётся урок-заготовка — n8n позже дозальёт в неё запись. Кнопка показывается, если задана цена И выбрано событие. Сумма зачтётся при покупке курса.')
+                        ->schema([
+                            Forms\Components\TextInput::make('trial_price')
+                                ->label('Цена пробного, ₽')
+                                ->helperText('Пусто/0 — пробное занятие не продаётся.')
+                                ->numeric()
+                                ->minValue(0)
+                                ->step('0.01')
+                                ->suffix('₽'),
 
-                        Forms\Components\Select::make('trial_schedule_id')
-                            ->label('Занятие из расписания (живое или запись)')
-                            ->helperText('Предстоящее событие — пробное откроет живое занятие (Zoom-ссылка и дата берутся из него). Прошедшее событие — пробное откроет его запись (когда она залита в урок-заготовку). Группа события должна совпадать с той, что присылает n8n.')
-                            ->options(fn (?Course $record): array => $record
-                                ? Schedule::query()
-                                    ->where('course_id', $record->id)
-                                    ->orderByDesc('start')
-                                    ->get()
-                                    ->mapWithKeys(fn (Schedule $s) => [
-                                        $s->id => $s->start->format('d.m.Y H:i').' — '.$s->title
-                                            .($s->start->isPast() ? ' (прошло — запись)' : ''),
-                                    ])
-                                    ->all()
-                                : [])
-                            ->searchable()
-                            ->preload()
-                            ->nullable(),
-                    ])
-                    ->columns(2)
-                    ->collapsible(),
+                            Forms\Components\Select::make('trial_schedule_id')
+                                ->label('Занятие из расписания (живое или запись)')
+                                ->helperText('Предстоящее событие — пробное откроет живое занятие (Zoom-ссылка и дата берутся из него). Прошедшее событие — пробное откроет его запись (когда она залита в урок-заготовку). Группа события должна совпадать с той, что присылает n8n.')
+                                ->options(fn (?Course $record): array => $record
+                                    ? Schedule::query()
+                                        ->where('course_id', $record->id)
+                                        ->orderByDesc('start')
+                                        ->get()
+                                        ->mapWithKeys(fn (Schedule $s) => [
+                                            $s->id => $s->start->format('d.m.Y H:i').' — '.$s->title
+                                                .($s->start->isPast() ? ' (прошло — запись)' : ''),
+                                        ])
+                                        ->all()
+                                    : [])
+                                ->searchable()
+                                ->preload()
+                                ->nullable(),
+                        ])
+                        ->columns(2)
+                        ->collapsible(),
+                ] : []),
 
                 // ==========================================
                 // БЛОК: ПРЕПОДАВАТЕЛЬ И ЗАРПЛАТА
@@ -502,55 +529,58 @@ class CourseResource extends Resource
                 // ==========================================
                 // Тарифы — admin-only: иначе учитель сможет переписать цену
                 // своего курса или включить/выключить тарифы.
-                Forms\Components\Section::make('Тарифы и цены')
-                    ->visible(fn () => RoleGate::adminOnly())
-                    ->schema([
-                        Forms\Components\Repeater::make('tariffs')
-                            ->relationship('tariffs')
-                            ->schema([
-                                Forms\Components\TextInput::make('title')
-                                    ->label('Название тарифа (например: Блок 1, Полный курс)')
-                                    ->required(),
+                // Секцию нельзя оставлять в схеме скрытой: relationship-репитер
+                // всё равно кладёт цены, включая выключенные тарифы, в состояние страницы.
+                ...(RoleGate::adminOnly() ? [
+                    Forms\Components\Section::make('Тарифы и цены')
+                        ->schema([
+                            Forms\Components\Repeater::make('tariffs')
+                                ->relationship('tariffs')
+                                ->schema([
+                                    Forms\Components\TextInput::make('title')
+                                        ->label('Название тарифа (например: Блок 1, Полный курс)')
+                                        ->required(),
 
-                                Forms\Components\Select::make('type')
-                                    ->label('Тип доступа')
-                                    ->options([
-                                        'full' => 'Весь курс целиком',
-                                        'block' => 'Отдельный блок',
-                                    ])
-                                    ->required(),
+                                    Forms\Components\Select::make('type')
+                                        ->label('Тип доступа')
+                                        ->options([
+                                            'full' => 'Весь курс целиком',
+                                            'block' => 'Отдельный блок',
+                                        ])
+                                        ->required(),
 
-                                Forms\Components\TextInput::make('block_number')
-                                    ->label('Номер блока')
-                                    ->numeric(),
+                                    Forms\Components\TextInput::make('block_number')
+                                        ->label('Номер блока')
+                                        ->numeric(),
 
-                                Forms\Components\TextInput::make('price')
-                                    ->label('Цена (₽)')
-                                    ->numeric()
-                                    ->required(),
+                                    Forms\Components\TextInput::make('price')
+                                        ->label('Цена (₽)')
+                                        ->numeric()
+                                        ->required(),
 
-                                Forms\Components\TextInput::make('old_price')
-                                    ->label('Старая цена (₽)')
-                                    ->numeric(),
+                                    Forms\Components\TextInput::make('old_price')
+                                        ->label('Старая цена (₽)')
+                                        ->numeric(),
 
-                                Forms\Components\Textarea::make('description')
-                                    ->label('Описание тарифа')
-                                    ->rows(2),
+                                    Forms\Components\Textarea::make('description')
+                                        ->label('Описание тарифа')
+                                        ->rows(2),
 
-                                Forms\Components\Toggle::make('is_active')
-                                    ->label('Активен')
-                                    ->default(true),
+                                    Forms\Components\Toggle::make('is_active')
+                                        ->label('Активен')
+                                        ->default(true),
 
-                                Forms\Components\Toggle::make('is_recording')
-                                    ->label('Тариф-запись (evergreen)')
-                                    ->helperText('Продаёт запись завершённого курса, а не участие в живом потоке.')
-                                    ->default(false),
-                            ])
-                            ->columns(2)
-                            ->addActionLabel('Добавить тариф')
-                            ->reorderable()
-                            ->collapsible(),
-                    ]),
+                                    Forms\Components\Toggle::make('is_recording')
+                                        ->label('Тариф-запись (evergreen)')
+                                        ->helperText('Продаёт запись завершённого курса, а не участие в живом потоке.')
+                                        ->default(false),
+                                ])
+                                ->columns(2)
+                                ->addActionLabel('Добавить тариф')
+                                ->reorderable()
+                                ->collapsible(),
+                        ]),
+                ] : []),
             ]);
     }
 
@@ -678,6 +708,68 @@ class CourseResource extends Resource
             'create' => Pages\CreateCourse::route('/create'),
             'edit' => Pages\EditCourse::route('/{record}/edit'),
         ];
+    }
+
+    /**
+     * Учитель правит контент своего курса. Цену брони, цену пробного и
+     * гостевое место сохраняет только администратор.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withoutAdminCommercialFields(array $data): array
+    {
+        if (RoleGate::adminOnly()) {
+            return $data;
+        }
+
+        unset(
+            $data['deposit_amount'],
+            $data['trial_price'],
+            $data['trial_schedule_id'],
+            $data['guest_visit_enabled'],
+        );
+
+        return $data;
+    }
+
+    /**
+     * Учитель правит контент своего курса. Предшественника программы и номер
+     * первого занятия сохраняет только администратор.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withoutAdminProgrammeFields(array $data): array
+    {
+        if (RoleGate::adminOnly()) {
+            return $data;
+        }
+
+        unset(
+            $data['predecessor_course_id'],
+            $data['continues_from_lesson'],
+        );
+
+        return $data;
+    }
+
+    /**
+     * Учитель правит контент своего курса. Семью потоков сохраняет только
+     * администратор: по ней публичный статус-блок выбирает группу набора.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withoutAdminFamilyField(array $data): array
+    {
+        if (RoleGate::adminOnly()) {
+            return $data;
+        }
+
+        unset($data['course_family']);
+
+        return $data;
     }
 
     /**

@@ -29,14 +29,12 @@ class LectureProcessingWidget extends Widget
 
     public static function canView(): bool
     {
-        $user = auth()->user();
-
-        return $user !== null && ($user->isAdminLike() || (bool) $user->is_lecture_editor);
+        return auth()->user()?->can('viewAny', LectureDraft::class) === true;
     }
 
     public function mount(): void
     {
-        abort_unless(static::canView(), 403);
+        $this->authorizeDraft();
 
         // Берём advisory-лок сразу при открытии — чтобы другие редакторы увидели
         // «редактирует X» не дожидаясь первого поллинга.
@@ -45,6 +43,7 @@ class LectureProcessingWidget extends Widget
 
     public function refreshStatus(): void
     {
+        $this->authorizeDraft();
         $this->heartbeat();
 
         $draft = $this->freshDraft();
@@ -92,10 +91,28 @@ class LectureProcessingWidget extends Widget
         }
     }
 
+    private function authorizeDraft(): void
+    {
+        abort_unless(static::canView(), 403);
+
+        $draft = $this->record;
+        if ($draft instanceof LectureDraft) {
+            abort_unless(auth()->user()?->can('view', $draft) === true, 403);
+        }
+    }
+
     private function freshDraft(): ?LectureDraft
     {
         $id = $this->record?->getKey();
+        if ($id === null) {
+            return null;
+        }
 
-        return $id ? LectureDraft::find($id) : null;
+        $draft = LectureDraft::query()->find($id);
+        if ($draft === null || auth()->user()?->can('view', $draft) !== true) {
+            return null;
+        }
+
+        return $draft;
     }
 }

@@ -6,12 +6,14 @@ use App\Models\Certificate;
 use App\Models\CertificateMilestone;
 use App\Models\Lesson;
 use App\Services\LessonMaterialTagger;
+use App\Support\RoleGate;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -28,6 +30,20 @@ class CertificateMilestonesRelationManager extends RelationManager
     protected static ?string $title = 'Вехи сертификатов';
 
     protected static ?string $recordTitleAttribute = 'title';
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        // Вехи автовыдачи задаёт администратор. Преподаватель выдаёт сертификат
+        // вручную из раздела «Сертификаты».
+        return RoleGate::adminOnly();
+    }
+
+    public function mount(): void
+    {
+        abort_unless(RoleGate::adminOnly(), 403);
+
+        parent::mount();
+    }
 
     /** Блоки курса для селектов диапазона: number => «№N — название». */
     private function blockOptions(): array

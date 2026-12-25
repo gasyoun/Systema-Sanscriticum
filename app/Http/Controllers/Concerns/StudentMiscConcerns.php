@@ -22,6 +22,7 @@ trait StudentMiscConcerns
     {
         $lessons = Lesson::free()
             ->where('is_published', true)
+            ->whereHas('course', fn ($course) => $course->where('is_active', true))
             ->with('course:id,title,slug')
             ->orderByDesc('lesson_date')
             ->orderByDesc('id')

@@ -1306,10 +1306,14 @@ class Payment extends Model
 
         // Данные занятия — из события расписания курса. Прошедшее занятие → пробное
         // открывает ЗАПИСЬ (Zoom-ссылка не нужна); предстоящее → живое подключение.
+        // Архивный курс ссылку не шлёт: «Доступен студентам» уже закрыл кабинет.
+        // Ждун с открытой оплатой ещё продаётся, даже если курс пока не активен.
+        $this->course?->refresh();
         $schedule = $this->course?->trialSchedule;
         $startsAt = $schedule?->start;
         $isRecording = $startsAt && $startsAt->isPast();
-        $zoomLink = $isRecording ? null : $schedule?->link;
+        $courseOpen = $this->trialCourseStillOpen();
+        $zoomLink = ($isRecording || ! $courseOpen) ? null : $schedule?->link;
 
         // Письмо: живое → ссылка на Zoom; запись → указание на личный кабинет.
         if ($this->user && $this->user->email) {
@@ -1339,6 +1343,26 @@ class Payment extends Model
         $text .= "\n\n<a href='{$url}'>Личный кабинет</a>";
 
         SendTelegramMessageJob::dispatch($this->user_id, $text);
+    }
+
+    /**
+     * Живая ссылка пробного уходит, пока курс доступен студентам.
+     * Ждун с открытой оплатой остаётся покупаемым при is_active=false.
+     */
+    private function trialCourseStillOpen(): bool
+    {
+        $course = $this->course;
+        if ($course === null) {
+            return false;
+        }
+
+        if ((bool) $course->is_active) {
+            return true;
+        }
+
+        return $course->waitlistItems()
+            ->where('status', CourseWaitlistItem::STATUS_PAYMENT_OPEN)
+            ->exists();
     }
 
     /**

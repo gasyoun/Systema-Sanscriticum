@@ -15,6 +15,7 @@ use App\Models\TelegramSupportContact;
 use App\Models\TelegramSupportMessage;
 use App\Models\User;
 use App\Services\Support\SupportReplyService;
+use App\Support\FormulaGuard;
 use App\Support\MessagePlaceholders;
 use App\Support\Roles;
 use App\Support\TelegramSendGuard;
@@ -173,7 +174,7 @@ final class ClubDmWave
         }
         fwrite($fh, "uid,chat_id,name\n");
         foreach ($snapshot['ready'] as $row) {
-            fputcsv($fh, [$row['uid'], $row['chat_id'], $row['name']]);
+            fputcsv($fh, FormulaGuard::row([$row['uid'], $row['chat_id'], $row['name']]));
         }
         fclose($fh);
 
@@ -184,7 +185,7 @@ final class ClubDmWave
         }
         fwrite($fh, "uid,name,reason\n");
         foreach ($snapshot['excluded'] as $row) {
-            fputcsv($fh, [$row['uid'], $row['name'], $row['reason']]);
+            fputcsv($fh, FormulaGuard::row([$row['uid'], $row['name'], $row['reason']]));
         }
         fclose($fh);
 

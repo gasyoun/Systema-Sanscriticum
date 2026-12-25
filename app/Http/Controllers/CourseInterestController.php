@@ -10,6 +10,7 @@ use App\Models\Group;
 use App\Models\User;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\CuratorNotifier;
+use App\Services\Membership\PrivateArchiveEligibility;
 use App\Services\Schedule\TextbookScale;
 use App\Support\Consent\ConsentRules;
 use Illuminate\Http\RedirectResponse;
@@ -221,6 +222,15 @@ class CourseInterestController extends Controller
 
         $model = Course::resolveBySlug($course);
         if ($model !== null) {
+            // Витрина /k/{slug} уже не показывает скрытый курс и закрытый архив.
+            // Форма интереса не должна возвращать их название и порог заявок.
+            if ((bool) config('features.membership_private_archives', false)
+                && in_array($model->slug, PrivateArchiveEligibility::privateOfferSlugs(), true)) {
+                abort(404);
+            }
+
+            abort_unless($model->is_visible, 404);
+
             return [$model, (string) $model->title];
         }
 

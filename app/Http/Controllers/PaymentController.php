@@ -22,6 +22,7 @@ use App\Services\Prana\PranaService;
 use App\Services\Prana\PranaSettings;
 use App\Services\ReferralService;
 use App\Support\Consent\ConsentRules;
+use App\Support\CoursePurchaseGate;
 use App\Support\EnrollmentGroupLink;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
@@ -103,6 +104,7 @@ class PaymentController extends Controller
         }
 
         $tariff = $tariffQuery->findOrFail($request->input('tariff_id'));
+        CoursePurchaseGate::abortUnlessTariff($tariff);
 
         // H8790: тир и цена — только из строки тарифа, никогда из запроса.
         // При включённом предложении платёж по тарифу вне утверждённой сетки
@@ -359,6 +361,7 @@ class PaymentController extends Controller
                 $eligibleBeforeCapacity = $promo
                     && $promo->isCurrentlyActive()
                     && $promo->appliesToCourse($tariff->course->id ?? null, $tariff->block_number)
+                    && $promo->appliesToUser($user->id)
                     && ! $promo->redeemedByUser($user->id);
 
                 if (config('features.checkout_promo_reservations') && $eligibleBeforeCapacity) {
@@ -378,6 +381,7 @@ class PaymentController extends Controller
                 $applicable = $promo
                     && $promo->isValid()
                     && $promo->appliesToCourse($tariff->course->id ?? null, $tariff->block_number)
+                    && $promo->appliesToUser($user->id)
                     && ! $promo->redeemedByUser($user->id);
 
                 // Свежий pending с тем же кодом (гонка двух вкладок / возврат на
@@ -660,6 +664,10 @@ class PaymentController extends Controller
             return 'промокод не действует для этого курса';
         }
 
+        if (! $promo->appliesToUser($user?->id)) {
+            return 'промокод не найден или истек срок его действия';
+        }
+
         if ($user !== null && $promo->redeemedByUser($user->id)) {
             return 'вы уже использовали этот промокод';
         }
@@ -778,6 +786,12 @@ class PaymentController extends Controller
         // H1285: рендерим страницу вместо редиректа. Только чтение — статус
         // платежа меняет исключительно вебхук Точки (см. комментарий в fail()).
         $payment = $this->resolveReturnPayment($request);
+        // Подписанный возврат опознаёт заказ гостю, у которого сессия не
+        // пережила редирект банка. Чужой вошедший аккаунт этот заказ не видит:
+        // иначе ссылка возврата показывает сумму и курс другого студента.
+        if ($payment && auth()->check() && (int) $payment->user_id !== (int) auth()->id()) {
+            $payment = null;
+        }
 
         $confirmed = $payment && in_array($payment->status, Payment::PAID_STATUSES, true);
 
@@ -808,7 +822,7 @@ class PaymentController extends Controller
         $course = null;
 
         $signed = $this->signedReturnPayment($request);
-        if ($signed !== null) {
+        if ($signed !== null && (! auth()->check() || (int) $signed->user_id === (int) auth()->id())) {
             $course = $signed->course;
         } elseif (auth()->check()) {
             $course = Payment::query()

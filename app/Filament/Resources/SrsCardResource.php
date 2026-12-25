@@ -51,12 +51,29 @@ class SrsCardResource extends Resource
 
     public static function canEdit($record): bool
     {
-        return SrsDeckResource::canAuthor();
+        if (! SrsDeckResource::canAuthor()) {
+            return false;
+        }
+        if ($record === null) {
+            return true;
+        }
+
+        $record->loadMissing('deck');
+
+        return SrsDeckResource::authorMayAccessDeck($record->deck);
     }
 
     public static function canDelete($record): bool
     {
-        return SrsDeckResource::canAuthor();
+        return self::canEdit($record);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->whereHas(
+            'deck',
+            fn (Builder $deck) => SrsDeckResource::constrainAuthoringQuery($deck),
+        );
     }
 
     public static function canDeleteAny(): bool
@@ -70,7 +87,11 @@ class SrsCardResource extends Resource
             Forms\Components\Section::make()->schema([
                 Forms\Components\Select::make('deck_id')
                     ->label('Колода')
-                    ->relationship('deck', 'name')
+                    ->relationship(
+                        'deck',
+                        'name',
+                        fn (Builder $query): Builder => SrsDeckResource::constrainAuthoringQuery($query),
+                    )
                     ->searchable()
                     ->preload()
                     ->required(),
@@ -161,7 +182,11 @@ class SrsCardResource extends Resource
             ->filters([
                 Tables\Filters\SelectFilter::make('deck_id')
                     ->label('Колода')
-                    ->relationship('deck', 'name')
+                    ->relationship(
+                        'deck',
+                        'name',
+                        fn (Builder $query): Builder => SrsDeckResource::constrainAuthoringQuery($query),
+                    )
                     ->searchable()
                     ->preload(),
             ])

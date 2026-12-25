@@ -1,5 +1,27 @@
 # Soft-alert webhook → issue → agent (skeleton)
 
+## Independent Telegram delivery check
+
+Use a separate Healthchecks-compatible endpoint for `CABINET_PROBE_LANE_PING_URL`.
+Configure its notifications outside Telegram, for example by email. Keep the
+URL secret. Never reuse the cabinet availability check. With the default
+six-hour interval, allow at least one scheduler cycle of grace plus network
+latency. A failed delivery posts to `/fail`. A missing pulse lets the monitor
+detect a stopped scheduler. Leave the URL empty to disable external reporting.
+
+After updating the bot or chat IDs, refresh configuration through the normal
+deployment and run `php artisan cabinet:probe --force-alert` in a planned
+notification window. This sends real messages and bypasses cooldowns.
+Verify receipt in the intended chat, the external check, and `guards:verify`.
+The external monitor requires delivery to every distinct chat. Partial
+delivery raises a warning and waits until the next interval before retrying,
+so the working chats do not receive a new pulse every scheduler tick. A successful soft webhook cannot confirm Telegram delivery.
+
+The monthly restore drill checks gzip integrity after a verified scratch
+restore. Record the snapshot timestamp, the latest recovered business record,
+and the elapsed time through a separate isolated database import before
+reporting RPO or RTO. The file check alone cannot establish either objective.
+
 _Created: 02-08-2026 · Last updated: 23-11-2026_
 
 **Status:** **ENABLED** on prod 02-08-2026 (H2148 enablement).  

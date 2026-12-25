@@ -456,7 +456,13 @@ class ShopController extends Controller
         $isMembershipCourse = $course->slug === (string) config('membership.club.course_slug', 'club');
 
         $course->load([
-            'tariffs' => function ($query) use ($isMembershipCourse) {
+            'tariffs' => function ($query) use ($isMembershipCourse, $course) {
+                if (! $course->allowsPurchase()) {
+                    $query->whereRaw('0 = 1');
+
+                    return;
+                }
+
                 $query->where('is_active', true)
                     ->when($isMembershipCourse, fn ($q) => $q->whereNull('membership_tier'))
                     ->orderBy('price', 'asc');
@@ -537,7 +543,8 @@ class ShopController extends Controller
         // и (для залогиненного) нет активного гранта на урок-заготовку.
         $course->loadMissing('trialSchedule');
         $trialSession = $course->trialSchedule;
-        $showTrialCta = (float) $course->trial_price > 0
+        $showTrialCta = $course->allowsPurchase()
+            && (float) $course->trial_price > 0
             && $trialSession
             && $trialSession->start
             && empty($purchasedKeys);
@@ -608,11 +615,15 @@ class ShopController extends Controller
         // описание/буллеты/видео-ссылки/FAQ; null — курсу не заведено.
         $pageContent = CoursePageContent::for($course->slug);
 
-        $longCourseTerms = config('features.long_course_term_tariffs', false)
+        $longCourseTerms = config('features.long_course_term_tariffs', false) && $course->allowsPurchase()
             ? app(LongCourseTermCatalog::class)->termOptionsForCourse($course, Auth::user())
             : [];
 
-        return view('shop.show', compact('course', 'page', 'purchasedKeys', 'currentBlock', 'currentBlockNumber', 'deposit', 'showTrialCta', 'trialIsRecording', 'scheduleGroups', 'cadence', 'lessonsByBlock', 'flagship', 'ctaAb', 'canonicalUrl', 'recordingOffers', 'fullSchedulePosts', 'waitlistItem', 'waitlistVoted', 'waitlistPref', 'heroSchedule', 'pageContent', 'intake', 'longCourseTerms') + [
+        $viewerGroupIds = Auth::check()
+            ? Auth::user()->groups()->pluck('groups.id')->map(fn ($id) => (int) $id)->all()
+            : [];
+
+        return view('shop.show', compact('course', 'page', 'purchasedKeys', 'viewerGroupIds', 'currentBlock', 'currentBlockNumber', 'deposit', 'showTrialCta', 'trialIsRecording', 'scheduleGroups', 'cadence', 'lessonsByBlock', 'flagship', 'ctaAb', 'canonicalUrl', 'recordingOffers', 'fullSchedulePosts', 'waitlistItem', 'waitlistVoted', 'waitlistPref', 'heroSchedule', 'pageContent', 'intake', 'longCourseTerms') + [
             // H5134 — сердечко на /k/{slug}: отмечен ли этот курс зрителем.
             'favoriteKeys' => CourseFavorite::heartKeysForCurrentViewer(),
         ]);

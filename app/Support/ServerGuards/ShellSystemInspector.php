@@ -334,7 +334,8 @@ final class ShellSystemInspector implements SystemInspector
 
         $newestAt = null;
         foreach (preg_split('/\r\n|\n|\r/', $log) ?: [] as $line) {
-            if (! str_contains($line, 'run_complete')) {
+            $fields = preg_split('/\s+/', trim($line)) ?: [];
+            if (($fields[1] ?? null) !== 'run_complete') {
                 continue;
             }
             // Строка засчитывается, только если КАЖДЫЙ настроенный лейн
@@ -344,7 +345,11 @@ final class ShellSystemInspector implements SystemInspector
             foreach ($lanes as $markers) {
                 $laneAlive = false;
                 foreach ((array) $markers as $marker) {
-                    if (is_string($marker) && $marker !== '' && str_contains($line, $marker)) {
+                    if (! is_string($marker) || ! in_array($marker, $fields, true) || ! str_contains($marker, '=')) {
+                        continue;
+                    }
+                    $prefix = explode('=', $marker, 2)[0].'=';
+                    if (count(array_filter($fields, static fn ($field) => str_starts_with($field, $prefix))) === 1) {
                         $laneAlive = true;
                         break;
                     }
@@ -357,12 +362,12 @@ final class ShellSystemInspector implements SystemInspector
             if (! $legAlive) {
                 continue;
             }
-            $stamp = strtok($line, ' ');
-            if (! is_string($stamp)) {
+            $stamp = $fields[0];
+            if (! preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/D', $stamp)) {
                 continue;
             }
             $ts = strtotime($stamp);
-            if ($ts === false) {
+            if ($ts === false || $ts > time() || date_parse($stamp)['warning_count'] > 0) {
                 continue;
             }
             if ($newestAt === null || $ts > $newestAt) {

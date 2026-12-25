@@ -62,7 +62,7 @@
             </button>
         </form>
     @elseif($item->status === \App\Models\CourseWaitlistItem::STATUS_PAYMENT_OPEN)
-        @if($item->course)
+        @if($item->course?->is_visible)
             <a href="{{ route('shop.course.show', $item->course->slug) }}#tariffs"
                data-testid="waitlist-payment-open"
                class="flex justify-center items-center w-full {{ $size }} bg-emerald-600 hover:bg-emerald-500 text-white font-bold {{ $radius }} transition-all">

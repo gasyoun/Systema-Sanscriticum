@@ -8,6 +8,7 @@ use App\Jobs\SendMessengerAlerts;
 use App\Models\MarketingSetting;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Services\Access\StudentScheduleVisibility;
 use App\Services\ClassRoster;
 use App\Support\Timezone;
 use Illuminate\Console\Command;
@@ -54,6 +55,11 @@ class RemindUpcomingClasses extends Command
         foreach ($slots as $slotRows) {
             $rows = $slotRows->sortBy('id')->values();
             $schedule = $rows->first();
+
+            // Архивный курс: персональное напоминание не шлём и не помечаем.
+            if (! StudentScheduleVisibility::courseOpen($schedule)) {
+                continue;
+            }
 
             // Дубль-гвардия каналов (диагноз 28-08-2026): группа с Telegram-чатом уже
             // получает «Скоро занятие» от zapisi:remind-classes в тот же T-60 — персональный

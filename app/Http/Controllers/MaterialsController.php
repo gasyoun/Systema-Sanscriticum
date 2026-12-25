@@ -149,6 +149,7 @@ class MaterialsController extends Controller
     {
         return Course::query()
             ->where('is_visible', true)
+            ->where('is_active', true)
             ->whereHas('previewLesson')
             ->with('previewLesson:id,course_id,title,duration_seconds,lesson_date')
             ->orderByDesc('id')

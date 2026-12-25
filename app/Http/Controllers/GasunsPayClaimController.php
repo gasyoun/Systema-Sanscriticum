@@ -14,6 +14,7 @@ use App\Services\AttributionService;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\CuratorNotifier;
 use App\Services\Payments\ClaimTrustGate;
+use App\Support\CoursePurchaseGate;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -141,6 +142,7 @@ final class GasunsPayClaimController extends Controller
     {
         abort_unless((bool) config('services.gasuns_pay.enabled'), 404);
         abort_unless($tariff->is_active, 404, 'Тариф недоступен для покупки.');
+        CoursePurchaseGate::abortUnlessTariff($tariff);
     }
 
     /**

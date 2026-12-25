@@ -119,6 +119,10 @@ final class HindiAttachmentTextExtractor
         if ($path === '' || str_contains($path, '..')) {
             return '';
         }
+        // Student homework and lecture transcripts are not lesson handouts.
+        if (str_starts_with($path, 'homework/') || str_starts_with($path, 'transcripts/')) {
+            return '';
+        }
 
         return $path;
     }

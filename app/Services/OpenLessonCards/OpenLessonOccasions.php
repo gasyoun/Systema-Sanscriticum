@@ -22,7 +22,40 @@ class OpenLessonOccasions
     {
         return Schedule::query()
             ->where('bot_card_enabled', true)
+            ->where(function (Builder $open): void {
+                // Архивный курс пропадает из кабинета и витрин. Карточка бота
+                // не должна продолжать раздавать его Zoom.
+                $open->whereHas('course', fn (Builder $course) => $course->where('is_active', true))
+                    ->orWhere(function (Builder $unscoped): void {
+                        $unscoped->whereNull('course_id')
+                            ->where(function (Builder $group): void {
+                                $group->whereNull('group_id')
+                                    ->orWhereDoesntHave('group.courses')
+                                    ->orWhereHas('group.courses', fn (Builder $course) => $course->where('is_active', true));
+                            });
+                    });
+            })
             ->with(['course.teacher', 'course.teachers', 'group']);
+    }
+
+    public function courseOpen(Schedule $schedule): bool
+    {
+        if ($schedule->course_id !== null) {
+            $schedule->loadMissing('course');
+
+            return (bool) $schedule->course?->is_active;
+        }
+
+        if ($schedule->group_id === null) {
+            return true;
+        }
+
+        $schedule->loadMissing('group');
+        if ($schedule->group === null || ! $schedule->group->courses()->exists()) {
+            return true;
+        }
+
+        return $schedule->group->courses()->where('courses.is_active', true)->exists();
     }
 
     /** @return Collection<int, Schedule> */
