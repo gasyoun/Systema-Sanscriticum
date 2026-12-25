@@ -59,7 +59,7 @@ class SocialAuthController extends Controller
             );
         }
 
-        Auth::login($user, remember: true);
+        Auth::login($user, remember: $user->allowsRememberLogin());
 
         return redirect()->intended(route('student.dashboard'));
     }

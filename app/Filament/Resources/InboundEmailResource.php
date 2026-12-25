@@ -8,6 +8,7 @@ use App\Filament\Resources\InboundEmailResource\Pages;
 use App\Models\InboundEmail;
 use App\Models\User;
 use App\Services\Support\InboundEmailIngester;
+use App\Support\RoleGate;
 use Filament\Forms;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Infolist;
@@ -34,7 +35,7 @@ class InboundEmailResource extends Resource
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->isTeacher() !== true;
+        return RoleGate::supportStaff();
     }
 
     public static function canCreate(): bool

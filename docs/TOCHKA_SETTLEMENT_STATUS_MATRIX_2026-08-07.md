@@ -28,6 +28,7 @@ Bank `status` is compared after `mb_strtolower(trim(...))`. Case variants (`APPR
 | `authorized`, `AUTHORIZED` | **hold** | stays `pending` | **no** | `hold_not_captured` | 200 | Two-stage card hold only. Wait for later `APPROVED`/capture. Never treat as paid (#1103 / H2085). |
 | `processing`, `PENDING`, other unknown non-fail | **intermediate** | stays `pending` | **no** | `applied` (no-op on status) | 200 | Not hold, not settled. No access. Decision string is historical no-op; status unchanged. |
 | `rejected`, `canceled`, `cancelled`, `failed` | **failure** | `failed` | **no** | `applied` | 200 | Bank refused / cancelled the operation. |
+| failure + payment already `paid`/`success` | **rejected** | stays paid | **yes** (unchanged) | `rejected_paid_reversal` | 200 | A later failure status does not reverse a settled order. Refunds stay a manual operator action. |
 | purpose without `Заказ №{id}` | **unmatched** | unchanged | **no** | `unmatched` | 200 | Soft 200 intentional (Tochka retries forever on non-2xx). |
 | settled + course has **no** groups | **settled fail-closed** | stays `pending` | **no** | *(no row — txn rolls back)* | **500** | Operator repair groups → retry same delivery succeeds. |
 | settled + guard ON + amount mismatch | **rejected** | stays `pending` | **no** | `rejected_amount_mismatch` | 200 | Only when `tochka_webhook_guard` is ON. |

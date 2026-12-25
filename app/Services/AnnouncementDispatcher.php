@@ -56,16 +56,26 @@ class AnnouncementDispatcher
         $announcement->forceFill(['dispatched_at' => now()])->save();
     }
 
-    /** Аудитория: все пользователи, либо только состоящие в целевых группах. */
+    /** Аудитория совпадает с кабинетом: курсы формы — это курсы, не группы. */
     private function recipients(Announcement $announcement)
     {
-        if (empty($announcement->target_courses)) {
+        $groupIds = $announcement->audienceGroupIds();
+        $courseIds = $announcement->audienceCourseIds();
+
+        if ($groupIds === [] && $courseIds === []) {
             return User::all();
         }
 
-        return User::whereHas('groups', function ($query) use ($announcement) {
-            $query->whereIn('groups.id', $announcement->target_courses);
-        })->get();
+        return User::query()
+            ->when($groupIds !== [], fn ($query) => $query->whereHas(
+                'groups',
+                fn ($groups) => $groups->whereIn('groups.id', $groupIds),
+            ))
+            ->when($courseIds !== [], fn ($query) => $query->whereHas(
+                'groups.courses',
+                fn ($courses) => $courses->whereIn('courses.id', $courseIds),
+            ))
+            ->get();
     }
 
     /** Текст с заголовком и кнопкой (SendMessengerAlerts сам приведёт HTML к TG/VK). */

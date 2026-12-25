@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\AttributionService;
 use App\Services\Consent\ConsentRecorder;
 use App\Services\Crm\TrialBookingService;
+use App\Services\Membership\PrivateArchiveEligibility;
 use App\Services\Payments\TochkaPaymentService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +31,16 @@ final class TrialController extends Controller
 {
     public function create(StoreTrialRequest $request, Course $course, TochkaPaymentService $tochka): RedirectResponse
     {
+        // Пробное продаётся с той же страницы курса, что и бронь. Скрытый курс
+        // и закрытый архив витрина не показывает — прямой POST тоже закрыт.
+        abort_unless($course->is_visible, 404, 'Курс не найден');
+        abort_if(
+            (bool) config('features.membership_private_archives', false)
+            && in_array($course->slug, PrivateArchiveEligibility::privateOfferSlugs(), true),
+            404,
+            'Курс не найден'
+        );
+
         $amount = (float) $course->trial_price;
 
         // Пробное доступно, только если задана цена И выбрано живое занятие расписания

@@ -237,6 +237,31 @@ class GiftCertificateTest extends TestCase
     }
 
     /** @test */
+    public function guest_activation_post_redirects_to_login_without_redeeming(): void
+    {
+        $buyer = User::factory()->create();
+        $tariff = $this->tariffWithGroup();
+
+        config(['features.gift_certificates' => true]);
+        $payment = $this->paidGiftPayment($tariff, $buyer);
+
+        $code = null;
+        Mail::assertQueued(GiftCertificateIssuedMail::class, function (GiftCertificateIssuedMail $mail) use (&$code): bool {
+            $code = $mail->activationCode;
+
+            return true;
+        });
+
+        $this->post(route('gift.activate.attempt'), ['code' => $code])
+            ->assertRedirect(route('login'));
+
+        $certificate = GiftCertificate::query()->where('payment_id', $payment->id)->firstOrFail();
+        $this->assertSame(GiftCertificate::STATUS_ACTIVE, $certificate->status);
+        $this->assertNull($certificate->activated_by_user_id);
+        $this->assertGuest();
+    }
+
+    /** @test */
     public function flag_off_gift_routes_are_404(): void
     {
         config(['features.gift_certificates' => false]);

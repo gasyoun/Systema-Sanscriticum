@@ -45,7 +45,7 @@ class LessonFilesOnLibraryWidgetReadTest extends TestCase
         });
 
         Filament::setCurrentPanel(Filament::getPanel('admin'));
-        $this->actingAs(User::factory()->create(['role' => Roles::MANAGER]));
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
         Livewire::withoutLazyLoading()->test(LessonFilesOnLibraryWidget::class)
             ->assertSuccessful()
             ->assertSee('Fixture course files')

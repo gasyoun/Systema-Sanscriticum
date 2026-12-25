@@ -27,8 +27,17 @@ class LectureProcessingWidget extends Widget
     /** Был ли черновик в обработке на прошлом поле — чтобы поймать момент завершения. */
     public bool $wasProcessing = false;
 
+    public static function canView(): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && ($user->isAdminLike() || (bool) $user->is_lecture_editor);
+    }
+
     public function mount(): void
     {
+        abort_unless(static::canView(), 403);
+
         // Берём advisory-лок сразу при открытии — чтобы другие редакторы увидели
         // «редактирует X» не дожидаясь первого поллинга.
         $this->heartbeat();

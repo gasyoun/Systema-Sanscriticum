@@ -7,6 +7,7 @@ use App\Models\SupportQuestionClassification;
 use App\Models\SupportQuestionWeeklySnapshot;
 use App\Services\SupportQuestions\QuestionMessageClassifier;
 use App\Services\SupportQuestions\WeeklyQuestionAnalytics;
+use App\Support\RoleGate;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
 use Illuminate\Support\Collection;
@@ -42,7 +43,7 @@ class SupportQuestionsWeekly extends Page
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->isTeacher() !== true;
+        return RoleGate::supportStaff();
     }
 
     /** @return Collection<int, SupportQuestionWeeklySnapshot> */

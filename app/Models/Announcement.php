@@ -42,4 +42,59 @@ class Announcement extends Model
         'send_to_telegram' => 'boolean',
         'send_to_vk' => 'boolean',
     ];
+
+    /**
+     * Кабинет и рассылка смотрят одну аудиторию. Пустые оба списка — всем.
+     * target_courses хранит id курсов из формы, а не id групп.
+     */
+    public function isVisibleTo(User $user): bool
+    {
+        $groupIds = $this->intIds($this->target_groups);
+        $courseIds = $this->intIds($this->target_courses);
+
+        if ($groupIds === [] && $courseIds === []) {
+            return true;
+        }
+
+        if ($groupIds !== [] && ! $user->groups()->whereIn('groups.id', $groupIds)->exists()) {
+            return false;
+        }
+
+        if ($courseIds !== [] && ! $user->groups()->whereHas(
+            'courses',
+            fn ($query) => $query->whereIn('courses.id', $courseIds),
+        )->exists()) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function audienceGroupIds(): array
+    {
+        return $this->intIds($this->target_groups);
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function audienceCourseIds(): array
+    {
+        return $this->intIds($this->target_courses);
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function intIds(mixed $value): array
+    {
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_map('intval', $value)));
+    }
 }

@@ -8,6 +8,7 @@ use App\Models\SupportAiReplyEvent;
 use App\Models\SupportDailyRollup;
 use App\Models\TelegramSupportMessage;
 use App\Services\TelegramSupport\SupportDashboardPacketBuilder;
+use App\Support\RoleGate;
 use App\Support\UnifiedMessage;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
@@ -61,7 +62,7 @@ class TelegramSupportAnalytics extends Page
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->isTeacher() !== true;
+        return RoleGate::supportStaff();
     }
 
     public function updatedSelectedDate(): void

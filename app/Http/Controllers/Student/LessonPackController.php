@@ -48,6 +48,7 @@ class LessonPackController extends Controller
         }
 
         $course = Course::resolveBySlugOrFail($slug);
+        abort_unless($course->is_active, 404);
         $lesson = Lesson::query()
             ->where('course_id', $course->id)
             ->findOrFail($lessonId);

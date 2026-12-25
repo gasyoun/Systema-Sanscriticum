@@ -542,6 +542,16 @@ class User extends Authenticatable implements FilamentUser, HasAvatar
     }
 
     /**
+     * H1949: is_admin accounts never get a long-lived remember cookie.
+     * Filament shares the web guard, and a recaller would re-auth the panel
+     * user after the short session expires.
+     */
+    public function allowsRememberLogin(): bool
+    {
+        return ! (bool) $this->is_admin;
+    }
+
+    /**
      * H6352-r5: обязателен ли второму фактору этот пользователь — по роли;
      * выключатель контура (config security.two_factor_enforced) проверяет
      * middleware, не модель.

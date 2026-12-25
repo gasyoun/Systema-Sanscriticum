@@ -7,6 +7,8 @@ namespace Tests\Feature;
 use App\Filament\Widgets\CourseEarningsChart;
 use App\Filament\Widgets\DebtorsTotalWidget;
 use App\Filament\Widgets\StudentStatsOverview;
+use App\Filament\Widgets\TeacherSalariesTotalWidget;
+use App\Filament\Widgets\UpcomingPromisesWidget;
 use App\Models\User;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -64,5 +66,37 @@ class DashboardWidgetRoleGateTest extends TestCase
 
         $this->actingAs($this->user(null));
         $this->assertFalse(DebtorsTotalWidget::canView());
+    }
+
+    /** @test */
+    public function upcoming_promises_widget_matches_debtors_page_gate(): void
+    {
+        $this->actingAs($this->user(Roles::SUPER_ADMIN));
+        $this->assertTrue(UpcomingPromisesWidget::canView());
+
+        $this->actingAs($this->user(Roles::MANAGER));
+        $this->assertTrue(UpcomingPromisesWidget::canView());
+
+        $this->actingAs($this->user(Roles::ACCOUNTANT));
+        $this->assertFalse(UpcomingPromisesWidget::canView());
+
+        $this->actingAs($this->user(Roles::TEACHER));
+        $this->assertFalse(UpcomingPromisesWidget::canView());
+    }
+
+    /** @test */
+    public function salary_header_widget_matches_salary_page_gate(): void
+    {
+        $this->actingAs($this->user(Roles::SUPER_ADMIN));
+        $this->assertTrue(TeacherSalariesTotalWidget::canView());
+
+        $this->actingAs($this->user(Roles::ACCOUNTANT));
+        $this->assertTrue(TeacherSalariesTotalWidget::canView());
+
+        $this->actingAs($this->user(Roles::MANAGER));
+        $this->assertFalse(TeacherSalariesTotalWidget::canView());
+
+        $this->actingAs($this->user(Roles::ADMIN));
+        $this->assertFalse(TeacherSalariesTotalWidget::canView());
     }
 }

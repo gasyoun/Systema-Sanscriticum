@@ -9,6 +9,7 @@ use App\Http\Controllers\StudentController;
 use App\Models\Course;
 use App\Models\LessonAccessGrant;
 use App\Services\Access\StaffArchiveAccess;
+use App\Services\Membership\BuhlerMembersOnlyLessons;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\RecordingAccessPolicy;
 use Illuminate\Http\JsonResponse;
@@ -76,7 +77,10 @@ class CabinetController extends Controller
         if (! $clubCovers) {
             $lessonsQuery->forUserGroups($user);
         }
-        $lessons = $lessonsQuery->orderBy('sort_order')->orderBy('created_at')->get();
+        $lessons = app(BuhlerMembersOnlyLessons::class)->filter(
+            $lessonsQuery->orderBy('sort_order')->orderBy('created_at')->get(),
+            $user,
+        );
 
         // H4396: единый доступ-лист (StudentController::getUserUnlockedTariffs)
         // вместо локальной копии запроса — expiry-предикат conditional-ключей
