@@ -87,7 +87,19 @@ class CourseQuizResource extends Resource
         return $form->schema([
             Forms\Components\Select::make('course_id')
                 ->label('Курс')
-                ->relationship('course', 'title')
+                ->relationship(
+                    name: 'course',
+                    titleAttribute: 'title',
+                    modifyQueryUsing: function (Builder $query): void {
+                        $user = auth()->user();
+                        if ($user && $user->isTeacher()) {
+                            $query->forTeacher($user->teacher_id);
+                        }
+                    },
+                )
+                // Список курсов сужен, но POST может передать чужой course_id
+                // и перенести квиз на курс, который преподаватель не ведёт.
+                ->rule(fn () => Course::teacherCourseValidationRule())
                 ->searchable()
                 ->preload()
                 ->required()
