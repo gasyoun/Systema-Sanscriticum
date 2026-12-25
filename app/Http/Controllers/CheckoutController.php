@@ -148,6 +148,8 @@ class CheckoutController extends Controller
     // Применить промокод (поддерживает AJAX: возвращает JSON c пересчитанным состоянием)
     public function applyPromo(Request $request, Tariff $tariff, PranaService $prana)
     {
+        abort_unless($tariff->is_active, 404, 'Тариф недоступен для покупки.');
+
         $request->validate(['code' => 'required|string']);
 
         $code = $this->normalizeCode($request->code);
@@ -239,6 +241,8 @@ class CheckoutController extends Controller
     // Снять промокод
     public function removePromo(Request $request, Tariff $tariff, PranaService $prana)
     {
+        abort_unless($tariff->is_active, 404, 'Тариф недоступен для покупки.');
+
         session()->forget('promo_code');
 
         if ($request->expectsJson() || $request->ajax()) {
