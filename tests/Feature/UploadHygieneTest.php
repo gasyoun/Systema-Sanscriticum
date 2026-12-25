@@ -225,6 +225,7 @@ class UploadHygieneTest extends TestCase
     public function the_user_csv_import_reads_and_cleans_up_on_the_private_disk(): void
     {
         $group = Group::create(['name' => 'H3310 group']);
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_admin' => true]));
 
         Storage::disk('local')->put('imports/hygiene.csv', implode("\n", [
             'Name,Email',
