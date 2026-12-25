@@ -1,6 +1,6 @@
 # Trust-Boundary Contract Matrix — anonymous input, capability tokens, destructive lifecycle
 
-_Created: 18-09-2026 · Last updated: 18-09-2026_
+_Created: 18-09-2026 · Last updated: 24-12-2026_
 
 _Provenance: H5093 · failure classes evidenced by H5046 security-audit run-1 and remediated in [PR #2670](https://github.com/gasyoun/Systema-Sanscriticum/pull/2670) (csv-export-formula-injection), [PR #2672](https://github.com/gasyoun/Systema-Sanscriticum/pull/2672) (lead-duplicate-flash-magnet-token-disclosure), [PR #2675](https://github.com/gasyoun/Systema-Sanscriticum/pull/2675) (payment-hard-delete-skips-access-revocation)._
 _Shared assertions: [tests/Concerns/AssertsTrustBoundaries.php](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/tests/Concerns/AssertsTrustBoundaries.php) · representative regressions: [tests/Feature/Sandbox/H5093TrustBoundaryContractMatrixTest.php](https://github.com/gasyoun/Systema-Sanscriticum/blob/main/tests/Feature/Sandbox/H5093TrustBoundaryContractMatrixTest.php)_
@@ -29,7 +29,7 @@ Invariant (shared): **no export cell may serialize as a formula-shaped value** (
 | `SurveyPageController::exportCsv()` (`GET /admin/surveys/{slug}/export`) | anonymous survey answers | CSV download (`;`, BOM) | staff | `H5086CsvExportFormulaNeutralizedTest` (writer wired via same `FormulaGuard::row`) | GUARDED |
 | `Filament\Pages\AttendanceDashboard::exportCsv()` | self-chosen student names | CSV download | staff (Filament panel) | `H5086CsvExportFormulaNeutralizedTest` (writer wired via `FormulaGuard::row`) | GUARDED |
 | `CourseStreamComparisonExport::studentMatrix()` | self-chosen student names | xlsx (PhpSpreadsheet) | staff | `H5086CsvExportFormulaNeutralizedTest::xlsx_stream_comparison_neutralizes_guest_student_names` | GUARDED |
-| `SurveyAudienceCommand` (`survey:audience`) | lead/user names + contacts (user-controlled) | CLI-written CSV (`;`, BOM) in `storage/app/survey-audience/` | staff console | **none — GAP**: writer has no `FormulaGuard`; opened by staff in Excel ⇒ same evaluation risk as #2670, one staff step removed | **OPEN — residual @DO filed 18-09-2026; needs its own remediation unit** |
+| `SurveyAudienceCommand` (`survey:audience`) | lead/user names + contacts (user-controlled) | CLI-written CSV (`;`, BOM) in `storage/app/survey-audience/` | staff console | `SurveyAudienceFormulaGuardTest` (writer wired via `FormulaGuard::row`) | GUARDED |
 | `BuildCanonicalCsv` (`storage/app/imports/*`) | staff-imported CSV file | canonical CSV beside source | staff console (no anonymous source) | none — guard recommended when command surfaces beyond CLI | N/A (staff-only source; residual note) |
 | `MoneySli\MoneySliAlerter` TSV | internal money rows (admin-set titles) | TSV alert attachment | system/alerting | none — no guest-controlled field identified | N/A (internal source) |
 
