@@ -64,14 +64,14 @@
                 <li>Расширенные инструменты и ИИ-ответы</li>
             </ul>
             <div class="mt-auto">
-                @if($clubTariff && $clubTariff->is_active)
+                @if($clubTariff && $clubTariff->is_active && $clubSalesEnabled)
                     <a href="{{ route('checkout.show', $clubTariff) }}"
                        class="flex items-center justify-center w-full px-4 py-3 bg-white border border-black/10 text-[#101010] text-sm font-bold rounded-xl hover:border-black/30 transition">
                         Оформить «{{ $labels['club'] }}»
                     </a>
                 @else
                     <span class="flex items-center justify-center w-full px-4 py-3 bg-gray-100 text-gray-400 text-sm font-bold rounded-xl">
-                        Скоро в продаже
+                        {{ $clubSalesEnabled ? 'Скоро в продаже' : 'Продажа временно приостановлена' }}
                     </span>
                 @endif
             </div>

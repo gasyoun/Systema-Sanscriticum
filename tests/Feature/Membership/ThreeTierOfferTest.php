@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\ClubMembershipService;
 use App\Services\Membership\ThreeTierOffer;
+use Illuminate\Support\Facades\Http;
 
 /**
  * H8790 — утверждённое трёхплановое предложение (Чандала / Шикша / Арий).
@@ -304,6 +305,47 @@ final class ThreeTierOfferTest extends MembershipTestCase
             ->assertSee('Арий')
             ->assertSee(route('checkout.show', $clubMonthly), false)
             ->assertSee(route('checkout.show', $topMonthly), false);
+    }
+
+    public function test_upgrade_cta_respects_the_three_tier_sales_pause(): void
+    {
+        Http::preventStrayRequests();
+        $this->enableOffer();
+        $monthly = $this->clubTariff(1, MembershipTier::Club);
+        $url = route('checkout.show', $monthly);
+        $this->actingAs(User::factory()->create());
+
+        config()->set('features.membership_three_tier_sales', false);
+        $this->get(route('membership.landing'))->assertOk()->assertDontSee($url, false);
+        $this->get(route('membership.upgrade'))
+            ->assertOk()
+            ->assertDontSee($url, false)
+            ->assertSeeText('Продажа временно приостановлена')
+            ->assertSeeText('Все уровни и сравнение')
+            ->assertSee(route('membership.landing'), false);
+
+        config()->set('features.membership_three_tier_sales', true);
+        $this->get(route('membership.landing'))->assertOk()->assertSee($url, false);
+        $this->get(route('membership.upgrade'))->assertOk()->assertSee($url, false);
+
+        $monthly->update(['is_active' => false]);
+        $this->get(route('membership.upgrade'))
+            ->assertOk()
+            ->assertDontSee($url, false)
+            ->assertSeeText('Скоро в продаже');
+
+        $monthly->delete();
+        $this->get(route('membership.upgrade'))->assertOk()->assertSeeText('Скоро в продаже');
+
+        // Pausing the three-tier offer must not disable checkout links in the legacy offer.
+        $monthly = $this->clubTariff(1, MembershipTier::Club);
+        config([
+            'features.membership_three_tier_offer' => false,
+            'features.membership_three_tier_sales' => false,
+        ]);
+        $this->get(route('membership.upgrade'))
+            ->assertOk()
+            ->assertSee(route('checkout.show', $monthly), false);
     }
 
     public function test_upgrade_page_and_cabinet_use_approved_names_when_offer_is_on(): void
