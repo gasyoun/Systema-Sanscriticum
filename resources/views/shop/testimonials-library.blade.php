@@ -32,6 +32,7 @@
         color: #312e81;
     }
     .glx-mode[aria-pressed="true"] { background: #312e81; color: #fff; }
+    .glx-mode[aria-disabled="true"] { cursor: not-allowed; }
     .glx-mode:focus { outline: 2px solid #111827; outline-offset: 3px; }
 
     .glx-stage {
@@ -118,7 +119,9 @@
 <script>
     (function () {
         const stage = document.getElementById('glx-stage');
-        if (!stage || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (!stage) return;
+        const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+        if (motionPreference.matches) return;
         const source = stage.querySelector('[data-glx-source]');
         const box = stage.querySelector('.glx-columns');
         const items = Array.from(source.children);
@@ -189,6 +192,7 @@
         const controls = stage.parentElement.querySelector('[data-glx-controls]');
         const toggle = controls.querySelector('button');
         toggle.addEventListener('click', function () {
+            if (motionPreference.matches) return;
             const staticView = !stage.classList.toggle('glx-live');
             toggle.setAttribute('aria-pressed', String(staticView));
             if (!staticView) {
@@ -197,6 +201,15 @@
             }
         });
         controls.hidden = false;
+
+        // Не сбрасываем фокус и не возобновляем движение без явного выбора.
+        motionPreference.addEventListener?.('change', function () {
+            toggle.setAttribute('aria-disabled', String(motionPreference.matches));
+            if (motionPreference.matches) {
+                stage.classList.remove('glx-live');
+                toggle.setAttribute('aria-pressed', 'true');
+            }
+        });
 
         // Шрифт Inter приходит позже — высоты меняются, пересчитываем скорость без нового старта.
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {

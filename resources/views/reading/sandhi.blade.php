@@ -24,7 +24,7 @@
             <b class="text-gray-200">{{ number_format($stats['events'], 0, ',', ' ') }}</b> стыкам слов в
             <b class="text-gray-200">{{ $stats['texts'] }}</b> текстах (от «Хитопадеши» до «Махабхараты» и шастр).
         </p>
-        <p class="mt-3 text-gray-500 text-xs max-w-2xl mx-auto">
+        <p class="mt-3 text-gray-400 text-xs max-w-2xl mx-auto">
             Выучите первые <b class="text-brand">{{ $stats['rules_for_50_pct'] }}</b> правил — и узнаете половину всех стыков;
             <b class="text-brand">{{ $stats['rules_for_80_pct'] }}</b> правил — 80%;
             <b class="text-brand">{{ $stats['rules_for_90_pct'] }}</b> — 90%.
@@ -52,7 +52,7 @@
             </h2>
             <div class="overflow-x-auto">
                 <table aria-labelledby="sandhi-frequency-{{ $band['cutoff'] }}" class="w-full text-sm text-left text-gray-300">
-                    <thead class="text-xs text-gray-500 border-b border-gray-700">
+                    <thead class="text-xs text-gray-400 border-b border-gray-700">
                         <tr>
                             <th class="py-2 pr-3">№</th>
                             <th class="py-2 pr-3">Правило</th>
@@ -65,15 +65,15 @@
                     <tbody>
                         @foreach($band['rules'] as $rule)
                             <tr class="border-b border-gray-800 align-top">
-                                <td class="py-2 pr-3 text-gray-500">{{ $rule['rank'] }}</td>
+                                <td class="py-2 pr-3 text-gray-400">{{ $rule['rank'] }}</td>
                                 <td class="py-2 pr-3 font-semibold text-gray-100 whitespace-nowrap">{{ $rule['rule'] }}</td>
                                 <td class="py-2 pr-3 text-xs text-gray-400">{{ $rule['category'] }}</td>
                                 <td class="py-2 pr-3 text-right" title="{{ number_format($rule['count'], 0, ',', ' ') }} раз, в {{ $rule['n_texts'] }} текстах из {{ $stats['texts'] }}">{{ $rule['pct'] }}%</td>
-                                <td class="py-2 pr-3 text-right text-gray-500">{{ $rule['cum_pct'] }}%</td>
+                                <td class="py-2 pr-3 text-right text-gray-400">{{ $rule['cum_pct'] }}%</td>
                                 <td class="py-2 pr-3 text-xs">
                                     @if($rule['example'])
                                         <span class="text-brand">{{ $rule['example']['split'] }}</span>
-                                        <span class="block text-gray-500 italic">{{ $rule['example']['sentence'] }}</span>
+                                        <span class="block text-gray-400 italic">{{ $rule['example']['sentence'] }}</span>
                                     @endif
                                 </td>
                             </tr>
@@ -87,13 +87,13 @@
     @php($curriculum = $layer['curriculum'])
     <section class="mb-12">
         <h2 class="text-lg font-bold text-gray-200 mb-1" id="curriculum">Порядок изучения (учебная программа)</h2>
-        <p class="text-xs text-gray-500 max-w-2xl mb-1">
+        <p class="text-xs text-gray-400 max-w-2xl mb-1">
             Те же {{ $stats['rules_baked'] }} правил, но в педагогическом порядке — из учебной программы kosha
             «<a class="underline" href="{{ $sourceUrl($curriculum['source']) }}">{{ $curriculum['source']['dataset'] }}</a>»:
             приоритет = частота × класс × универсальность среды (решение MG 14-07-2026).
             Порядок по частоте выше не отменяется — это второй взгляд на тот же список.
         </p>
-        <p class="text-xs text-gray-500 max-w-2xl mb-4">
+        <p class="text-xs text-gray-400 max-w-2xl mb-4">
             Покрытие остаётся частотным: доли и нарастающий итог — доля стыков в тех же
             {{ number_format($stats['events'], 0, ',', ' ') }} стыках корпуса, а не «процент программы».
         </p>
@@ -102,14 +102,14 @@
             @php($prWord = $pr % 10 == 1 && $pr % 100 != 11 ? 'правило' : (in_array($pr % 10, [2, 3, 4]) && ($pr % 100 < 10 || $pr % 100 >= 20) ? 'правила' : 'правил'))
             <h3 id="sandhi-curriculum-{{ $group['lesson'] ?? 'tail' }}" class="text-sm font-semibold text-gray-300 mt-6 mb-2">
                 @if($group['lesson'] !== null)
-                    Урок {{ $group['lesson'] }} <span class="text-gray-500 font-normal">({{ $pr }} {{ $prWord }})</span>
+                    Урок {{ $group['lesson'] }} <span class="text-gray-400 font-normal">({{ $pr }} {{ $prWord }})</span>
                 @else
-                    Дальше — вне уроков <span class="text-gray-500 font-normal">({{ $pr }} {{ $prWord }} из хвоста программы: редкие для чтения, но нужны для 90% покрытия)</span>
+                    Дальше — вне уроков <span class="text-gray-400 font-normal">({{ $pr }} {{ $prWord }} из хвоста программы: редкие для чтения, но нужны для 90% покрытия)</span>
                 @endif
             </h3>
             <div class="overflow-x-auto">
                 <table aria-labelledby="sandhi-curriculum-{{ $group['lesson'] ?? 'tail' }}" class="w-full text-sm text-left text-gray-300">
-                    <thead class="text-xs text-gray-500 border-b border-gray-700">
+                    <thead class="text-xs text-gray-400 border-b border-gray-700">
                         <tr>
                             <th class="py-2 pr-3">№ в программе</th>
                             <th class="py-2 pr-3">Правило</th>
@@ -122,15 +122,15 @@
                     <tbody>
                         @foreach($group['rules'] as $rule)
                             <tr class="border-b border-gray-800 align-top">
-                                <td class="py-2 pr-3 text-gray-500">{{ $rule['curriculum_rank'] }}</td>
+                                <td class="py-2 pr-3 text-gray-400">{{ $rule['curriculum_rank'] }}</td>
                                 <td class="py-2 pr-3 font-semibold text-gray-100 whitespace-nowrap">{{ $rule['rule'] }}</td>
                                 <td class="py-2 pr-3 text-xs text-gray-400">{{ $rule['category'] }}</td>
                                 <td class="py-2 pr-3 text-right">{{ $rule['pct'] }}%</td>
-                                <td class="py-2 pr-3 text-right text-gray-500">{{ $rule['rank'] }}</td>
+                                <td class="py-2 pr-3 text-right text-gray-400">{{ $rule['rank'] }}</td>
                                 <td class="py-2 pr-3 text-xs">
                                     @if($rule['example'])
                                         <span class="text-brand">{{ $rule['example']['split'] }}</span>
-                                        <span class="block text-gray-500 italic">{{ $rule['example']['sentence'] }}</span>
+                                        <span class="block text-gray-400 italic">{{ $rule['example']['sentence'] }}</span>
                                     @endif
                                 </td>
                             </tr>
@@ -141,7 +141,7 @@
         @endforeach
     </section>
 
-    <footer class="mt-10 text-xs text-gray-500 max-w-2xl mx-auto text-center">
+    <footer class="mt-10 text-xs text-gray-400 max-w-2xl mx-auto text-center">
         Данные: kosha, набор
         «<a class="underline" href="{{ $sourceUrl($layer['source']) }}">{{ $layer['source']['dataset'] }}</a>»
         ({{ $layer['source']['license'] }}), срез

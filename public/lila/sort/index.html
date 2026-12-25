@@ -74,11 +74,22 @@
 <script>
 (function () {
   var locale = window.SgxLocale;
-  if (!locale || locale.get() !== "en") return;
-  document.documentElement.lang = "en";
-  document.querySelectorAll("[data-en]").forEach(function (item) {
-    item.textContent = item.dataset.en;
+  if (!locale) return;
+
+  var labels = Array.from(document.querySelectorAll("[data-en]"), function (node) {
+    return { node: node, russian: node.textContent };
   });
+  function applyLocale() {
+    var lang = locale.get();
+    if (document.documentElement.lang === lang) return;
+    document.documentElement.lang = lang;
+    labels.forEach(function (label) {
+      label.node.textContent = lang === "en" ? label.node.dataset.en : label.russian;
+    });
+  }
+
+  applyLocale();
+  window.addEventListener("storage", applyLocale);
 })();
 </script>
 </body>
