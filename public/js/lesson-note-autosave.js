@@ -281,7 +281,8 @@
             getText: function () { return textarea.value; },
             send: send,
             onStatus: render,
-            initialText: textarea.value,
+            // The browser may have restored an unsaved draft before attach().
+            initialText: typeof textarea.defaultValue === 'string' ? textarea.defaultValue : textarea.value,
             debounceMs: 1200,
         });
 

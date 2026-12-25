@@ -5,11 +5,11 @@ import { runInNewContext } from 'node:vm';
 
 const script = readFileSync(new URL('../../public/js/lesson-note-autosave.js', import.meta.url), 'utf8');
 
-function fixture(responses) {
+function fixture(responses, currentAtAttach = 'synthetic original', serverAtAttach = 'synthetic original') {
     const listeners = {};
     const window = { addEventListener(type, handler) { listeners[type] = handler; } };
     runInNewContext(script, { window, URLSearchParams });
-    const textarea = { value: 'synthetic original', addEventListener() {} };
+    const textarea = { defaultValue: serverAtAttach, value: currentAtAttach, addEventListener() {} };
     const form = { addEventListener() {} };
     const status = {};
     const retry = {
@@ -105,3 +105,19 @@ test('retry after false HTTP 200 success confirms the same note only after real 
     assert.equal(f.retry.hidden, true);
     assert.deepEqual(f.calls, ['synthetic edited note', 'synthetic edited note']);
 });
+
+for (const [label, original] of [['previous note', 'synthetic original'], ['empty note', '']]) {
+    test('restored text is dirty until the server confirms the save: ' + label, async () => {
+        const f = fixture([{ status: 200, data: { saved: true } }], 'synthetic edited note', original);
+        assert.equal(f.engine.isDirty(), true);
+        assert.equal(f.navigationGuard(), true);
+        assert.match(f.status.textContent, /несохранённые изменения/);
+        assert.deepEqual(f.calls, []);
+
+        await f.engine.save();
+
+        assert.deepEqual(f.calls, ['synthetic edited note']);
+        assert.equal(f.engine.isDirty(), false);
+        assert.equal(f.navigationGuard(), false);
+    });
+}
