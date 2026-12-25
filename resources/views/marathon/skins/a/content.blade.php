@@ -75,7 +75,7 @@
             </ol>
         </div>
 
-        @if ($paidSupportAvailable && session('marathon_track') === 'paid' && ! session('marathon_paid'))
+        @if ($paidSupportAvailable && session('marathon_track') === 'paid' && ! session('marathon_paid') && filled(session('marathon_contact')))
             <div class="mb-8 p-6 bg-[#111622] border border-[#E85C24]/30 rounded-2xl">
                 <p class="font-extrabold text-[#F1F5F9] mb-1">Шаг 2 из 2 — оплата трека «с проверкой»</p>
                 <p class="text-sm text-slate-300 mb-4">
