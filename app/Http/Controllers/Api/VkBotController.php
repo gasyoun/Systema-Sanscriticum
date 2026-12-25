@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\ProcessVkBotMessage;
+use App\Models\MarketingSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -26,8 +27,13 @@ class VkBotController extends Controller
         // 1. ПОДТВЕРЖДЕНИЕ СЕРВЕРА ДЛЯ ВК
         if (($data['type'] ?? '') === 'confirmation') {
             // Принудительно отдаем как простой текст без HTML и JSON
-            return response((string) config('services.vk.confirm_code'), 200)
+            $response = response((string) config('services.vk.confirm_code'), 200)
                 ->header('Content-Type', 'text/plain');
+
+            $settings = MarketingSetting::query()->first() ?? MarketingSetting::query()->create([]);
+            $settings->update(['vk_bot_confirmation_completed_at' => now()]);
+
+            return $response;
         }
 
         // 2. НОВОЕ СООБЩЕНИЕ — валидируем, дедуплицируем, ставим в очередь.
