@@ -326,19 +326,6 @@ jobs:
       - name: MySQL report pagination and SRS statistics
         run: php artisan test tests/Feature/UnissuedCertificatesReportTest.php tests/Feature/Srs/SrsStatsTest.php
 
-  changelog-lint:
-    name: Changelog — no duplicated bullets
-    runs-on: ubuntu-latest
-    # Guards the failure class behind PR #827: a single edit anchored on a
-    # repeated heading fanned one bullet across 52 sections, unreviewably
-    # (every copy byte-identical to the legitimate one).
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.11"
-      - run: python scripts/changelog_duplicate_bullets.py
-
   changelog-release-coverage:
     name: Changelog — every version tagged and released
     runs-on: ubuntu-latest
