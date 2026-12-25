@@ -323,6 +323,10 @@ class CourseResource extends Resource
                                             }
                                         };
                                     })
+                                    // Цепочку программы ставит куратор: баннер кабинета
+                                    // печатает название предшественника, в том числе скрытого.
+                                    ->visible(fn (): bool => RoleGate::adminOnly())
+                                    ->dehydrated(fn (): bool => RoleGate::adminOnly())
                                     ->columnSpanFull(),
 
                                 Forms\Components\TextInput::make('continues_from_lesson')
@@ -332,6 +336,8 @@ class CourseResource extends Resource
                                     ->maxValue(999)
                                     ->nullable()
                                     ->helperText('Например 13 — «записи с 13-го занятия». Пусто — попробуем вывести из заголовка первого урока.')
+                                    ->visible(fn (): bool => RoleGate::adminOnly())
+                                    ->dehydrated(fn (): bool => RoleGate::adminOnly())
                                     ->columnSpanFull(),
                             ]),
                     ]),
@@ -708,6 +714,27 @@ class CourseResource extends Resource
             $data['trial_price'],
             $data['trial_schedule_id'],
             $data['guest_visit_enabled'],
+        );
+
+        return $data;
+    }
+
+    /**
+     * Учитель правит контент своего курса. Предшественника программы и номер
+     * первого занятия сохраняет только администратор.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function withoutAdminProgrammeFields(array $data): array
+    {
+        if (RoleGate::adminOnly()) {
+            return $data;
+        }
+
+        unset(
+            $data['predecessor_course_id'],
+            $data['continues_from_lesson'],
         );
 
         return $data;
