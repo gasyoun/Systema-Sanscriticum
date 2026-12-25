@@ -17,6 +17,7 @@ use App\Models\MarathonEnrollment;
 use App\Models\Payment;
 use App\Services\Design\CourseDesignArchiver;
 use App\Services\Materials\TranscriptArchiver;
+use App\Support\GatedStoredPath;
 use App\Support\RoleGate;
 use App\Support\Roles;
 use Illuminate\Support\Facades\Route;
@@ -211,7 +212,8 @@ Route::get('/admin/lessons/{lesson}/transcript', function (Lesson $lesson) {
 
     $path = (string) $lesson->transcript_file;
     // Абсолютный URL опубликованной лекции — не наш файл (как в GatedAssetController).
-    abort_if($path === '' || preg_match('#^https?://#i', $path) === 1 || str_starts_with($path, '/'), 404);
+    // Путь с `..` тоже не отдаём: иначе сохранённая строка читает файл вне каталога.
+    abort_if(! GatedStoredPath::isSafe($path), 404);
 
     foreach (['local', 'public'] as $disk) {
         if (Storage::disk($disk)->exists($path)) {
