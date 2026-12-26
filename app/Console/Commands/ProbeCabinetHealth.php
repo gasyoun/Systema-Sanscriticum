@@ -571,21 +571,36 @@ class ProbeCabinetHealth extends Command
 
         $lesson = null;
         $pinnedId = (int) config('cabinet_probe.lesson_rendered_probe_lesson_id', 0);
+        $usable = fn (Lesson $candidate): bool => $candidate->isReleasedTo($student)
+            && (bool) $candidate->course?->is_visible;
         if ($pinnedId > 0) {
             $lesson = Lesson::find($pinnedId);
             if ($lesson === null) {
                 return [['message' => 'lesson-rendered: пин CABINET_PROBE_LESSON_ID='.$pinnedId.' не найден', 'severity' => 'soft']];
             }
+            // Пин настроен человеком сознательно — если он не открывается
+            // smoke-студенту или курс скрыт (is_visible=0 даёт 404 через
+            // публичный резолвер, класс sandbox-курса 446), это конфиг-пробел,
+            // а не поломка кабинета: мягкая находка, не critical.
+            if (! $usable($lesson)) {
+                return [['message' => 'lesson-rendered: пин CABINET_PROBE_LESSON_ID='.$pinnedId.' не открывается smoke-студенту или курс скрыт (is_visible=0) — выбери другой урок', 'severity' => 'soft']];
+            }
         }
         if ($lesson === null) {
             $homeworkId = (int) config('cabinet_probe.homework_probe_lesson_id', 0);
             if ($homeworkId > 0) {
-                $lesson = Lesson::find($homeworkId);
+                $candidate = Lesson::find($homeworkId);
+                // homework-факстура живёт в скрытом sandbox-курсе (is_visible=0):
+                // через публичный student.lesson она 404, поэтому просто идём
+                // дальше по цепочке.
+                if ($candidate !== null && $usable($candidate)) {
+                    $lesson = $candidate;
+                }
             }
         }
         if ($lesson === null) {
             $free = Lesson::query()->free()->orderByDesc('id')->limit(10)->get();
-            $lesson = $free->first(fn (Lesson $candidate) => $candidate->isReleasedTo($student));
+            $lesson = $free->first($usable);
             if ($lesson === null) {
                 // Тихий skip как у homework-пробы: комментарий без warn и без
                 // coverage_partial. Coverage-частичность здесь ломала бы контракт
@@ -596,10 +611,6 @@ class ProbeCabinetHealth extends Command
 
                 return [];
             }
-        }
-
-        if (! $lesson->isReleasedTo($student)) {
-            return [['message' => 'lesson-rendered: probe-урок #'.$lesson->id.' не released smoke-студенту — пинь доступный урок в CABINET_PROBE_LESSON_ID', 'severity' => 'soft']];
         }
 
         try {
