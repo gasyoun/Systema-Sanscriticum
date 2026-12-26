@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\ActivityEvent;
 use App\Models\SrsCard;
+use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
 use App\Models\User;
 use App\Support\StartChteniyaSrsDeck;
@@ -85,11 +86,20 @@ final class StartChteniyaProgress
     /** Unique lemmas the student has collected into their private cohort deck. */
     public static function uniqueLemmaCountFor(User $user): int
     {
-        $deck = StartChteniyaSrsDeck::deckFor($user);
+        StartChteniyaSrsDeck::deckFor($user);
+        $deckIds = SrsDeck::query()
+            ->where('user_id', $user->id)
+            ->where(function ($query): void {
+                $query->where('slug', StartChteniyaSrsDeck::DECK_SLUG)
+                    ->orWhereIn('note_type_id', SrsNoteType::query()
+                        ->where('key', StartChteniyaSrsDeck::NOTE_TYPE_KEY)
+                        ->select('id'));
+            })
+            ->pluck('id');
 
         $field = 'fields->lemma_slp1';
         $cards = SrsCard::query()
-            ->where('deck_id', $deck->id)
+            ->whereIn('deck_id', $deckIds)
             ->whereNotNull($field)
             ->where($field, '<>', '');
 
