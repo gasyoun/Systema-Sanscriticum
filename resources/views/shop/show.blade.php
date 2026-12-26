@@ -1136,7 +1136,13 @@ document.addEventListener('DOMContentLoaded', function () {
                                     Курс идет в {{ count($cadenceStreams) }} {{ \App\Support\Plural::ru(count($cadenceStreams), 'потоке', 'потоках', 'потоках') }}:
                                     {{ implode('; ', $cadenceStreams) }}. Вы занимаетесь в одном из них.
                                 @else
-                                    {{ $cadence->progressLabel() }}@if($cadence->slotLabel()), они пройдут {{ $cadence->slotLabel() }}@endif.
+                                    @if($cadenceProgress)
+                                        {{ $cadenceProgress }}@if($cadenceSlot), они пройдут {{ $cadenceSlot }}@endif.
+                                    @elseif($cadenceSlot)
+                                        Занятия проходят {{ $cadenceSlot }}.
+                                    @else
+                                        Первое занятие уже началось.
+                                    @endif
                                 @endif
                                 Покупая весь курс, вы получаете и <span class="text-white font-semibold">записи всех прошедших занятий</span> —
                                 они открываются в личном кабинете сразу после оплаты@if($recordedLessons > 0), сейчас их {{ $recordedLessons }}@endif.
