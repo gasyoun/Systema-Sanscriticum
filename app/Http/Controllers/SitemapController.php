@@ -160,20 +160,37 @@ class SitemapController extends Controller
                 'priority' => '0.5',
             ];
 
+            $marathonAlias = config('marathon.landing_slug');
+            $marathonSlug = ltrim(route('marathon.show', [], false), '/');
+            $marathonAliasListed = false;
+            $marathonLiteralIndex = null;
+
             LandingPage::where('is_active', true)
                 ->where('is_listed', true)
                 ->select(['slug', 'updated_at'])
                 ->orderBy('updated_at', 'desc')
-                ->chunk(500, function ($pages) use (&$urls) {
+                ->chunk(500, function ($pages) use (&$urls, $marathonAlias, $marathonSlug, &$marathonAliasListed, &$marathonLiteralIndex) {
                     foreach ($pages as $page) {
+                        $isMarathonAlias = $page->slug === $marathonAlias;
                         $urls[] = [
-                            'loc' => url('/'.$page->slug),
+                            'loc' => $isMarathonAlias ? route('marathon.show') : url('/'.$page->slug),
                             'lastmod' => optional($page->updated_at)->format(DATE_ATOM),
                             'changefreq' => 'weekly',
                             'priority' => '0.8',
                         ];
+
+                        if ($isMarathonAlias) {
+                            $marathonAliasListed = true;
+                        } elseif ($page->slug === $marathonSlug) {
+                            $marathonLiteralIndex = array_key_last($urls);
+                        }
                     }
                 });
+
+            if ($marathonAliasListed && $marathonLiteralIndex !== null) {
+                // Preserve the listed alias entry and its metadata, not the shadowing literal row.
+                unset($urls[$marathonLiteralIndex]);
+            }
 
             PrivateArchiveEligibility::scopePublic(Course::where('is_visible', true))
                 ->withOwnCatalogCard()
