@@ -1,0 +1,157 @@
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		iifname "lo" accept
+		ip protocol icmp accept
+		ip6 nexthdr ipv6-icmp accept
+		iifname "tailscale0" accept
+		ip saddr 192.168.200.0/24 accept
+		tcp dport { 22, 80, 443 } accept
+		udp dport { 41641, 49483 } accept
+		counter packets 5 bytes 4740 drop
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+	}
+}
+table ip nat {
+	chain DOCKER {
+		iifname "docker0" counter packets 0 bytes 0 return
+		iifname "br-e2ec5bc8acd6" counter packets 0 bytes 0 return
+		iifname "br-9a7ca6724df4" counter packets 0 bytes 0 return
+		ip daddr 127.0.0.1 iifname != "br-9a7ca6724df4" tcp dport 8025 counter packets 0 bytes 0 dnat to 172.19.0.2:8000
+	}
+
+	chain POSTROUTING {
+		type nat hook postrouting priority srcnat; policy accept;
+		ip saddr 172.17.0.0/16 oifname != "docker0" counter packets 124 bytes 18482 masquerade
+		ip saddr 172.18.0.0/16 oifname != "br-e2ec5bc8acd6" counter packets 0 bytes 0 masquerade
+		ip saddr 172.19.0.0/16 oifname != "br-9a7ca6724df4" counter packets 3723 bytes 565896 masquerade
+		ip saddr 172.19.0.2 ip daddr 172.19.0.2 tcp dport 8000 counter packets 0 bytes 0 masquerade
+	}
+
+	chain PREROUTING {
+		type nat hook prerouting priority dstnat; policy accept;
+		counter packets 121986 bytes 9752825 jump sshuttle-12300
+		fib daddr type local counter packets 177584 bytes 10722899 jump DOCKER
+	}
+
+	chain OUTPUT {
+		type nat hook output priority dstnat; policy accept;
+		counter packets 263072 bytes 16812394 jump sshuttle-12300
+		ip daddr != 127.0.0.0/8 fib daddr type local counter packets 3843 bytes 584136 jump DOCKER
+	}
+
+	chain sshuttle-12300 {
+		ip daddr 127.0.0.1 ip protocol tcp counter packets 155127 bytes 9307484 return
+		ip daddr 185.76.151.0/24 ip protocol tcp counter packets 0 bytes 0 redirect to :12300
+		ip daddr 91.105.192.0/23 ip protocol tcp counter packets 0 bytes 0 redirect to :12300
+		ip daddr 149.154.160.0/20 ip protocol tcp counter packets 13113 bytes 786780 redirect to :12300
+		ip daddr 95.161.64.0/20 ip protocol tcp counter packets 0 bytes 0 redirect to :12300
+		ip daddr 91.108.0.0/16 ip protocol tcp counter packets 0 bytes 0 redirect to :12300
+		fib daddr type local counter packets 42864 bytes 2651415 return
+	}
+}
+table ip filter {
+	chain DOCKER {
+		ip daddr 172.19.0.2 iifname != "br-9a7ca6724df4" oifname "br-9a7ca6724df4" tcp dport 8000 counter packets 0 bytes 0 accept
+	}
+
+	chain DOCKER-ISOLATION-STAGE-1 {
+		ip saddr != 172.22.0.0/16 oifname "br-214ea8b8e42d" counter packets 0 bytes 0 drop
+		ip daddr != 172.22.0.0/16 iifname "br-214ea8b8e42d" counter packets 0 bytes 0 drop
+		ip saddr != 172.20.0.0/16 oifname "br-faaddaf8d788" counter packets 0 bytes 0 drop
+		ip daddr != 172.20.0.0/16 iifname "br-faaddaf8d788" counter packets 0 bytes 0 drop
+		iifname "docker0" oifname != "docker0" counter packets 4200 bytes 234825 jump DOCKER-ISOLATION-STAGE-2
+		iifname "br-e2ec5bc8acd6" oifname != "br-e2ec5bc8acd6" counter packets 0 bytes 0 jump DOCKER-ISOLATION-STAGE-2
+		iifname "br-9a7ca6724df4" oifname != "br-9a7ca6724df4" counter packets 0 bytes 0 jump DOCKER-ISOLATION-STAGE-2
+		counter packets 18768681 bytes 3383846790 return
+	}
+
+	chain DOCKER-ISOLATION-STAGE-2 {
+		oifname "docker0" counter packets 0 bytes 0 drop
+		oifname "br-e2ec5bc8acd6" counter packets 0 bytes 0 drop
+		oifname "br-9a7ca6724df4" counter packets 0 bytes 0 drop
+		counter packets 4200 bytes 234825 return
+	}
+
+	chain FORWARD {
+		type filter hook forward priority filter; policy drop;
+		counter packets 17791080 bytes 3196631430 jump DOCKER-USER
+		counter packets 17791080 bytes 3196631430 jump DOCKER-ISOLATION-STAGE-1
+		iifname "br-214ea8b8e42d" oifname "br-214ea8b8e42d" counter packets 9575642 bytes 1715624308 accept
+		iifname "br-faaddaf8d788" oifname "br-faaddaf8d788" counter packets 9179765 bytes 1652869549 accept
+		oifname "docker0" ct state related,established counter packets 5730 bytes 14579722 accept
+		oifname "docker0" counter packets 0 bytes 0 jump DOCKER
+		iifname "docker0" oifname != "docker0" counter packets 4200 bytes 234825 accept
+		iifname "docker0" oifname "docker0" counter packets 0 bytes 0 accept
+		oifname "br-e2ec5bc8acd6" ct state related,established counter packets 0 bytes 0 accept
+		oifname "br-e2ec5bc8acd6" counter packets 0 bytes 0 jump DOCKER
+		iifname "br-e2ec5bc8acd6" oifname != "br-e2ec5bc8acd6" counter packets 0 bytes 0 accept
+		iifname "br-e2ec5bc8acd6" oifname "br-e2ec5bc8acd6" counter packets 0 bytes 0 accept
+		oifname "br-9a7ca6724df4" ct state related,established counter packets 0 bytes 0 accept
+		oifname "br-9a7ca6724df4" counter packets 0 bytes 0 jump DOCKER
+		iifname "br-9a7ca6724df4" oifname != "br-9a7ca6724df4" counter packets 0 bytes 0 accept
+		iifname "br-9a7ca6724df4" oifname "br-9a7ca6724df4" counter packets 0 bytes 0 accept
+	}
+
+	chain DOCKER-USER {
+		counter packets 18768676 bytes 3383845764 return
+	}
+}
+table inet f2b-table {
+	set addr-set-sshd {
+		type ipv4_addr
+	}
+
+	chain f2b-chain {
+		type filter hook input priority filter - 1; policy accept;
+		tcp dport 22 ip saddr @addr-set-sshd reject with icmp port-unreachable
+	}
+}
+table ip6 nat {
+	chain OUTPUT {
+		type nat hook output priority dstnat; policy accept;
+		counter packets 0 bytes 0 jump sshuttle-12300
+	}
+
+	chain PREROUTING {
+		type nat hook prerouting priority dstnat; policy accept;
+		counter packets 0 bytes 0 jump sshuttle-12300
+	}
+
+	chain sshuttle-12300 {
+		ip6 daddr ::1 meta l4proto tcp counter packets 0 bytes 0 return
+		fib daddr type local counter packets 0 bytes 0 return
+	}
+}
+table inet agent_egress {
+	set allow4 {
+		type ipv4_addr
+		flags interval
+		elements = { 47.245.163.4, 91.105.192.0/23,
+			     91.108.0.0/16, 95.161.64.0/20,
+			     140.82.112.0/20, 149.154.160.0/20,
+			     193.232.158.1, 193.232.229.92 }
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+		meta skuid { 1002, 1007, 1009 } jump agent_out
+	}
+
+	chain agent_out {
+		oifname "lo" accept
+		oifname "tailscale0" accept
+		ip daddr 192.168.200.0/24 accept
+		ip daddr @allow4 accept
+		limit rate 10/second burst 5 packets log prefix "nft-agent-egress-deny: " counter packets 0 bytes 0
+		counter packets 0 bytes 0 drop
+	}
+}
