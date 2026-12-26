@@ -239,7 +239,8 @@ class SrsController extends Controller
      */
     private function resolveLanguageFilter(Request $request): string
     {
-        $lang = strtolower((string) $request->query('lang', 'sa'));
+        $raw = $request->query('lang', 'sa');
+        $lang = is_string($raw) ? strtolower($raw) : '';
 
         return in_array($lang, ['sa', 'hi', 'all'], true) ? $lang : 'sa';
     }
