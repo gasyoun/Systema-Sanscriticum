@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\ActivityEvent;
 use App\Models\SrsCard;
+use App\Models\SrsNoteType;
 use App\Models\User;
 use App\Support\StartChteniyaSrsDeck;
 use Illuminate\Support\Collection;
@@ -174,7 +175,12 @@ final class StartChteniyaProgress
         foreach (array_chunk(array_keys($studentIds), 500) as $studentBatch) {
             SrsCard::query()
                 ->join('srs_decks', 'srs_decks.id', '=', 'srs_cards.deck_id')
-                ->where('srs_decks.slug', StartChteniyaSrsDeck::DECK_SLUG)
+                ->where(function ($query): void {
+                    $query->where('srs_decks.slug', StartChteniyaSrsDeck::DECK_SLUG)
+                        ->orWhereIn('srs_decks.note_type_id', SrsNoteType::query()
+                            ->where('key', StartChteniyaSrsDeck::NOTE_TYPE_KEY)
+                            ->select('id'));
+                })
                 ->whereIn('srs_decks.user_id', $studentBatch)
                 ->select('srs_cards.id', 'srs_cards.fields', 'srs_decks.user_id as student_id')
                 ->eachById(function (SrsCard $card) use ($byLemma, &$added): void {
