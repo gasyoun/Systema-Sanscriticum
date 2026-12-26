@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\DB;
  * edit never diverge.
  *
  * Idempotent by wholesale replace, not content-matching: a lesson's deck
- * cards are deleted and reinserted from the current JSON on every sync,
+ * cards are deleted and reinserted from the current JSON on every sync;
+ * when the JSON becomes empty, the generated deck is removed with them,
  * inside a transaction. `flash_cards` entries carry no stable natural key
  * (heterogeneous shape — plain strings, {front,back}, {question,answer}, …),
  * so matching individual cards across runs would be guesswork; replace is
@@ -36,6 +37,16 @@ class LessonFlashCardsSync
     public static function sync(Lesson $lesson): ?array
     {
         if (! $lesson->hasFlashcards()) {
+            DB::transaction(function () use ($lesson): void {
+                $deckIds = SrsDeck::where('lesson_id', $lesson->id)->pluck('id');
+                if ($deckIds->isEmpty()) {
+                    return;
+                }
+
+                SrsCard::whereIn('deck_id', $deckIds)->delete();
+                SrsDeck::whereKey($deckIds)->delete();
+            });
+
             return null;
         }
 
