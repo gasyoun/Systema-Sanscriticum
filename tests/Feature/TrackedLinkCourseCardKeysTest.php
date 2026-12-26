@@ -165,6 +165,37 @@ class TrackedLinkCourseCardKeysTest extends TestCase
     }
 
     /** @test */
+    public function zima27_group_card_and_reels_platform_keys_route_each_surface_to_its_page(): void
+    {
+        foreach ([
+            'zima27-ors-p' => ['/k/grammatika-po-kocerginoi-gr65', 'telegram_samskrte', 'owned_channel', 'z27_p'],
+            'zima27-mg-p' => ['/k/grammatika-po-kocerginoi-gr65', 'telegram_marcisgasuns', 'owned_channel', 'z27_p'],
+            'zima27-inst-p' => ['/k/grammatika-po-kocerginoi-gr65', 'telegram_institutsanskrita', 'owned_channel', 'z27_p'],
+            'zima27-yt-p' => ['/k/grammatika-po-kocerginoi-gr65', 'youtube_shorts', 'shorts_description', 'z27_p'],
+            'zima27-rt-p' => ['/k/grammatika-po-kocerginoi-gr65', 'rutube', 'video_description', 'z27_p'],
+            'zima27-vkv-p' => ['/k/grammatika-po-kocerginoi-gr65', 'vk_video', 'video_description', 'z27_p'],
+            'zima27-yt-t' => ['/webinar-zima-2027', 'youtube_shorts', 'shorts_description', 'z27_t'],
+            'zima27-rt-t' => ['/webinar-zima-2027', 'rutube', 'video_description', 'z27_t'],
+            'zima27-vkv-t' => ['/webinar-zima-2027', 'vk_video', 'video_description', 'z27_t'],
+        ] as $token => [$redirect, $source, $medium, $content]) {
+            $this->flushSession();
+            $this->get('/ga/'.$token)->assertRedirect($redirect);
+
+            $this->assertSame([
+                'utm_source' => $source,
+                'utm_medium' => $medium,
+                'utm_campaign' => 'sanskrit_zero_webinar_jan_2027',
+                'utm_content' => $content,
+                'utm_term' => 'beginner',
+            ], session(config('tracked_links.session_key')), $token);
+        }
+
+        // Немонтированные комбинации держат 404 (см. ksh3-ors-p).
+        $this->get('/ga/zima27-mg-t')->assertNotFound();
+        $this->get('/ga/zima27-yt-c')->assertNotFound();
+    }
+
+    /** @test */
     public function ksh3_story_key_routes_to_the_course_card_with_story_attribution(): void
     {
         $this->get('/ga/ksh3-rs-st-v-20261029-01')
