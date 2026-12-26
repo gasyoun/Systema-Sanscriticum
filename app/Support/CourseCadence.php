@@ -281,24 +281,11 @@ final class CourseCadence
             return false;
         }
 
-        return $this->streams()->contains(function (Collection $sessions): bool {
-            $hasPast = false;
-            $hasNotPast = false;
-
-            foreach ($sessions as $session) {
-                if ($this->endOf($session)->lt($this->now)) {
-                    $hasPast = true;
-                } else {
-                    $hasNotPast = true;
-                }
-
-                if ($hasPast && $hasNotPast) {
-                    return true;
-                }
-            }
-
-            return false;
-        });
+        return $this->streams()->contains(fn (Collection $sessions): bool => $sessions->contains(
+            fn (Schedule $session): bool => $session->start->lte($this->now)
+        ) && $sessions->contains(
+            fn (Schedule $session): bool => $this->endOf($session)->gte($this->now)
+        ));
     }
 
     /** Ближайшее событие календаря, включая обзорное. */

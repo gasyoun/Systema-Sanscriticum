@@ -144,6 +144,25 @@ class CourseCadenceTest extends TestCase
     }
 
     /** @test */
+    public function first_session_makes_the_course_underway_before_it_ends(): void
+    {
+        $course = Course::factory()->create(['format' => 'live', 'is_visible' => true]);
+        Schedule::create([
+            'title' => 'Первое занятие',
+            'course_id' => $course->id,
+            'start' => Carbon::parse('2026-08-18 11:00'),
+            'end' => Carbon::parse('2026-08-18 13:00'),
+        ]);
+        Carbon::setTestNow('2026-08-18 12:00:00');
+
+        $cadence = CourseCadence::for($course);
+
+        $this->assertTrue($cadence->hasStarted());
+        $this->assertTrue($cadence->isUnderway());
+        $this->assertFalse($cadence->isFinished());
+    }
+
+    /** @test */
     public function hours_are_derived_from_the_calendar_when_the_manual_field_is_empty(): void
     {
         // 13 занятий по 1,5 ч + 3 по 1 ч = 22,5 → 23 астрономических часа.
