@@ -352,6 +352,33 @@ class SrsAuthoringTest extends TestCase
         ], $deck->cards()->orderBy('id')->get()->pluck('fields')->all());
     }
 
+    public function test_paste_import_keeps_same_delimiter_inside_translation_in_both_editors(): void
+    {
+        $staffDeck = $this->makeDeck();
+        $created = (new EditSrsDeck)->importPasteLines($staffDeck, "राम | rāma | рама | Рама | герой\n");
+
+        $this->assertSame(1, $created);
+        $this->assertSame('Рама | герой', SrsCard::query()->where('deck_id', $staffDeck->id)->sole()->fields['translation']);
+
+        $owner = User::factory()->create();
+        $studentDeck = SrsDeck::create([
+            'user_id' => $owner->id,
+            'note_type_id' => $staffDeck->note_type_id,
+            'name' => 'Student deck',
+            'slug' => 'student-paste-'.uniqid(),
+            'language' => 'sa',
+            'visibility' => 'private',
+        ]);
+        Livewire::actingAs($owner)
+            ->test(SrsDeckEditor::class)
+            ->assertSet('deckId', $studentDeck->id)
+            ->set('pasteBulk', 'राम | rāma | рама | Рама | герой')
+            ->call('importPaste')
+            ->assertSee('Вставлено карточек: 1');
+
+        $this->assertSame('Рама | герой', SrsCard::query()->where('deck_id', $studentDeck->id)->sole()->fields['translation']);
+    }
+
     public function test_student_decks_route_ok_when_flag_on(): void
     {
         $user = User::factory()->create();

@@ -153,7 +153,7 @@ class EditSrsDeck extends EditRecord
                     str_contains($line, '|') => '|',
                     default => ';',
                 };
-                $parts = array_map('trim', explode($delimiter, $line));
+                $parts = array_map('trim', explode($delimiter, $line, 4));
 
                 if (count($parts) < 2) {
                     continue;
