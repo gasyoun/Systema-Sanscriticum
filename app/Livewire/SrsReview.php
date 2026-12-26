@@ -175,6 +175,7 @@ class SrsReview extends Component
                     $q->orWhere('user_id', $userId);
                 }
             })
+            ->whereDoesntHave('children')
             ->orderByRaw("CASE WHEN visibility = 'system' THEN 0 ELSE 1 END")
             ->orderBy('name');
     }
