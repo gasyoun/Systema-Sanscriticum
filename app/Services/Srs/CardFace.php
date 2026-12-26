@@ -13,7 +13,7 @@ use App\Models\SrsCard;
 final class CardFace
 {
     /** @var list<string> */
-    private const PROMPT_KEYS = ['devanagari', 'iast', 'cyrillic', 'front', 'lemma', 'surface'];
+    private const PROMPT_KEYS = ['devanagari', 'iast', 'cyrillic', 'front', 'lemma', 'surface', 'prompt_ru'];
 
     /** @var list<string> */
     private const ANSWER_KEYS = [
@@ -29,6 +29,8 @@ final class CardFace
         // rendered an empty card. Both keys are the pack's own field names, not a new shape.
         'gloss_ru',
         'gloss_en',
+        // Grammar Lab exercise cards store their Russian prompt and answer here.
+        'answer',
     ];
 
     public static function prompt(SrsCard $card): string
