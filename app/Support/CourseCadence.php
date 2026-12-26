@@ -215,7 +215,7 @@ final class CourseCadence
 
         // До старта «начало» ещё не наступило, после финала «конец» уже
         // случился (для него есть isFinished()). Плашка молчит в обоих краях.
-        if ($past === 0 || $remaining === 0) {
+        if (! $this->hasStarted() || $remaining === 0) {
             return null;
         }
 
