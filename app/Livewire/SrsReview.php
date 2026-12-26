@@ -152,7 +152,7 @@ class SrsReview extends Component
             return $id > 0 ? SrsDeck::find($id) : null;
         }
 
-        return SrsDeck::query()->where('slug', $slug)->first();
+        return $this->availableDecks()->where('slug', $slug)->first();
     }
 
     private function canAccess(SrsDeck $deck): bool
