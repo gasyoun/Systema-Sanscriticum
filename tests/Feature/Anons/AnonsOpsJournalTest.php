@@ -103,6 +103,42 @@ final class AnonsOpsJournalTest extends TestCase
         $this->assertSame(1, AnonsPlacement::query()->where('campaign', 'sl25')->count());
     }
 
+    public function test_journal_add_accepts_the_reels_platform_channel_keys(): void
+    {
+        // yt/rt/vkv — описания рилсов на YouTube Shorts, Rutube и VK Видео (rl, zima27):
+        // до правки команда их не разбирала, и массовый --campaign обрывался на первом таком ключе.
+        config()->set('tracked_links.links', array_merge(config('tracked_links.links'), [
+            'zima27-ors-p' => ['destination' => '/k/grammatika-po-kocerginoi-gr65', 'utm' => [
+                'utm_source' => 'telegram_samskrte', 'utm_medium' => 'owned_channel',
+                'utm_campaign' => 'sanskrit_zero_webinar_jan_2027', 'utm_content' => 'z27_p', 'utm_term' => 'beginner',
+            ]],
+            'zima27-yt-p' => ['destination' => '/k/grammatika-po-kocerginoi-gr65', 'utm' => [
+                'utm_source' => 'youtube_shorts', 'utm_medium' => 'shorts_description',
+                'utm_campaign' => 'sanskrit_zero_webinar_jan_2027', 'utm_content' => 'z27_p', 'utm_term' => 'beginner',
+            ]],
+            'zima27-rt-p' => ['destination' => '/k/grammatika-po-kocerginoi-gr65', 'utm' => [
+                'utm_source' => 'rutube', 'utm_medium' => 'video_description',
+                'utm_campaign' => 'sanskrit_zero_webinar_jan_2027', 'utm_content' => 'z27_p', 'utm_term' => 'beginner',
+            ]],
+            'zima27-vkv-t' => ['destination' => '/webinar-zima-2027', 'utm' => [
+                'utm_source' => 'vk_video', 'utm_medium' => 'video_description',
+                'utm_campaign' => 'sanskrit_zero_webinar_jan_2027', 'utm_content' => 'z27_t', 'utm_term' => 'beginner',
+            ]],
+        ]));
+
+        $this->artisan('anons:ops', ['op' => 'journal-add', '--campaign' => 'zima27', '--kind' => 'обзорное'])
+            ->assertExitCode(0);
+
+        $this->assertSame(4, AnonsPlacement::query()->where('campaign', 'zima27')->count());
+        foreach (['yt', 'rt', 'vkv'] as $channel) {
+            $this->assertSame(1, AnonsPlacement::query()->where('channel', $channel)->count());
+        }
+        $row = AnonsPlacement::query()->where('link', 'zima27-vkv-t')->firstOrFail();
+        $this->assertSame('t', $row->creative);
+        $this->assertSame('обзорное', $row->kind);
+        $this->assertSame('vk_video', $row->utm['utm_source']);
+    }
+
     public function test_journal_add_campaign_bulk_and_story_keys_refused(): void
     {
         $this->artisan('anons:ops', ['op' => 'journal-add', '--campaign' => 'up26'])
