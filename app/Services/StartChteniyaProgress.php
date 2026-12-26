@@ -30,7 +30,7 @@ final class StartChteniyaProgress
         $count = 0;
         foreach ($pack['sentences'] as $sentence) {
             foreach ($sentence['tokens'] as $token) {
-                if (! empty($token['lemma'])) {
+                if (isset($token['lemma']) && $token['lemma'] !== '') {
                     $count++;
                 }
             }
@@ -49,7 +49,7 @@ final class StartChteniyaProgress
             ->map(fn ($row) => json_decode((string) $row->event_data, true) ?: [])
             ->filter(fn (array $data): bool => ($data['pack'] ?? null) === $packSlug)
             ->pluck('lemma_slp1')
-            ->filter()
+            ->filter(fn ($lemma): bool => $lemma !== null && $lemma !== '')
             ->unique();
     }
 
@@ -66,7 +66,7 @@ final class StartChteniyaProgress
 
         foreach ($pack['sentences'] as $sentence) {
             foreach ($sentence['tokens'] as $token) {
-                if (empty($token['lemma'])) {
+                if (! isset($token['lemma']) || $token['lemma'] === '') {
                     continue;
                 }
 
@@ -121,7 +121,7 @@ final class StartChteniyaProgress
             ->each(function ($row) use (&$byLemma): void {
                 $data = json_decode((string) $row->event_data, true) ?: [];
                 $lemma = $data['lemma_slp1'] ?? null;
-                if (! $lemma || $row->user_id === null) {
+                if ($lemma === null || $lemma === '' || $row->user_id === null) {
                     return;
                 }
 
