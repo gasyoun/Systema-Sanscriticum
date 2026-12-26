@@ -90,8 +90,9 @@ class SrsCardImporter extends Importer
 
     public function resolveRecord(): ?SrsCard
     {
+        // Filament counts a null record as a successful import row.
         if (! $this->actorMayWriteDeck((int) ($this->data['deck_id'] ?? 0))) {
-            return null;
+            throw new RowImportFailedException('Импорт в эту колоду недоступен.');
         }
 
         $card = new SrsCard;

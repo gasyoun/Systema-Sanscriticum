@@ -11,6 +11,7 @@ use App\Models\SrsNoteType;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Support\Roles;
+use Filament\Actions\Imports\Models\Import;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -40,6 +41,9 @@ class SrsCardImportDeckGateTest extends TestCase
             ]);
 
         $this->assertSame(0, SrsCard::query()->where('deck_id', $deck->id)->count());
+        $import = Import::query()->sole();
+        $this->assertSame(0, $import->successful_rows);
+        $this->assertSame(1, $import->getFailedRowsCount());
     }
 
     public function test_teacher_can_import_a_card_into_a_system_deck(): void
