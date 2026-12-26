@@ -41,6 +41,9 @@ class MiniCourseLessonOpenedMail extends Mailable implements ShouldQueue
     {
         return new Content(
             view: 'emails.mini-course-lesson-opened',
+            // Конструктор принимает ссылку на урок под именем courseUrl; имя свойства
+            // не меняем — оно сериализовано в уже поставленных в очередь письмах.
+            with: ['lessonUrl' => $this->courseUrl],
         );
     }
 }
