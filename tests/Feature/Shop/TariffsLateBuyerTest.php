@@ -109,6 +109,19 @@ class TariffsLateBuyerTest extends TestCase
     }
 
     /** @test */
+    public function the_underway_notice_does_not_start_with_a_comma_during_the_first_session(): void
+    {
+        $course = $this->underwayCourse();
+        Carbon::setTestNow('2026-07-07 12:00:00');
+
+        $html = $this->get('/k/'.$course->slug)->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="tariffs-underway-notice"', $html);
+        $this->assertStringContainsString('Занятия проходят по вторникам в 11:30.', $html);
+        $this->assertStringNotContainsString(', они пройдут по вторникам в 11:30.', $html);
+    }
+
+    /** @test */
     public function a_finished_block_is_labelled_and_its_button_promises_recordings(): void
     {
         $course = $this->underwayCourse();
