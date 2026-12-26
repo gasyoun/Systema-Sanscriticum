@@ -105,8 +105,8 @@ class SrsReview extends Component
 
         $this->isGuest = ! auth()->check();
 
-        $requested = (string) request()->query('mode', 'classic');
-        $this->mode = in_array($requested, self::MODES, true) ? $requested : 'classic';
+        $requested = request()->query('mode', 'classic');
+        $this->mode = is_string($requested) && in_array($requested, self::MODES, true) ? $requested : 'classic';
 
         // Guests: only classic trial (no FSRS / no multi-mode complexity).
         if ($this->isGuest) {
