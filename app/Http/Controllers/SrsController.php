@@ -183,18 +183,22 @@ class SrsController extends Controller
             ->selectRaw('srs_cards.deck_id, COUNT(*) AS reviewed_count')
             ->pluck('reviewed_count', 'deck_id');
 
-        $logs = SrsReviewLog::query()->where('user_id', $userId)->whereIntegerInRaw('deck_id', $deckIds);
+        $logs = SrsReviewLog::query()
+            ->join('srs_cards', 'srs_cards.id', '=', 'srs_review_logs.card_id')
+            ->where('srs_review_logs.user_id', $userId)
+            ->whereIntegerInRaw('srs_cards.deck_id', $deckIds);
         $totals = (clone $logs)
-            ->select('deck_id')
-            ->selectRaw('COUNT(*) AS total_count, SUM(CASE WHEN rating >= ? THEN 1 ELSE 0 END) AS correct_count', [Rating::Good->value])
-            ->groupBy('deck_id')
+            ->select('srs_cards.deck_id')
+            ->selectRaw('COUNT(*) AS total_count, SUM(CASE WHEN srs_review_logs.rating >= ? THEN 1 ELSE 0 END) AS correct_count', [Rating::Good->value])
+            ->groupBy('srs_cards.deck_id')
             ->get()
             ->keyBy('deck_id');
 
         $rankedErrors = (clone $logs)
-            ->where('rating', '<', Rating::Good->value)
+            ->where('srs_review_logs.rating', '<', Rating::Good->value)
             ->select('srs_review_logs.*')
-            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY deck_id ORDER BY reviewed_at DESC, id DESC) AS deck_rank');
+            ->selectRaw('srs_cards.deck_id AS current_deck_id')
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY srs_cards.deck_id ORDER BY srs_review_logs.reviewed_at DESC, srs_review_logs.id DESC) AS deck_rank');
 
         $errorsByDeck = SrsReviewLog::query()
             ->fromSub($rankedErrors->toBase(), 'ranked_errors')
@@ -202,7 +206,7 @@ class SrsController extends Controller
             ->orderBy('deck_rank')
             ->with('card')
             ->get()
-            ->groupBy('deck_id');
+            ->groupBy('current_deck_id');
 
         $stats = $decks
             ->map(function (SrsDeck $deck) use ($reviewedByDeck, $totals, $errorsByDeck) {
