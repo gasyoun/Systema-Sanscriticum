@@ -130,6 +130,7 @@ class SitemapController extends Controller
                 // индексируемые URL.
                 SrsDeck::query()
                     ->whereIn('visibility', ['system', 'public'])
+                    ->whereDoesntHave('children')
                     ->whereNotNull('slug')
                     ->where('slug', '!=', '')
                     ->select(['slug', 'name', 'updated_at'])
