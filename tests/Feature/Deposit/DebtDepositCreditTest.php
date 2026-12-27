@@ -122,6 +122,32 @@ class DebtDepositCreditTest extends TestCase
         $this->assertSame(3000.0, (float) $deposit->consumed_amount);
     }
 
+    public function test_bundle_quotes_only_the_locked_deposit_residual(): void
+    {
+        $this->fakeTochka('https://pay.tochka.test/bundle-residual');
+        config(['features.debt_strict_block_coverage' => true]);
+
+        $user = User::factory()->create();
+        $course = $this->twoBlockDebtCourse($user);
+        $deposit = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'amount' => 3000,
+            'consumed_amount' => 1000,
+            'tariff' => 'deposit',
+            'status' => 'paid',
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('student.debt.course.pay-bundle', $course))
+            ->assertRedirect('https://pay.tochka.test/bundle-residual');
+
+        $payment = $this->pendingSelfService($user);
+        $this->assertSame(6000.0, (float) $payment->amount);
+        $this->assertSame('2000.00', $payment->fresh()->deposit_credit_applied);
+        $this->assertSame(1000.0, (float) $deposit->fresh()->consumed_amount);
+    }
+
     public function test_bundle_does_not_apply_the_same_deposit_to_each_block(): void
     {
         $this->fakeTochka('https://pay.tochka.test/bundle-half');
