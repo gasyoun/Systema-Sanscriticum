@@ -453,6 +453,10 @@ class DebtPaymentController extends Controller
             User::query()->whereKey($user->getKey())->lockForUpdate()->first();
 
             $lockedCourse = Course::query()->whereKey($courseId)->lockForUpdate()->first();
+            // Статус ждуна тоже решает, можно ли брать деньги. Без блокировки
+            // этих строк закрытие оплаты между проверкой и записью заказа
+            // оставляло бы архивный курс покупаемым по старому снимку.
+            $lockedCourse?->waitlistItems()->lockForUpdate()->get();
             if (! $lockedCourse instanceof Course || ! CoursePurchaseGate::allows($lockedCourse)) {
                 return false;
             }

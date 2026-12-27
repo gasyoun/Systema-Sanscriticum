@@ -75,6 +75,81 @@ class ArchivedCourseDebtPayTest extends TestCase
         ]);
     }
 
+    public function test_archived_course_bundle_payment_does_not_open_the_bank(): void
+    {
+        Http::fake();
+        [$course, $user] = $this->debtPromise();
+        $user->forceFill(['prana_balance' => 40])->save();
+        $course->update(['is_active' => false]);
+
+        $this->actingAs($user)
+            ->post(route('student.debt.course.pay-bundle', $course), ['prana_amount' => 10])
+            ->assertRedirect(route('student.dashboard').'#debts');
+
+        $this->assertSame(0, Payment::query()->where('user_id', $user->id)->where('status', 'pending')->count());
+        $this->assertSame(40, (int) $user->fresh()->prana_balance);
+        Http::assertNothingSent();
+    }
+
+    public function test_foreign_promise_payment_is_refused(): void
+    {
+        Http::fake();
+        [$course, $user, $promise] = $this->debtPromise();
+        $stranger = User::factory()->create();
+
+        $this->actingAs($stranger)
+            ->post(route('student.debt.promise.pay', $promise))
+            ->assertForbidden();
+
+        $this->assertSame(0, Payment::query()->where('course_id', $course->id)->where('status', 'pending')->count());
+        $this->assertSame($user->id, $promise->fresh()->user_id);
+        Http::assertNothingSent();
+    }
+
+    public function test_hidden_active_course_still_accepts_a_debt_payment(): void
+    {
+        Http::fake([
+            '*/payments_with_receipt' => Http::response([
+                'Data' => ['paymentLink' => 'https://pay.tochka.test/hidden-debt', 'paymentLinkId' => 'pl-hidden'],
+            ], 200),
+        ]);
+        [$course, $user, $promise] = $this->debtPromise();
+        $course->update(['is_visible' => false]);
+
+        $this->actingAs($user)
+            ->post(route('student.debt.promise.pay', $promise))
+            ->assertRedirect('https://pay.tochka.test/hidden-debt');
+
+        $this->assertDatabaseHas('payments', [
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'status' => 'pending',
+        ]);
+    }
+
+    public function test_closed_waitlist_does_not_accept_a_debt_payment(): void
+    {
+        Http::fake();
+        [$course, $user, $promise] = $this->debtPromise();
+        $course->update(['is_active' => false, 'is_visible' => true]);
+        CourseWaitlistItem::query()->create([
+            'slug' => 'archived-debt-waitlist-closed',
+            'course_title' => $course->title,
+            'teacher_name' => 'Преподаватель',
+            'course_id' => $course->id,
+            'status' => CourseWaitlistItem::STATUS_CLOSED,
+            'is_listed' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('student.debt.promise.pay', $promise))
+            ->assertRedirect(route('student.dashboard').'#debts')
+            ->assertSessionHas('error', 'Курс недоступен для оплаты.');
+
+        $this->assertSame(0, Payment::query()->where('user_id', $user->id)->where('status', 'pending')->count());
+        Http::assertNothingSent();
+    }
+
     public function test_waitlist_payment_open_still_accepts_a_debt_payment(): void
     {
         Http::fake([

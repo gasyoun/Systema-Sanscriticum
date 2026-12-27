@@ -268,8 +268,10 @@ any `Payment` row or Tochka HTTP call — so a group-less course can never even 
 paid state that later needs repair (unconditional, not a flag; belt to the webhook's
 suspenders in §5.3). Cabinet debt payment (`DebtPaymentController`) uses the same
 `CoursePurchaseGate`: an archived course does not open a bank link, including a
-direct POST after the debts tab has already hidden that course. A waitlist course
-whose payment is open stays payable, matching checkout. Guest resolution is **anti-takeover** (a guest checkout on an
+direct POST after the debts tab has already hidden that course. The course row and
+its waitlist rows are locked again before the pending order is written. A waitlist
+course whose payment is open stays payable, matching checkout. A closed waitlist
+does not. A hidden course that is still active stays payable, matching checkout. Guest resolution is **anti-takeover** (a guest checkout on an
 existing email is refused — otherwise the first-payment welcome email would
 regenerate the owner's password); the DB write happens in one transaction *before* the
 Tochka HTTP call (a slow bank must not hold row locks); a zero-total order is marked
