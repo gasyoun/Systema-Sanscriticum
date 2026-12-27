@@ -1,0 +1,15 @@
+{
+ "handoff": "H9300",
+ "srs_cards_100.json": {
+  "sha256": "b8e46518e5577d1844032c2ae4bee04874c248a36b24741bacc20e218b7e39aa",
+  "records": 100,
+  "byte_exact": 90,
+  "asymmetric": 10
+ },
+ "cohort_100.tsv": {
+  "sha256": "75724a5ffd9c7f32b47130c5ebe97e8468f018e940736f5f142c6179467cb9c3",
+  "rows": 100,
+  "unique_pairs": 90,
+  "utf8_bom": true
+ }
+}
