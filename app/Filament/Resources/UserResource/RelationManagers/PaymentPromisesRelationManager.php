@@ -13,6 +13,7 @@ use App\Services\CuratorNotifier;
 use App\Services\DebtorsReport;
 use App\Services\InstallmentPlanCreator;
 use App\Services\PromiseFulfillment;
+use App\Support\RoleGate;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -145,6 +146,7 @@ class PaymentPromisesRelationManager extends RelationManager
                     ->label('Рассрочка')
                     ->icon('heroicon-o-banknotes')
                     ->color('info')
+                    ->visible(fn (): bool => RoleGate::canMutateStudentCard())
                     ->modalHeading('Новая рассрочка')
                     ->modalDescription('Каждая строка — отдельное обещание оплаты. Все строки объединяются в один план рассрочки.')
                     ->modalWidth('2xl')
@@ -205,6 +207,8 @@ class PaymentPromisesRelationManager extends RelationManager
                             ->rows(3),
                     ])
                     ->action(function (array $data): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
                         $user = $this->getOwnerRecord();
                         $course = Course::find($data['course_id']);
                         if (! $course) {
@@ -264,7 +268,8 @@ class PaymentPromisesRelationManager extends RelationManager
                     ->label('Подтвердить оплату')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->visible(fn (PaymentPromise $r) => $r->status === PaymentPromise::STATUS_ACTIVE)
+                    ->visible(fn (PaymentPromise $r) => RoleGate::canMutateStudentCard()
+                        && $r->status === PaymentPromise::STATUS_ACTIVE)
                     ->modalHeading('Подтверждение оплаты по обещанию')
                     ->modalDescription('Будет создан Payment, покрывающий указанные блоки. Обещание закроется как выполненное.')
                     ->fillForm(function (PaymentPromise $r): array {
@@ -302,6 +307,8 @@ class PaymentPromisesRelationManager extends RelationManager
                             ->helperText('Включите, если фиксируете факт оплаты задним числом или платёж ещё не пришёл.'),
                     ])
                     ->action(function (PaymentPromise $r, array $data): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
                         app(PromiseFulfillment::class)->fulfil($r, $data, (bool) ($data['silent'] ?? false));
                         Notification::make()->title('Платёж создан, обещание закрыто')->success()->send();
                     }),
@@ -309,9 +316,12 @@ class PaymentPromisesRelationManager extends RelationManager
                     ->label('Отменить')
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
-                    ->visible(fn (PaymentPromise $r) => $r->status === PaymentPromise::STATUS_ACTIVE)
+                    ->visible(fn (PaymentPromise $r) => RoleGate::canMutateStudentCard()
+                        && $r->status === PaymentPromise::STATUS_ACTIVE)
                     ->requiresConfirmation()
                     ->action(function (PaymentPromise $r): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
                         $r->update([
                             'status' => PaymentPromise::STATUS_CANCELLED,
                             'cancelled_at' => now(),
@@ -323,7 +333,8 @@ class PaymentPromisesRelationManager extends RelationManager
                     ->label('Открыть доступ')
                     ->icon('heroicon-o-lock-open')
                     ->color('info')
-                    ->visible(fn (PaymentPromise $r) => $r->status === PaymentPromise::STATUS_ACTIVE
+                    ->visible(fn (PaymentPromise $r) => RoleGate::canMutateStudentCard()
+                        && $r->status === PaymentPromise::STATUS_ACTIVE
                         && ! ($r->user?->isUnreliable() ?? false)
                         && ! app(ConditionalAccessGranter::class)->hasActiveGrant($r))
                     ->modalHeading('Открыть доступ под обещание')
@@ -343,6 +354,8 @@ class PaymentPromisesRelationManager extends RelationManager
                             ->visible(fn (Forms\Get $get): bool => $get('access_mode') === ConditionalAccessGranter::MODE_BLOCKS),
                     ])
                     ->action(function (PaymentPromise $r, array $data): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
                         $mode = (string) ($data['access_mode'] ?? ConditionalAccessGranter::MODE_BLOCKS);
                         $blocks = $mode === ConditionalAccessGranter::MODE_BLOCKS
                             ? self::parseBlockNumbers((string) ($data['access_blocks'] ?? ''))
@@ -354,7 +367,8 @@ class PaymentPromisesRelationManager extends RelationManager
                     ->label('Отозвать доступ')
                     ->icon('heroicon-o-lock-closed')
                     ->color('danger')
-                    ->visible(fn (PaymentPromise $r) => app(ConditionalAccessGranter::class)->hasActiveGrant($r))
+                    ->visible(fn (PaymentPromise $r) => RoleGate::canMutateStudentCard()
+                        && app(ConditionalAccessGranter::class)->hasActiveGrant($r))
                     ->requiresConfirmation()
                     ->modalDescription('Все conditional-платежи будут удалены. Студент получит уведомление в TG, email, VK и Max — все каналы, по которым у нас есть его контакт.')
                     ->form([
@@ -363,6 +377,8 @@ class PaymentPromisesRelationManager extends RelationManager
                             ->rows(2),
                     ])
                     ->action(function (PaymentPromise $r, array $data): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
                         $result = app(ConditionalAccessGranter::class)->revokeAndNotifyAllChannels(
                             $r,
                             auth()->user(),
@@ -383,11 +399,14 @@ class PaymentPromisesRelationManager extends RelationManager
                     ->label('Отменить всю рассрочку')
                     ->icon('heroicon-o-x-mark')
                     ->color('danger')
-                    ->visible(fn (PaymentPromise $r) => $r->installment_group_id !== null
+                    ->visible(fn (PaymentPromise $r) => RoleGate::canMutateStudentCard()
+                        && $r->installment_group_id !== null
                         && $r->status === PaymentPromise::STATUS_ACTIVE)
                     ->requiresConfirmation()
                     ->modalDescription('Все активные обещания этого плана будут отменены. Уже выполненные платежи не затрагиваются.')
                     ->action(function (PaymentPromise $r): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
                         $count = app(InstallmentPlanCreator::class)->cancelGroup($r->installment_group_id);
                         Notification::make()
                             ->title('Рассрочка отменена')
