@@ -148,6 +148,23 @@ class ShopIndexPriceLadderTest extends TestCase
         );
     }
 
+    public function test_free_recorded_course_is_a_real_price_in_html_and_schema(): void
+    {
+        Http::preventStrayRequests();
+        $recorded = Course::factory()->create(['format' => 'recorded']);
+        Tariff::factory()->for($recorded)->create(['type' => 'full', 'price' => 0, 'is_active' => true]);
+
+        $page = new Crawler($this->get(route('shop.index'))->assertOk()->getContent());
+        $this->assertStringContainsString('от 0 ₽ за курс', $page->filter('#ceny')->text());
+
+        $catalog = collect($page->filter('script[type="application/ld+json"]')->each(
+            fn (Crawler $script) => json_decode($script->text(), true),
+        ))->firstWhere('@type', 'OfferCatalog');
+        $offer = collect($catalog['itemListElement'] ?? [])->firstWhere('name', 'Курс санскрита в записи');
+        $this->assertSame('0.00', $offer['lowPrice'] ?? null);
+        Http::assertNothingSent();
+    }
+
     public function test_half_only_offers_do_not_supply_a_whole_block_benchmark(): void
     {
         Http::preventStrayRequests();

@@ -52,6 +52,9 @@
                          this.saved = false;
                          this.saveFailed = false;
                      },
+                     guardNavigation(event) {
+                         if (this.saving) event.preventDefault();
+                     },
                      async save(rung) {
                          if (this.saving) return;
                          this.saving = true;
@@ -101,11 +104,13 @@
                         <p class="text-slate-400 leading-relaxed mb-6" x-text="result.followup_offer"></p>
                         <div class="flex flex-wrap items-center gap-3 mb-5">
                             <a href="{{ route('shop.index') }}"
+                               @click="guardNavigation($event)" :aria-disabled="saving ? 'true' : null"
                                class="inline-flex items-center px-5 py-3 rounded-xl text-xs font-bold bg-brand hover:bg-brand/85 text-white shadow-[0_0_15px_rgba(232,92,36,0.3)] transition-all">
                                 К пробному занятию →
                             </a>
                             {{-- H5184 N08: второй выход из результата — каталог курсов --}}
                             <a href="{{ route('shop.index') }}"
+                               @click="guardNavigation($event)" :aria-disabled="saving ? 'true' : null"
                                class="inline-flex items-center px-5 py-3 rounded-xl text-xs font-bold bg-[#141A28] border border-[#1F2636] hover:border-brand/60 text-slate-200 transition-all">
                                 Подобрать курс по уровню →
                             </a>

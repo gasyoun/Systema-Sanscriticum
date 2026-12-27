@@ -31,6 +31,8 @@
   .back:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .back { color: #e07a4e; } }
   :root[data-theme="dark"] .back { color: #e07a4e; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #app button.primary { color: var(--ground); } }
+  :root[data-theme="dark"] #app button.primary { color: var(--ground); }
 </style>
 </head>
 <body>

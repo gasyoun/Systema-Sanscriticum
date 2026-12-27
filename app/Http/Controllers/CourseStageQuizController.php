@@ -89,13 +89,15 @@ class CourseStageQuizController extends Controller
             return null;
         }
 
-        $promo = CourseFinalRewards::promoCodeFor($user);
+        $grammarCourse = CourseFinalRewards::grammarCourse();
+        $grammarOpen = $grammarCourse !== null && (bool) $grammarCourse->is_active;
+        $promo = $grammarOpen ? CourseFinalRewards::promoCodeFor($user) : null;
         $trialEvent = CourseFinalRewards::enrollToNearestTrialEvent();
 
         return [
-            'promo_code' => CourseFinalRewards::promoDisplayCode($user),
-            'promo_expires_at' => $promo->expires_at,
-            'grammar_course' => CourseFinalRewards::grammarCourse(),
+            'promo_code' => $grammarOpen ? CourseFinalRewards::promoDisplayCode($user) : null,
+            'promo_expires_at' => $promo?->expires_at,
+            'grammar_course' => $grammarOpen ? $grammarCourse : null,
             'trial_event' => $trialEvent,
             'trial_course' => $trialEvent?->course,
         ];

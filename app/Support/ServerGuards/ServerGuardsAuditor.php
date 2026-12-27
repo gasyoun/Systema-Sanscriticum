@@ -1067,19 +1067,25 @@ final class ServerGuardsAuditor
             return [];
         }
         $deliveredAt = $this->parseStateTime($state[CabinetProbeAlertState::LAST_HEARTBEAT_OK_AT] ?? null);
+        $detail = (string) ($state[CabinetProbeAlertState::LAST_HEARTBEAT_DETAIL]
+            ?? $state[CabinetProbeAlertState::LAST_DELIVERY_DETAIL] ?? 'нет описания');
+        if (isset($state[CabinetProbeAlertState::LAST_HEARTBEAT_PARTIAL_AT])) {
+            return [GuardFinding::warning('alert-lane',
+                "Пульс Telegram получен только частью чатов ({$detail}). Проверьте CABINET_PROBE_TELEGRAM_CHAT_ID.",
+            )];
+        }
         if ($deliveredAt !== null && $deliveredAt->greaterThanOrEqualTo($failedAt)) {
             return [];
         }
 
-        $detail = (string) ($state[CabinetProbeAlertState::LAST_DELIVERY_DETAIL] ?? 'нет описания');
         $since = $deliveredAt === null
             ? 'успешного пульса не зафиксировано ни разу'
             : 'последний успешный пульс — '.$deliveredAt->toIso8601String();
 
         return [GuardFinding::critical(
             'alert-lane',
-            'канал алертов слеп: пульс '.$failedAt->toIso8601String().' провалилась ('.$detail.'), '.$since.'. '
-            .'Пока это так, любая находка guards:verify и cabinet:probe остаётся в laravel.log и не доходит до человека. '
+            'канал алертов слеп: пульс '.$failedAt->toIso8601String().' провалился ('.$detail.'), '.$since.'. '
+            .'Доставка в Telegram не подтверждена. '
             .'Починка: проверить бота и чаты — `curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getChat?chat_id=<id>"` '
             .'для каждого id из CABINET_PROBE_TELEGRAM_CHAT_ID (при `chat not found` боту нужно нажать Start / добавить его в чат), '
             .'затем `php artisan cabinet:probe` — успешный пульс сам погасит находку',

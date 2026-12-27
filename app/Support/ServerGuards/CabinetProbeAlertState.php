@@ -58,6 +58,10 @@ final class CabinetProbeAlertState
      */
     public const LAST_HEARTBEAT_OK_AT = 'last_heartbeat_ok_at';
 
+    public const LAST_HEARTBEAT_PARTIAL_AT = 'last_heartbeat_partial_at';
+
+    public const LAST_HEARTBEAT_DETAIL = 'last_heartbeat_detail';
+
     public const LAST_HEARTBEAT_FAILED_AT = 'last_heartbeat_failed_at';
 
     public const SOFT_GREEN_STREAK = 'soft_green_streak';

@@ -86,6 +86,10 @@ class Rq4StudyController extends Controller
         $next = collect($items)->first(fn ($item) => ! in_array($item['slp1'], $answeredSlp1, true));
 
         if ($next === null) {
+            if ($phase === Rq4Response::PHASE_RETENTION_TEST) {
+                $this->recordRetentionCompletion($participant, $items);
+            }
+
             return $this->completePhase($participant, $phase);
         }
 
@@ -130,7 +134,33 @@ class Rq4StudyController extends Controller
             ],
         );
 
+        if ($phase === Rq4Response::PHASE_RETENTION_TEST) {
+            $this->recordRetentionCompletion($participant, $items);
+        }
+
         return redirect()->route('rq4.diagnostic', ['phase' => $phase]);
+    }
+
+    /** Preserve when the final required answer was given, not when the completion page was opened. */
+    private function recordRetentionCompletion(Rq4Participant $participant, array $items): void
+    {
+        if ($participant->retention_test_completed_at !== null || $items === []) {
+            return;
+        }
+
+        $required = array_column($items, 'slp1');
+        $answeredAt = $participant->responses()
+            ->where('phase', Rq4Response::PHASE_RETENTION_TEST)
+            ->whereIn('item_slp1', $required)
+            ->pluck('answered_at', 'item_slp1');
+
+        if (array_diff($required, $answeredAt->keys()->all()) !== []) {
+            return;
+        }
+
+        Rq4Participant::query()->whereKey($participant->getKey())
+            ->whereNull('retention_test_completed_at')
+            ->update(['retention_test_completed_at' => $answeredAt->max()]);
     }
 
     /** Learner clicks through to the arm's material (on-ramp or Talmud) after pre_test. */

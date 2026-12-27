@@ -6,6 +6,7 @@ namespace App\Filament\Resources\BookClubOrderResource\Pages;
 
 use App\Filament\Resources\BookClubOrderResource;
 use App\Models\BookClubOrder;
+use App\Support\FormulaGuard;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 
@@ -38,7 +39,7 @@ class ListBookClubOrders extends ListRecords
                             ->orderBy('id')
                             ->chunk(200, function ($orders) use ($out): void {
                                 foreach ($orders as $order) {
-                                    fputcsv($out, [
+                                    fputcsv($out, FormulaGuard::row([
                                         $order->id,
                                         optional($order->created_at)->format('d.m.Y H:i'),
                                         match ($order->mode) {
@@ -59,7 +60,7 @@ class ListBookClubOrders extends ListRecords
                                         $order->delivery_amount,
                                         $order->statusLabel(),
                                         $order->tracking_number,
-                                    ], ';');
+                                    ]), ';');
                                 }
                             });
 

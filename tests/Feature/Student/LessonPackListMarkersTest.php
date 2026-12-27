@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Symfony\Component\DomCrawler\Crawler;
@@ -25,6 +26,7 @@ final class LessonPackListMarkersTest extends TestCase
     {
         Http::preventStrayRequests();
         Mail::fake();
+        Notification::fake();
         Queue::fake();
         Redis::shouldReceive('set')->andReturn(false);
         $root = sys_get_temp_dir().'/lyw-list-markers-'.bin2hex(random_bytes(12));
@@ -40,6 +42,10 @@ final class LessonPackListMarkersTest extends TestCase
 
                 1. प्रथमम्
                 2. द्वितीयम्
+                   → **Учебное пояснение**
+                3. तृतीयम्
+                4. चतुर्थम्
+                5. पञ्चमम्
 
                 - स्वरः
                 - व्यञ्जनम्
@@ -68,7 +74,13 @@ final class LessonPackListMarkersTest extends TestCase
             $pack = (new Crawler($response->getContent()))->filter('[data-testid="lyw-pack"]');
             $content = $pack->filter('.prose');
             $this->assertCount(1, $content);
-            $this->assertSame(['प्रथमम्', 'द्वितीयम्'], $content->filter('ol > li')->each(fn (Crawler $li): string => $li->text()));
+            $this->assertCount(1, $content->filter('ol'));
+            $rows = $content->filter('ol > li');
+            $this->assertCount(5, $rows);
+            $this->assertSame('प्रथमम्', $rows->eq(0)->text());
+            $this->assertStringContainsString('द्वितीयम्', $rows->eq(1)->text());
+            $this->assertSame('Учебное пояснение', $rows->eq(1)->filter('strong')->text());
+            $this->assertSame(['तृतीयम्', 'चतुर्थम्', 'पञ्चमम्'], $rows->slice(2)->each(fn (Crawler $li): string => $li->text()));
             $this->assertSame(['स्वरः', 'व्यञ्जनम्'], $content->filter('ul > li')->each(fn (Crawler $li): string => $li->text()));
             $this->assertSame(route('student.lesson', [$course->slug, $lesson->id]), $pack->selectLink('К уроку')->attr('href'));
 
@@ -76,6 +88,10 @@ final class LessonPackListMarkersTest extends TestCase
             foreach (['[&_ol]:list-decimal', '[&_ol]:pl-6', '[&_ul]:list-disc', '[&_ul]:pl-6'] as $utility) {
                 $this->assertContains($utility, $utilities);
             }
+            Http::assertNothingSent();
+            Mail::assertNothingSent();
+            Notification::assertNothingSent();
+            Queue::assertNothingPushed();
         } finally {
             File::deleteDirectory($root);
         }

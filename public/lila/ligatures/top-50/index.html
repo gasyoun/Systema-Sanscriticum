@@ -64,7 +64,7 @@
 (function () {
   var app = document.getElementById("app");
   var band = window.LIGATURE_BANDS && window.LIGATURE_BANDS.top50;
-  if (!Array.isArray(band) || !band.length || !window.MatchExercise) {
+  if (!Array.isArray(band) || !band.length || !window.MatchExercise || typeof window.MatchExercise.mount !== "function") {
     document.getElementById("ligatures-load-status").textContent =
       "Не удалось загрузить карточки. Попробуйте ещё раз.";
     var retry = document.getElementById("ligatures-retry");
@@ -79,7 +79,7 @@
       right: { text: row.iast, hint: "ранг " + row.rank + " · " + row.pct + "% всех лигатур" }
     };
   });
-  MatchExercise.mount(app, {
+  window.MatchExercise.mount(app, {
     task: "Соедините каждую лигатуру слева с её транслитерацией (IAST) справа. Каждый раунд — случайная десятка из топ-50.",
     feedback: "Верно! Раунд решён — нажмите «Заново» для новой десятки.",
     leftTitle: "Лигатуры (देवनागरी)",

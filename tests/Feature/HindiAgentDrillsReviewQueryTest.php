@@ -37,8 +37,11 @@ class HindiAgentDrillsReviewQueryTest extends TestCase
         Queue::fake();
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $teacher = Teacher::create(['name' => 'Синтетический преподаватель']);
+        $this->teacherId = $teacher->id;
         $this->actingAs(User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]));
     }
+
+    private int $teacherId;
 
     public function test_lesson_read_is_batched_without_changing_review_order_or_sources(): void
     {
@@ -50,6 +53,9 @@ class HindiAgentDrillsReviewQueryTest extends TestCase
         $empty = Course::factory()->count(3)->create()->modelKeys();
         $inactive = Course::factory()->create(['is_active' => false]);
         $other = Course::factory()->create();
+        Course::query()
+            ->whereIn('id', [$first->id, $next->id, $parallel->id, $inactive->id, $other->id, ...$empty])
+            ->update(['teacher_id' => $this->teacherId]);
         $this->configureSeeds([$parallel->id, $next->id, ...$empty, $inactive->id]);
 
         $text = 'lesson_materials/review-query-fixture.txt';

@@ -84,6 +84,19 @@ class SupportAnswerSuggestion extends Model
         return $query->where('status', self::STATUS_PENDING);
     }
 
+    /** Сколько дней черновик можно отправить — одно число для кнопки и очереди. */
+    public static function maxSendAgeDays(): int
+    {
+        return max(1, (int) config('support.hint_send_button_max_age_days', 7));
+    }
+
+    /** Ответ на вопрос недельной давности студенту хуже молчания (H3765 A5). */
+    public function isTooOldToSend(): bool
+    {
+        return $this->created_at !== null
+            && $this->created_at->lt(now()->subDays(self::maxSendAgeDays()));
+    }
+
     /**
      * H3999, рулинг A1: политика отправки, записанная в черновик резолвером.
      *

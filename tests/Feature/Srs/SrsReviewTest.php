@@ -9,10 +9,12 @@ use App\Livewire\SrsReview;
 use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
+use App\Models\SrsReviewLog;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
@@ -78,6 +80,40 @@ class SrsReviewTest extends TestCase
             'user_id' => $user->id,
             'rating' => 3,
         ]);
+    }
+
+    public function test_failed_history_write_leaves_the_card_ready_for_one_retry(): void
+    {
+        $user = User::factory()->create();
+        $card = $this->makeSystemDeck()->cards()->sole();
+        $identity = ['user_id' => $user->id, 'card_id' => $card->id];
+        $review = Livewire::actingAs($user)->test(SrsReview::class)->call('reveal');
+
+        $failNext = true;
+        SrsReviewLog::creating(static function () use (&$failNext): void {
+            if ($failNext) {
+                $failNext = false;
+                throw new RuntimeException('Simulated history write failure');
+            }
+        });
+
+        try {
+            $review->call('grade', 3);
+            $this->fail('The simulated history write should have failed.');
+        } catch (RuntimeException $error) {
+            $this->assertSame('Simulated history write failure', $error->getMessage());
+        }
+
+        $this->assertDatabaseMissing('srs_review_states', $identity);
+        $this->assertDatabaseMissing('srs_review_logs', $identity);
+
+        Livewire::actingAs($user)->test(SrsReview::class)
+            ->assertSee('सत्य')
+            ->call('reveal')
+            ->call('grade', 3);
+
+        $this->assertDatabaseHas('srs_review_states', $identity + ['reps' => 1]);
+        $this->assertSame(1, SrsReviewLog::where($identity)->count());
     }
 
     public function test_review_keeps_zero_alongside_transliteration_and_after_reveal(): void

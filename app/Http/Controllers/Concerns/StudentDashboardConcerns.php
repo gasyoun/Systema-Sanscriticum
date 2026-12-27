@@ -878,8 +878,10 @@ trait StudentDashboardConcerns
         // нужно и для прогресс-бара, и для «следующего урока» в карточке (без N+1).
         $courses = Course::query()
             ->openInCabinet($user)
-            ->with(['lessons' => function ($query) {
-                $query->select('id', 'course_id', 'title', 'group_id', 'sort_order', 'created_at')
+            ->with(['lessons' => function ($query) use ($user) {
+                // A draft is not a next lesson for a student: use the same release scope as course pages.
+                $query->releasedTo($user)
+                    ->select('id', 'course_id', 'title', 'group_id', 'sort_order', 'created_at')
                     ->orderBy('sort_order')
                     ->orderBy('created_at');
             }])

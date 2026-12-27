@@ -221,7 +221,7 @@ final class GrammarLabPilot
         return $events
             ->groupBy('participant_id')
             ->filter(function (Collection $rows): bool {
-                $days = $rows->map(fn ($e) => optional($e->created_at)->toDateString())->unique()->filter();
+                $days = $rows->map(fn ($e) => $e->created_at?->copy()->utc()->toDateString())->unique()->filter();
 
                 return $days->count() >= 2;
             })

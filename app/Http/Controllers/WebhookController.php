@@ -140,6 +140,17 @@ class WebhookController extends Controller
                         'payment_id' => $payment->id,
                         'bank_status' => $statusFromBank,
                     ]);
+                } elseif (in_array($normalizedBankStatus, $failureStatuses, true)
+                    && in_array($payment->status, Payment::PAID_STATUSES, true)
+                ) {
+                    // Возврат Точка этим статусом не сообщает: отказ после оплаты
+                    // не снимает доступ. Разворот остаётся ручным решением.
+                    $decision = PaymentWebhookEvent::DECISION_REJECTED_PAID_REVERSAL;
+                    $apply = false;
+                    Log::warning("⛔ Вебхук: отказ (status={$statusFromBank}) для уже оплаченного заказа №{$payment->id} — статус и доступ не меняем.", [
+                        'payment_id' => $payment->id,
+                        'bank_status' => $statusFromBank,
+                    ]);
                 } elseif (in_array($normalizedBankStatus, $successStatuses, true)) {
                     // (b) Воскрешение: платёж был оплачен и затем отменён/возвращён.
                     // Повторный/переигранный success-JWT не должен воскрешать доступ,
@@ -239,7 +250,9 @@ class WebhookController extends Controller
                         $payment->update(['payment_method' => $paymentMethod]);
                     }
                 } elseif (in_array($normalizedBankStatus, $failureStatuses, true)) {
-                    if ($payment->status !== 'failed') {
+                    if ($payment->status !== 'failed'
+                        && ! in_array($payment->status, Payment::PAID_STATUSES, true)
+                    ) {
                         $payment->update(['status' => 'failed']);
                         Log::info("❌ ОТКАЗ: Заказ №{$payment->id} отменен банком.");
                     }

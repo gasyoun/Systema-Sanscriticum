@@ -13,7 +13,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Guest-facing Filament login (H3674 / #2176). Stock panel used APP_LOCALE=en
- * chrome («Laravel» / «Sign in»). Auth itself is unchanged. Field labels
+ * chrome («Laravel» / «Sign in»). Remember is refused for is_admin
+ * accounts (H1949), same as password /login. Field labels
  * are RU too (H3674 follow-up). Failed-login copy and «Forgot password?»
  * too: APP_LOCALE stays en.
  */

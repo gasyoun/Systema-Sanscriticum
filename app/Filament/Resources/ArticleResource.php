@@ -160,6 +160,7 @@ class ArticleResource extends Resource
                                         ->label('Картинки')
                                         ->multiple()
                                         ->relationship('inlineImages', 'id') // см. шаг C — связь many-to-many
+                                        ->orderColumn('sort_order')
                                         ->buttonLabel('Открыть медиатеку')
                                         ->color('primary')
                                         ->size('md')

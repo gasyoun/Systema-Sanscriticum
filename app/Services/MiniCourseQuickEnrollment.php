@@ -25,7 +25,10 @@ final class MiniCourseQuickEnrollment
     {
         $course = Course::where('slug', (string) config('mini_courses.slug'))->first();
 
-        if ($course === null || $this->freeTariff($course) === null || ! $course->groups()->exists()) {
+        // Архив (is_active=false) закрывает кабинет даже оплатившему. Быстрая
+        // запись не должна выдавать группу и нулевой платёж, пока курс выключен.
+        // Скрытый, но активный курс остаётся доступен по прямой ссылке.
+        if ($course === null || ! $course->is_active || $this->freeTariff($course) === null || ! $course->groups()->exists()) {
             return null;
         }
 
@@ -58,7 +61,7 @@ final class MiniCourseQuickEnrollment
     {
         $tariff = $this->freeTariff($course);
 
-        if ($tariff === null || (float) $tariff->price !== 0.0) {
+        if (! $course->is_active || $tariff === null || (float) $tariff->price !== 0.0) {
             throw new \DomainException('Мини-курс сейчас недоступен для бесплатной записи.');
         }
 

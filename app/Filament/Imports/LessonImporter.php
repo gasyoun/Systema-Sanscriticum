@@ -4,6 +4,7 @@ namespace App\Filament\Imports;
 
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Support\RoleGate;
 use Carbon\Carbon;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
@@ -68,15 +69,21 @@ class LessonImporter extends Importer
         // ВАЖНО: дедуплицировать по title нельзя — в одном блоке легко встречаются
         // несколько уроков с одинаковым названием (напр. два «Кочергина 10 (проверка)»).
         // Поиск по title тихо перезаписывал бы соседний урок, и часть занятий «пропадала».
-        // Естественный уникальный ключ урока — ссылка на видео.
+        // Сопоставляем курс по тому же title, который использует колонка импорта.
+        // Одна видеозапись может использоваться в нескольких курсах: импорт
+        // строки курса не должен переносить урок из другого курса.
+        $courseId = Course::query()->where('title', $this->data['course'] ?? null)->value('id');
+        // Без сопоставленного курса сохраняем прежний поиск существующего урока по ссылке.
+        $courseScope = $courseId === null || blank($this->columnMap['course'] ?? null)
+            ? []
+            : ['course_id' => $courseId];
+
         if (! empty($youtube)) {
-            $lesson = Lesson::firstOrNew(['youtube_url' => $youtube]);
+            $lesson = Lesson::firstOrNew($courseScope + ['youtube_url' => $youtube]);
         } elseif (! empty($rutube)) {
-            $lesson = Lesson::firstOrNew(['rutube_url' => $rutube]);
+            $lesson = Lesson::firstOrNew($courseScope + ['rutube_url' => $rutube]);
         } else {
             // Видео нет — заголовок, блок и дата уникальны только в пределах курса.
-            // Сопоставляем курс по тому же title, который использует колонка импорта.
-            $courseId = Course::query()->where('title', $this->data['course'] ?? null)->value('id');
             $attributes = [
                 'title' => $title,
                 'block_number' => $this->data['block_number'] ?? null,
@@ -94,11 +101,53 @@ class LessonImporter extends Importer
             $lesson ??= new Lesson($attributes);
         }
 
+        if (! $this->actorMayImport($lesson)) {
+            return null;
+        }
+
         if (! $lesson->exists) {
             $lesson->slug = Str::slug($title).'-'.rand(10000, 99999);
         }
 
         return $lesson;
+    }
+
+    /**
+     * Импорт пишет урок в курс. Учитель может трогать только свой курс:
+     * и целевой курс строки, и курс уже найденного урока.
+     */
+    private function actorMayImport(Lesson $lesson): bool
+    {
+        if (RoleGate::adminOnly()) {
+            return true;
+        }
+
+        $courseMapped = filled($this->columnMap['course'] ?? null);
+        $targetCourseId = null;
+        if ($courseMapped) {
+            $targetCourseId = Course::query()->where('title', $this->data['course'] ?? null)->value('id');
+            if ($targetCourseId === null || ! $this->actorMayEditCourse((int) $targetCourseId)) {
+                return false;
+            }
+        }
+
+        if ($lesson->exists) {
+            return $this->actorMayEditCourse($lesson->course_id !== null ? (int) $lesson->course_id : null);
+        }
+
+        return $targetCourseId !== null;
+    }
+
+    private function actorMayEditCourse(?int $courseId): bool
+    {
+        $user = auth()->user();
+        if (! $user?->isTeacher() || $user->teacher_id === null || $courseId === null) {
+            return false;
+        }
+
+        $course = Course::query()->find($courseId);
+
+        return $course !== null && $course->isTaughtBy((int) $user->teacher_id);
     }
 
     public static function getCompletedNotificationBody(Import $import): string

@@ -11,6 +11,7 @@ use App\Models\ScheduleAttendanceNotice;
 use App\Models\User;
 use App\Services\ClassAttendanceService;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Уведомление студентам, пропустившим занятие (опт-ин). Через N минут после конца
@@ -19,6 +20,9 @@ use Illuminate\Console\Command;
  */
 class NotifyAbsentStudents extends Command
 {
+    /** Команда запускается раз в пять минут. */
+    private const TICK_MINUTES = 5;
+
     protected $signature = 'classes:notify-absent {--minutes= : Задержка после конца занятия (по умолчанию из настроек)}';
 
     protected $description = 'Шлет студентам, пропустившим занятие, напоминание в TG/VK (один раз на событие).';
@@ -37,11 +41,25 @@ class NotifyAbsentStudents extends Command
             : (int) ($settings->absent_notify_delay_minutes ?? 30);
         $delay = max(0, $delay);
 
-        // Кандидаты: занятия за последние сутки, еще не уведомлявшиеся, с аудиторией.
+        $now = now();
+        $endBy = $now->copy()->subMinutes($delay);
+        $endFrom = $endBy->copy()->subMinutes(self::TICK_MINUTES);
+
+        // Сохраняем прежний охват за сутки от старта. Для более старых занятий
+        // проверяем только наступивший срок: массово догонять прошлые пропуски нельзя.
         $schedules = Schedule::query()
             ->whereNull('absent_notified_at')
             ->whereNotNull('start')
-            ->whereBetween('start', [now()->subDay(), now()])
+            ->where(function (Builder $query) use ($now, $endFrom, $endBy): void {
+                $query->whereBetween('start', [$now->copy()->subDay(), $now])
+                    ->orWhere(fn (Builder $q) => $q->whereColumn('end', '>', 'start')->whereBetween('end', [$endFrom, $endBy]))
+                    ->orWhere(fn (Builder $q) => $q
+                        ->where(fn (Builder $end) => $end->whereNull('end')->orWhereColumn('end', '<=', 'start'))
+                        ->whereBetween('start', [
+                            $endFrom->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS),
+                            $endBy->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS),
+                        ]));
+            })
             ->where(fn ($q) => $q->whereNotNull('group_id')->orWhereNotNull('course_id'))
             ->get();
 
@@ -49,10 +67,12 @@ class NotifyAbsentStudents extends Command
         $recipients = 0;
 
         foreach ($schedules as $schedule) {
-            $end = $schedule->end ?? $schedule->start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS);
+            $end = $schedule->end?->gt($schedule->start)
+                ? $schedule->end
+                : $schedule->start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS);
 
             // Занятие должно закончиться не меньше $delay минут назад.
-            if ($end->copy()->addMinutes($delay)->isFuture()) {
+            if ($end->gt($endBy)) {
                 continue;
             }
 

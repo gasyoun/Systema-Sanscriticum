@@ -125,6 +125,21 @@ class ImportCourseBlocksFromCsv extends Command
                 ->where('number', $number)
                 ->first();
 
+            if ($existing?->starts_at !== null && $existing->ends_at !== null) {
+                $stats['skipped_already_filled']++;
+
+                continue;
+            }
+
+            // Fill missing dates; changing an existing start would also move future lessons.
+            $startsAt = $existing?->starts_at ?? $startsAt;
+            $endsAt = $existing?->ends_at ?? $endsAt;
+            if ($startsAt->gt($endsAt)) {
+                $badDates[] = "row {$rowNum}: начало блока позже окончания";
+
+                continue;
+            }
+
             if ($existing === null) {
                 if (! $dryRun) {
                     CourseBlock::create([
@@ -139,19 +154,13 @@ class ImportCourseBlocksFromCsv extends Command
                 continue;
             }
 
-            if ($existing->starts_at === null || $existing->ends_at === null) {
-                if (! $dryRun) {
-                    $existing->update([
-                        'starts_at' => $startsAt,
-                        'ends_at' => $endsAt,
-                    ]);
-                }
-                $stats['updated']++;
-
-                continue;
+            if (! $dryRun) {
+                $existing->update([
+                    'starts_at' => $startsAt,
+                    'ends_at' => $endsAt,
+                ]);
             }
-
-            $stats['skipped_already_filled']++;
+            $stats['updated']++;
         }
 
         fclose($handle);

@@ -166,6 +166,7 @@ class TeacherResource extends Resource
                             ->label('Начало каникул'),
                         DatePicker::make('on_vacation_until')
                             ->label('Конец каникул')
+                            ->afterOrEqual(fn (Get $get): ?string => $get('on_vacation_from'))
                             ->helperText('Пусто = дата выхода неизвестна («уточняется») — окно бессрочно до снятия.'),
                     ])
                     ->columns(2),

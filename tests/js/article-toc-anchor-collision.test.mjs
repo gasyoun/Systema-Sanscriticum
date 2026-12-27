@@ -12,6 +12,7 @@ function render({ before = [], headings, after = [] }) {
     const tocList = { children: [], appendChild(child) { this.children.push(child); } };
     const document = {
         getElementById(id) { return nodes.find(node => node.id === id) || null; },
+        createTextNode(text) { return { nodeType: 3, textContent: text }; },
         createElement(tag) {
             return { tag, children: [], appendChild(child) { this.children.push(child); } };
         },
@@ -46,4 +47,37 @@ test('article TOC generated IDs avoid earlier and later authored fragment collis
     for (const item of result.items) {
         assert.equal(result.document.getElementById(item.link.href.slice(1)), item.el);
     }
+});
+
+test('article TOC stays hidden until its links are built', () => {
+    assert.match(template, /<aside\b[^>]*\bid="articleSidebar"[^>]*\bhidden\b[^>]*>/);
+    const source = template.match(/const headings = body\.querySelectorAll\('h2'\);[\s\S]*?\n    tocAside\.hidden = false;/);
+    assert.ok(source, 'TOC reveal follows the heading guard and build');
+    const run = new Function('body', 'document', 'tocList', 'tocAside', source[0]);
+    for (const count of [0, 1, 2]) {
+        const headings = Array.from({ length: count }, (_, i) => ({ id: '', textContent: 'Heading ' + (i + 1) }));
+        const sidebar = { hidden: true };
+        const tocList = { children: [], appendChild(child) { this.children.push(child); } };
+        const document = {
+            getElementById(id) { return headings.find(h => h.id === id) || null; },
+            createTextNode(text) { return { nodeType: 3, textContent: text }; },
+            createElement(tag) { return { tag, children: [], appendChild(child) { this.children.push(child); } }; },
+        };
+        run({ querySelectorAll: () => headings }, document, tocList, sidebar);
+        assert.equal(sidebar.hidden, count < 2);
+        assert.equal(tocList.children.length, count < 2 ? 0 : count);
+    }
+});
+
+test('article TOC keeps ordinary heading typography as plain text', () => {
+    const headings = [{ id: 'comparison', textContent: '  A < B & C  ' }, { id: 'grammar', textContent: 'Grammatik' }];
+    const { items } = render({ headings });
+    assert.equal(items[0].link.href, '#comparison');
+    const [number, label] = items[0].link.children;
+    assert.equal(items[0].link.children.length, 2);
+    assert.equal(number.tag, 'span');
+    assert.equal(number.className, 'toc-num');
+    assert.equal(number.textContent, '1');
+    assert.equal(label.nodeType, 3);
+    assert.equal(label.textContent, 'A < B & C');
 });

@@ -67,10 +67,18 @@ for (const locale of ['ru','en']) {
     }
     check(0);
     for(let stage=1;stage<=3;stage++){
+        for(const repeat of [false,true]){
+            let prevented=false;
+            roles.canvas.events.keydown({key:stage===2?' ':'Enter',repeat,preventDefault(){prevented=true;}});
+            assert.equal(prevented,true);
+            check(stage);
+        }
+    }
+    for(const [key,repeat,expected] of [['Enter',true,true],['Enter',false,false],[' ',true,false],['Tab',true,false]]){
         let prevented=false;
-        roles.canvas.events.keydown({key:stage===2?' ':'Enter',preventDefault(){prevented=true;}});
-        assert.equal(prevented,true);
-        check(stage);
+        roles['btn-poke'].events.keydown({key,repeat,preventDefault(){prevented=true;}});
+        assert.equal(prevented,expected);
+        check(3);
     }
     roles['btn-poke'].events.click(); check(0);
     roles['btn-next'].events.click(); check(0,1);

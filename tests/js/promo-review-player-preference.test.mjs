@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 const source = readFileSync(new URL('../../resources/views/promo/blocks/reviews_block.blade.php', import.meta.url), 'utf8');
 const start = source.indexOf("cookieName: 'preferredVideoPlatform'");
-const end = source.indexOf('            pick(opt)', start);
+const end = source.indexOf('            closeVideo()', start);
 assert.ok(start !== -1 && end > start);
 const methods = source.slice(start, end);
 assert.ok(methods.includes('open(options, trigger = null)'));
@@ -42,4 +42,34 @@ test('single-platform reviews bypass saved preference parsing', () => {
     player.open([options[0]]);
     assert.equal(player.videoOpen, true);
     assert.equal(player.embedUrl, '/synthetic-youtube');
+});
+
+test('unavailable cookie reads leave the player chooser usable', () => {
+    const document = { get cookie() { throw new DOMException('Unavailable', 'SecurityError'); } };
+    const player = runInNewContext('({ videoOpen: false, embedUrl: "", chooserOptions: [], ' + methods + '})', { document });
+
+    player.open(options);
+    assert.equal(player.videoOpen, true);
+    assert.equal(player.embedUrl, '');
+    assert.equal(player.chooserOptions.length, options.length);
+});
+
+test('unavailable cookie writes do not block the selected video', () => {
+    let attempted = 0;
+    const document = {
+        get cookie() { return ''; },
+        set cookie(value) {
+            assert.match(value, /^preferredVideoPlatform=youtube;/);
+            attempted++;
+            throw new DOMException('Unavailable', 'SecurityError');
+        },
+    };
+    const player = runInNewContext('({ videoOpen: false, embedUrl: "", chooserOptions: [], ' + methods + '})', { document });
+
+    player.open(options);
+    player.pick(options[0]);
+    assert.equal(attempted, 1);
+    assert.equal(player.videoOpen, true);
+    assert.equal(player.embedUrl, options[0].embed);
+    assert.equal(player.chooserOptions.length, 0);
 });

@@ -76,31 +76,20 @@ final class SafeWithdrawalService
         // пачками мимо регистра (см. таблицу правды), поэтому обязательство по
         // каждому преподавателю = MIN(баланс регистра, начисление за 3 мес) —
         // потолок «сколько реально могло накопиться недавно».
-        $year = (int) $now->year;
-        $grid = $this->calendar->grid($year);
         $dueRubTeachers = []; // teacher_id => ['balance' => float]
         $teacherEurDue = false;
-        foreach ($grid['weeks'] as $week) {
-            $start = Carbon::parse($week['start']);
-            if ($start->gt($now->copy()->addDays($horizonDays))) {
-                break;
-            }
-            if ($start->lt($now->copy()->startOfDay())) {
+        foreach ($this->calendar->dueTeachersBetween($now, $now->copy()->addDays($horizonDays)) as $due) {
+            if (($due['lane'] ?? 'RUB') === 'EUR') {
+                $teacherEurDue = true;
+
                 continue;
             }
-            foreach ($week['due'] as $due) {
-                if (($due['lane'] ?? 'RUB') === 'EUR') {
-                    $teacherEurDue = true;
-
-                    continue;
-                }
-                $tid = (int) ($due['teacher_id'] ?? 0);
-                $bal = max(0.0, (float) ($due['balance'] ?? 0));
-                if ($tid === 0 || $bal <= 0.0) {
-                    continue;
-                }
-                $dueRubTeachers[$tid] = ['balance' => max($bal, $dueRubTeachers[$tid]['balance'] ?? 0.0)];
+            $tid = (int) ($due['teacher_id'] ?? 0);
+            $bal = max(0.0, (float) ($due['balance'] ?? 0));
+            if ($tid === 0 || $bal <= 0.0) {
+                continue;
             }
+            $dueRubTeachers[$tid] = ['balance' => max($bal, $dueRubTeachers[$tid]['balance'] ?? 0.0)];
         }
 
         $salary = app(TeacherSalaryService::class);

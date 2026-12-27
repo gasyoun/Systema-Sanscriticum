@@ -1,0 +1,110 @@
+{
+  "_comment": "H9084 — backrest (vps-samskrte92) half of the B2 Object Lock cutover. SERVER append-only key only: backups here, NO forget/prune/check (a key without deleteFiles cannot remove locks or snapshot files). Placeholders __ENDPOINT__ __BUCKET__ __REGION__ __GUID_SYSTEMA__ __GUID_SAMUDRA__ are filled by ops/backup/b2-cutover.sh apply. Secrets never enter this file: backrest.service carries EnvironmentFile=/root/.restic-b2.env. Confirmed against config.proto v1 json_names: Schedule (disabled/cron/clock CLOCK_UTC), RetentionPolicy (policyKeepAll, policyTimeBucketed), Plan (id/repo/paths/excludes/schedule/retention/hooks), the CONDITION_ANY_ERROR + actionCommand hook shape (live config). NOT yet confirmed — backrest must accept them on first load, fix if it rejects: repo-level checkPolicy/prunePolicy/forgetPolicy, autoInitialize/autoUnlock, CONDITION_SNAPSHOT_START.",
+  "repos": [
+    {
+      "id": "b2-systema",
+      "uri": "s3:__ENDPOINT__/__BUCKET__/systema",
+      "guid": "__GUID_SYSTEMA__",
+      "autoInitialize": false,
+      "autoUnlock": false,
+      "env": [
+        "RESTIC_PASSWORD_FILE=/root/.restic-pass",
+        "AWS_DEFAULT_REGION=__REGION__"
+      ],
+      "flags": [
+        "-o",
+        "s3.bucket-lookup=path",
+        "-o",
+        "s3.region=__REGION__"
+      ],
+      "hooks": [
+        {
+          "conditions": ["CONDITION_ANY_ERROR"],
+          "actionCommand": {
+            "command": "/usr/local/sbin/backrest-hook-notify.sh {{ .ShellEscape .Task }} {{ .ShellEscape .Error }}"
+          }
+        }
+      ],
+      "checkPolicy": {"schedule": {"disabled": true}},
+      "prunePolicy": {"schedule": {"disabled": true}},
+      "forgetPolicy": {"schedule": {"disabled": true}}
+    },
+    {
+      "id": "b2-samudra",
+      "uri": "s3:__ENDPOINT__/__BUCKET__/samudra",
+      "guid": "__GUID_SAMUDRA__",
+      "autoInitialize": false,
+      "autoUnlock": false,
+      "env": [
+        "RESTIC_PASSWORD_FILE=/root/.restic-pass",
+        "AWS_DEFAULT_REGION=__REGION__"
+      ],
+      "flags": [
+        "-o",
+        "s3.bucket-lookup=path",
+        "-o",
+        "s3.region=__REGION__"
+      ],
+      "hooks": [
+        {
+          "conditions": ["CONDITION_ANY_ERROR"],
+          "actionCommand": {
+            "command": "/usr/local/sbin/backrest-hook-notify.sh {{ .ShellEscape .Task }} {{ .ShellEscape .Error }}"
+          }
+        }
+      ],
+      "checkPolicy": {"schedule": {"disabled": true}},
+      "prunePolicy": {"schedule": {"disabled": true}},
+      "forgetPolicy": {"schedule": {"disabled": true}}
+    }
+  ],
+  "plans": [
+    {
+      "id": "systema-b2",
+      "repo": "b2-systema",
+      "paths": [
+        "/var/backups/systema/db",
+        "/var/www/html/storage/app",
+        "/var/www/html/.env",
+        "/etc/nginx"
+      ],
+      "excludes": [
+        "storage/app/Laravel/*",
+        "*.log",
+        "*/cache/*"
+      ],
+      "schedule": {"cron": "30 3,15 * * *", "clock": "CLOCK_UTC"},
+      "retention": {"policyKeepAll": true},
+      "hooks": [
+        {
+          "conditions": ["CONDITION_SNAPSHOT_START"],
+          "actionCommand": {"command": "/usr/local/sbin/systema-db-dump.sh"}
+        },
+        {
+          "conditions": ["CONDITION_ANY_ERROR"],
+          "actionCommand": {
+            "command": "/usr/local/sbin/backrest-hook-notify.sh {{ .ShellEscape .Task }} {{ .ShellEscape .Error }}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "samudra-b2",
+      "repo": "b2-samudra",
+      "paths": [
+        "/opt/samudra/corpus"
+      ],
+      "excludes": ["*.log"],
+      "schedule": {"cron": "30 3,15 * * *", "clock": "CLOCK_UTC"},
+      "retention": {"policyKeepAll": true},
+      "hooks": [
+        {
+          "conditions": ["CONDITION_ANY_ERROR"],
+          "actionCommand": {
+            "command": "/usr/local/sbin/backrest-hook-notify.sh {{ .ShellEscape .Task }} {{ .ShellEscape .Error }}"
+          }
+        }
+      ]
+    }
+  ]
+}

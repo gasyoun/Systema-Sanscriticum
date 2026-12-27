@@ -34,6 +34,18 @@ class PublicPromoVideoNamesTest extends TestCase
         $this->assertSame('Закрыть видео', $close->getAttribute('aria-label'));
     }
 
+    public function test_guest_video_banner_renders_a_named_native_dialog_with_a_close_button(): void
+    {
+        $xpath = $this->getBanner('Вводный урок');
+        $dialog = $this->element($xpath, '/descendant::dialog');
+        $close = $this->element($xpath, '/descendant::dialog/descendant::button');
+
+        $this->assertSame('Видео: Вводный урок', $dialog->getAttribute('aria-label'));
+        $this->assertFalse($dialog->hasAttribute('open'));
+        $this->assertSame('button', $close->getAttribute('type'));
+        $this->assertSame('Закрыть видео', $close->getAttribute('aria-label'));
+    }
+
     #[DataProvider('titles')]
     public function test_guest_video_frame_has_a_title_without_changing_its_src(string $bannerTitle, string $frameTitle): void
     {

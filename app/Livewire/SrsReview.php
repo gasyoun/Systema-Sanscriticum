@@ -105,8 +105,8 @@ class SrsReview extends Component
 
         $this->isGuest = ! auth()->check();
 
-        $requested = (string) request()->query('mode', 'classic');
-        $this->mode = in_array($requested, self::MODES, true) ? $requested : 'classic';
+        $requested = request()->query('mode', 'classic');
+        $this->mode = is_string($requested) && in_array($requested, self::MODES, true) ? $requested : 'classic';
 
         // Guests: only classic trial (no FSRS / no multi-mode complexity).
         if ($this->isGuest) {
@@ -152,7 +152,7 @@ class SrsReview extends Component
             return $id > 0 ? SrsDeck::find($id) : null;
         }
 
-        return SrsDeck::query()->where('slug', $slug)->first();
+        return $this->availableDecks()->where('slug', $slug)->first();
     }
 
     private function canAccess(SrsDeck $deck): bool
@@ -175,6 +175,7 @@ class SrsReview extends Component
                     $q->orWhere('user_id', $userId);
                 }
             })
+            ->whereDoesntHave('children')
             ->orderByRaw("CASE WHEN visibility = 'system' THEN 0 ELSE 1 END")
             ->orderBy('name');
     }

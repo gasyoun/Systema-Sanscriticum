@@ -5,13 +5,13 @@ namespace App\Filament\Pages\Auth;
 use App\Support\LegacyImportPassword;
 use Filament\Facades\Filament;
 use Filament\Http\Responses\Auth\Contracts\LoginResponse;
-use Filament\Pages\Auth\Login;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Панельный вход не принимает общий пароль старого импорта.
+ * Remember для is_admin по-прежнему режет PanelLogin.
  */
-class GuardedPanelLogin extends Login
+class GuardedPanelLogin extends PanelLogin
 {
     public function authenticate(): ?LoginResponse
     {

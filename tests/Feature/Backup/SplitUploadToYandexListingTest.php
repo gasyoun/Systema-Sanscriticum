@@ -40,6 +40,10 @@ class SplitUploadToYandexListingTest extends TestCase
             // Свежепроцессная верификация в тестах выключена: subprocess не
             // видит Storage::fake.
             'backup.backup.split_upload.verify' => false,
+            // H6556: контракт «ОДИН shallow-листинг» испытывается в in-process
+            // режиме — subprocess не видит Storage::fake (fresh_list-механика
+            // покрыта Process::fake в SplitUploadToYandexTest).
+            'backup.backup.split_upload.fresh_list' => false,
         ]);
         Storage::fake('local');
         Storage::fake('yandex_disk');

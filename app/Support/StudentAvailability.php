@@ -101,9 +101,11 @@ final class StudentAvailability
         // Для плавающего графика слот привязан к КОНКРЕТНОЙ дате — ближайшему
         // такому дню недели. Это консервативно: если ближайший повтор вне окна,
         // оффер не показываем.
-        $date = Carbon::now($this->timezoneFor($user))
-            ->next(Window::CARBON_WEEKDAYS[$weekday])
-            ->toDateString();
+        $now = Carbon::now($this->timezoneFor($user));
+        $day = Window::CARBON_WEEKDAYS[$weekday];
+        $date = $now->dayOfWeek === $day && $now->hour * 60 + $now->minute <= $minutes
+            ? $now->toDateString()
+            : $now->next($day)->toDateString();
 
         foreach ($windows->where('source', Window::SOURCE_CURATOR) as $window) {
             if ($window->kind === Window::KIND_DENY && $window->coversDayAndTime($weekday, $minutes, $date)) {

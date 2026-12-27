@@ -137,6 +137,18 @@ class MigrateLessonFlashCardsTest extends TestCase
         $this->assertSame('new-card', $cards->first()->fields['front']);
     }
 
+    public function test_clearing_flash_cards_removes_the_synced_deck_and_cards(): void
+    {
+        $lesson = $this->makeLesson(['old-card-a', 'old-card-b']);
+        $deckId = SrsDeck::where('lesson_id', $lesson->id)->firstOrFail()->id;
+
+        $lesson->update(['flash_cards' => []]);
+
+        $this->assertSame(0, SrsDeck::whereKey($deckId)->count());
+        $this->assertSame(0, SrsCard::where('deck_id', $deckId)->count());
+        $this->assertSame([], $lesson->fresh()->flashcardsForDisplay());
+    }
+
     public function test_flashcards_for_display_prefers_srs_when_deck_exists(): void
     {
         $lesson = $this->makeLesson(['front-only']);

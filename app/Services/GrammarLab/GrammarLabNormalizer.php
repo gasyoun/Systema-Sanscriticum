@@ -6,7 +6,8 @@ namespace App\Services\GrammarLab;
 
 /**
  * Shared fold for Grammar Lab lexical search (H2493).
- * NFC + whitespace collapse, with case folding except for case-sensitive aliases.
+ * NFC + whitespace collapse, with case and Russian ё/е folding except for
+ * case-sensitive aliases.
  * Does not invent a new Sanskrit transcoder: aliases already carry
  * RU / Devanāgarī / IAST / SLP1, so search matches those surfaces.
  */
@@ -22,7 +23,7 @@ final class GrammarLabNormalizer
         }
 
         if (! $preserveCase) {
-            $text = mb_strtolower($text, 'UTF-8');
+            $text = str_replace('ё', 'е', mb_strtolower($text, 'UTF-8'));
         }
 
         $text = preg_replace('/\s+/u', ' ', $text) ?? $text;

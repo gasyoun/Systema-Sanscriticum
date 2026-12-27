@@ -5,11 +5,17 @@ declare(strict_types=1);
 namespace App\Filament\Pages\LessonMaterials;
 
 use App\Support\LessonMaterialsReport;
+use App\Support\RoleGate;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class LessonMaterialsStatsWidget extends StatsOverviewWidget
 {
+    public static function canView(): bool
+    {
+        return RoleGate::isSuperAdmin();
+    }
+
     protected static ?string $pollingInterval = null;
 
     protected function getStats(): array

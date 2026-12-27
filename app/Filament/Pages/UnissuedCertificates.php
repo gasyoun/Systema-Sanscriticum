@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Pages;
 
 use App\Filament\Exports\UnissuedCertificatesExporter;
+use App\Jobs\PrepareUnissuedCertificatesExport;
 use App\Models\CertificateMilestone;
 use App\Services\UnissuedCertificatesReport;
 use App\Support\RoleGate;
@@ -123,6 +124,7 @@ class UnissuedCertificates extends Page implements HasTable
             ])
             ->headerActions([
                 ExportAction::make()
+                    ->job(PrepareUnissuedCertificatesExport::class)
                     ->exporter(UnissuedCertificatesExporter::class)
                     ->label('Скачать CSV'),
             ])

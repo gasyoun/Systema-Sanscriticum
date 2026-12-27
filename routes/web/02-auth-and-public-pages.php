@@ -9,6 +9,7 @@ use App\Http\Controllers\GrammarLabController;
 use App\Http\Controllers\GuestRegisterController;
 use App\Http\Controllers\InstituteController;
 use App\Http\Controllers\InstituteDonateController;
+use App\Http\Controllers\MaterialyController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PublicCabinetGuideController;
 use App\Http\Controllers\PublicTeacherHelpController;
@@ -104,6 +105,21 @@ Route::get('/help/uchitelyu', [PublicTeacherHelpController::class, 'show'])
 // Публичная «сайт жив?» для учеников (VPN vs наш сервер + @rusamskrtam).
 // До catch-all /{slug}. Зеркало на GitHub Pages: /uptime/ в корне репо.
 Route::view('/uptime', 'uptime')->name('uptime.show');
+
+// ═══════════════════════════════════════════════════════════════
+// МАТЕРИАЛЫ И НАБОРЫ К ЭТАПАМ КУРСА КОЧЕРГИНОЙ (H8210) — открыто,
+// без auth (решение MG 13-11-2026: «все ссылки открыты»). Постоянные URL,
+// выдача по теме/готовности. Источник — resources/data/materialy.json.
+// Заблокированные исходники отдаются явным «blocked», без мёртвых ссылок.
+// ВАЖНО: до catch-all /{slug}.
+// ═══════════════════════════════════════════════════════════════
+Route::prefix('materialy')->name('materialy.')->group(function () {
+    Route::get('/', [MaterialyController::class, 'index'])->name('index');
+    Route::get('/zalizniak', [MaterialyController::class, 'zalizniak'])->name('zalizniak');
+    Route::get('/{bundle}', [MaterialyController::class, 'show'])
+        ->where('bundle', '[a-z0-9\-]+')
+        ->name('show');
+});
 
 // ═══════════════════════════════════════════════════════════════
 // ГЛОБАЛЬНЫЙ ПОИСК САЙТА (H7590) — страница полных результатов.

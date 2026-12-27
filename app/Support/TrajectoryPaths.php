@@ -38,9 +38,19 @@ class TrajectoryPaths
                     ? route('shop.course.preview', $course->slug)
                     : null;
 
-                $nextSchedule = $course->upcomingSchedules(1)->first();
+                // Как и на карточке курса, обзорное событие — не его старт,
+                // а ближайшее занятие уже идущего потока — не новый набор.
+                $now = now();
+                $cadence = CourseCadence::for($course, $now);
+                $nextSchedule = $cadence->next();
                 if ($nextSchedule?->start) {
-                    $nextDateLabel = 'Ближайший поток: '.$nextSchedule->start->locale('ru')->translatedFormat('d F Y');
+                    $firstOfStream = $cadence->streams()->get($nextSchedule->group_id ?? 'course')?->first();
+                    $label = match (true) {
+                        (bool) $nextSchedule->is_overview => 'Обзорное занятие',
+                        $firstOfStream?->is($nextSchedule) && $nextSchedule->start->gt($now) => 'Ближайший поток',
+                        default => 'Ближайшее занятие',
+                    };
+                    $nextDateLabel = $label.': '.$nextSchedule->start->locale('ru')->translatedFormat('d F Y');
                 }
             }
 
