@@ -141,6 +141,20 @@ class ServerGuardsAuditorTest extends TestCase
         $this->assertStringContainsString('CABINET_PROBE_TELEGRAM_CHAT_ID', $line, 'и что чинить');
     }
 
+    public function test_partial_pulse_retains_its_diagnosis_after_a_successful_webhook(): void
+    {
+        $this->withAlertState([
+            CabinetProbeAlertState::LAST_HEARTBEAT_FAILED_AT => '2026-12-07T09:15:00Z',
+            CabinetProbeAlertState::LAST_HEARTBEAT_PARTIAL_AT => '2026-12-07T09:15:00Z',
+            CabinetProbeAlertState::LAST_HEARTBEAT_DETAIL => 'heartbeat delivered to 1/2 chats',
+            CabinetProbeAlertState::LAST_DELIVERY_DETAIL => 'webhook ok',
+        ]);
+
+        $line = $this->lines($this->waiverlessAuditor($this->healthy())->audit());
+        $this->assertStringContainsString('[warning] alert-lane:', $line);
+        $this->assertStringContainsString('1/2 chats', $line);
+    }
+
     public function test_a_failure_with_no_success_ever_recorded_is_critical(): void
     {
         $this->withAlertState([

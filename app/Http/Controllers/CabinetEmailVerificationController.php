@@ -29,7 +29,7 @@ class CabinetEmailVerificationController extends Controller
         if ($user->email_verified_at === null) {
             $user->forceFill(['email_verified_at' => now()])->save();
         }
-        Auth::login($user, remember: true);
+        Auth::login($user, remember: $user->allowsRememberLogin());
 
         return redirect()->route('student.dashboard')
             ->with('status', 'Почта подтверждена. Добро пожаловать в кабинет!');

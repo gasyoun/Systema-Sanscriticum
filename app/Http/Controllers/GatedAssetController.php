@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Access\LessonGate;
 use App\Services\Membership\BuhlerPupilSupplements;
 use App\Support\BuhlerLessonPages;
+use App\Support\LessonDownloadPath;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -32,16 +33,15 @@ class GatedAssetController extends Controller
     {
         [$course, $lesson] = $this->resolveAccessible($request, $slug, $lessonId);
 
-        $path = (string) $lesson->transcript_file;
+        $path = LessonDownloadPath::transcriptPath((string) $lesson->transcript_file);
 
-        // Абсолютный URL (опубликованная лекция) — не наш файл.
-        if ($path === '' || preg_match('#^https?://#i', $path) || str_starts_with($path, '/')
-            || BuhlerPupilSupplements::isReservedStoredPath($path)) {
+        // Абсолютный URL опубликованной лекции и путь вне transcripts/ не наш файл.
+        if ($path === null) {
             abort(404);
         }
 
         foreach (['local', 'public'] as $disk) {
-            if (Storage::disk($disk)->exists($path)) {
+            if (Storage::disk($disk)->fileExists($path)) {
                 return Storage::disk($disk)->response($path, basename($path), [
                     'Content-Type' => 'application/json',
                     'Cache-Control' => 'private, no-store',
@@ -116,12 +116,13 @@ class GatedAssetController extends Controller
             }
         }
 
-        if ($stored === null || BuhlerPupilSupplements::isReservedStoredPath($stored)) {
+        $stored = $stored === null ? null : LessonDownloadPath::lessonFilePath($stored);
+        if ($stored === null) {
             abort(404);
         }
 
         foreach (['local', 'public'] as $disk) {
-            if (Storage::disk($disk)->exists($stored)) {
+            if (Storage::disk($disk)->fileExists($stored)) {
                 return Storage::disk($disk)->response($stored);
             }
         }

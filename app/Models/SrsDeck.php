@@ -70,6 +70,35 @@ class SrsDeck extends Model
         'tags' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (SrsDeck $deck): void {
+            // Привязка к уроку — происхождение колоды, а не поле формы.
+            // Иначе урок можно отвязать одним сохранением и открыть карточки
+            // на /koloda следующим. Уже публичная колонка с lesson_id
+            // (системный каталог) этим правилом не переписывается.
+            if (! $deck->exists) {
+                return;
+            }
+
+            $originalLessonId = $deck->getOriginal('lesson_id');
+            if ($originalLessonId === null || $originalLessonId === '') {
+                return;
+            }
+
+            $deck->lesson_id = $originalLessonId;
+
+            $originalCourseId = $deck->getOriginal('course_id');
+            if ($originalCourseId !== null && $originalCourseId !== '') {
+                $deck->course_id = $originalCourseId;
+            }
+
+            if ($deck->getOriginal('visibility') === 'private') {
+                $deck->visibility = 'private';
+            }
+        });
+    }
+
     public function noteType(): BelongsTo
     {
         return $this->belongsTo(SrsNoteType::class, 'note_type_id');

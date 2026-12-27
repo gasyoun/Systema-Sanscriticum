@@ -39,6 +39,7 @@ final class HindiDictionaryDrills
      *     type: string,
      *     prompt: string,
      *     answer: string,
+     *     alternative_answers?: list<string>,
      *     lemma: string,
      *     choices: list<string>|null,
      *     module: string
@@ -65,7 +66,7 @@ final class HindiDictionaryDrills
         }
 
         // Only the 12 known module keys are ever written, never user answers or item IDs.
-        $key = 'hindi-kostina:drills:v3:'.$module;
+        $key = 'hindi-kostina:drills:v4:'.$module;
         $version = $this->dictionary->version();
         $cached = Cache::get($key);
         if (($cached['version'] ?? null) === $version) {
@@ -103,11 +104,13 @@ final class HindiDictionaryDrills
                 'module' => $module,
             ];
             if ($i < self::REVERSE_CAP) {
+                $gloss = $glossCounts[$reverseGlosses[$i]] > 1 ? $entry['ru'] : $reverseGlosses[$i];
                 $items[] = [
                     'id' => $entry['id'].'-rv',
                     'type' => HindiTranscriptDrillExtractor::TYPE_TRANSLATE,
-                    'prompt' => 'Как по-хинди: '.($glossCounts[$reverseGlosses[$i]] > 1 ? $entry['ru'] : $reverseGlosses[$i]),
+                    'prompt' => 'Как по-хинди: '.$gloss,
                     'answer' => $entry['hindi'],
+                    'alternative_answers' => $this->reverseAlternatives($gloss, $entry['hindi'], $entries),
                     'lemma' => $entry['hindi'],
                     'choices' => null,
                     'module' => $module,
@@ -158,6 +161,37 @@ final class HindiDictionaryDrills
         $position = $index['positions'][$itemId] ?? null;
 
         return $position === null ? null : $index['items'][$position];
+    }
+
+    /**
+     * Match the complete Russian prompt against the authored glosses in this module.
+     * Use the same exact/explicit-alternative rules as the forward exercises.
+     *
+     * @return list<string>
+     */
+    private function reverseAlternatives(string $gloss, string $answer, array $entries): array
+    {
+        $alternatives = [];
+        foreach ($entries as $entry) {
+            if (self::answersMatch($entry['ru'], $gloss)
+                && ! self::answersMatch($answer, $entry['hindi'])) {
+                $alternatives[] = $entry['hindi'];
+            }
+        }
+
+        return array_values(array_unique($alternatives));
+    }
+
+    /** @param  array<string,mixed>  $item */
+    public static function itemAnswerMatches(array $item, string $given): bool
+    {
+        foreach ([$item['answer'], ...($item['alternative_answers'] ?? [])] as $answer) {
+            if (self::answersMatch($answer, $given)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function answersMatch(string $expected, string $given): bool

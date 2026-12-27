@@ -60,16 +60,19 @@ final class StartChteniyaSrsDeck
     /** The student's own private cohort deck, created on first use. */
     public static function deckFor(User $user): SrsDeck
     {
-        return SrsDeck::firstOrCreate(
-            ['user_id' => $user->id, 'slug' => self::DECK_SLUG],
-            [
-                'note_type_id' => self::noteType()->id,
-                'name' => '«Старт чтения» — словарь когорты',
-                'language' => 'sa',
-                'visibility' => 'private',
-                'description' => 'H2106: lemmas from the cohort reading packs (Hitopadeśa-0), pinned by the H2109 freeze.',
-            ],
-        );
+        $noteType = self::noteType();
+        $deck = SrsDeck::query()->where('user_id', $user->id)->where('note_type_id', $noteType->id)->first()
+            ?? SrsDeck::query()->where('user_id', $user->id)->where('slug', self::DECK_SLUG)->first();
+
+        return $deck ?? SrsDeck::create([
+            'user_id' => $user->id,
+            'slug' => self::DECK_SLUG,
+            'note_type_id' => $noteType->id,
+            'name' => '«Старт чтения» — словарь когорты',
+            'language' => 'sa',
+            'visibility' => 'private',
+            'description' => 'H2106: lemmas from the cohort reading packs (Hitopadeśa-0), pinned by the H2109 freeze.',
+        ]);
     }
 
     /**

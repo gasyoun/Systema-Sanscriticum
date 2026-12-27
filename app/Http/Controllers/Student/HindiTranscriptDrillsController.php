@@ -13,6 +13,7 @@ use App\Services\HindiProgrammePlaylist;
 use App\Services\HindiTranscriptDrillExtractor;
 use App\Services\HindiTranscriptDrills;
 use App\Support\HindiMySrsDeck;
+use App\Support\LessonDownloadPath;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -86,6 +87,7 @@ class HindiTranscriptDrillsController extends Controller
                 break;
             }
         }
+        $stored = $stored === null ? null : LessonDownloadPath::lessonFilePath($stored);
         abort_if($stored === null, 404);
 
         $diskName = $files->diskFor($stored);

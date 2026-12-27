@@ -243,6 +243,7 @@ class StudentPulseService
     private function learningAndPaying(Carbon $asOf, int $payDays = 90, int $scheduleDays = 14): int
     {
         $since = $asOf->copy()->subDays($scheduleDays);
+        $until = $asOf->copy()->addDays($scheduleDays);
 
         return (int) User::query()
             ->whereIn('users.id', function ($q) use ($payDays, $asOf) {
@@ -255,16 +256,16 @@ class StudentPulseService
                         ->orWhereNotIn('payments.tariff', self::NON_REVENUE_TARIFFS))
                     ->where('payments.created_at', '>=', $asOf->copy()->subDays($payDays));
             })
-            ->whereIn('users.id', function ($q) use ($since) {
+            ->whereIn('users.id', function ($q) use ($since, $until) {
                 $q->select('gu.user_id')
                     ->from('group_user as gu')
                     ->whereNull('gu.left_at')
-                    ->whereExists(function ($x) use ($since) {
+                    ->whereExists(function ($x) use ($since, $until) {
                         $x->select(DB::raw(1))
                             ->from('schedules as s')
                             ->whereColumn('s.group_id', 'gu.group_id')
                             ->whereNull('s.deleted_at')
-                            ->where('s.start', '>=', $since);
+                            ->whereBetween('s.start', [$since, $until]);
                     });
             })
             ->where(fn ($q) => $q->whereNull('users.role')

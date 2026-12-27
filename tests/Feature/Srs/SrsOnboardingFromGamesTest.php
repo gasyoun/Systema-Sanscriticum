@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Srs;
 
+use App\Livewire\SrsReview;
 use App\Models\GameEvent;
 use App\Models\SrsDeck;
 use App\Models\User;
 use App\Services\Srs\SrsOnboardingFromGames;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -186,6 +188,65 @@ class SrsOnboardingFromGamesTest extends TestCase
         $this->postJson('/api/games/srs-onboarding-import', ['anon_id' => 'guest007'])
             ->assertOk()
             ->assertJson(['imported' => 1]);
+    }
+
+    #[Test]
+    public function incomplete_telemetry_does_not_consume_cards_or_hide_later_translations(): void
+    {
+        config(['srs.enabled' => true]);
+
+        $incomplete = [['iast' => 'gam']];
+        for ($i = 1; $i < SrsOnboardingFromGames::CAP; $i++) {
+            $incomplete[] = ['iast' => 'fixture'.$i, 'ru' => ' '];
+        }
+        $event = [
+            'anon_id' => 'guestIncomplete',
+            'drill' => 'roots',
+            'band' => 'top-25',
+            'event' => GameEvent::ITEM_SEEN,
+        ];
+        $this->postJson('/api/games/event', $event + [
+            'payload' => ['items' => $incomplete],
+        ])->assertNoContent();
+
+        $this->travel(1)->seconds();
+        try {
+            $this->postJson('/api/games/event', $event + [
+                'payload' => ['items' => [
+                    ['iast' => 'gam', 'ru' => 'идти'],
+                    ['iast' => 'śūnya', 'ru' => '0'],
+                ]],
+            ])->assertNoContent();
+        } finally {
+            $this->travelBack();
+        }
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->postJson('/api/games/srs-onboarding-import', ['anon_id' => 'guestIncomplete'])
+            ->assertOk()
+            ->assertJson(['imported' => 2]);
+
+        $deck = SrsDeck::where('slug', SrsOnboardingFromGames::DECK_SLUG)->sole();
+        $this->assertSame([
+            ['iast' => 'gam', 'translation_ru' => 'идти'],
+            ['iast' => 'śūnya', 'translation_ru' => '0'],
+        ], $deck->cards()->orderBy('id')->get()->pluck('fields')->all());
+        $this->assertDatabaseCount('dictionary_words', 2);
+        $this->get(route('slovar.show', 'games-onboarding-gam'))->assertOk()->assertSeeText('идти');
+        Livewire::actingAs($user)->test(SrsReview::class, ['slug' => $deck->slug])
+            ->assertViewHas('answerText', 'идти');
+    }
+
+    #[Test]
+    public function incomplete_history_does_not_create_an_empty_deck(): void
+    {
+        config(['srs.enabled' => true]);
+        $this->seedItemSeen('guestMissingTranslation', [['iast' => 'gam', 'ru' => ' ']]);
+
+        $this->assertSame(0, app(SrsOnboardingFromGames::class)->importForUser(User::factory()->create(), 'guestMissingTranslation'));
+        $this->assertDatabaseCount('srs_decks', 0);
+        $this->assertDatabaseCount('srs_cards', 0);
+        $this->assertDatabaseCount('dictionary_words', 0);
     }
 
     #[Test]

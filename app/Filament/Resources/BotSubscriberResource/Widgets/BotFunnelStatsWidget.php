@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace App\Filament\Resources\BotSubscriberResource\Widgets;
 
 use App\Services\OpenLessonCards\OpenLessonFunnelReport;
+use App\Support\RoleGate;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
 /** Воронка в цифрах: аудитория → «Участвовать» → подписка → анкета → лид. */
 class BotFunnelStatsWidget extends StatsOverviewWidget
 {
+    public static function canView(): bool
+    {
+        return RoleGate::adminOnly();
+    }
+
     protected static ?string $pollingInterval = null;
 
     protected int|string|array $columnSpan = 'full';

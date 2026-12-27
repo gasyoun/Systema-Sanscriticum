@@ -16,6 +16,9 @@ class SupportContactUserAutoLinker
     /** @var array<string, User|null>|null */
     private ?array $usersByTelegramUsername = null;
 
+    /** @var array<string, bool> */
+    private array $userColumns = [];
+
     /**
      * @return array{linked: int, by_telegram_id: int, by_username: int}
      */
@@ -69,7 +72,7 @@ class SupportContactUserAutoLinker
 
     private function matchByTelegramId(TelegramSupportContact $contact): ?User
     {
-        if (! $contact->telegram_user_id || ! Schema::hasColumn('users', 'telegram_id')) {
+        if (! $contact->telegram_user_id || ! $this->usersHaveColumn('telegram_id')) {
             return null;
         }
 
@@ -78,7 +81,7 @@ class SupportContactUserAutoLinker
 
     private function matchByUsername(TelegramSupportContact $contact): ?User
     {
-        if (! $contact->username || ! Schema::hasColumn('users', 'telegram_username')) {
+        if (! $contact->username || ! $this->usersHaveColumn('telegram_username')) {
             return null;
         }
 
@@ -123,7 +126,7 @@ class SupportContactUserAutoLinker
         }
 
         $this->usersByTelegramUsername = [];
-        if (! Schema::hasColumn('users', 'telegram_username')) {
+        if (! $this->usersHaveColumn('telegram_username')) {
             return $this->usersByTelegramUsername;
         }
 
@@ -142,6 +145,12 @@ class SupportContactUserAutoLinker
             });
 
         return $this->usersByTelegramUsername;
+    }
+
+    /** Один запрос к information_schema на колонку, а не на каждый контакт. */
+    private function usersHaveColumn(string $column): bool
+    {
+        return $this->userColumns[$column] ??= Schema::hasColumn('users', $column);
     }
 
     private function normalizeTelegramUsername(string $value): string

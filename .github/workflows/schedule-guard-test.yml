@@ -96,10 +96,14 @@ jobs:
       # (live 2026-10-01 report, H6286 census). The suite also proves the P1
       # paging on broken creds, scratch cleanup confinement, secret-free logs
       # and — when a restic binary exists — a real encrypted fixture restoring
-      # to a matching sha256. On ubuntu runners restic is absent, so case 9
-      # is expected to print SKIP-NO-RESTIC (portable-only evidence).
+      # to a matching sha256. Require the encrypted fixture in CI.
       - name: Run test_restore_drill.sh
-        run: bash scripts/server_guards/sbin/test_restore_drill.sh
+        env:
+          REQUIRE_RESTIC: "1"
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends restic
+          bash scripts/server_guards/sbin/test_restore_drill.sh
 
   n8n-verify-offsite-parser-test:
     name: n8n verify off-site parser (newest snapshot, not first JSON entry)
@@ -153,3 +157,22 @@ jobs:
       # HOME-less unit still delivers; missing curl -> exit 1 (not silent).
       - name: Run test_systema_hermes_proxy_watch.sh
         run: bash scripts/server_guards/sbin/test_systema_hermes_proxy_watch.sh
+
+  yandex-backup-alert-test:
+    name: yandex backup OnFailure pager (first page, 3600s dedup, fail-loud, HOME)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # 25-12-2026 (ZZK): hermes-temporal-yandex-backup.service (10-minute timer)
+      # had OnSuccess= to the shadow observer but an EMPTY OnFailure — a failed
+      # backup paged nobody. A drop-in now calls systema-yandex-backup-alert.service,
+      # whose script pages via the canonical «Вестник» with a 3600 s dedup (the
+      # 10-min timer would otherwise page 6x/hour). The test runs the REAL script
+      # with a fake uprava_alert: first failure -> 1 page + state; second inside
+      # the window -> silence; window expired -> page again; delivery down ->
+      # exit 1 + pending_pages.txt and the state is NOT advanced; missing
+      # uprava_alert -> exit 1; corrupt state -> pages (no dedup-forever);
+      # HOME-less systemd unit still delivers; drop-in/unit/manifest contract.
+      - name: Run test_systema_yandex_backup_alert.sh
+        run: bash scripts/server_guards/sbin/test_systema_yandex_backup_alert.sh

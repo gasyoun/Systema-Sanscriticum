@@ -68,16 +68,19 @@ final class HindiMySrsDeck
 
     public static function deckFor(User $user): SrsDeck
     {
-        return SrsDeck::firstOrCreate(
-            ['user_id' => $user->id, 'slug' => self::DECK_SLUG],
-            [
-                'note_type_id' => self::noteType()->id,
-                'name' => 'Мой хинди',
-                'language' => 'hi',
-                'visibility' => 'private',
-                'description' => 'H2445: lemmas from Hindi programme drills (transcript items). Private per student.',
-            ],
-        );
+        $noteType = self::noteType();
+        $deck = SrsDeck::query()->where('user_id', $user->id)->where('note_type_id', $noteType->id)->first()
+            ?? SrsDeck::query()->where('user_id', $user->id)->where('slug', self::DECK_SLUG)->first();
+
+        return $deck ?? SrsDeck::create([
+            'user_id' => $user->id,
+            'slug' => self::DECK_SLUG,
+            'note_type_id' => $noteType->id,
+            'name' => 'Мой хинди',
+            'language' => 'hi',
+            'visibility' => 'private',
+            'description' => 'H2445: lemmas from Hindi programme drills (transcript items). Private per student.',
+        ]);
     }
 
     /**

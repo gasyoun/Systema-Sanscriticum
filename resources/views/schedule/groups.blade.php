@@ -29,9 +29,9 @@
             .kg-teacher { color: #94a3b8; font-size: .875rem; text-decoration: underline; text-underline-offset: 3px; }
             .kg-teacher:hover { color: #E85C24; }
             .kg-cta { display: inline-flex; align-items: center; gap: 8px; padding: .625rem 1rem; border-radius: .75rem;
-                background: #E85C24; color: #fff; font-size: .75rem; font-weight: 700; transition: all .2s ease; }
-            .kg-cta:hover { background: #d14e1b; }
-            .kg-asof { color: #64748b; font-size: .8rem; }
+                background: #E85C24; color: #111622; font-size: .75rem; font-weight: 700; transition: all .2s ease; }
+            .kg-cta:hover { background: #F47A3D; }
+            .kg-asof { color: #94a3b8; font-size: .8rem; }
         </style>
 
         <div class="space-y-6" id="kochergina-groups">
@@ -54,7 +54,8 @@
                             <span class="kg-asof">· актуально на {{ $row['canvasAsOf']->translatedFormat('d F Y') }}</span>
                         @endif
                         @if($row['canvasTotal'] > 0 && $row['canvasCursor'] > 0)
-                            · {{ $row['canvasTotal'] - $row['canvasCursor'] }} урок(ов) до конца учебника
+                            @php($remainingLessons = $row['canvasTotal'] - $row['canvasCursor'])
+                            · {{ $remainingLessons }} {{ \App\Support\Plural::ru($remainingLessons, 'урок', 'урока', 'уроков') }} до конца учебника
                         @endif
                     </p>
                     <div class="flex justify-end">

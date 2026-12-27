@@ -296,7 +296,8 @@ class ImportAnkiSrsDeck extends Command
             }
         }
         if (($row['alt_answers'] ?? '') !== '') {
-            $fields['alt_answers'] = array_values(array_filter(array_map('trim', explode('|', $row['alt_answers']))));
+            $answers = array_map('trim', explode('|', $row['alt_answers']));
+            $fields['alt_answers'] = array_values(array_filter($answers, static fn (string $answer): bool => $answer !== ''));
         }
 
         return $fields;

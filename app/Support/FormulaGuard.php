@@ -35,6 +35,15 @@ final class FormulaGuard
     }
 
     /**
+     * Filament export columns may hand dates and numbers through as non-strings.
+     * Only string cells are neutralized; other values keep their original type.
+     */
+    public static function exportState(mixed $value): mixed
+    {
+        return is_string($value) ? self::cell($value) : $value;
+    }
+
+    /**
      * Прогнать всю строку таблицы перед fputcsv()/Excel-сериализацией.
      *
      * @param  array<int, string|int|float|null>  $row

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Exports;
 
 use App\Models\Group;
+use App\Support\FormulaGuard;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
@@ -17,14 +18,17 @@ class GroupExporter extends Exporter
     {
         return [
             ExportColumn::make('id')
-                ->label('ID'),
+                ->label('ID')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('name')
-                ->label('Название группы'),
+                ->label('Название группы')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('users_count')
                 ->label('Кол-во учеников')
-                ->counts('users'),
+                ->counts('users')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('users_list')
                 ->label('Ученики')
@@ -40,13 +44,16 @@ class GroupExporter extends Exporter
                         ->pluck('name')
                         ->filter()
                         ->implode(', ');
-                }),
+                })
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('created_at')
-                ->label('Создана'),
+                ->label('Создана')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('updated_at')
-                ->label('Обновлена'),
+                ->label('Обновлена')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
         ];
     }
 

@@ -17,6 +17,7 @@ use App\Services\CuratorNotifier;
 use App\Services\Payments\ClaimTrustGate;
 use App\Services\Payments\PaypalClaimAmountCheck;
 use App\Services\Payments\PaypalForeignPriceService;
+use App\Support\CoursePurchaseGate;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -537,6 +538,13 @@ final class PaypalClaimController extends Controller
             ]);
         }
 
+        $candidates->loadMissing('course');
+        if ($candidates->contains(fn (Tariff $candidate) => ! CoursePurchaseGate::allows($candidate->course))) {
+            throw ValidationException::withMessages([
+                'blocks' => 'Некоторые отмеченные блоки недоступны для оплаты — обновите страницу и отметьте блоки заново.',
+            ]);
+        }
+
         return $candidates;
     }
 
@@ -974,6 +982,7 @@ final class PaypalClaimController extends Controller
     {
         abort_unless((bool) config('services.paypal.enabled'), 404);
         abort_unless($tariff->is_active, 404, 'Тариф недоступен для покупки.');
+        CoursePurchaseGate::abortUnlessTariff($tariff);
     }
 
     /**

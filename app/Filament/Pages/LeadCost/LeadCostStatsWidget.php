@@ -7,12 +7,19 @@ namespace App\Filament\Pages\LeadCost;
 use App\Models\AdPostSpend;
 use App\Models\DirectAdSpend;
 use App\Models\Lead;
+use App\Support\RoleGate;
+use App\Support\Roles;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Carbon;
 
 class LeadCostStatsWidget extends StatsOverviewWidget
 {
+    public static function canView(): bool
+    {
+        return RoleGate::any(Roles::ADMIN, Roles::MANAGER);
+    }
+
     protected static ?string $pollingInterval = null;
 
     /** Обновляться, когда таблицы дашборда меняют данные. */

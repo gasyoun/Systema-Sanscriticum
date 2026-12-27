@@ -6,6 +6,7 @@ namespace App\Filament\Exports;
 
 use App\Models\Teacher;
 use App\Services\TeacherSalaryService;
+use App\Support\FormulaGuard;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
@@ -25,26 +26,34 @@ class TeacherSalariesExporter extends Exporter
     public static function getColumns(): array
     {
         return [
-            ExportColumn::make('id')->label('ID'),
-            ExportColumn::make('name')->label('Преподаватель'),
+            ExportColumn::make('id')->label('ID')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('name')->label('Преподаватель')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
             ExportColumn::make('courses_count')
                 ->label('Курсов')
-                ->state(fn (Teacher $r): int => self::row($r)['courses_count'] ?? 0),
+                ->state(fn (Teacher $r): int => self::row($r)['courses_count'] ?? 0)
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
             ExportColumn::make('earned_period')
                 ->label('Начислено за месяц, ₽')
-                ->state(fn (Teacher $r): string => number_format(self::row($r)['earned_period_gross'] ?? 0, 2, '.', '')),
+                ->state(fn (Teacher $r): string => number_format(self::row($r)['earned_period_gross'] ?? 0, 2, '.', ''))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
             ExportColumn::make('returns_period')
                 ->label('Возвраты за месяц, ₽')
-                ->state(fn (Teacher $r): string => number_format(self::row($r)['returns_period'] ?? 0, 2, '.', '')),
+                ->state(fn (Teacher $r): string => number_format(self::row($r)['returns_period'] ?? 0, 2, '.', ''))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
             ExportColumn::make('earned_all_time')
                 ->label('Начислено всего, ₽')
-                ->state(fn (Teacher $r): string => number_format(self::row($r)['earned_all_time'] ?? 0, 2, '.', '')),
+                ->state(fn (Teacher $r): string => number_format(self::row($r)['earned_all_time'] ?? 0, 2, '.', ''))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
             ExportColumn::make('paid_all_time')
                 ->label('Выплачено всего, ₽')
-                ->state(fn (Teacher $r): string => number_format(self::row($r)['paid_all_time'] ?? 0, 2, '.', '')),
+                ->state(fn (Teacher $r): string => number_format(self::row($r)['paid_all_time'] ?? 0, 2, '.', ''))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
             ExportColumn::make('balance')
                 ->label('К выплате, ₽')
-                ->state(fn (Teacher $r): string => number_format(self::row($r)['balance'] ?? 0, 2, '.', '')),
+                ->state(fn (Teacher $r): string => number_format(self::row($r)['balance'] ?? 0, 2, '.', ''))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
         ];
     }
 

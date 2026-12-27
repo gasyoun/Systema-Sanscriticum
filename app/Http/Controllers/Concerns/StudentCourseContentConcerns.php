@@ -164,6 +164,7 @@ trait StudentCourseContentConcerns
     {
         $user = auth()->user();
         $course = Course::resolveBySlugOrFail($courseSlug);
+        abort_unless($course->is_active, 404);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
         abort_unless($lesson->isReleasedTo($user), 404);
 
@@ -300,9 +301,12 @@ trait StudentCourseContentConcerns
             if ($userInCourseGroups) {
                 // Считаем только уроки, видимые этому студенту по его группе
                 // (для курсов из 2 потоков total у каждой группы свой).
-                $totalLessons = $course->lessons()->releasedTo($user)->forUserGroups($user)->count();
+                $visibleLessonIds = $course->lessons()->releasedTo($user)->forUserGroups($user)->pluck('lessons.id');
+                $totalLessons = $visibleLessonIds->count();
+                // Грант на урок другого потока не должен закрывать свой поток:
+                // числитель тот же набор уроков, что и знаменатель.
                 $completedLessons = $user->completedLessons()
-                    ->where('lessons.course_id', $course->id)
+                    ->whereIn('lessons.id', $visibleLessonIds)
                     ->count();
 
                 if ($totalLessons > 0 && $completedLessons >= $totalLessons) {
@@ -359,6 +363,7 @@ trait StudentCourseContentConcerns
     private function ensureLessonAccessible($user, string $courseSlug, $lessonId): void
     {
         $course = Course::resolveBySlugOrFail($courseSlug);
+        abort_unless($course->is_active, 404);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
         abort_unless($lesson->isReleasedTo($user), 404);
 
@@ -367,11 +372,18 @@ trait StudentCourseContentConcerns
             abort(403, $membersOnly->message());
         }
 
-        if (! $lesson->isVisibleToGroupsOf($user)) {
+        // Плеер пускает персональный грант и клубное покрытие даже без группы
+        // потока. Завершение и заметка должны пускать того же студента.
+        $hasLessonGrant = LessonAccessGrant::userCanWatch($user, $lesson);
+        $club = app(ClubEntitlement::class);
+        $clubCovers = $club->coversCourse($user, $course);
+        $clubLesson = $club->coversLesson($user, $course, $lesson);
+
+        if (! $hasLessonGrant && ! $clubCovers && ! $clubLesson && ! $lesson->isVisibleToGroupsOf($user)) {
             abort(403, 'Этот урок относится к другой группе курса.');
         }
 
-        if ($lesson->is_free) {
+        if ($lesson->is_free || $hasLessonGrant || $clubLesson) {
             return;
         }
 
@@ -466,6 +478,11 @@ trait StudentCourseContentConcerns
                 $lesson = $material->lesson;
                 // Урок удалён/недоступен — материал не показываем.
                 if ($lesson === null || ! $lesson->isReleasedTo($user)) {
+                    return false;
+                }
+
+                $membersOnly = app(BuhlerMembersOnlyLessons::class);
+                if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
                     return false;
                 }
 

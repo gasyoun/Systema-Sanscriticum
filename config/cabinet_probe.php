@@ -271,4 +271,5 @@ return [
     'soft_webhook_url' => (string) env('SOFT_ALERT_WEBHOOK_URL', ''),
     'soft_webhook_secret' => (string) env('SOFT_ALERT_WEBHOOK_SECRET', ''),
     'soft_webhook_timeout' => (int) env('SOFT_ALERT_WEBHOOK_TIMEOUT', 8),
+    'lane_ping_url' => (string) env('CABINET_PROBE_LANE_PING_URL', ''),
 ];

@@ -244,13 +244,16 @@ class VacationResumeService
     /**
      * Явка-алерт: первый день после паузы ≥21 дня уже прошёл, явка <50% —
      * пинг кураторскому чату и админам. Дедуп — vacation_resume_notices.
+     *
+     * @param  list<int>|null  $groupIds  null — вся школа; пустой список — фильтр не нашёл групп.
      */
-    public function attendanceAlerts(bool $dryRun = false): int
+    public function attendanceAlerts(bool $dryRun = false, ?array $groupIds = null): int
     {
         $sent = 0;
 
         $groups = Group::query()
             ->where('status', '!=', 'archived')
+            ->when($groupIds !== null, fn ($q) => $q->whereKey($groupIds))
             ->whereHas('schedules', fn ($q) => $q->where('start', '>', now()->subDays(3)))
             ->with('schedules')
             ->get();

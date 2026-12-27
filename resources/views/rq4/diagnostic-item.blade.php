@@ -20,6 +20,7 @@
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Ряд</label>
                 <select name="answered_ryad" required class="w-full rounded-lg border-gray-300">
+                    <option value="" selected disabled>Выберите ряд</option>
                     <option value="A₁">A₁</option>
                     <option value="I₁">I₁</option>
                     <option value="U₁">U₁</option>
@@ -30,6 +31,7 @@
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Тип</label>
                 <select name="answered_tip" required class="w-full rounded-lg border-gray-300">
+                    <option value="" selected disabled>Выберите тип</option>
                     <option value="I">I</option>
                     <option value="II">II</option>
                     <option value="III">III</option>
@@ -40,6 +42,7 @@
             <div>
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Seṭ / aniṭ</label>
                 <select name="answered_set" required class="w-full rounded-lg border-gray-300">
+                    <option value="" selected disabled>Выберите вариант</option>
                     <option value="seṭ">seṭ</option>
                     <option value="aniṭ">aniṭ</option>
                     <option value="veṭ">veṭ</option>

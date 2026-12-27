@@ -92,7 +92,7 @@ class NewsletterSubscribeController extends Controller
         // Атомарно гасим — проигравший гонку/replay получит 404.
         abort_unless($link->consume(), 404);
 
-        Auth::login($link->user, remember: true);
+        Auth::login($link->user, remember: $link->user->allowsRememberLogin());
 
         return redirect()->route('student.dashboard')
             ->with('status', 'Добро пожаловать! Ваши бонусы — на полке подписчика ниже.');

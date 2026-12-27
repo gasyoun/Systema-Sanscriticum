@@ -21,7 +21,7 @@ GUARDS = os.path.join(HERE, "server_guards")
 CONF = os.path.join(HERE, "server_guards.conf")
 MANIFEST = os.path.join(GUARDS, "manifest.psv")
 APPLY = os.path.join(HERE, "server_guards_apply.sh")
-SNAPSHOT = os.path.join(GUARDS, "nftables", "snapshots", "nft-ruleset-20261216T1709Z.nft")
+SNAPSHOT = os.path.join(GUARDS, "nftables", "snapshots", "nft-ruleset-20261226T1953Z.nft")
 FENCE = os.path.join(GUARDS, "nftables", "agent_egress.nft")
 FENCE_DEST = "/etc/nftables.d/agent_egress.nft"
 UNIT = os.path.join(GUARDS, "systemd", "hermes-agent-egress-fence.service")
@@ -37,7 +37,11 @@ ALLOW4 = {
     "91.105.192.0/23",
     "91.108.0.0/16",
     "95.161.64.0/20",
+    # 21-12-2026 (MG chat): github.com git SSH/HTTPS + системный PVE-резолвер —
+    # read-only маршрут hermes к приватной gasyoun/Uprava через deploy-ключ.
+    "140.82.112.0/20",
     "149.154.160.0/20",
+    "193.232.158.1",
     "193.232.229.92",
 }
 

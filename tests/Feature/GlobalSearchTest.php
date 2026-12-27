@@ -11,6 +11,7 @@ use App\Models\LandingPage;
 use App\Models\Teacher;
 use App\Support\SearchIndexBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -173,7 +174,12 @@ class GlobalSearchTest extends TestCase
     /** @test */
     public function poisk_form_page_renders(): void
     {
-        $this->get('/poisk')->assertOk()->assertSee('Поиск');
+        $response = $this->get('/poisk')->assertOk()->assertSee('Поиск');
+        $page = new Crawler($response->getContent());
+        $settings = $page->filter('footer button[data-cookie-settings]');
+
+        $this->assertCount(1, $settings);
+        $this->assertSame('Настройки cookie', $settings->text());
     }
 
     /**

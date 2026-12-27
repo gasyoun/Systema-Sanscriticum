@@ -73,8 +73,11 @@ final class CourseFinalRewards
             return null;
         }
 
+        // Архивный курс уже закрыт в кабинете: приглашение не записывает
+        // выпускника в его группу и не открывает вход на занятие.
         return Schedule::where('course_id', $courseId)
             ->where('start', '>=', now())
+            ->whereHas('course', fn ($query) => $query->where('is_active', true))
             ->orderBy('start')
             ->first();
     }

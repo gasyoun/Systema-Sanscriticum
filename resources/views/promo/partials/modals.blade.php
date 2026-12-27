@@ -1,5 +1,23 @@
 {{-- 1. МОДАЛКА ПРОСМОТРА ДОКУМЕНТОВ (PDF) --}}
-<div x-show="openDoc" 
+<div x-show="openDoc"
+     x-data="{ documentOpener: null }"
+     x-init="$watch('openDoc', (opened) => {
+         if (opened) {
+             documentOpener = document.activeElement;
+             $nextTick(() => $refs.documentLink.focus());
+         } else if (documentOpener) {
+             const opener = documentOpener;
+             documentOpener = null;
+             $nextTick(() => { if (opener.isConnected) opener.focus() });
+         }
+     })"
+     @keydown.escape.window="if (openDoc) { $event.preventDefault(); openDoc = false }"
+     @keydown.tab="if ($event.shiftKey && $event.target === $refs.firstControl) {
+         $event.preventDefault(); $refs.lastControl.focus()
+     } else if (!$event.shiftKey && $event.target === $refs.lastControl) {
+         $event.preventDefault(); $refs.firstControl.focus()
+     }"
+     aria-labelledby="promo-document-title"
      style="display: none;"
      class="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4"
      role="dialog" 
@@ -13,8 +31,8 @@
         
         {{-- Шапка окна --}}
         <div class="flex items-center justify-between p-4 sm:p-6 border-b border-gray-100 bg-gray-50">
-            <h3 class="text-lg sm:text-xl font-bold text-gray-900" x-text="docTitle"></h3>
-            <button @click="openDoc = false" class="text-gray-400 hover:text-gray-600 transition p-2 rounded-full hover:bg-gray-200 bg-white shadow-sm">
+            <h3 id="promo-document-title" class="text-lg sm:text-xl font-bold text-gray-900" x-text="docTitle"></h3>
+            <button type="button" x-ref="firstControl" @click="openDoc = false" aria-label="Закрыть документ" class="text-gray-400 hover:text-gray-600 transition p-2 rounded-full hover:bg-gray-200 bg-white shadow-sm">
                 <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -27,16 +45,16 @@
                 <i class="fas fa-spinner fa-spin text-3xl"></i>
             </div>
             <template x-if="openDoc">
-                <iframe :src="docUrl" class="w-full h-full relative z-10 border-0"></iframe>
+                <iframe :src="docUrl" :title="docTitle" class="w-full h-full relative z-10 border-0"></iframe>
             </template>
         </div>
 
         {{-- Подвал окна --}}
         <div class="p-4 border-t border-gray-100 bg-white text-right flex justify-between items-center">
-            <a :href="docUrl" target="_blank" class="text-sm text-indigo-600 hover:underline flex items-center">
+            <a x-ref="documentLink" :href="docUrl" target="_blank" rel="noopener" class="text-sm text-indigo-600 hover:underline flex items-center">
                 <i class="fas fa-external-link-alt mr-2"></i> Открыть в новой вкладке
             </a>
-            <button @click="openDoc = false" class="px-6 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition shadow-md">
+            <button type="button" x-ref="lastControl" @click="openDoc = false" class="px-6 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition shadow-md">
                 Закрыть
             </button>
         </div>

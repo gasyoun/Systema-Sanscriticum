@@ -1,6 +1,16 @@
 @php
     $data = $block['data'] ?? [];
     $blockId = 'hero-form-' . uniqid();
+    $heroFormInstance = (($page ?? null)?->id ?? request()->route('slug') ?? '').':'.(($loop ?? null)?->index ?? 0);
+    $heroErrors = $errors->getBag('promo_hero_lead');
+    $heroRetry = old('lead_form_context') === 'promo_hero'
+        && old('lead_form_instance') === $heroFormInstance
+        && $heroErrors->isNotEmpty();
+    $oldHeroText = static function (string $field) use ($heroRetry): string {
+        $value = $heroRetry ? old($field) : null;
+
+        return is_string($value) ? $value : '';
+    };
 
     $webinarAt = ($page ?? null)?->webinar_date?->copy()->setTimezone('Europe/Moscow');
     $now = now('Europe/Moscow');
@@ -22,7 +32,7 @@
 {{-- ============================================================== --}}
 {{-- HERO — ЕДИНЫЙ КОНТЕЙНЕР (управляет состоянием мобильной формы)  --}}
 {{-- ============================================================== --}}
-<div x-data="{ loaded: false, isMobileFormOpen: false }" 
+<div x-data="{ loaded: false, isMobileFormOpen: {{ $heroRetry ? 'true' : 'false' }} }"
      x-init="setTimeout(() => loaded = true, 100)"
      @open-order-form.window="
          if (window.innerWidth < 1024) {
@@ -303,6 +313,18 @@
  
             <form action="{{ route('leads.store') }}{{ request()->getQueryString() ? '?'.request()->getQueryString() : '' }}" method="POST" class="space-y-3">
                 @csrf
+                <input type="hidden" name="lead_form_context" value="promo_hero">
+                <input type="hidden" name="lead_form_instance" value="{{ $heroFormInstance }}">
+                @if ($heroRetry)
+                    <div role="alert" class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+                        <p>Проверьте поля заявки:</p>
+                        <ul class="list-disc pl-5">
+                            @foreach ($heroErrors->all() as $message)
+                                <li>{{ $message }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 @php
                     $landingId = '';
                     if (isset($page) && $page->id) { $landingId = $page->id; }
@@ -328,12 +350,13 @@
                     @endphp
                     <div>
                         <input type="tel" name="contact" required placeholder="{{ $data['min_contact_placeholder'] ?? 'Телефон' }}"
+                               value="{{ $oldHeroText('contact') }}"
                                class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder-gray-400 focus:bg-white focus:border-[#E3122C] focus:ring-2 focus:ring-[#E3122C]/20 outline-none transition text-sm">
                     </div>
 
                     <div>
                         <input type="email" name="email" required placeholder="{{ $data['min_email_placeholder'] ?? 'Email' }}"
-                               value="{{ old('email') }}"
+                               value="{{ $oldHeroText('email') }}"
                                class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder-gray-400 focus:bg-white focus:border-[#E3122C] focus:ring-2 focus:ring-[#E3122C]/20 outline-none transition text-sm">
                     </div>
 
@@ -352,7 +375,7 @@
                     @if(!empty($data['min_tg_label']))
                         <div class="pt-1">
                             <label class="block text-[11px] leading-snug text-brand-hover font-semibold mb-1.5 px-1">{{ $data['min_tg_label'] }}</label>
-                            <input type="text" name="social" maxlength="255" value="{{ old('social') }}"
+                            <input type="text" name="social" maxlength="255" value="{{ $oldHeroText('social') }}"
                                    placeholder="{{ $data['min_tg_placeholder'] ?? '@username' }}"
                                    class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder-gray-400 focus:bg-white focus:border-[#E3122C] focus:ring-2 focus:ring-[#E3122C]/20 outline-none transition text-sm">
                         </div>
@@ -361,16 +384,19 @@
                 <div>
                     <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 pl-1">{{ $data['label_name'] ?? 'Ваше имя' }}</label>
                     <input type="text" id="hero-name-input" name="name" required placeholder="{{ $data['ph_name'] ?? 'Имя и фамилия' }}"
+                           value="{{ $oldHeroText('name') }}"
                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder-gray-400 focus:bg-white focus:border-[#E3122C] focus:ring-2 focus:ring-[#E3122C]/20 outline-none transition text-sm">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 pl-1">{{ $data['label_contact'] ?? 'Телефон' }}</label>
                     <input type="text" name="contact" required placeholder="{{ $data['ph_contact'] ?? '+7 999 000-00-00' }}"
+                           value="{{ $oldHeroText('contact') }}"
                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder-gray-400 focus:bg-white focus:border-[#E3122C] focus:ring-2 focus:ring-[#E3122C]/20 outline-none transition text-sm">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 pl-1">{{ $data['label_email'] ?? 'Email' }}</label>
                     <input type="email" name="email" required placeholder="{{ $data['ph_email'] ?? 'mail@example.com' }}"
+                           value="{{ $oldHeroText('email') }}"
                            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder-gray-400 focus:bg-white focus:border-[#E3122C] focus:ring-2 focus:ring-[#E3122C]/20 outline-none transition text-sm">
                 </div>
                 
@@ -387,7 +413,7 @@
     </label>
     <input type="text" name="social" placeholder="{{ $data['ph_social'] ?? '@username или ссылка' }}"
            maxlength="255"
-           value="{{ old('social') }}"
+           value="{{ $oldHeroText('social') }}"
            class="w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-gray-50 text-gray-900 placeholder-gray-400 focus:bg-white focus:border-[#E3122C] focus:ring-2 focus:ring-[#E3122C]/20 outline-none transition text-sm">
 </div>
  

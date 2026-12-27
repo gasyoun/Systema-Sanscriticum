@@ -4,6 +4,7 @@ namespace App\Filament\Resources\UserResource\RelationManagers;
 
 use App\Services\GroupMembershipManager;
 use App\Services\Payments\B2bGroupEntitlement;
+use App\Support\RoleGate;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -83,46 +84,66 @@ class GroupsRelationManager extends RelationManager
                     ->label('Исключить (сохранить доступ)')
                     ->icon('heroicon-m-user-minus')
                     ->color('danger')
-                    ->visible(fn ($record): bool => $record->pivot->left_at === null)
+                    ->visible(fn ($record): bool => RoleGate::canMutateStudentCard() && $record->pivot->left_at === null)
                     ->requiresConfirmation()
                     ->modalHeading('Исключить из активного состава группы')
                     ->modalDescription('Студент будет скрыт из активного состава группы (ростеры, напоминания, чаты), но СОХРАНИТ доступ к оплаченным урокам.')
-                    ->action(fn ($record) => app(GroupMembershipManager::class)->softLeave(
-                        $this->getOwnerRecord(),
-                        [$record->id],
-                        GroupMembershipManager::REASON_MANUAL,
-                    )),
+                    ->action(function ($record): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
+                        app(GroupMembershipManager::class)->softLeave(
+                            $this->getOwnerRecord(),
+                            [$record->id],
+                            GroupMembershipManager::REASON_MANUAL,
+                        );
+                    }),
 
                 Tables\Actions\Action::make('restore')
                     ->label('Вернуть в группу')
                     ->icon('heroicon-m-user-plus')
                     ->color('success')
-                    ->visible(fn ($record): bool => $record->pivot->left_at !== null)
-                    ->action(fn ($record) => app(GroupMembershipManager::class)->restore(
-                        $this->getOwnerRecord(),
-                        [$record->id],
-                        GroupMembershipManager::REASON_MANUAL,
-                    )),
+                    ->visible(fn ($record): bool => RoleGate::canMutateStudentCard() && $record->pivot->left_at !== null)
+                    ->action(function ($record): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
+                        app(GroupMembershipManager::class)->restore(
+                            $this->getOwnerRecord(),
+                            [$record->id],
+                            GroupMembershipManager::REASON_MANUAL,
+                        );
+                    }),
 
                 Tables\Actions\Action::make('b2bSelfPay')
                     ->label('Платит сам')
                     ->icon('heroicon-m-banknotes')
                     ->color('warning')
-                    ->visible(fn ($record): bool => B2bGroupEntitlement::selfPayEnabled() && ! $record->pivot->b2b_self_pay)
+                    ->visible(fn ($record): bool => RoleGate::canMutateStudentCard()
+                        && B2bGroupEntitlement::selfPayEnabled()
+                        && ! $record->pivot->b2b_self_pay)
                     ->requiresConfirmation()
                     ->modalHeading('Ученик платит сам')
                     ->modalDescription('Групповая оплата юрлица за эту группу перестанет покрывать ученика: уроки откроются только по его собственным платежам, без оплаты он попадет в должники. Его уже сделанные платежи не меняются.')
-                    ->action(fn ($record) => $this->getOwnerRecord()->groups()->updateExistingPivot($record->id, ['b2b_self_pay' => true])),
+                    ->action(function ($record): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
+                        $this->getOwnerRecord()->groups()->updateExistingPivot($record->id, ['b2b_self_pay' => true]);
+                    }),
 
                 Tables\Actions\Action::make('b2bGroupCovered')
                     ->label('Вернуть под групповую оплату')
                     ->icon('heroicon-m-building-office')
                     ->color('gray')
-                    ->visible(fn ($record): bool => B2bGroupEntitlement::selfPayEnabled() && (bool) $record->pivot->b2b_self_pay)
+                    ->visible(fn ($record): bool => RoleGate::canMutateStudentCard()
+                        && B2bGroupEntitlement::selfPayEnabled()
+                        && (bool) $record->pivot->b2b_self_pay)
                     ->requiresConfirmation()
                     ->modalHeading('Вернуть под групповую оплату')
                     ->modalDescription('Ученика снова будет покрывать групповая оплата юрлица за эту группу: оплаченные юрлицом блоки откроются ему без личной оплаты.')
-                    ->action(fn ($record) => $this->getOwnerRecord()->groups()->updateExistingPivot($record->id, ['b2b_self_pay' => false])),
+                    ->action(function ($record): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
+                        $this->getOwnerRecord()->groups()->updateExistingPivot($record->id, ['b2b_self_pay' => false]);
+                    }),
             ])
             ->bulkActions([]);
     }

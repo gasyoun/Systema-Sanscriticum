@@ -48,7 +48,7 @@ final class GrammarLadder
 
         $raw = [];
         foreach ($defs as $def) {
-            $course = $this->matchCourse($def['pattern'] ?? '');
+            $course = $this->matchCourse($def['pattern'] ?? '', $user);
             $hasAccess = $course && $groupIds->isNotEmpty()
                 && $course->groups()->whereIn('groups.id', $groupIds)->exists();
 
@@ -168,7 +168,7 @@ final class GrammarLadder
         return $landmarks;
     }
 
-    private function matchCourse(string $pattern): ?Course
+    private function matchCourse(string $pattern, User $user): ?Course
     {
         $pattern = trim($pattern);
         if ($pattern === '') {
@@ -180,7 +180,7 @@ final class GrammarLadder
         return Course::query()
             ->where('is_active', true)
             ->where('title', 'LIKE', $like)
-            ->with(['lessons' => fn ($q) => $q->select('id', 'course_id', 'title', 'sort_order')->orderBy('sort_order')])
+            ->with(['lessons' => fn ($q) => $q->releasedTo($user)->select('id', 'course_id', 'title', 'sort_order')->orderBy('sort_order')])
             ->with('groups:id')
             ->orderBy('id')
             ->first();

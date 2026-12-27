@@ -1,0 +1,1 @@
+A repeat landing application that only repeats a phone or messenger handle no longer prints the email already stored on that lead. The thank-you page still names the address when the person typed the same email again.

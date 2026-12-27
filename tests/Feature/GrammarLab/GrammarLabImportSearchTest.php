@@ -161,6 +161,36 @@ class GrammarLabImportSearchTest extends GrammarLabTestCase
             ->assertSee('Три ступени чередования');
     }
 
+    public function test_russian_yo_and_ye_search_the_same_vendored_aliases(): void
+    {
+        $this->enableLab();
+        $vendor = resource_path('data/grammar_lab');
+        if (! is_file($vendor.'/grammar_lab.json')) {
+            $this->markTestSkipped('G1 vendor not copied yet');
+        }
+        app(GrammarLabImporter::class)->import($vendor);
+
+        $student = $this->student();
+        GrammarLabEntitlement::create(['user_id' => $student->id, 'grant_kind' => 'pilot']);
+        $this->actingAs($student);
+        $expected = 'subject:grammar-lab:present-ya-class';
+
+        foreach ([
+            ['четвёртый класс', 'четвертый класс', 'ЧЕТВЕРТЫЙ КЛАСС'],
+            ['четвёртый', 'четвертый', 'ЧЕТВЕРТЫЙ'],
+        ] as $variants) {
+            $reference = null;
+            foreach ($variants as $query) {
+                $results = $this->getJson(route('student.grammar-lab.search', ['q' => $query]))
+                    ->assertOk()->json('results');
+                $ids = array_column($results, 'topic_id');
+                $this->assertSame($expected, $ids[0] ?? null, $query);
+                $reference ??= $ids;
+                $this->assertSame($reference, $ids, $query);
+            }
+        }
+    }
+
     public function test_frozen_vendor_eval_meets_lexical_gate_when_vendored(): void
     {
         $vendor = resource_path('data/grammar_lab');

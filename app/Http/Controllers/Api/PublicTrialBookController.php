@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use App\Models\Schedule;
 use App\Services\Crm\TrialBookingService;
 use App\Support\PedagogyRung;
@@ -51,8 +52,8 @@ class PublicTrialBookController extends Controller
         }
 
         /** @var Schedule|null $schedule */
-        $schedule = Schedule::query()->find($scheduleId);
-        if ($schedule === null) {
+        $schedule = Schedule::query()->with(['course', 'group.courses'])->find($scheduleId);
+        if ($schedule === null || ! $this->trialIsOpen($schedule)) {
             throw ValidationException::withMessages([
                 'book_token' => 'Это занятие больше недоступно для записи.',
             ]);
@@ -68,5 +69,24 @@ class PublicTrialBookController extends Controller
         }
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Токен не истекает, поэтому запись заново проверяет курс: скрытый или
+     * архивный курс без витрины ждуна пробное не принимает. Занятие должно
+     * оставаться закреплённым пробным этого курса.
+     */
+    private function trialIsOpen(Schedule $schedule): bool
+    {
+        $course = $schedule->course;
+        if ($course === null) {
+            $course = $schedule->group?->courses->first(
+                fn (Course $candidate): bool => (int) $candidate->trial_schedule_id === (int) $schedule->id
+            );
+        }
+
+        return $course !== null
+            && (int) $course->trial_schedule_id === (int) $schedule->id
+            && $course->allowsPublicTrial();
     }
 }
