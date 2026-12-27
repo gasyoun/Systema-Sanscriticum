@@ -244,6 +244,9 @@ class ImportAcademyData extends Command
                     'start_block' => null,
                     'end_block' => null,
                     'transaction_id' => $expenseDetails,
+                    // Пачка пишется одним insert: у всех строк один набор колонок.
+                    // Расход бронь не зачитывает.
+                    'deposit_credit_applied' => 0,
                     'created_at' => $parsedDate,
                     'updated_at' => $parsedDate,
                 ];
@@ -296,6 +299,9 @@ class ImportAcademyData extends Command
                         'end_block' => $i,
                         // Если это мульти-оплата, оставляем пометку в транзакции
                         'transaction_id' => ($blocksCount > 1) ? "Мульти-оплата (Блоки {$startBlock}-{$endBlock})" : null,
+                        // Сумма из файла бронь не зачитывает. Нулевой маркер не даёт
+                        // повторному входу в «оплачено» списать депозит.
+                        'deposit_credit_applied' => 0,
                         'created_at' => $parsedDate,
                         'updated_at' => $parsedDate,
                     ];
@@ -317,6 +323,9 @@ class ImportAcademyData extends Command
                         'start_block' => null,
                         'end_block' => null,
                         'transaction_id' => null,
+                        // Сумма из файла бронь не зачитывает. Нулевой маркер не даёт
+                        // повторному входу в «оплачено» списать депозит.
+                        'deposit_credit_applied' => 0,
                         'created_at' => $parsedDate,
                         'updated_at' => $parsedDate,
                     ];
