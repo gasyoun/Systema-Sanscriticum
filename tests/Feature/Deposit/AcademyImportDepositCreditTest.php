@@ -17,6 +17,41 @@ class AcademyImportDepositCreditTest extends TestCase
 {
     use RefreshDatabase;
 
+    private string $originalStoragePath = '';
+
+    private string $isolatedStoragePath = '';
+
+    private ?string $realImportHash = null;
+
+    private bool $realImportExisted = false;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->originalStoragePath = storage_path();
+        $realImport = $this->originalStoragePath.'/app/imports/payments.csv';
+        $this->realImportExisted = is_file($realImport);
+        $this->realImportHash = $this->realImportExisted ? hash_file('sha256', $realImport) : null;
+
+        $this->isolatedStoragePath = sys_get_temp_dir().'/academy-import-'.bin2hex(random_bytes(8));
+        File::ensureDirectoryExists($this->isolatedStoragePath.'/app/imports');
+        $this->app->useStoragePath($this->isolatedStoragePath);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->app->useStoragePath($this->originalStoragePath);
+        File::deleteDirectory($this->isolatedStoragePath);
+
+        $realImport = $this->originalStoragePath.'/app/imports/payments.csv';
+        $realHash = is_file($realImport) ? hash_file('sha256', $realImport) : null;
+        $this->assertSame($this->realImportExisted, is_file($realImport));
+        $this->assertSame($this->realImportHash, $realHash);
+
+        parent::tearDown();
+    }
+
     public function test_academy_import_keeps_the_course_deposit_for_the_next_purchase(): void
     {
         [$course, $student, $deposit, $tariff] = $this->courseWithDeposit();
@@ -113,6 +148,52 @@ class AcademyImportDepositCreditTest extends TestCase
         $this->assertDepositUntouched($deposit);
     }
 
+    public function test_repeated_academy_import_does_not_rewrite_an_older_null_marker(): void
+    {
+        [$course, $student, $deposit] = $this->courseWithDeposit();
+        $oldId = Payment::withoutEvents(fn () => Payment::query()->insertGetId([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'amount' => 6000,
+            'tariff' => 'full',
+            'status' => 'paid',
+            'created_at' => '2026-01-15 00:00:00',
+            'updated_at' => '2026-01-15 00:00:00',
+            'deposit_credit_applied' => null,
+        ]));
+        $old = Payment::query()->findOrFail($oldId);
+        $this->assertNull($old->deposit_credit_applied);
+
+        $this->importPayments([
+            "1,{$student->name},{$course->title},0,0,6000,2026-01-15,,Записался,",
+        ]);
+
+        $old->refresh();
+        $this->assertNull($old->deposit_credit_applied);
+        $this->assertSame(1, Payment::query()
+            ->where('user_id', $student->id)
+            ->where('course_id', $course->id)
+            ->where('tariff', 'full')
+            ->count());
+        $this->assertDepositUntouched($deposit);
+    }
+
+    public function test_academy_import_dry_run_writes_no_payment(): void
+    {
+        [$course, $student, $deposit] = $this->courseWithDeposit();
+
+        $this->importPayments([
+            "1,{$student->name},{$course->title},0,0,6000,2026-01-15,,Записался,",
+        ], true);
+
+        $this->assertSame(0, Payment::query()
+            ->where('user_id', $student->id)
+            ->where('course_id', $course->id)
+            ->where('tariff', 'full')
+            ->count());
+        $this->assertDepositUntouched($deposit);
+    }
+
     /**
      * @return array{0: Course, 1: User, 2: Payment, 3: Tariff}
      */
@@ -143,36 +224,27 @@ class AcademyImportDepositCreditTest extends TestCase
     /**
      * @param  list<string>  $rows
      */
-    private function importPayments(array $rows): void
+    private function importPayments(array $rows, bool $dryRun = false): void
     {
         $dir = storage_path('app/imports');
         File::ensureDirectoryExists($dir);
         $path = $dir.'/payments.csv';
-        $previous = is_file($path) ? file_get_contents($path) : null;
         file_put_contents($path, implode("\n", array_merge(
             ['id,student,course,start,end,amount,date,x,status,note'],
             $rows,
         ))."\n");
 
-        try {
-            $this->artisan('import:academy')
-                ->expectsChoice('Что будем импортировать сейчас?', '5. Оплаты и Доступы', [
-                    '1. Преподаватели (готово)',
-                    '2. Курсы, Тарифы и Группы (готово)',
-                    '3. Блоки (пока пропустим)',
-                    '4. Студенты (готово)',
-                    '5. Оплаты и Доступы',
-                    'Выход',
-                ])
-                ->expectsConfirmation('Запустить в режиме предпросмотра (ничего не записать, только показать что будет)?', 'no')
-                ->assertExitCode(0);
-        } finally {
-            if ($previous === null) {
-                @unlink($path);
-            } else {
-                file_put_contents($path, $previous);
-            }
-        }
+        $this->artisan('import:academy')
+            ->expectsChoice('Что будем импортировать сейчас?', '5. Оплаты и Доступы', [
+                '1. Преподаватели (готово)',
+                '2. Курсы, Тарифы и Группы (готово)',
+                '3. Блоки (пока пропустим)',
+                '4. Студенты (готово)',
+                '5. Оплаты и Доступы',
+                'Выход',
+            ])
+            ->expectsConfirmation('Запустить в режиме предпросмотра (ничего не записать, только показать что будет)?', $dryRun ? 'yes' : 'no')
+            ->assertExitCode(0);
     }
 
     private function assertDepositUntouched(Payment $deposit): void
