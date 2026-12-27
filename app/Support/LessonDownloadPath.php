@@ -29,11 +29,13 @@ final class LessonDownloadPath
             return null;
         }
 
-        $path = trim($path);
-        if ($path === '' || str_contains($path, '\\') || preg_match('/[\x00-\x1F\x7F]/', $path) === 1) {
+        // Older lesson rows stored a leading slash or a Windows separator.
+        // Keep that cleanup, then apply the same directory fence.
+        $path = ltrim(trim(str_replace('\\', '/', $path)), '/');
+        if ($path === '' || preg_match('/[\x00-\x1F\x7F]/', $path) === 1) {
             return null;
         }
-        if (str_starts_with($path, '/') || str_contains($path, '..') || preg_match('#^https?://#i', $path) === 1) {
+        if (str_contains($path, '..') || preg_match('#^https?://#i', $path) === 1) {
             return null;
         }
 

@@ -65,6 +65,8 @@ final class LessonDownloadPathScopeTest extends TestCase
             'attachments' => [
                 './homework/9/1/secret-work.txt',
                 './transcripts/foreign.json',
+                '/homework/9/1/secret-work.txt',
+                'homework\\9\\1\\secret-work.txt',
             ],
         ])->save();
         $this->get('/c/'.$course->slug.'/u/'.$lesson->id.'/materials/secret-work.txt')->assertNotFound();
