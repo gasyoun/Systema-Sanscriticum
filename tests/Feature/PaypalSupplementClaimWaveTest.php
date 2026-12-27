@@ -219,6 +219,42 @@ class PaypalSupplementClaimWaveTest extends TestCase
     }
 
     #[Test]
+    public function wave_supplement_skips_b2b_null_and_credited_rows_and_closes_the_invoice(): void
+    {
+        $tariff = $this->blockTariff();
+        $user = User::factory()->create();
+        $b2b = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $tariff->course_id,
+            'amount' => 2000,
+            'tariff' => Payment::TARIFF_B2B_GROUP,
+            'status' => 'pending',
+            'provider' => 'manual',
+        ]);
+        $credited = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $tariff->course_id,
+            'amount' => 2000,
+            'tariff' => '8000.00',
+            'status' => 'pending',
+            'provider' => 'manual',
+            'deposit_credit_applied' => 500,
+            'payer_note' => 'Доплата за блок 3',
+        ]);
+        $invoice = $this->invoice($user, $tariff);
+
+        $this->submit($user, $tariff, 22, 'EUR', ['paypal_txn' => 'TXSUPB2B'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertSame('pending', $b2b->fresh()->status);
+        $this->assertSame('manual', $b2b->fresh()->provider);
+        $this->assertSame('pending', $credited->fresh()->status);
+        $this->assertSame('paid', $invoice->fresh()->status);
+        $this->assertSame(3, Payment::query()->where('user_id', $user->id)->count());
+    }
+
+    #[Test]
     public function replay_without_txn_is_rejected_and_claim_row_is_never_treated_as_invoice(): void
     {
         $tariff = $this->blockTariff();

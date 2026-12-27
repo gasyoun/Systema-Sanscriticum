@@ -610,9 +610,9 @@ final class PaypalClaimController extends Controller
     }
 
     /**
-     * Открытый счёт-доплата: pending 2 000 ₽ этого ученика по курсу, с
-     * неканоническим ключом тарифа. Заказ чекаута, долг, подарок, депозит и
-     * пробный платёж пишут ключ покупки и счётом-доплатой не являются.
+     * Открытый счёт-доплата: pending 2 000 ₽ этого ученика по курсу, у которого
+     * ключ тарифа — цена блока (`8000.00`), а не ключ покупки. Пустой ключ,
+     * `b2b_group`, расход и любая другая строка счётом не считаются.
      */
     private function openSupplementInvoice(User $user, int $courseId, bool $lock = false): ?Payment
     {
@@ -621,10 +621,11 @@ final class PaypalClaimController extends Controller
             ->where('course_id', $courseId)
             ->where('amount', self::SUPPLEMENT_RUB)
             ->where('status', 'pending')
+            ->whereNull('claim_replay_key')
             ->orderBy('id');
 
         if ($lock) {
-            $query->whereNull('claim_replay_key')->lockForUpdate();
+            $query->lockForUpdate();
         }
 
         return $query->get()->first(
@@ -634,17 +635,16 @@ final class PaypalClaimController extends Controller
 
     private function isSupplementInvoice(Payment $payment): bool
     {
-        $key = $payment->tariff;
+        $key = trim((string) $payment->tariff);
 
-        if ($key === null || $key === '') {
-            return true;
-        }
-
-        if (in_array($key, ['full', 'gift', 'deposit', 'trial'], true)) {
+        // H3990: счёт хранит прежнюю цену блока, не accessKey и не пустой ключ.
+        if ($key === '' || preg_match('/^\d+(?:\.\d{1,2})?$/', $key) !== 1) {
             return false;
         }
 
-        return preg_match('/^(?:block_\d+(?:_h\d+)?|membership_[a-z0-9_]+|club_\d+m)$/', $key) !== 1;
+        $applied = $payment->deposit_credit_applied;
+
+        return $applied === null || (float) $applied <= 0.0;
     }
 
     /**
@@ -652,10 +652,10 @@ final class PaypalClaimController extends Controller
      *  1. Сумма обязана совпасть с объявленной доплатой (€22/$26, допуск 0.5 —
      *     дроби в paste-парсере); иначе валидационный отказ, «пол-блока по цене
      *     доплаты» закрыть нельзя.
-     *  2. Открытый счёт-доплата (pending, 2 000 ₽, этот user+course, неканонический
-     *     ключ тарифа) помечается paid БЕЗ model-событий (fireOnPaid granting access
-     *     по чужому tariff-ключу недопустим); заказ чекаута с той же суммой не
-     *     закрывается. Сверка выборочная пост-фактум — как у trusted-заявок.
+     *  2. Открытый счёт-доплата (pending, 2 000 ₽, этот user+course, ключ тарифа —
+     *     цена блока) помечается paid БЕЗ model-событий (fireOnPaid granting access
+     *     по чужому tariff-ключу недопустим); заказ чекаута и любая другая строка
+     *     с той же суммой не закрываются. Сверка выборочная пост-фактум.
      *  3. Если счёта нет — создаётся pending-строка доплаты 2 000 ₽ (никогда
      *     не 8 000 и никогда не trusted-paid), доступ не открывается.
      */
@@ -684,20 +684,24 @@ final class PaypalClaimController extends Controller
 
         $proofPath = $request->file('proof')?->store('paypal-proofs', 'local') ?: null;
 
-        $invoice = $this->openSupplementInvoice($user, (int) $tariff->course_id);
+        $claimMeta = array_filter([
+            'paypal_payer' => (string) $request->validated('paypal_payer'),
+            'paid_on' => (string) $request->validated('paid_on'),
+            'txn' => $request->validated('paypal_txn'),
+            'supplement' => true,
+            'supplement_tariff_id' => $tariff->id,
+            'proof_path' => $proofPath,
+        ], fn ($v) => $v !== null && $v !== '');
 
-        if ($invoice !== null) {
-            $claimMeta = array_filter([
-                'paypal_payer' => (string) $request->validated('paypal_payer'),
-                'paid_on' => (string) $request->validated('paid_on'),
-                'txn' => $request->validated('paypal_txn'),
-                'supplement' => true,
-                'supplement_tariff_id' => $tariff->id,
-                'proof_path' => $proofPath,
-            ], fn ($v) => $v !== null && $v !== '');
+        $invoice = DB::transaction(function () use ($user, $tariff, $request, $claimMeta): ?Payment {
+            $invoice = $this->openSupplementInvoice($user, (int) $tariff->course_id, lock: true);
+
+            if ($invoice === null) {
+                return null;
+            }
 
             // withoutEvents: инвойс — проводка долга, не покупка. fireOnPaid по
-            // строке с неканоническим tariff-ключом выдал бы доступ/энролл
+            // строке с ценой вместо ключа тарифа выдал бы доступ/энролл
             // повторно; закрытие долга этого не требует.
             Payment::withoutEvents(function () use ($invoice, $request, $claimMeta): void {
                 $invoice->forceFill([
@@ -712,6 +716,11 @@ final class PaypalClaimController extends Controller
                 ])->save();
                 $invoice->refresh();
             });
+
+            return $invoice;
+        });
+
+        if ($invoice !== null) {
 
             $curators->paypalClaimReceived($invoice);
             Mail::to($user)->send(new PaypalClaimStudentAckMail($invoice));

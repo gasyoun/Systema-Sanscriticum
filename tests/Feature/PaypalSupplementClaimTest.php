@@ -192,4 +192,74 @@ class PaypalSupplementClaimTest extends TestCase
         $this->assertSame(2, Payment::count());
         $this->assertSame('pending', $invoice->fresh()->status);
     }
+
+    /** @test */
+    public function supplement_does_not_close_a_pending_b2b_or_unkeyed_row(): void
+    {
+        $tariff = $this->blockTariff();
+        $user = User::factory()->create();
+        $b2b = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $tariff->course_id,
+            'amount' => 2000,
+            'tariff' => Payment::TARIFF_B2B_GROUP,
+            'status' => 'pending',
+            'provider' => 'manual',
+            'payer_note' => 'not a supplement invoice',
+        ]);
+        $unkeyed = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $tariff->course_id,
+            'amount' => 2000,
+            'tariff' => '',
+            'status' => 'pending',
+            'provider' => 'manual',
+        ]);
+
+        $this->actingAs($user)->post(route('paypal.claim.store', $tariff), [
+            'supplement_mode' => '1',
+            'foreign_amount' => 22,
+            'foreign_currency' => 'EUR',
+            'paypal_payer' => 'payer@example.com',
+            'paid_on' => '2026-09-01',
+        ])->assertRedirect();
+
+        $this->assertSame('pending', $b2b->fresh()->status);
+        $this->assertSame('manual', $b2b->fresh()->provider);
+        $this->assertSame('pending', $unkeyed->fresh()->status);
+        $this->assertSame(3, Payment::query()->where('user_id', $user->id)->count());
+    }
+
+    /** @test */
+    public function closing_a_price_keyed_invoice_leaves_an_unrelated_consumed_deposit(): void
+    {
+        $tariff = $this->blockTariff();
+        $user = User::factory()->create();
+        $deposit = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $tariff->course_id,
+            'amount' => 2000,
+            'tariff' => 'deposit',
+            'status' => 'paid',
+            'consumed_amount' => 400,
+        ]);
+        $invoice = $this->supplementInvoice($user, $tariff);
+
+        $this->actingAs($user)->post(route('paypal.claim.store', $tariff), [
+            'supplement_mode' => '1',
+            'foreign_amount' => 22,
+            'foreign_currency' => 'EUR',
+            'paypal_payer' => 'payer@example.com',
+            'paid_on' => '2026-09-01',
+        ])->assertRedirect();
+
+        $this->assertSame('paid', $invoice->fresh()->status);
+        $deposit->refresh();
+        $this->assertSame('400.00', number_format((float) $deposit->consumed_amount, 2, '.', ''));
+        $this->assertNull($deposit->deposit_consumed_at);
+
+        $invoice->fresh()->update(['status' => 'canceled']);
+        $deposit->refresh();
+        $this->assertSame('400.00', number_format((float) $deposit->consumed_amount, 2, '.', ''));
+    }
 }
