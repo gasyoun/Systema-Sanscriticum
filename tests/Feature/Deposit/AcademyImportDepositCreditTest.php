@@ -21,19 +21,11 @@ class AcademyImportDepositCreditTest extends TestCase
 
     private string $isolatedStoragePath = '';
 
-    private ?string $realImportHash = null;
-
-    private bool $realImportExisted = false;
-
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->originalStoragePath = storage_path();
-        $realImport = $this->originalStoragePath.'/app/imports/payments.csv';
-        $this->realImportExisted = is_file($realImport);
-        $this->realImportHash = $this->realImportExisted ? hash_file('sha256', $realImport) : null;
-
         $this->isolatedStoragePath = sys_get_temp_dir().'/academy-import-'.bin2hex(random_bytes(8));
         File::ensureDirectoryExists($this->isolatedStoragePath.'/app/imports');
         $this->app->useStoragePath($this->isolatedStoragePath);
@@ -41,15 +33,19 @@ class AcademyImportDepositCreditTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->app->useStoragePath($this->originalStoragePath);
-        File::deleteDirectory($this->isolatedStoragePath);
+        try {
+            $this->assertSame($this->isolatedStoragePath, storage_path());
+            $this->assertStringStartsWith($this->isolatedStoragePath, storage_path('app/imports/payments.csv'));
+        } finally {
+            if ($this->originalStoragePath !== '') {
+                $this->app->useStoragePath($this->originalStoragePath);
+            }
+            if ($this->isolatedStoragePath !== '') {
+                File::deleteDirectory($this->isolatedStoragePath);
+            }
 
-        $realImport = $this->originalStoragePath.'/app/imports/payments.csv';
-        $realHash = is_file($realImport) ? hash_file('sha256', $realImport) : null;
-        $this->assertSame($this->realImportExisted, is_file($realImport));
-        $this->assertSame($this->realImportHash, $realHash);
-
-        parent::tearDown();
+            parent::tearDown();
+        }
     }
 
     public function test_academy_import_keeps_the_course_deposit_for_the_next_purchase(): void
@@ -191,6 +187,7 @@ class AcademyImportDepositCreditTest extends TestCase
             ->where('course_id', $course->id)
             ->where('tariff', 'full')
             ->count());
+        $this->assertFalse($student->fresh()->groups()->whereKey($course->groups()->firstOrFail()->id)->exists());
         $this->assertDepositUntouched($deposit);
     }
 
