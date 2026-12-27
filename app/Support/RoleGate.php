@@ -120,6 +120,16 @@ final class RoleGate
     }
 
     /**
+     * Карточка студента: бухгалтер только смотрит. Менять доступы, группы,
+     * обещания и блоки может администратор или куратор. super_admin проходит
+     * через any().
+     */
+    public static function canMutateStudentCard(): bool
+    {
+        return self::any(Roles::ADMIN, Roles::MANAGER);
+    }
+
+    /**
      * Доступ к выплатам/зарплатам: только бухгалтер и супер-админ.
      * Обычный admin сюда НЕ проходит (в отличие от adminOnly()).
      */
