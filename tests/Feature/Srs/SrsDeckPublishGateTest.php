@@ -149,6 +149,86 @@ class SrsDeckPublishGateTest extends TestCase
         ]);
     }
 
+    public function test_lesson_deck_stays_private_after_a_detach_and_a_later_publish(): void
+    {
+        [$teacher, $lesson] = $this->ownLessonDeck('DETACH_SECRET_FRONT');
+        $deck = SrsDeck::query()->where('lesson_id', $lesson->id)->firstOrFail();
+        $deckId = $deck->id;
+        $cardId = $deck->cards()->value('id');
+        $slug = $deck->slug;
+
+        $this->actingAs($teacher);
+        Livewire::test(EditSrsDeck::class, ['record' => $deck->getRouteKey()])
+            ->fillForm([
+                'lesson_id' => null,
+                'course_id' => null,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['lesson_id']);
+
+        $deck->refresh();
+        $this->assertSame($deckId, $deck->id);
+        $this->assertSame($lesson->id, (int) $deck->lesson_id);
+        $this->assertSame('private', $deck->visibility);
+        $this->assertSame($cardId, $deck->cards()->value('id'));
+
+        Livewire::test(EditSrsDeck::class, ['record' => $deck->getRouteKey()])
+            ->fillForm(['visibility' => 'public'])
+            ->call('save')
+            ->assertHasFormErrors(['visibility']);
+
+        $deck->refresh();
+        $this->assertSame($lesson->id, (int) $deck->lesson_id);
+        $this->assertSame('private', $deck->visibility);
+        $this->assertSame($cardId, $deck->cards()->value('id'));
+        $this->get('/koloda/'.$slug)->assertNotFound();
+
+        $admin = User::factory()->create(['role' => Roles::ADMIN]);
+        $this->actingAs($admin);
+        Livewire::test(EditSrsDeck::class, ['record' => $deck->getRouteKey()])
+            ->fillForm([
+                'lesson_id' => null,
+                'visibility' => 'public',
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['lesson_id', 'visibility']);
+
+        $this->assertSame('private', $deck->fresh()->visibility);
+        $this->get('/koloda/'.$slug)->assertNotFound();
+
+        $other = $this->teacherUser();
+        $this->actingAs($other);
+        try {
+            Livewire::test(EditSrsDeck::class, ['record' => $deck->getRouteKey()])
+                ->fillForm(['visibility' => 'public'])
+                ->call('save');
+        } catch (\Throwable) {
+            // Чужой преподаватель не открывает колоду чужого урока.
+        }
+
+        $this->assertSame('private', $deck->fresh()->visibility);
+        $this->assertSame($lesson->id, (int) $deck->fresh()->lesson_id);
+        $this->get('/koloda/'.$slug)->assertNotFound();
+    }
+
+    public function test_saving_a_bound_lesson_deck_cannot_drop_the_lesson_or_publish_it(): void
+    {
+        [, $lesson] = $this->ownLessonDeck('MODEL_GUARD_FRONT');
+        $deck = SrsDeck::query()->where('lesson_id', $lesson->id)->firstOrFail();
+        $cardId = $deck->cards()->value('id');
+
+        $deck->lesson_id = null;
+        $deck->course_id = null;
+        $deck->visibility = 'public';
+        $deck->save();
+
+        $deck->refresh();
+        $this->assertSame($lesson->id, (int) $deck->lesson_id);
+        $this->assertSame('private', $deck->visibility);
+        $this->assertSame($cardId, $deck->cards()->value('id'));
+        $this->get('/koloda/'.$deck->slug)->assertNotFound();
+    }
+
     public function test_admin_cannot_publish_a_lesson_deck_but_can_publish_a_catalog_deck(): void
     {
         [, $lesson] = $this->ownLessonDeck('ADMIN_LESSON_CARD');

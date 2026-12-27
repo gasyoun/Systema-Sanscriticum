@@ -231,6 +231,13 @@ class SrsDeckResource extends Resource
                         if ($lessonId && $value !== 'private') {
                             $fail('Флешкарты урока остаются приватными и не открываются на /koloda.');
                         }
+
+                        if ($record instanceof SrsDeck
+                            && $record->lesson_id
+                            && $record->visibility === 'private'
+                            && $value !== 'private') {
+                            $fail('Флешкарты урока остаются приватными и не открываются на /koloda.');
+                        }
                     }),
 
                 Forms\Components\Select::make('user_id')
@@ -343,7 +350,19 @@ class SrsDeckResource extends Resource
                     ->searchable()
                     ->preload()
                     ->nullable()
+                    ->required(fn (?Model $record): bool => $record instanceof SrsDeck && filled($record->lesson_id))
+                    ->validationMessages([
+                        'required' => 'Колода урока остаётся на своём уроке.',
+                    ])
                     ->rule(fn (Get $get, ?Model $record) => function (string $attribute, mixed $value, \Closure $fail) use ($get, $record): void {
+                        if ($record instanceof SrsDeck && $record->lesson_id) {
+                            if ((int) $value !== (int) $record->lesson_id) {
+                                $fail('Колода урока остаётся на своём уроке.');
+                            }
+
+                            return;
+                        }
+
                         if ($value === null || $value === '') {
                             return;
                         }
