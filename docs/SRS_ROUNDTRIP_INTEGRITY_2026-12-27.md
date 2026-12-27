@@ -17,7 +17,7 @@ _к.ф.н. М.Ю. Гасунс_
 | PHP | 8.6.0 CLI (Homebrew) — **не** 8.3, на которой работает приложение |
 | Пакеты | laravel/framework v13.49.0 · filament/actions v3.3.59 · league/csv 9.29.1 · PHPUnit 11.5.56 |
 | БД | SQLite `:memory:` (`phpunit.xml`), `RefreshDatabase` |
-| Исполнитель | GLM 5.4 (zai-coding-plan/glm-5.4), ~65 мин. H3688: метка «Codex» в имени handoff'а — происхождение, не гейт |
+| Исполнитель | GLM 5.4 (zai-coding-plan/glm-5.4), ≈45 мин по часам (19:08–19:53 +0300) H3688: метка «Codex» в имени handoff'а — происхождение, не гейт |
 
 ```bash
 vendor/bin/phpunit --order-by=random --random-order-seed=128 \
