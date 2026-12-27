@@ -26,10 +26,12 @@ class Shards(unittest.TestCase):
         self.files = ["tests/Feature/BTest.php", "tests/Feature/Deep/CTest.php", "tests/Unit/ATest.php"]
 
     def junit(self, *files):
-        cases = "".join(f'<testcase file="{self.root.as_posix()}/{f}" time="1.5"/>' for f in files)
+        # The file attribute names a trait on purpose: the class decides.
+        names = [f.removeprefix("tests/").removesuffix(".php").replace("/", "\\") for f in files]
+        cases = "".join(f'<testcase class="Tests\\{n}" file="/ci/tests/Shared.php" time="1.5"/>' for n in names)
         path = self.root / f"junit-{len(list(self.root.glob('junit-*')))}.xml"
         path.write_text(f"<testsuites>{cases}</testsuites>", encoding="utf-8")
-        return shards.reported(self.root, path)
+        return shards.reported(path)
 
     def test_files_come_from_phpunit_xml(self):
         self.assertEqual(shards.test_files(self.root), self.files)

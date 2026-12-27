@@ -27,7 +27,7 @@ from defusedxml import ElementTree as ET
 CONFIG = "phpunit.xml"
 TIMINGS = "tests/ci-shard-timings.json"
 # Files faster than this are not listed one by one, the default covers them.
-LISTED_FROM_SECONDS = 3.0
+LISTED_FROM_SECONDS = 8.0
 
 
 def test_files(root):
@@ -71,14 +71,15 @@ def write_config(root, files, out):
     tree.write(root / out, encoding="utf-8", xml_declaration=True)
 
 
-def reported(root, junit):
-    """{test file: seconds} for one JUnit report."""
+def reported(junit):
+    """{test file: seconds} for one JUnit report.
+
+    Taken from the class, not from the `file` attribute: a test method that lives
+    in a shared trait is reported under the file of the trait.
+    """
     seconds = Counter()
     for case in ET.parse(junit).iter("testcase"):
-        path = case.attrib["file"].replace("\\", "/")
-        # A report from another checkout still names the file below tests/.
-        path = path.removeprefix(root.as_posix() + "/")
-        path = path if path.startswith("tests/") else "tests/" + path.split("/tests/", 1)[-1]
+        path = case.attrib["class"].replace("\\", "/").replace("Tests/", "tests/", 1) + ".php"
         seconds[path] += float(case.get("time", 0))
     return seconds
 
@@ -105,7 +106,7 @@ def main(command, *args):
         return 0
     if not args:
         raise SystemExit("No JUnit reports given.")
-    reports = [reported(root, junit) for junit in args]
+    reports = [reported(junit) for junit in args]
     if command == "verify":
         problems = verify(files, reports)
         print("\n".join(problems) or f"All {len(files)} test files ran, each in exactly one of {len(reports)} parts.")
