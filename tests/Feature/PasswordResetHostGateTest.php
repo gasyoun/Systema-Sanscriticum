@@ -5,22 +5,31 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Jobs\SendTelegramMessageJob;
+use App\Mail\CertificateIssuedMail;
 use App\Mail\GiftCertificateIssuedMail;
 use App\Mail\NewsletterMagnetsMail;
 use App\Mail\PasswordResetMail;
+use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\GiftCertificate;
 use App\Models\Group;
+use App\Models\Lesson;
 use App\Models\Payment;
+use App\Models\PaymentPromise;
 use App\Models\Tariff;
 use App\Models\User;
+use App\Services\ConditionalAccessGranter;
+use App\Services\RevocationNotifier;
 use App\Support\CanonicalUrl;
 use App\Support\Roles;
 use App\Support\Unsubscribe;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -201,5 +210,64 @@ class PasswordResetHostGateTest extends TestCase
 
         $this->assertStringContainsString($configuredHost, $body);
         $this->assertStringNotContainsString('evil.example', $body);
+    }
+
+    public function test_remaining_cabinet_notices_keep_the_configured_login_host(): void
+    {
+        Queue::fake();
+        Mail::fake();
+        Http::fake();
+
+        $this->withServerVariables([
+            'HTTP_HOST' => 'evil.example',
+            'SERVER_NAME' => 'evil.example',
+        ])->get('http://evil.example/login')->assertOk();
+
+        $course = Course::factory()->create(['title' => 'Курс хоста']);
+        $student = User::factory()->create([
+            'email' => 'notice-host@example.com',
+            'telegram_id' => '1001',
+            'role' => null,
+            'is_admin' => false,
+        ]);
+        $lesson = Lesson::factory()->for($course)->create(['title' => 'Урок хоста']);
+
+        $promise = PaymentPromise::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'promised_at' => now()->addDay()->toDateString(),
+            'amount' => 4800,
+            'status' => PaymentPromise::STATUS_ACTIVE,
+        ]);
+
+        $this->artisan('promises:remind-tomorrow')->assertSuccessful();
+
+        app(ConditionalAccessGranter::class)->grantLesson($student, $lesson);
+        app(ConditionalAccessGranter::class)->grantForPromise($promise, ConditionalAccessGranter::MODE_FULL);
+        app(ConditionalAccessGranter::class)->revokeForPromise($promise);
+        app(RevocationNotifier::class)->notify($student, $course);
+
+        $certificate = Certificate::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'student_name' => $student->name,
+            'course_title' => $course->title,
+            'template' => 'gasuns',
+        ]);
+        $dashboard = (new CertificateIssuedMail($certificate))->content()->with['dashboardUrl'];
+
+        $configuredHost = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
+        $this->assertSame($configuredHost, parse_url($dashboard, PHP_URL_HOST));
+
+        Queue::assertPushed(SendTelegramMessageJob::class, function (SendTelegramMessageJob $job) use ($student, $configuredHost): bool {
+            return $job->userId === $student->id
+                && str_contains($job->text, $configuredHost)
+                && ! str_contains($job->text, 'evil.example');
+        });
+
+        $originalUrl = (string) config('app.url');
+        config(['app.url' => '']);
+        $this->assertNotSame('', CanonicalUrl::to('/login'));
+        config(['app.url' => $originalUrl]);
     }
 }
