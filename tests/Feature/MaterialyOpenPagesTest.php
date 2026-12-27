@@ -147,6 +147,13 @@ class MaterialyOpenPagesTest extends TestCase
 
     public function test_builder_check_gate_is_green(): void
     {
+        // pandoc есть на машинах сборки (Mac/MSI), но не на GitHub-раннере —
+        // там гейт пропускается, derive-don't-store проверяется локально.
+        $pandoc = trim((string) shell_exec('command -v pandoc 2>/dev/null'));
+        if ($pandoc === '') {
+            $this->markTestSkipped('pandoc недоступен на этом раннере — parity-гейт билдера проверяется на машинах сборки.');
+        }
+
         $exit = -1;
         $output = '';
         exec(
