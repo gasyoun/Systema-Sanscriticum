@@ -22,7 +22,15 @@ class ListPayments extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make(),
+            Actions\CreateAction::make()
+                // Создание идёт модалкой списка, не страницей CreatePayment.
+                // Введённая сумма бронь не вычитает: ноль, а не null, иначе
+                // оплата погасит всю незачтённую предоплату курса.
+                ->mutateFormDataUsing(function (array $data): array {
+                    $data['deposit_credit_applied'] = 0.0;
+
+                    return $data;
+                }),
 
             Actions\Action::make('importPayments')
                 ->label('Импорт оплат')

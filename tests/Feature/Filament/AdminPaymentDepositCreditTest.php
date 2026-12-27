@@ -4,134 +4,216 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
-use App\Filament\Resources\PaymentResource\Pages\CreatePayment;
+use App\Filament\Resources\PaymentResource\Pages\EditPayment;
+use App\Filament\Resources\PaymentResource\Pages\ListPayments;
 use App\Models\Course;
 use App\Models\Group;
 use App\Models\Payment;
+use App\Models\Tariff;
 use App\Models\User;
 use App\Support\Roles;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Tests\TestCase;
 
+/**
+ * Ручной платёж в модалке списка «Финансы» бронь не вычитает. Маркер зачёта
+ * должен быть сохранённым нулём: null по-прежнему гасит всю предоплату курса.
+ */
 class AdminPaymentDepositCreditTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $admin;
+
+    private User $student;
+
+    private User $otherStudent;
+
+    private Course $course;
+
+    private Payment $deposit;
+
+    private Payment $foreignDeposit;
+
+    private Tariff $block;
+
     protected function setUp(): void
     {
         parent::setUp();
+
         Queue::fake();
         Mail::fake();
+        Http::fake([
+            'enter.tochka.com/*' => Http::response([
+                'Data' => [
+                    'paymentLink' => 'https://pay.tochka.com/redirect/abc',
+                    'paymentLinkId' => 'tochka_tx_admin_pay',
+                ],
+            ], 200),
+        ]);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
-    }
 
-    public function test_admin_paid_payment_leaves_an_unapplied_deposit(): void
-    {
-        [$admin, $student, $course, $deposit] = $this->fixture();
-        $this->actingAs($admin);
-
-        Livewire::test(CreatePayment::class)
-            ->fillForm($this->form($student, $course, 'paid'))
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $payment = $this->coursePayment($student);
-        $this->assertSame('paid', $payment->status);
-        $this->assertSame(4000.0, (float) $payment->amount);
-        $this->assertSame(0.0, (float) $payment->deposit_credit_applied);
-
-        $deposit->refresh();
-        $this->assertNull($deposit->deposit_consumed_at);
-        $this->assertSame(0.0, (float) ($deposit->consumed_amount ?? 0));
-    }
-
-    public function test_admin_pending_payment_marked_paid_leaves_an_unapplied_deposit(): void
-    {
-        [$admin, $student, $course, $deposit] = $this->fixture();
-        $this->actingAs($admin);
-
-        Livewire::test(CreatePayment::class)
-            ->fillForm($this->form($student, $course, 'pending'))
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $payment = $this->coursePayment($student);
-        $this->assertSame('pending', $payment->status);
-        $this->assertSame(0.0, (float) $payment->deposit_credit_applied);
-
-        $payment->update(['status' => 'paid']);
-
-        $deposit->refresh();
-        $this->assertNull($deposit->deposit_consumed_at);
-        $this->assertSame(0.0, (float) ($deposit->consumed_amount ?? 0));
-    }
-
-    public function test_legacy_payment_without_a_marker_still_consumes_the_deposit(): void
-    {
-        [, $student, $course, $deposit] = $this->fixture();
-
-        Payment::create([
-            'user_id' => $student->id,
-            'course_id' => $course->id,
-            'amount' => 4000,
-            'tariff' => 'block_1',
-            'status' => 'paid',
-            'start_block' => 1,
-            'end_block' => 1,
-            'is_conditional' => false,
-        ]);
-
-        $deposit->refresh();
-        $this->assertNotNull($deposit->deposit_consumed_at);
-        $this->assertSame(2000.0, (float) $deposit->consumed_amount);
-    }
-
-    /** @return array{0: User, 1: User, 2: Course, 3: Payment} */
-    private function fixture(): array
-    {
-        $admin = User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]);
-        $student = User::factory()->create();
-        $course = Course::factory()->create(['is_active' => true]);
+        $this->admin = User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]);
+        $this->student = User::factory()->create();
+        $this->otherStudent = User::factory()->create();
+        $this->course = Course::factory()->create(['is_active' => true, 'is_visible' => true]);
         $group = Group::create([
-            'name' => 'Admin deposit group '.$course->id,
-            'slug' => 'admin-deposit-'.$course->id,
+            'name' => 'Admin pay group',
+            'slug' => 'admin-pay-group-'.$this->course->id,
         ]);
-        $course->groups()->attach($group->id);
+        $this->course->groups()->attach($group->id);
 
-        $deposit = Payment::create([
-            'user_id' => $student->id,
-            'course_id' => $course->id,
+        $this->deposit = Payment::create([
+            'user_id' => $this->student->id,
+            'course_id' => $this->course->id,
+            'amount' => 2000,
+            'tariff' => 'deposit',
+            'status' => 'paid',
+        ]);
+        $this->foreignDeposit = Payment::create([
+            'user_id' => $this->otherStudent->id,
+            'course_id' => $this->course->id,
             'amount' => 2000,
             'tariff' => 'deposit',
             'status' => 'paid',
         ]);
 
-        return [$admin, $student, $course, $deposit];
+        $this->block = Tariff::create([
+            'course_id' => $this->course->id,
+            'type' => 'block',
+            'block_number' => 1,
+            'title' => 'Блок 1',
+            'price' => 4000,
+            'is_active' => true,
+        ]);
     }
 
-    /** @return array<string, mixed> */
-    private function form(User $student, Course $course, string $status): array
+    public function test_paid_list_modal_payment_leaves_the_deposit_for_the_next_checkout(): void
     {
-        return [
-            'user_id' => $student->id,
-            'course_id' => $course->id,
-            'tariff' => 'block_1',
-            'amount' => 4000,
-            'start_block' => 1,
-            'end_block' => 1,
-            'status' => $status,
-        ];
+        $this->createListPayment('paid');
+
+        $payment = $this->manualPayment();
+        $this->assertSame('paid', $payment->status);
+        $this->assertPersistedZeroMarker($payment);
+        $this->assertDepositUntouched($this->deposit);
+        $this->assertDepositUntouched($this->foreignDeposit);
+
+        $this->checkoutAppliesDepositOnce();
     }
 
-    private function coursePayment(User $student): Payment
+    public function test_pending_list_modal_payment_leaves_the_deposit_when_edited_to_paid(): void
     {
-        return Payment::query()
-            ->where('user_id', $student->id)
+        $this->createListPayment('pending');
+
+        $payment = $this->manualPayment();
+        $this->assertSame('pending', $payment->status);
+        $this->assertPersistedZeroMarker($payment);
+        $this->assertDepositUntouched($this->deposit);
+
+        $this->actingAs($this->admin);
+        Livewire::test(EditPayment::class, ['record' => $payment->getRouteKey()])
+            ->fillForm(['status' => 'paid'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $payment->refresh();
+        $this->assertSame('paid', $payment->status);
+        $this->assertPersistedZeroMarker($payment);
+        $this->assertDepositUntouched($this->deposit);
+        $this->assertDepositUntouched($this->foreignDeposit);
+
+        $this->checkoutAppliesDepositOnce();
+    }
+
+    public function test_teacher_and_student_cannot_open_the_payment_list(): void
+    {
+        $teacher = User::factory()->create(['role' => Roles::TEACHER]);
+
+        $this->actingAs($teacher)
+            ->get('/admin/payments')
+            ->assertForbidden();
+
+        $this->actingAs($this->student)
+            ->get('/admin/payments')
+            ->assertForbidden();
+    }
+
+    private function createListPayment(string $status): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(ListPayments::class)
+            ->callAction('create', data: [
+                'user_id' => $this->student->id,
+                'course_id' => $this->course->id,
+                'tariff' => 'block_1',
+                'amount' => 4000,
+                'start_block' => 1,
+                'end_block' => 1,
+                'status' => $status,
+            ])
+            ->assertHasNoActionErrors();
+    }
+
+    private function manualPayment(): Payment
+    {
+        $payment = Payment::query()
+            ->where('user_id', $this->student->id)
             ->where('tariff', 'block_1')
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($payment);
+
+        return $payment;
+    }
+
+    private function assertPersistedZeroMarker(Payment $payment): void
+    {
+        $raw = $payment->getRawOriginal('deposit_credit_applied');
+        $this->assertNotNull($raw);
+        $this->assertNotSame('', (string) $raw);
+        $this->assertSame('0.00', number_format((float) $raw, 2, '.', ''));
+        $this->assertNotSame('0.00', number_format((float) $payment->getRawOriginal('amount'), 2, '.', ''));
+    }
+
+    private function assertDepositUntouched(Payment $deposit): void
+    {
+        $deposit->refresh();
+        $this->assertNull($deposit->deposit_consumed_at);
+        $this->assertTrue($deposit->consumed_amount === null || (float) $deposit->consumed_amount === 0.0);
+    }
+
+    private function checkoutAppliesDepositOnce(): void
+    {
+        $this->actingAs($this->student)
+            ->post(route('payment.create'), [
+                'oferta_accepted' => '1',
+                'pd_consent' => '1',
+                'tariff_id' => $this->block->id,
+            ])
+            ->assertRedirect();
+
+        $order = Payment::query()
+            ->where('user_id', $this->student->id)
+            ->where('status', 'pending')
+            ->where('tariff', 'block_1')
+            ->latest('id')
             ->firstOrFail();
+
+        $this->assertSame('2000.00', number_format((float) $order->amount, 2, '.', ''));
+        $this->assertSame('2000.00', number_format((float) $order->deposit_credit_applied, 2, '.', ''));
+        $this->assertDepositUntouched($this->deposit);
+
+        $order->update(['status' => 'paid']);
+
+        $this->deposit->refresh();
+        $this->assertSame('2000.00', number_format((float) $this->deposit->consumed_amount, 2, '.', ''));
+        $this->assertDepositUntouched($this->foreignDeposit);
     }
 }

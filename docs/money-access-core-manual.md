@@ -318,9 +318,10 @@ remainder survives for the next purchase — H071 #10). While an unconsumed depo
 exists, a **second pending order on the same course is refused** (H071 #2: the same
 deposit must not credit two open orders at once).
 
-A payment created in the admin form does not subtract the deposit from the entered
-amount, so it stamps `deposit_credit_applied = 0` and leaves the prepaid remainder.
-A payment created before the marker existed (`null`) still consumes the whole deposit.
+A payment created in the admin list modal does not subtract the deposit from the
+entered amount, so it stamps `deposit_credit_applied = 0` and leaves the prepaid
+remainder. A payment created before the marker existed (`null`) still consumes the
+whole deposit.
 
 ### 4.4 Promo code (step 4)
 
