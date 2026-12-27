@@ -6,16 +6,20 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\SrsDeckResource\Pages;
 use App\Filament\Resources\SrsDeckResource\RelationManagers;
+use App\Models\Course;
+use App\Models\Lesson;
 use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
 use App\Support\RoleGate;
 use App\Support\Roles;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
@@ -161,7 +165,7 @@ class SrsDeckResource extends Resource
                     ->required()
                     ->maxLength(255)
                     ->live(onBlur: true)
-                    ->afterStateUpdated(function (Forms\Set $set, ?string $state, ?string $old, Forms\Get $get, string $operation): void {
+                    ->afterStateUpdated(function (Forms\Set $set, ?string $state, ?string $old, Get $get, string $operation): void {
                         // Renaming an existing deck must not change its shared URL.
                         if ($operation !== 'create') {
                             return;
@@ -221,7 +225,20 @@ class SrsDeckResource extends Resource
                     ->default('public')
                     ->required()
                     ->native(false)
-                    ->helperText('system/public — видны студентам; private — только владельцу.'),
+                    ->helperText('system/public — видны студентам; private — только владельцу. Колода урока всегда приватная.')
+                    ->rule(fn (Get $get, ?Model $record) => function (string $attribute, mixed $value, \Closure $fail) use ($get, $record): void {
+                        $lessonId = $get('lesson_id') ?: ($record instanceof SrsDeck ? $record->lesson_id : null);
+                        if ($lessonId && $value !== 'private') {
+                            $fail('Флешкарты урока остаются приватными и не открываются на /koloda.');
+                        }
+
+                        if ($record instanceof SrsDeck
+                            && $record->lesson_id
+                            && $record->visibility === 'private'
+                            && $value !== 'private') {
+                            $fail('Флешкарты урока остаются приватными и не открываются на /koloda.');
+                        }
+                    }),
 
                 Forms\Components\Select::make('user_id')
                     ->label('Владелец')
@@ -292,24 +309,93 @@ class SrsDeckResource extends Resource
             Forms\Components\Section::make('Привязка к курсу / уроку')->schema([
                 Forms\Components\Select::make('course_id')
                     ->label('Курс')
-                    ->relationship('course', 'title')
+                    ->relationship(
+                        name: 'course',
+                        titleAttribute: 'title',
+                        modifyQueryUsing: function (Builder $query): void {
+                            $user = auth()->user();
+                            if ($user && $user->isTeacher()) {
+                                $query->forTeacher($user->teacher_id);
+                            }
+                        },
+                    )
                     ->searchable()
                     ->preload()
                     ->nullable()
-                    ->live(),
+                    ->live()
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
+                        if ($value === null || $value === '') {
+                            return;
+                        }
+
+                        Course::teacherCourseValidationRule()($attribute, $value, $fail);
+                    }),
 
                 Forms\Components\Select::make('lesson_id')
                     ->label('Урок')
                     ->relationship(
                         'lesson',
                         'title',
-                        fn (Forms\Get $get, $query) => $get('course_id')
-                            ? $query->where('course_id', $get('course_id'))
-                            : $query,
+                        function (Get $get, Builder $query): void {
+                            if ($get('course_id')) {
+                                $query->where('course_id', $get('course_id'));
+                            }
+
+                            $user = auth()->user();
+                            if ($user && $user->isTeacher()) {
+                                $query->whereHas('course', fn (Builder $course) => $course->forTeacher($user->teacher_id));
+                            }
+                        },
                     )
                     ->searchable()
                     ->preload()
-                    ->nullable(),
+                    ->nullable()
+                    ->required(fn (?Model $record): bool => $record instanceof SrsDeck && filled($record->lesson_id))
+                    ->validationMessages([
+                        'required' => 'Колода урока остаётся на своём уроке.',
+                    ])
+                    ->rule(fn (Get $get, ?Model $record) => function (string $attribute, mixed $value, \Closure $fail) use ($get, $record): void {
+                        if ($record instanceof SrsDeck && $record->lesson_id) {
+                            if ((int) $value !== (int) $record->lesson_id) {
+                                $fail('Колода урока остаётся на своём уроке.');
+                            }
+
+                            return;
+                        }
+
+                        if ($value === null || $value === '') {
+                            return;
+                        }
+
+                        $lesson = Lesson::query()->with('course')->find($value);
+                        if (! $lesson instanceof Lesson) {
+                            $fail('Такого урока нет.');
+
+                            return;
+                        }
+
+                        $courseId = $get('course_id');
+                        if ($courseId && (int) $lesson->course_id !== (int) $courseId) {
+                            $fail('Урок относится к другому курсу.');
+
+                            return;
+                        }
+
+                        $user = auth()->user();
+                        if ($user?->isTeacher() && ! $lesson->course?->isTaughtBy($user->teacher_id)) {
+                            $fail('Этот урок не из вашего курса.');
+
+                            return;
+                        }
+
+                        $taken = SrsDeck::query()
+                            ->where('lesson_id', $lesson->id)
+                            ->when($record instanceof SrsDeck, fn (Builder $query) => $query->whereKeyNot($record->getKey()))
+                            ->exists();
+                        if ($taken) {
+                            $fail('У этого урока уже есть колода флешкарт.');
+                        }
+                    }),
             ])->columns(2),
         ]);
     }
