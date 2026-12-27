@@ -55,8 +55,8 @@ class CourseMaterialsArchiver
             $lessons->pluck('id')->all(),
         ]));
         // Never serve a pre-fence cached ZIP; ordinary contents are rebuilt unchanged.
-        // Bump the format version for collision-safe material entry names.
-        $cacheKey = sprintf('course_materials:v5:%d:%s', $course->id, $scope);
+        // v6 drops archives built before dotted homework and transcript aliases were refused.
+        $cacheKey = sprintf('course_materials:v6:%d:%s', $course->id, $scope);
 
         $cachedPath = Cache::get($cacheKey);
 
