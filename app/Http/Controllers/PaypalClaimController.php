@@ -610,13 +610,52 @@ final class PaypalClaimController extends Controller
     }
 
     /**
+     * Открытый счёт-доплата: pending 2 000 ₽ этого ученика по курсу, с
+     * неканоническим ключом тарифа. Заказ чекаута, долг, подарок, депозит и
+     * пробный платёж пишут ключ покупки и счётом-доплатой не являются.
+     */
+    private function openSupplementInvoice(User $user, int $courseId, bool $lock = false): ?Payment
+    {
+        $query = Payment::query()
+            ->where('user_id', $user->id)
+            ->where('course_id', $courseId)
+            ->where('amount', self::SUPPLEMENT_RUB)
+            ->where('status', 'pending')
+            ->orderBy('id');
+
+        if ($lock) {
+            $query->whereNull('claim_replay_key')->lockForUpdate();
+        }
+
+        return $query->get()->first(
+            fn (Payment $payment): bool => $this->isSupplementInvoice($payment)
+        );
+    }
+
+    private function isSupplementInvoice(Payment $payment): bool
+    {
+        $key = $payment->tariff;
+
+        if ($key === null || $key === '') {
+            return true;
+        }
+
+        if (in_array($key, ['full', 'gift', 'deposit', 'trial'], true)) {
+            return false;
+        }
+
+        return preg_match('/^(?:block_\d+(?:_h\d+)?|membership_[a-z0-9_]+|club_\d+m)$/', $key) !== 1;
+    }
+
+    /**
      * H3990: проводка доплаты. ВАЖНО (money-contour):
      *  1. Сумма обязана совпасть с объявленной доплатой (€22/$26, допуск 0.5 —
      *     дроби в paste-парсере); иначе валидационный отказ, «пол-блока по цене
      *     доплаты» закрыть нельзя.
-     *  2. Открытый счёт-доплата (pending, 2 000 ₽, этот user+course) помечается
-     *     paid БЕЗ model-событий (fireOnPaid granting access по чужому tariff-
-     *     ключу недопустим); сверка выборочная пост-фактум — как у trusted-заявок.
+     *  2. Открытый счёт-доплата (pending, 2 000 ₽, этот user+course, неканонический
+     *     ключ тарифа) помечается paid БЕЗ model-событий (fireOnPaid granting access
+     *     по чужому tariff-ключу недопустим); заказ чекаута с той же суммой не
+     *     закрывается. Сверка выборочная пост-фактум — как у trusted-заявок.
      *  3. Если счёта нет — создаётся pending-строка доплаты 2 000 ₽ (никогда
      *     не 8 000 и никогда не trusted-paid), доступ не открывается.
      */
@@ -645,13 +684,7 @@ final class PaypalClaimController extends Controller
 
         $proofPath = $request->file('proof')?->store('paypal-proofs', 'local') ?: null;
 
-        $invoice = Payment::query()
-            ->where('user_id', $user->id)
-            ->where('course_id', $tariff->course_id)
-            ->where('amount', self::SUPPLEMENT_RUB)
-            ->where('status', 'pending')
-            ->orderBy('id')
-            ->first();
+        $invoice = $this->openSupplementInvoice($user, (int) $tariff->course_id);
 
         if ($invoice !== null) {
             $claimMeta = array_filter([
@@ -770,15 +803,7 @@ final class PaypalClaimController extends Controller
         if ($amountCheck['auto_confirm']) {
             try {
                 $invoice = DB::transaction(function () use ($user, $tariff, $request, $claimMeta, $replayKey, $currency, $claimed): ?Payment {
-                    $invoice = Payment::query()
-                        ->where('user_id', $user->id)
-                        ->where('course_id', $tariff->course_id)
-                        ->where('amount', self::SUPPLEMENT_RUB)
-                        ->where('status', 'pending')
-                        ->whereNull('claim_replay_key')
-                        ->orderBy('id')
-                        ->lockForUpdate()
-                        ->first();
+                    $invoice = $this->openSupplementInvoice($user, (int) $tariff->course_id, lock: true);
 
                     if ($invoice === null) {
                         return null;
