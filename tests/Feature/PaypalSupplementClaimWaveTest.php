@@ -158,6 +158,77 @@ class PaypalSupplementClaimWaveTest extends TestCase
     }
 
     #[Test]
+    public function wave_supplement_does_not_close_a_numeric_row_that_is_not_this_block_price(): void
+    {
+        $tariff = $this->blockTariff();
+        $user = User::factory()->create();
+        $zero = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $tariff->course_id,
+            'amount' => 2000,
+            'tariff' => '0',
+            'status' => 'pending',
+            'provider' => 'manual',
+        ]);
+        $otherPrice = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $tariff->course_id,
+            'amount' => 2000,
+            'tariff' => '7000.00',
+            'status' => 'pending',
+            'provider' => 'manual',
+        ]);
+
+        $this->submit($user, $tariff, 22, 'EUR', ['paypal_txn' => 'TXSUPZERO'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertSame('pending', $zero->fresh()->status);
+        $this->assertSame('pending', $otherPrice->fresh()->status);
+        $this->assertSame(3, Payment::query()->where('user_id', $user->id)->count());
+    }
+
+    #[Test]
+    public function wave_supplement_leaves_two_matching_invoices_open(): void
+    {
+        $tariff = $this->blockTariff();
+        $user = User::factory()->create();
+        $first = $this->invoice($user, $tariff);
+        $second = $this->invoice($user, $tariff);
+
+        $this->submit($user, $tariff, 22, 'EUR', ['paypal_txn' => 'TXSUPAMBIG'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertSame('pending', $first->fresh()->status);
+        $this->assertSame('pending', $second->fresh()->status);
+        $this->assertSame(3, Payment::query()->where('user_id', $user->id)->count());
+    }
+
+    #[Test]
+    public function wave_supplement_closes_an_invoice_keyed_by_the_previous_block_price(): void
+    {
+        $tariff = $this->blockTariff();
+        $tariff->forceFill(['old_price' => 7000, 'price' => 8000])->save();
+        $user = User::factory()->create();
+        $invoice = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $tariff->course_id,
+            'amount' => 2000,
+            'tariff' => '7000.00',
+            'status' => 'pending',
+            'provider' => 'manual',
+        ]);
+
+        $this->submit($user, $tariff, 22, 'EUR', ['paypal_txn' => 'TXSUPOLD'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertSame('paid', $invoice->fresh()->status);
+        $this->assertSame(1, Payment::query()->where('user_id', $user->id)->count());
+    }
+
+    #[Test]
     public function wave_supplement_does_not_close_a_pending_checkout_of_the_same_amount(): void
     {
         $course = Course::factory()->create();

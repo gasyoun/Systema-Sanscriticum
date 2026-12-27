@@ -614,11 +614,11 @@ final class PaypalClaimController extends Controller
      * ключ тарифа — цена блока (`8000.00`), а не ключ покупки. Пустой ключ,
      * `b2b_group`, расход и любая другая строка счётом не считаются.
      */
-    private function openSupplementInvoice(User $user, int $courseId, bool $lock = false): ?Payment
+    private function openSupplementInvoice(User $user, Tariff $tariff, bool $lock = false): ?Payment
     {
         $query = Payment::query()
             ->where('user_id', $user->id)
-            ->where('course_id', $courseId)
+            ->where('course_id', $tariff->course_id)
             ->where('amount', self::SUPPLEMENT_RUB)
             ->where('status', 'pending')
             ->whereNull('claim_replay_key')
@@ -628,12 +628,16 @@ final class PaypalClaimController extends Controller
             $query->lockForUpdate();
         }
 
-        return $query->get()->first(
-            fn (Payment $payment): bool => $this->isSupplementInvoice($payment)
-        );
+        $matches = $query->get()
+            ->filter(fn (Payment $payment): bool => $this->isSupplementInvoice($payment, $tariff))
+            ->values();
+
+        // Two open invoices for the same block price are not a unique debt.
+        // Closing the oldest one would settle the wrong row.
+        return $matches->count() === 1 ? $matches->first() : null;
     }
 
-    private function isSupplementInvoice(Payment $payment): bool
+    private function isSupplementInvoice(Payment $payment, Tariff $tariff): bool
     {
         $key = trim((string) $payment->tariff);
 
@@ -642,9 +646,28 @@ final class PaypalClaimController extends Controller
             return false;
         }
 
+        if (! $this->invoicePriceMatchesTariff($key, $tariff)) {
+            return false;
+        }
+
         $applied = $payment->deposit_credit_applied;
 
         return $applied === null || (float) $applied <= 0.0;
+    }
+
+    private function invoicePriceMatchesTariff(string $key, Tariff $tariff): bool
+    {
+        $price = (float) $key;
+        if ($price <= 0.0) {
+            return false;
+        }
+
+        if (abs($price - (float) $tariff->price) < 0.01) {
+            return true;
+        }
+
+        return $tariff->old_price !== null
+            && abs($price - (float) $tariff->old_price) < 0.01;
     }
 
     /**
@@ -694,7 +717,7 @@ final class PaypalClaimController extends Controller
         ], fn ($v) => $v !== null && $v !== '');
 
         $invoice = DB::transaction(function () use ($user, $tariff, $request, $claimMeta): ?Payment {
-            $invoice = $this->openSupplementInvoice($user, (int) $tariff->course_id, lock: true);
+            $invoice = $this->openSupplementInvoice($user, $tariff, lock: true);
 
             if ($invoice === null) {
                 return null;
@@ -812,7 +835,7 @@ final class PaypalClaimController extends Controller
         if ($amountCheck['auto_confirm']) {
             try {
                 $invoice = DB::transaction(function () use ($user, $tariff, $request, $claimMeta, $replayKey, $currency, $claimed): ?Payment {
-                    $invoice = $this->openSupplementInvoice($user, (int) $tariff->course_id, lock: true);
+                    $invoice = $this->openSupplementInvoice($user, $tariff, lock: true);
 
                     if ($invoice === null) {
                         return null;

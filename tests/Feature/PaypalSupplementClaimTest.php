@@ -134,6 +134,32 @@ class PaypalSupplementClaimTest extends TestCase
     }
 
     /** @test */
+    public function supplement_does_not_close_an_unrelated_numeric_tariff(): void
+    {
+        $tariff = $this->blockTariff();
+        $user = User::factory()->create();
+        $zero = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $tariff->course_id,
+            'amount' => 2000,
+            'tariff' => '0',
+            'status' => 'pending',
+            'provider' => 'manual',
+        ]);
+
+        $this->actingAs($user)->post(route('paypal.claim.store', $tariff), [
+            'supplement_mode' => '1',
+            'foreign_amount' => 22,
+            'foreign_currency' => 'EUR',
+            'paypal_payer' => 'payer@example.com',
+            'paid_on' => '2026-09-01',
+        ])->assertRedirect();
+
+        $this->assertSame('pending', $zero->fresh()->status);
+        $this->assertSame(2, Payment::query()->where('user_id', $user->id)->count());
+    }
+
+    /** @test */
     public function supplement_does_not_close_a_pending_checkout_of_the_same_amount(): void
     {
         $course = Course::factory()->create();
