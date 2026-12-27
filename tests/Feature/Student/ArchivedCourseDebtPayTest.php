@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Student;
+
+use App\Models\Course;
+use App\Models\CourseWaitlistItem;
+use App\Models\Group;
+use App\Models\Payment;
+use App\Models\PaymentPromise;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class ArchivedCourseDebtPayTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_archived_course_promise_payment_does_not_open_the_bank(): void
+    {
+        Http::fake();
+        [$course, $user, $promise] = $this->debtPromise();
+        $course->update(['is_active' => false]);
+
+        $this->actingAs($user)
+            ->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertDontSee(route('student.debt.promise.pay', $promise), false);
+
+        $this->actingAs($user)
+            ->post(route('student.debt.promise.pay', $promise))
+            ->assertRedirect(route('student.dashboard').'#debts')
+            ->assertSessionHas('error', 'Курс недоступен для оплаты.');
+
+        $this->assertSame(0, Payment::query()->where('user_id', $user->id)->where('status', 'pending')->count());
+        Http::assertNothingSent();
+        $this->actingAs($user)->get('/c/'.$course->slug)->assertNotFound();
+    }
+
+    public function test_archived_course_pay_all_does_not_open_the_bank(): void
+    {
+        Http::fake();
+        [$course, $user] = $this->debtPromise();
+        $course->update(['is_active' => false]);
+
+        $this->actingAs($user)
+            ->post(route('student.debt.course.pay-all', $course))
+            ->assertRedirect(route('student.dashboard').'#debts')
+            ->assertSessionHas('error', 'Курс недоступен для оплаты.');
+
+        $this->assertSame(0, Payment::query()->where('user_id', $user->id)->where('status', 'pending')->count());
+        Http::assertNothingSent();
+    }
+
+    public function test_active_course_promise_payment_still_opens_the_bank(): void
+    {
+        Http::fake([
+            '*/payments_with_receipt' => Http::response([
+                'Data' => ['paymentLink' => 'https://pay.tochka.test/active-debt', 'paymentLinkId' => 'pl-active'],
+            ], 200),
+        ]);
+        [$course, $user, $promise] = $this->debtPromise();
+
+        $this->actingAs($user)
+            ->post(route('student.debt.promise.pay', $promise))
+            ->assertRedirect('https://pay.tochka.test/active-debt');
+
+        $this->assertDatabaseHas('payments', [
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'amount' => 3000,
+            'status' => 'pending',
+        ]);
+    }
+
+    public function test_waitlist_payment_open_still_accepts_a_debt_payment(): void
+    {
+        Http::fake([
+            '*/payments_with_receipt' => Http::response([
+                'Data' => ['paymentLink' => 'https://pay.tochka.test/waitlist-debt', 'paymentLinkId' => 'pl-wait'],
+            ], 200),
+        ]);
+        [$course, $user, $promise] = $this->debtPromise();
+        $course->update(['is_active' => false, 'is_visible' => true]);
+        CourseWaitlistItem::query()->create([
+            'slug' => 'archived-debt-waitlist-open',
+            'course_title' => $course->title,
+            'teacher_name' => 'Преподаватель',
+            'course_id' => $course->id,
+            'status' => CourseWaitlistItem::STATUS_PAYMENT_OPEN,
+            'is_listed' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('student.debt.promise.pay', $promise))
+            ->assertRedirect('https://pay.tochka.test/waitlist-debt');
+
+        $this->assertDatabaseHas('payments', [
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'status' => 'pending',
+        ]);
+    }
+
+    /**
+     * @return array{0: Course, 1: User, 2: PaymentPromise}
+     */
+    private function debtPromise(): array
+    {
+        $course = Course::factory()->create([
+            'title' => 'Курс архивного долга '.uniqid(),
+            'is_active' => true,
+            'is_visible' => true,
+        ]);
+        $group = Group::create(['name' => 'Поток '.$course->id]);
+        $course->groups()->attach($group);
+
+        $user = User::factory()->create();
+        $user->groups()->attach($group);
+        Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'amount' => 1000,
+            'status' => 'paid',
+            'tariff' => 'block_1',
+            'deposit_credit_applied' => 0,
+        ]);
+        $promise = PaymentPromise::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'promised_at' => now()->addWeek()->toDateString(),
+            'amount' => 3000,
+            'status' => PaymentPromise::STATUS_ACTIVE,
+        ]);
+
+        return [$course, $user, $promise];
+    }
+}

@@ -18,6 +18,7 @@ use App\Services\Prana\PranaService;
 use App\Services\Prana\PranaSettings;
 use App\Services\PromiseAutoFulfiller;
 use App\Services\StudentDebtsService;
+use App\Support\CoursePurchaseGate;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -422,6 +423,13 @@ class DebtPaymentController extends Controller
             return $this->backToDebts('error', 'Курс не найден.');
         }
 
+        // Архивный курс кабинет уже закрывает. Самообслуживание долга не должно
+        // открывать банковскую ссылку в обход CoursePurchaseGate. Ждун с открытой
+        // оплатой остаётся покупаемым — тот же предикат, что у чекаута.
+        if (! CoursePurchaseGate::allows($course)) {
+            return $this->backToDebts('error', 'Курс недоступен для оплаты.');
+        }
+
         if ($keyAndBlocksOverride !== null) {
             [$tariffKey, $startBlock, $endBlock] = $keyAndBlocksOverride;
         } else {
@@ -443,6 +451,11 @@ class DebtPaymentController extends Controller
             // both pass it. Serialize on the user row and re-check inside the
             // transaction; null means "a fresh self-service order already exists".
             User::query()->whereKey($user->getKey())->lockForUpdate()->first();
+
+            $lockedCourse = Course::query()->whereKey($courseId)->lockForUpdate()->first();
+            if (! $lockedCourse instanceof Course || ! CoursePurchaseGate::allows($lockedCourse)) {
+                return false;
+            }
 
             $existsUnderLock = Payment::query()
                 ->where('user_id', $user->id)
@@ -499,6 +512,10 @@ class DebtPaymentController extends Controller
 
             return [$payment, $finalAmount];
         });
+
+        if ($result === false) {
+            return $this->backToDebts('error', 'Курс недоступен для оплаты.');
+        }
 
         if ($result === null) {
             return $this->backToDebts('error', 'У вас уже есть незавершённый заказ по этому курсу. Завершите оплату или подождите несколько минут, прежде чем начинать новый.');
