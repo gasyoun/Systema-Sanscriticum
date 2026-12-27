@@ -132,7 +132,9 @@ class AccessAttemptResource extends Resource
                     ->color('success')
                     ->visible(fn (AccessAttempt $record): bool => $record->user_id !== null
                         && $record->handled_at === null
-                        && RoleGate::canIssueStudentLoginLink())
+                        && RoleGate::canIssueStudentLoginLink()
+                        && $record->user !== null
+                        && StudentUnblockService::targetMayReceiveLink($record->user))
                     ->form([
                         // Умолчание — ВЫКЛЮЧЕНО: до этой правки кнопка студенту
                         // не писала вообще, и куратор, привыкший «нажал →

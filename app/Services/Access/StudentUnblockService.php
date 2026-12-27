@@ -7,6 +7,7 @@ namespace App\Services\Access;
 use App\Models\AccessAttempt;
 use App\Models\MagicLinkToken;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -25,10 +26,23 @@ class StudentUnblockService
     public const MAGIC_PURPOSE = 'admin_unblock';
 
     /**
+     * Ссылка и сброс пароля — только для ученика. Роль персонала открывает
+     * панель, поэтому куратор не должен получать вход в такой аккаунт.
+     */
+    public static function targetMayReceiveLink(User $user): bool
+    {
+        return blank($user->role);
+    }
+
+    /**
      * @return array{login_link:string, password:?string, cleared_ips:list<string>}
      */
     public function unblock(User $user, ?int $adminUserId = null, bool $resetPassword = false): array
     {
+        if (! self::targetMayReceiveLink($user)) {
+            throw new AuthorizationException('Ссылка для входа выдаётся только ученику.');
+        }
+
         $clearedIps = $this->clearThrottle($user);
 
         $token = MagicLinkToken::issueFor($user, self::MAGIC_PURPOSE, MagicLinkToken::DEFAULT_TTL_MINUTES);
