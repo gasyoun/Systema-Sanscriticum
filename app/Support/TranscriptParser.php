@@ -6,7 +6,6 @@ namespace App\Support;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /**
  * Разбор JSON-расшифровки (формат Deepgram) в массив предложений с таймкодами.
@@ -28,20 +27,31 @@ final class TranscriptParser
      */
     public static function sentencesFromStoredFile(?string $path): array
     {
-        // Абсолютный URL (например, опубликованная лекция) — не файл на диске.
-        if (empty($path) || Str::startsWith($path, ['http://', 'https://', '/'])) {
+        // Lesson uploads and the transcript ingest both store files under transcripts/.
+        // A stored path outside that directory is not a lecture transcript.
+        $path = LessonDownloadPath::transcriptPath($path);
+        if ($path === null) {
             return [];
         }
 
         // H3308: приватный диск — основное хранилище; `public` — легаси до прогона
         // lessons:privatize-gated-assets на проде.
         foreach (['local', 'public'] as $disk) {
-            if (Storage::disk($disk)->exists($path)) {
+            if (Storage::disk($disk)->fileExists($path)) {
                 return self::parseFromDisk($disk, $path);
             }
         }
 
         return [];
+    }
+
+    /**
+     * Stored lecture transcripts live under transcripts/. URLs, traversal, and
+     * paths in other directories are not read as a lesson transcript.
+     */
+    public static function isStoredTranscriptPath(?string $path): bool
+    {
+        return LessonDownloadPath::transcriptPath($path) !== null;
     }
 
     /**
