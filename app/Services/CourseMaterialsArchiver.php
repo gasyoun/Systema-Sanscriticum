@@ -84,8 +84,8 @@ class CourseMaterialsArchiver
         foreach ($lessons as $lesson) {
             $paths = [];
             foreach ((array) $lesson->attachments as $item) {
-                $path = $this->attachmentPath($item);
-                if (! BuhlerPupilSupplements::isReservedStoredPath($path) && PublicDiskPath::isPrivateLessonMaterial($path)) {
+                $path = $this->canonicalArchivePath($this->attachmentPath($item));
+                if ($path !== null && ! BuhlerPupilSupplements::isReservedStoredPath($path) && PublicDiskPath::isPrivateLessonMaterial($path)) {
                     $paths[$path] = true;
                 }
             }
@@ -117,8 +117,8 @@ class CourseMaterialsArchiver
      */
     private function archivePathAllowed(string $path): bool
     {
-        $path = str_replace('\\', '/', trim($path));
-        if ($path === '' || str_starts_with($path, '/') || str_contains($path, '..')) {
+        $path = $this->canonicalArchivePath($path);
+        if ($path === null) {
             return false;
         }
         if (str_starts_with($path, 'homework/') || str_starts_with($path, 'transcripts/')) {
@@ -126,6 +126,35 @@ class CourseMaterialsArchiver
         }
 
         return ! BuhlerPupilSupplements::isReservedStoredPath($path);
+    }
+
+    /**
+     * Stored attachment paths are checked and opened as the same collapsed
+     * string. `.` and empty segments are removed before the directory rule,
+     * so `./homework/...` cannot pass a prefix check the canonical path fails.
+     */
+    private function canonicalArchivePath(string $path): ?string
+    {
+        $path = trim($path);
+        if ($path === '' || str_contains($path, '\\') || preg_match('/[\x00-\x1F\x7F]/', $path) === 1) {
+            return null;
+        }
+        if (str_starts_with($path, '/') || str_contains($path, '..') || preg_match('#^https?://#i', $path) === 1) {
+            return null;
+        }
+
+        $parts = [];
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+            if ($segment === '..') {
+                return null;
+            }
+            $parts[] = $segment;
+        }
+
+        return $parts === [] ? null : implode('/', $parts);
     }
 
     /**
@@ -169,8 +198,8 @@ class CourseMaterialsArchiver
 
                 $lessonFiles = [];
                 foreach ($lesson->attachments as $item) {
-                    $relativePath = $this->attachmentPath($item);
-                    if (! $this->archivePathAllowed($relativePath)) {
+                    $relativePath = $this->canonicalArchivePath($this->attachmentPath($item));
+                    if ($relativePath === null || ! $this->archivePathAllowed($relativePath)) {
                         continue;
                     }
                     $absolutePath = isset($privatePaths[$lesson->id][$relativePath])

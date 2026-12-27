@@ -73,6 +73,60 @@ final class CourseArchivePathScopeTest extends TestCase
         }
     }
 
+    public function test_course_archive_omits_dotted_aliases_of_homework_and_transcript_paths(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $course = Course::factory()->create(['title' => 'Archive alias', 'is_active' => true]);
+        $group = Group::create(['name' => 'Archive alias']);
+        $course->groups()->attach($group->id);
+
+        Storage::disk('local')->put('lesson-materials/ordinary.pdf', 'ORDINARY');
+        Storage::disk('public')->put('homework/9/1/secret-work.txt', 'PUBLIC-HOMEWORK');
+        Storage::disk('public')->put('transcripts/foreign.json', 'PUBLIC-TRANSCRIPT');
+
+        Lesson::factory()->for($course)->create([
+            'title' => 'Alias lesson',
+            'is_published' => true,
+            'group_id' => $group->id,
+            'block_number' => 1,
+            'attachments' => [
+                'lesson-materials/ordinary.pdf',
+                './homework/9/1/secret-work.txt',
+                'homework/./9/1/secret-work.txt',
+                './transcripts/foreign.json',
+                'transcripts/./foreign.json',
+            ],
+        ]);
+
+        $student = User::factory()->create();
+        $student->groups()->attach($group->id);
+        Payment::withoutEvents(fn () => Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'amount' => 1000,
+            'group_id' => $group->id,
+            'tariff' => 'full',
+            'status' => 'paid',
+        ]));
+
+        $response = $this->actingAs($student)
+            ->get(route('student.course.materials.download', $course->slug))
+            ->assertOk();
+
+        $zip = (new ZipFile)->openFromString($this->streamBytes($response));
+        try {
+            $names = array_map('basename', $zip->getListFiles());
+            sort($names);
+            $this->assertSame(['ordinary.pdf'], $names);
+            $this->assertFalse($zip->hasEntry('Archive alias/Урок 01 - Alias lesson/secret-work.txt'));
+            $this->assertFalse($zip->hasEntry('Archive alias/Урок 01 - Alias lesson/foreign.json'));
+        } finally {
+            $zip->close();
+        }
+    }
+
     private function streamBytes(TestResponse $response): string
     {
         $level = ob_get_level();
