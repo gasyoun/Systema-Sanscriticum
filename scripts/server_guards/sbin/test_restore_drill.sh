@@ -16,6 +16,15 @@
 #   9. with a real restic: a scratch encrypted fixture restores to a matching
 #      sha256 (SKIP-NO-RESTIC when restic is absent — portable-only evidence)
 #
+# H9152 recovery-rehearsal coverage:
+#   10. restore phase is timed (restore_seconds= in the report, stub + real restic)
+#   11. manifest comparison: a gzip present in the snapshot manifest but missing on
+#       disk after an exit-0 restore fails the drill (missing-one stub)
+#   12. byte substitution behind exit 0 fails the drill (stub restores different
+#       valid gzip bytes; restic dump still serves the original)
+#   13. real restic rehearsal in a LOCAL test repo + temp dir: two-file fixture,
+#       exact-glob mask, manifest_paths/restored_gzip/digest=match, timing, cleanup
+#
 # Before/after evidence: run against the legacy on-box script with
 #   RESTORE_DRILL_UNDER_TEST=/path/to/old_restore_drill.sh bash test_restore_drill.sh
 # The legacy script hardcodes root/hermes paths and only knows RESTIC_PASSWORD,
@@ -92,40 +101,11 @@ chmod 000 "$TMP/pw-unreadable"
 printf 'insert into fixture values (1);\n' | gzip > "$TMP/var-backups-dump.sql.gz"
 FIXTURE_SHA="$( (command -v sha256sum >/dev/null && sha256sum "$TMP/var-backups-dump.sql.gz" || shasum -a 256 "$TMP/var-backups-dump.sql.gz") | awk '{print $1}')"
 
-# Stub restic: ok | fail-snap | fail-restore; logs every argv for leak/args checks.
-cat > "$TMP/bin/restic" <<STUB
-#!/usr/bin/env bash
-echo "restic \$*" >> "\${RESTIC_TEST_ARGS_LOG:?}"
-case "\${STUB_MODE:-ok}" in
-  unordered)
-    case " \$* " in *" snapshots "*) echo '[{"id":"aaaaaaaabbbbbbbbaaaaaaaabbbbbbbbaaaaaaaabbbbbbbbaaaaaaaabbbbbbbb","time":"2026-01-01T00:00:00Z"},{"id":"ccccccccddddddddccccccccddddddddccccccccddddddddccccccccdddddddd","time":"2026-01-02T00:00:00Z"}]'; exit 0 ;; esac ;;
-  fail-snap) echo '[{"id":"deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef","time":"2026-01-01T00:00:00Z"}]'; exit 1 ;;
-  fail-restore)
-    case " \$* " in *" snapshots "*) echo '[{"id":"cafebabecafebabecafebabecafebabecafebabecafebabecafebabecafebabe","time":"2026-01-01T00:00:00Z"}]'; exit 0 ;; esac
-    echo "stub restore explosion" >&2
-    exit 7 ;;
-esac
-case " \$* " in
-  *" snapshots "*)
-    echo '[{"id":"deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef","time":"2026-01-01T00:00:00Z"}]'
-    exit 0 ;;
-  *" restore "*)
-    tgt=""
-    prev=""
-    for a in "\$@"; do
-      if [ "\$prev" = "--target" ]; then tgt="\$a"; fi
-      prev="\$a"
-    done
-    if [ -n "\$tgt" ] && [ -n "\${STUB_FIXTURE:-}" ]; then
-      mkdir -p "\$tgt/var/backups"
-      if [ "\$STUB_MODE" = empty ]; then exit 0; fi
-      cp "\$STUB_FIXTURE" "\$tgt/var/backups/dump.sql.gz"
-    fi
-    echo "restored 1 files"
-    exit 0 ;;
-esac
-exit 0
-STUB
+# Stub restic: installed from test_restore_drill_stub_restic.sh (its stub modes and
+# env surface are documented at the top of that file). Copied per run so a broken
+# run cannot poison the fixture; every call is logged for the leak/args checks.
+cp "$SCRIPT_DIR/test_restore_drill_stub_restic.sh" "$TMP/bin/restic"
+chmod +x "$TMP/bin/restic"
 chmod +x "$TMP/bin/restic"
 
 ART=""
@@ -186,6 +166,7 @@ check "1b file contract: names the FILE contract source" "$(has 'пароль в
 check "1c file contract: restores from the resolved repo" "$(has "-r $TMP/fake-repo" "$ART/restic-args.log" 2)"
 check "1d file contract: fresh snapshot answered (GREEN line)" "$(has 'свежайший снапшот deadbeef' "$ART/report.md")"
 check "1e file contract: scratch cleaned on success" "$(scratch_clean)"
+check "1f file contract: restore phase timed (restore_seconds=)" "$(has 'restore_seconds=' "$ART/report.md")"
 
 check "valid archive: exit OK" "$(has '0' "$ART/exit")"
 check "valid archive: heartbeat OK" "$(has '0' "$ART/status")"
@@ -206,6 +187,40 @@ gzip -c < /dev/null > "$TMP/no-data.gz"
 new_case "empty-payload"
 RESTIC_TEST_FIXTURE="$TMP/no-data.gz" run_drill
 check "empty gzip payload fails" "$(has '1' "$ART/exit")"
+
+# ── H9152.11: missing gzip behind exit 0 must fail the drill ──────────────────
+# Manifest lists two .gz files; the stub restore places only the first one and
+# still exits 0. The manifest comparison must catch the loss.
+printf 'insert into fixture values (2);\n' | gzip > "$TMP/var-backups-dump2.sql.gz"
+new_case "h9152-missing-gzip"
+write_env <<ENV
+export RESTIC_REPOSITORY=$TMP/fake-repo
+export RESTIC_PASSWORD_FILE=$TMP/pw-file
+ENV
+STUB_FIXTURE2="$TMP/var-backups-dump2.sql.gz" STUB_MISSING_ONE=1 run_drill
+check "11a missing gzip: nonzero exit despite stub exit 0" "$(has '1' "$ART/exit")"
+check "11b missing gzip: failed heartbeat" "$(has '1' "$ART/status")"
+check "11c missing gzip: P1 page fired" "$(has 'P1:' "$ART/pages.log")"
+check "11d missing gzip: report names the lost file" "$(has 'пропал файл из снапшота: second.sql.gz' "$ART/report.md")"
+check "11e missing gzip: scratch cleaned" "$(scratch_clean)"
+
+# ── H9152.12: byte substitution behind exit 0 must fail the drill ─────────────
+# The stub restore places DIFFERENT valid-gzip bytes on disk (exit 0), while the
+# repository-side `restic dump` still serves the original fixture. The digest
+# comparison must catch the substitution.
+printf 'TAMPERED-BYTES-h9152-not-in-repository\n' | gzip > "$TMP/substitute.sql.gz"
+new_case "h9152-byte-substitution"
+write_env <<ENV
+export RESTIC_REPOSITORY=$TMP/fake-repo
+export RESTIC_PASSWORD_FILE=$TMP/pw-file
+ENV
+STUB_SUBSTITUTE="$TMP/substitute.sql.gz" run_drill
+check "12a substitution: nonzero exit despite stub exit 0" "$(has '1' "$ART/exit")"
+check "12b substitution: failed heartbeat" "$(has '1' "$ART/status")"
+check "12c substitution: P1 page fired" "$(has 'P1:' "$ART/pages.log")"
+check "12d substitution: report names подмена байтов with disk digest" "$(has 'подмена байтов: dump.sql.gz disk_sha256=' "$ART/report.md")"
+check "12e substitution: report shows repo-side digest" "$(has 'repo_sha256=' "$ART/report.md")"
+check "12f substitution: scratch cleaned" "$(scratch_clean)"
 
 # ── 2. missing password file ──────────────────────────────────────────────────
 new_case "password-file-missing"
@@ -309,9 +324,43 @@ else
   skip "9 real-restic case — SKIP-NO-RESTIC: portable-only evidence without a restic binary"
 fi
 
+# ── 10. H9152 real restic rehearsal: LOCAL test repo + temp dir ───────────────
+# Two-file encrypted fixture in a local restic repo, exact-glob mask (the shape the
+# prod drill uses: absolute glob without **), full manifest/digest comparison and
+# restore-phase timing — the isolated rehearsal the handoff asks for.
+real_checked_10=0
+if command -v restic >/dev/null 2>&1; then
+  new_case "rehearsal-local-repo-green"
+  REAL_REPO10="$TMP/rehearsal-repo"
+  printf 'real-restic-pw-h6307\n' > "$TMP/real-pw10"
+  chmod 600 "$TMP/real-pw10"
+  mkdir -p "$TMP/real-src10/var/backups"
+  printf 'insert into rehearsal_alpha values (1);\n' | gzip > "$TMP/real-src10/var/backups/alpha.sql.gz"
+  printf 'insert into rehearsal_beta values (2);\n' | gzip > "$TMP/real-src10/var/backups/beta.sql.gz"
+  if restic -r "$REAL_REPO10" init --password-file "$TMP/real-pw10" >/dev/null 2>&1 \
+    && restic -r "$REAL_REPO10" --password-file "$TMP/real-pw10" backup "$TMP/real-src10" >/dev/null 2>&1; then
+    write_env <<ENV
+export RESTIC_REPOSITORY=$REAL_REPO10
+export RESTIC_PASSWORD_FILE=$TMP/real-pw10
+ENV
+    RESTIC_TEST_REAL_RESTIC=1 RESTIC_TEST_INCLUDE="$TMP/real-src10/var/backups/*.gz" run_drill
+    real_checked_10=1
+    check "10a rehearsal: drill exits 0" "$(has '0' "$ART/exit")"
+    check "10b rehearsal: restore phase timed (restore_seconds=)" "$(has 'restore_seconds=' "$ART/report.md")"
+    check "10c rehearsal: manifest and restored count agree at 2" "$(has 'manifest_paths=2 restored_gzip=2' "$ART/report.md")"
+    check "10d rehearsal: both digests match the repository" "$(has 'digest=match' "$ART/report.md" 2)"
+    check "10e rehearsal: green summary line" "$(has 'файлов восстановлено: 2' "$ART/report.md")"
+    check "10f rehearsal: scratch cleaned after the drill" "$(scratch_clean)"
+  else
+    skip "10 rehearsal green case (local restic init/backup failed — environment issue, not the drill)"
+  fi
+else
+  skip "10 rehearsal green case — SKIP-NO-RESTIC: portable-only evidence without a restic binary"
+fi
+
 # ── 8. no password value anywhere in captured artifacts (sweep last) ──────────
 if [ "${REQUIRE_RESTIC:-0}" = 1 ]; then
-  check "real restic required" "$real_checked"
+  check "real restic required (cases 9 and 10)" "$([ "$real_checked" = 1 ] && [ "$real_checked_10" = 1 ] && echo 1 || echo 0)"
 fi
 leaks=0
 for secret in "$PW_FILE_SECRET" "$PW_LEGACY_SECRET"; do
