@@ -14,7 +14,9 @@
             <p class="mb-4">Можно ли начать без деванагари? Объяснение преподавателя за 1 минуту 43 секунды — фрагмент открытого вебинара.</p>
             <iframe src="{{ $offer['clipUrl'] }}" title="Можно ли начать санскрит без деванагари — короткий фрагмент" class="w-full aspect-video min-h-[200px] rounded-xl border-0" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
             <p class="mt-4"><a href="{{ $offer['clipWatchUrl'] }}" target="_blank" rel="noopener noreferrer" class="underline">Открыть фрагмент на YouTube ↗</a> <span class="text-sm">(1:28:57–1:30:40)</span></p>
-            <a href="{{ $offer['previewUrl'] }}" target="_blank" rel="noopener noreferrer" class="inline-block mt-3 underline">Полная запись на другом плеере ↗</a>
+            @if ($offer['previewUrl'])
+                <a href="{{ $offer['previewUrl'] }}" target="_blank" rel="noopener noreferrer" class="inline-block mt-3 underline">Полная запись на {{ $offer['previewPlatform'] }} ↗</a>
+            @endif
         @elseif ($offer['previewUrl'])
             <p class="mb-4">{{ $offer['previewTitle'] }}. Полная запись, бесплатно и без регистрации.</p>
             <a href="{{ $offer['previewUrl'] }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-xl border-2 border-brand px-5 py-3 font-bold text-stone-900">Смотреть видео <span class="sr-only">в новой вкладке</span> ↗</a>

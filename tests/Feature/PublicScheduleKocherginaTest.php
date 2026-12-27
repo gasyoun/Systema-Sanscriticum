@@ -213,6 +213,45 @@ class PublicScheduleKocherginaTest extends TestCase
             ->assertSee('Урок 15 из 40', false);
     }
 
+    public function test_future_lesson_does_not_make_unstarted_group_live(): void
+    {
+        $this->kocherginaCourse(
+            title: 'Грамматика по Кочергиной future-only',
+            slug: 'koch-future-only',
+            groupSuffix: 'future-only',
+            lessonTitles: ['Кочергина 15 (читка)'],
+            past: false,
+            future: false,
+            lastLessonDaysAgo: -3,
+        );
+
+        [$course, $group] = $this->kocherginaCourse(
+            title: 'Грамматика по Кочергиной past-and-future',
+            slug: 'koch-past-and-future',
+            groupSuffix: 'past-and-future',
+            lessonTitles: ['Кочергина 7 (читка)'],
+            past: false,
+            future: false,
+            lastLessonDaysAgo: 3,
+        );
+        Lesson::create([
+            'course_id' => $course->id,
+            'group_id' => $group->id,
+            'title' => 'Кочергина 15 (читка)',
+            'lesson_date' => now()->addDays(3),
+            'is_published' => true,
+            'is_free' => false,
+        ]);
+
+        $response = $this->get('/raspisanie/kochergina')->assertOk();
+        $response->assertDontSee('Кочергина гр. future-only', false)
+            ->assertSee('Кочергина гр. past-and-future', false)
+            ->assertSee('Урок 7 из 40', false);
+        $rows = $response->viewData('rows');
+        $this->assertCount(1, $rows);
+        $this->assertSame(now()->subDays(3)->toDateString(), $rows->first()['canvasAsOf']->toDateString());
+    }
+
     /** ...а отцвевшая (20+ дней тишины) — скрыта. */
     public function test_stale_group_without_schedules_stays_hidden(): void
     {

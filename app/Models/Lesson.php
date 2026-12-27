@@ -28,7 +28,7 @@ class Lesson extends Model
         'slug',
         'topic',
         // Богатое тело урока (мини-курсы): HTML, санитизируется при записи
-        // (setContentHtmlAttribute) — в шаблоне печатается как есть.
+        // и при чтении — шаблон печатает уже очищенное значение.
         'content_html',
         'lesson_date',
         'video_url',
@@ -220,7 +220,17 @@ class Lesson extends Model
     // же логику в SQL для фильтров/счётчиков (паритет проверяется тестом).
     // ===================================================================
 
-    /** Богатое тело урока: санитизируем при записи — в шаблоне печатается как есть. */
+    /**
+     * Богатое тело урока для `{!! !!}`. Санитизируем и при чтении: строка,
+     * записанная до мутатора или в обход модели, иначе попала бы на страницу
+     * урока как есть. Тот же приём, что у Course::description_html.
+     */
+    public function getContentHtmlAttribute(?string $value): ?string
+    {
+        return $value === null ? null : RichHtml::sanitizeBody($value);
+    }
+
+    /** Богатое тело урока: санитизируем при записи. */
     public function setContentHtmlAttribute(?string $value): void
     {
         $this->attributes['content_html'] = RichHtml::sanitizeBody($value);
@@ -290,9 +300,13 @@ class Lesson extends Model
     {
         $ext = pathinfo((string) $this->transcript_file, PATHINFO_EXTENSION) ?: 'json';
         $number = str_pad((string) ($this->sort_order ?: $this->id), 3, '0', STR_PAD_LEFT);
-        $slug = Str::slug((string) $this->title);
+        $suffix = '-'.$this->id.'.'.$ext;
+        // A ZIP entry may be longer than an extractable filesystem name.
+        // Keep the order, lesson ID and extension; trim only the title slug.
+        $slugBytes = max(0, 255 - strlen($number) - strlen($suffix) - 1);
+        $slug = rtrim(mb_strcut(Str::slug((string) $this->title), 0, $slugBytes, 'UTF-8'), '-');
 
-        return $number.($slug !== '' ? '-'.$slug : '').'-'.$this->id.'.'.$ext;
+        return $number.($slug !== '' ? '-'.$slug : '').$suffix;
     }
 
     public function hasTranscript(): bool
@@ -628,6 +642,7 @@ class Lesson extends Model
     {
         return $query->where('show_on_main', true)
             ->where('is_free', true)
-            ->where('is_published', true);
+            ->where('is_published', true)
+            ->whereHas('course', fn (Builder $course) => $course->where('is_active', true));
     }
 }

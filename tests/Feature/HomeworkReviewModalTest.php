@@ -115,7 +115,9 @@ class HomeworkReviewModalTest extends TestCase
             ->assertSee(HomeworkSubmissionResource::reviewDraftKey($submission, HomeworkSubmission::STATUS_ACCEPTED), escape: false)
             // Ключ должен быть именно в Alpine-обвязке поля: сохранение по вводу и
             // восстановление при открытии, иначе он ничего не делает.
-            ->assertSee('x-on:input.debounce.500ms', escape: false)
+            ->assertSee('x-on:input="', escape: false)
+            ->assertDontSee('x-on:input.debounce', escape: false)
+            ->assertSee('$event.target.value', escape: false)
             ->assertSee('localStorage.setItem', escape: false)
             ->assertSee('$nextTick', escape: false);
     }

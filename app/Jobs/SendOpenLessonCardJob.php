@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Models\OpenLessonCardSend;
 use App\Models\Schedule;
 use App\Services\OpenLessonCards\OpenLessonCardSender;
+use App\Services\OpenLessonCards\OpenLessonOccasions;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -39,7 +40,7 @@ final class SendOpenLessonCardJob implements ShouldQueue
         }
 
         $schedule = Schedule::query()->where('bot_card_enabled', true)->find($this->scheduleId);
-        if ($schedule === null) {
+        if ($schedule === null || ! app(OpenLessonOccasions::class)->courseOpen($schedule)) {
             return;
         }
 

@@ -1,0 +1,1 @@
+Course testimonial attach now offers only approved library reviews. A teacher no longer sees a pending student review in search or on the course tab, and a pending review cannot be attached from that tab.

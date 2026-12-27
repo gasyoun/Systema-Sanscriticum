@@ -15,6 +15,7 @@ use App\Services\Membership\ClubEntitlement;
 use App\Support\ClubFreeTierSrsDeck;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -66,13 +67,21 @@ class GuestRegisterTest extends TestCase
     {
         $this->enableOn();
 
-        $this->get('/register')
-            ->assertOk()
+        $response = $this->get('/register');
+        $response->assertOk()
             ->assertSee('Создать кабинет', false)
             ->assertSee('name="email"', false)
             ->assertSee('name="password"', false)
             ->assertSee('name="signup_source"', false)
             ->assertSee('name="birth_year"', false);
+
+        $form = (new Crawler($response->getContent()))->filter('#register-form');
+        $sourceId = $form->filter('select[name="signup_source"]')->attr('id');
+        $this->assertNotEmpty($sourceId);
+
+        $label = $form->filter('label[for="'.$sourceId.'"]');
+        $this->assertCount(1, $label);
+        $this->assertStringContainsString('Откуда вы о нас узнали?', $label->text());
     }
 
     public function test_flag_on_creates_user_free_tier_srs_and_zero_payments(): void

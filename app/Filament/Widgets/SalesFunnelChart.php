@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Lead;
 use App\Models\Payment;
+use App\Services\TeacherSalaryService;
 use App\Support\RoleGate;
 use App\Support\Roles;
 use Filament\Widgets\ChartWidget;
@@ -46,7 +47,10 @@ class SalesFunnelChart extends ChartWidget
     /** Уникальные плательщики — чтобы повторные покупки не завышали конверсию. */
     protected static function payingClients(): int
     {
-        return Payment::paid()->distinct('user_id')->count('user_id');
+        return Payment::paid()
+            ->whereNotIn('tariff', TeacherSalaryService::NON_REVENUE_TARIFFS)
+            ->distinct('user_id')
+            ->count('user_id');
     }
 
     /** Конверсия «лид → клиент», % с одним знаком. */

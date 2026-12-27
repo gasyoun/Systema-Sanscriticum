@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Services\LearnerErrorCorpus\LearnerErrorCorpusExtractor;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -19,6 +20,53 @@ use Tests\TestCase;
  */
 class LearnerErrorCorpusExportTest extends TestCase
 {
+    public function test_floor_failure_preserves_a_previous_successful_csv(): void
+    {
+        $disk = Storage::fake('local');
+        $input = $disk->path('synthetic.jsonl');
+        $output = $disk->path('synthetic.csv');
+        $options = ['--input' => $input, '--output' => $output, '--min-rows' => 2];
+
+        // Only pre-masked, invented educational tokens. No DB or transcript harvest.
+        $record = ['anon_id' => 'u_fixture', 'source' => 'synthetic', 'body' => 'धर्म कर्म विद्या'];
+        $disk->put('synthetic.jsonl', json_encode($record, JSON_UNESCAPED_UNICODE)."\n");
+        $this->artisan('learner-errors:export', $options)->assertExitCode(0);
+        $complete = $disk->get('synthetic.csv');
+        $this->assertSame(4, count(explode("\n", trim($complete))));
+        $this->assertStringContainsString('विद्या', $complete);
+
+        $record['body'] = 'धर्म';
+        $disk->put('synthetic.jsonl', json_encode($record, JSON_UNESCAPED_UNICODE)."\n");
+        $this->artisan('learner-errors:export', $options)
+            ->expectsOutput('Fail-closed: fewer than 2 occurrences.')
+            ->assertExitCode(1);
+        $this->assertSame($complete, $disk->get('synthetic.csv'), 'A rejected export must not replace the prior accepted CSV.');
+
+        // Exactly the requested floor is sufficient to replace the old export.
+        $record['body'] = 'गुरु वेद';
+        $disk->put('synthetic.jsonl', json_encode($record, JSON_UNESCAPED_UNICODE)."\n");
+        $this->artisan('learner-errors:export', $options)->assertExitCode(0);
+        $replacement = $disk->get('synthetic.csv');
+        $this->assertNotSame($complete, $replacement);
+        $this->assertSame(3, count(explode("\n", trim($replacement))));
+        $this->assertStringContainsString('गुरु', $replacement);
+        $this->assertStringContainsString('वेद', $replacement);
+    }
+
+    public function test_floor_failure_does_not_create_a_new_export(): void
+    {
+        $disk = Storage::fake('local');
+        $record = ['anon_id' => 'u_fixture', 'source' => 'synthetic', 'body' => 'धर्म'];
+        $disk->put('synthetic.jsonl', json_encode($record, JSON_UNESCAPED_UNICODE)."\n");
+        $options = ['--input' => $disk->path('synthetic.jsonl'), '--output' => $disk->path('new/synthetic.csv'), '--min-rows' => 2];
+
+        $this->artisan('learner-errors:export', $options)
+            ->expectsOutput('Fail-closed: fewer than 2 occurrences.')
+            ->assertExitCode(1);
+        $disk->assertMissing('new/synthetic.csv');
+        $this->assertDirectoryDoesNotExist($disk->path('new'));
+    }
+
     public function test_header_and_row_contract(): void
     {
         $rows = (new LearnerErrorCorpusExtractor)->extract([

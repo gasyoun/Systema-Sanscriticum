@@ -56,4 +56,16 @@ final class CabinetDeckLanguageNavigationTest extends TestCase
         $this->assertDatabaseCount('activity_events', 0);
         $this->assertDatabaseCount('srs_review_logs', 0);
     }
+
+    public function test_malformed_language_array_falls_back_to_default(): void
+    {
+        Http::preventStrayRequests();
+        $response = $this->actingAs(User::factory()->create())
+            ->get('/dvaram/koloda?'.http_build_query(['lang' => ['hi']]))
+            ->assertOk();
+
+        $navigation = (new Crawler($response->getContent()))->filter('nav[aria-label="Язык колод"]');
+        self::assertCount(1, $navigation);
+        self::assertSame('page', $navigation->filter('a[href]')->eq(0)->attr('aria-current'));
+    }
 }

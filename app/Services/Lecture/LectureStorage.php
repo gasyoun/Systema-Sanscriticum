@@ -92,7 +92,49 @@ class LectureStorage
     // в backups/{ts}.json перед каждым изменением. Здесь — листинг и откат.
 
     /**
-     * Список бэкапов (новые сверху): [['file' => 'YYYYmmdd_His.json', 'at' => Carbon], ...].
+     * Записывает отдельную версию, не перезаписывая уже существующий бэкап.
+     * Номер общий для сохранений и откатов в пределах одной секунды, чтобы
+     * порядок имён совпадал с порядком последовательных изменений.
+     */
+    public static function writeBackup(string $absoluteDataJsonPath, string $raw, bool $beforeRestore = false): string
+    {
+        $backupDir = dirname($absoluteDataJsonPath).DIRECTORY_SEPARATOR.'backups';
+        if (! is_dir($backupDir) && ! mkdir($backupDir, 0775, true) && ! is_dir($backupDir)) {
+            throw new RuntimeException("Не удалось создать {$backupDir}");
+        }
+
+        $prefix = $backupDir.DIRECTORY_SEPARATOR.now()->format('Ymd_His');
+        for ($version = 1; ; $version++) {
+            $stem = $prefix.sprintf('_v%06d', $version);
+            if (file_exists($stem.'.json') || file_exists($stem.'_pre_restore.json')) {
+                continue;
+            }
+
+            $path = $stem.($beforeRestore ? '_pre_restore' : '').'.json';
+            // Exclusive creation also protects an already allocated name if
+            // another write gets there first.
+            $handle = @fopen($path, 'xb');
+            if ($handle === false) {
+                clearstatcache(true, $path);
+                if (file_exists($path)) {
+                    continue;
+                }
+                throw new RuntimeException("Не удалось создать бэкап {$path}");
+            }
+
+            $written = fwrite($handle, $raw);
+            $closed = fclose($handle);
+            if ($written !== strlen($raw) || ! $closed) {
+                unlink($path);
+                throw new RuntimeException("Не удалось записать бэкап {$path}");
+            }
+
+            return $path;
+        }
+    }
+
+    /**
+     * Список бэкапов (новые сверху), включая старые имена без номера версии.
      *
      * @return list<array{file: string, label: string}>
      */
@@ -139,12 +181,23 @@ class LectureStorage
 
         $dataRel = $this->relativePath($draft, 'data.json');
 
-        // Бэкапим текущее перед перезаписью (если есть что бэкапить).
-        if ($disk->exists($dataRel)) {
-            $disk->copy($dataRel, $this->workingDir($draft).'/backups/'.date('Ymd_His').'_pre_restore.json');
+        $target = $disk->get($backupRel);
+        if ($target === null) {
+            throw new RuntimeException("Не удалось прочитать бэкап {$backupFile}");
         }
 
-        $disk->put($dataRel, $disk->get($backupRel));
+        // Бэкапим текущее перед перезаписью (если есть что бэкапить).
+        if ($disk->exists($dataRel)) {
+            $raw = $disk->get($dataRel);
+            if ($raw === null) {
+                throw new RuntimeException('Не удалось прочитать текущую версию data.json');
+            }
+            self::writeBackup($disk->path($dataRel), $raw, beforeRestore: true);
+        }
+
+        if (! $disk->put($dataRel, $target)) {
+            throw new RuntimeException('Не удалось восстановить data.json');
+        }
     }
 
     /** «20260625_140530.json» → «25.06.2026 14:05:30». */
@@ -154,7 +207,11 @@ class LectureStorage
             try {
                 $dt = Carbon::createFromFormat('Ymd His', $m[1].' '.$m[2]);
 
-                return $dt->format('d.m.Y H:i:s').(str_contains($name, '_pre_restore') ? ' (перед откатом)' : '');
+                $version = preg_match('/_v(\d+)(?:_pre_restore)?\.json$/D', $name, $number)
+                    ? ' · версия '.(int) $number[1]
+                    : '';
+
+                return $dt->format('d.m.Y H:i:s').$version.(str_contains($name, '_pre_restore') ? ' (перед откатом)' : '');
             } catch (\Throwable) {
                 // падаем в фолбэк ниже
             }

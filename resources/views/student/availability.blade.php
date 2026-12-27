@@ -25,6 +25,7 @@
         <input type="hidden" name="tzid" value="{{ $tzid }}">
 
         @php
+            $defaultAnchorDate = now($tzid)->toDateString();
             $dayNames = ['MO' => 'Понедельник', 'TU' => 'Вторник', 'WE' => 'Среда', 'TH' => 'Четверг', 'FR' => 'Пятница', 'SA' => 'Суббота', 'SU' => 'Воскресенье'];
             $shortDayNames = ['MO' => 'Пн', 'TU' => 'Вт', 'WE' => 'Ср', 'TH' => 'Чт', 'FR' => 'Пт', 'SA' => 'Сб', 'SU' => 'Вс'];
         @endphp
@@ -86,7 +87,7 @@
                             с
                             <input type="date" class="rounded-lg border border-gray-200 px-1 py-1 text-sm"
                                    name="days[{{ $day }}][{{ $slot }}][anchor_date]" aria-label="{{ $slotLabel }}: Дата начала цикла"
-                                   value="{{ old('days.'.$day.'.'.$slot.'.anchor_date', $row?->anchor_date?->toDateString() ?? now()->toDateString()) }}">
+                                   value="{{ old('days.'.$day.'.'.$slot.'.anchor_date', $row?->anchor_date?->toDateString() ?? $defaultAnchorDate) }}">
                         </span>
                     </div>
                 @endforeach

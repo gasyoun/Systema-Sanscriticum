@@ -70,7 +70,7 @@
                         <span class="text-xs text-gray-600 shrink-0">{{ $entry->page }}</span>
                     @endif
                 </div>
-                <div @if($variantsUrl) id="variant-entry-{{ $entry->id }}" @endif class="text-gray-200 leading-relaxed scroll-mt-24">{{ $entry->translation }}</div>
+                <div id="variant-entry-{{ $entry->id }}" class="text-gray-200 leading-relaxed scroll-mt-24">{{ $entry->translation }}</div>
             </article>
         @endforeach
     </div>

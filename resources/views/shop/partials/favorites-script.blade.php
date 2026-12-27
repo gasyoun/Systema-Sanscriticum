@@ -31,10 +31,14 @@ function courseFavorite (props) {
                     },
                     body: JSON.stringify(target),
                 });
-                if (resp.status === 401 || resp.redirected
-                    || ! (resp.headers.get('content-type') || '').includes('application/json')) {
+                const redirectedUrl = resp.redirected ? new URL(resp.url, window.location.href) : null;
+                const loginRedirect = redirectedUrl?.pathname === '/login' && redirectedUrl.origin === window.location.origin;
+                if (resp.status === 401 || loginRedirect) {
                     // Гость: ведём на вход; на карточке ничего не меняем.
                     window.location.href = '/login';
+                    return;
+                }
+                if (! resp.ok || ! (resp.headers.get('content-type') || '').includes('application/json')) {
                     return;
                 }
                 const data = await resp.json();

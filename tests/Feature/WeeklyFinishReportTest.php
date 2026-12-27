@@ -223,22 +223,55 @@ class WeeklyFinishReportTest extends TestCase
         $this->assertSame('Обзорное занятие', $report[0]['students'][0]['last']['label']);
     }
 
-    /** @test */
-    public function telegram_chunks_split_long_reports(): void
+    public function test_telegram_chunks_keep_one_group_compact_without_listing_its_roster(): void
     {
-        [, $group, $past] = $this->runningCourse();
+        $students = array_map(static fn (int $number): array => [
+            'user' => new User(['name' => sprintf('Синтетический студент %03d', $number)]),
+            'last' => null,
+            'clicked' => null,
+            'missedStreak' => 3,
+            'pastSessions' => 3,
+        ], range(0, 119));
+        $row = $this->telegramChunkRow('Философия', 'Группа А');
+        $row['students'] = $students;
 
-        for ($i = 0; $i < 120; $i++) {
-            $u = User::factory()->create(['name' => 'Студент '.str_pad((string) $i, 3, '0', STR_PAD_LEFT)]);
-            $group->users()->attach($u->id);
-            $this->attend($past[$i % 3], $u);
+        $chunks = WeeklyFinishReport::telegramChunks([$row], Carbon::parse('2026-09-07', 'Europe/Moscow'));
+
+        $this->assertCount(1, $chunks);
+        $this->assertStringContainsString('<b>Философия — Группа А</b>', $chunks[0]);
+        $this->assertStringNotContainsString('Синтетический студент', $chunks[0]);
+        $this->assertLessThanOrEqual(4096, mb_strlen($chunks[0]));
+    }
+
+    public function test_telegram_chunks_split_long_reports_without_losing_groups(): void
+    {
+        $report = [];
+        $expectedGroups = [];
+        foreach (range(1, 80) as $number) {
+            $course = sprintf('Синтетический курс %03d: ', $number).str_repeat('грамматика ', 7).'санскрита';
+            $group = sprintf('Группа %03d', $number);
+            $report[] = $this->telegramChunkRow($course, $group);
+            $expectedGroups[] = '<b>'.$course.' — '.$group.'</b> (прошло 3 · впереди 1)';
         }
 
-        $report = WeeklyFinishReport::build();
-        $chunks = WeeklyFinishReport::telegramChunks($report);
+        $chunks = WeeklyFinishReport::telegramChunks($report, Carbon::parse('2026-09-07', 'Europe/Moscow'));
 
-        // H4495: студенты в пост не идут — весь отчёт компактный (группы-линии).
-        $this->assertLessThanOrEqual(4096, mb_strlen(implode('', $chunks)));
+        $this->assertGreaterThan(1, count($chunks));
+        foreach ($chunks as $chunk) {
+            $this->assertLessThanOrEqual(4096, mb_strlen($chunk));
+        }
+        $this->assertSame($expectedGroups, array_slice(explode("\n", implode("\n", $chunks)), 1));
+    }
+
+    private function telegramChunkRow(string $course, string $group): array
+    {
+        return [
+            'course' => new Course(['title' => $course]),
+            'group' => new Group(['name' => $group]),
+            'pastCount' => 3,
+            'futureCount' => 1,
+            'students' => [],
+        ];
     }
 
     /** @test */

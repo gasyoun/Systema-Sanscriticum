@@ -18,7 +18,7 @@ use RuntimeException;
  * Типографика: контролируемый padding, контраст (фон тёмный/светлый), перенос
  * строк по ширине, безопасные зоны (сверху/снизу 8% — служебные UI Telegram).
  * Шрифт: TTF через freetype (кириллица); конфиг services.anons.cta_font,
- * env ANONS_CTA_FONT, известные системные пути, ASCII-fallback imagestring.
+ * известные системные пути, ASCII-fallback imagestring.
  */
 final class CtaPlaqueCompositor
 {
@@ -225,7 +225,6 @@ final class CtaPlaqueCompositor
     {
         $candidates = array_values(array_filter([
             config('services.anons.cta_font'),
-            env('ANONS_CTA_FONT'),
             '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
             '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
             '/System/Library/Fonts/Supplemental/Arial Unicode.ttf',

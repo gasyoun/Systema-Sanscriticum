@@ -65,6 +65,9 @@ final class CourseCohortEntitlement
      * paid) row, and never for a payment on a different cohort course
      * (cross-course entitlement leak is the fail condition H2105 never
      * needed to guard against with only one cohort).
+     *
+     * An archived course (`is_active=false`) closes the cabinet page, so the
+     * same payment no longer opens the course reader.
      */
     public static function hasEntitlement(?User $user, string $slug): bool
     {
@@ -78,7 +81,7 @@ final class CourseCohortEntitlement
         }
 
         $course = self::course($slug);
-        if (! $course) {
+        if (! $course || ! $course->is_active) {
             return false;
         }
 
@@ -107,7 +110,7 @@ final class CourseCohortEntitlement
         }
 
         $course = self::course($slug);
-        if (! $course) {
+        if (! $course || ! $course->is_active) {
             return collect();
         }
 

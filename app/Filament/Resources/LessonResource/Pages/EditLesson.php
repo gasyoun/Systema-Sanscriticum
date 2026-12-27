@@ -3,12 +3,20 @@
 namespace App\Filament\Resources\LessonResource\Pages;
 
 use App\Filament\Resources\LessonResource;
+use App\Models\Lesson;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
 
 class EditLesson extends EditRecord
 {
     protected static string $resource = LessonResource::class;
+
+    protected function beforeValidate(): void
+    {
+        $record = $this->getRecord();
+
+        LessonResource::assertOwnedStoredFiles($record instanceof Lesson ? $record : null, $this->data);
+    }
 
     protected function getHeaderActions(): array
     {

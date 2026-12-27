@@ -243,7 +243,8 @@ class CourseInterestTest extends TestCase
         // ослабления нет (контракт PublicWidgetController).
         $show = $this->get('/interest/buhler');
         $show->assertOk();
-        $this->assertNull(
+        $this->assertSame(
+            "base-uri 'self'; object-src 'none'",
             $show->headers->get('Content-Security-Policy'),
             'embed-only CSP must not leak onto the show response'
         );

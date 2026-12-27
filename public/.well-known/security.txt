@@ -1,0 +1,5 @@
+Contact: https://github.com/gasyoun/Systema-Sanscriticum/security/advisories/new
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: ru, en
+Canonical: https://samskrte.ru/.well-known/security.txt
+Policy: https://github.com/gasyoun/Systema-Sanscriticum/security/policy

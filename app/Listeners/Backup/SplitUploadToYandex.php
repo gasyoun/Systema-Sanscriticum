@@ -66,11 +66,20 @@ use Throwable;
  * как и прежде). Свежесть off-site при этом меряется только ПОЛНЫМИ
  * группами — см. ShellSystemInspector и SplitGroupMath.
  *
- * Листинг off-site — ОДИН shallow-запрос ($driver->listContents($dir, false)):
- * он же отдаёт размеры уже лежащих частей, поэтому сверка раскладки не
- * спрашивает size() на каждую часть (PROPFIND на WebDAV дорог и лагает —
- * H3371/H3802). Отдельный size() остаётся только там, где размер в листинге
- * отсутствует или непригоден (0/null).
+ * Листинг off-site — ОДИН shallow-запрос: он же отдаёт размеры уже лежащих
+ * частей, поэтому сверка раскладки не спрашивает size() на каждую часть
+ * (PROPFIND на WebDAV дорог и лагает — H3371/H3802). Отдельный size()
+ * остаётся только там, где размер в листинге отсутствует или непригоден
+ * (0/null).
+ *
+ * H6556 (прод 12-10-2026): докатку стал блокировать не Яндекс, а флапающий
+ * sabre-листинг приложения (backup:list OK 17:03/18:22 UTC, stall
+ * 19:00–19:20; raw curl PROPFIND 207 x3 стабильно в тот же час). Листинг
+ * off-site в докатке (resumePendingGroups — общий код докатки и выгрузки)
+ * идёт СВЕЖИМ subprocess'ом backup:list-yandex-parts (по образцу
+ * backup:verify-yandex-part): один короткий процесс — один свежий
+ * curl-хендл — один Depth-1 PROPFIND; сабра в докатке остаются только
+ * записи (PUT/удаление частей).
  *
  * Ретеншн: группы старше keep_parts_days удаляются целиком (spatie cleanup
  * off-site диск не обслуживает — его нет в destination.disks). Под групповую
@@ -87,6 +96,15 @@ class SplitUploadToYandex
 {
     /** Секунды на один свежепроцессный PROPFIND части. */
     private const VERIFY_TIMEOUT_SECONDS = 120;
+
+    /**
+     * Секунды на свежепроцессный листинг off-site докатки (один Depth-1
+     * PROPFIND по каталогу с сотнями частей). Зависание дольше этого — уже
+     * не «медленный Яндекс», а стоп-сигнал: докатка откладывается, а не
+     * висит (негативный контроль H6556 — кривые креды/мёртвая сеть обязаны
+     * выйти, а не зависнуть).
+     */
+    private const LISTING_TIMEOUT_SECONDS = 300;
 
     /**
      * Худший случай одной части: PUT под CURLOPT_TIMEOUT=300
@@ -113,6 +131,9 @@ class SplitUploadToYandex
     /** @var bool Гейт верификации (тесты выключают — subprocess не видит fake-диски). */
     private bool $verifyEnabled = true;
 
+    /** @var bool Гейт свежепроцессного листинга докатки (тесты выключают — subprocess не видит fake-диски). */
+    private bool $freshListEnabled = true;
+
     /** @var int|null Сколько групп после resumePendingGroups() остались неполными (H3410, для громкой строки исхода). */
     private ?int $incompleteGroupsRemaining = null;
 
@@ -133,6 +154,7 @@ class SplitUploadToYandex
         $maxPartMb = (int) config('backup.backup.split_upload.max_part_mb', 700);
         $keepDays = (int) config('backup.backup.split_upload.keep_parts_days', 16);
         $this->verifyEnabled = (bool) config('backup.backup.split_upload.verify', true);
+        $this->freshListEnabled = (bool) config('backup.backup.split_upload.fresh_list', true);
 
         if ($targetDiskName === '' || $targetDiskName === 'local' || $maxPartMb < 1) {
             return;
@@ -190,6 +212,8 @@ class SplitUploadToYandex
             return;
         }
 
+        $this->freshListEnabled = (bool) config('backup.backup.split_upload.fresh_list', true);
+
         // H3410 (24-08-2026): резервный демаскер завершения — резервный, потому
         // что try/finally ниже уже покрывает штатный путь. Нужен на случай, если
         // PHP умрёт мимо finally (SIGKILL от timeout-обёртки/OOM): без этого
@@ -233,6 +257,7 @@ class SplitUploadToYandex
                 $dir === '.' ? '' : $dir,
                 '',
                 (int) config('backup.backup.split_upload.max_part_mb', 700) * 1024 * 1024,
+                $targetDiskName,
             );
         } catch (Throwable $e) {
             Log::error('split-upload: докатка не удалась, local-копия в безопасности', [
@@ -299,7 +324,7 @@ class SplitUploadToYandex
 
         // H3371: сначала добиваем незавершённые группы прошлых прогонов,
         // потом льём свою — свежий off-site важнее нового ствола.
-        $this->resumePendingGroups($sourceDisk, $target, $dir, $stem, $maxPartBytes);
+        $this->resumePendingGroups($sourceDisk, $target, $dir, $stem, $maxPartBytes, $targetDiskName);
 
         // Идемпотентность повторного запуска: группа уже уехала целиком — выходим.
         if ($this->groupAlreadyUploaded($target, $plan)) {
@@ -510,39 +535,27 @@ class SplitUploadToYandex
         string $dir,
         string $currentStem,
         int $maxPartBytes,
+        string $targetDiskName = '',
     ): void {
         if ($maxPartBytes < 1) {
             return;
         }
 
-        // Один shallow-листинг вместо files(): он отдаёт и имена, и размеры,
-        // а размер каждой уже лежащей части отдельным size() — это N
-        // PROPFIND'ов на группу, которые на WebDAV дороги и лагают (H3371).
+        // H6556: листинг off-site — свежим subprocess'ом (свежий curl-хендл):
+        // флап персистентного sabre-хендла ронял докатку целиком. Вместе с
+        // именами приходит размер каждой части (один Depth-1 PROPFIND), так
+        // что сверка раскладки ниже тоже не ходит в sabre. Гейт выключен —
+        // in-process shallow-листинг, как до H6556 (listOffsite()).
         //
         // Ключи — basename, но НЕ всегда строки: PHP превращает числовое имя
         // ('1234567890') в int-ключ, отсюда int|string и strval() перед
         // строгим parseGroups().
         /** @var array<int|string, int|null> $listed */
-        $listed = [];
+        $listed = $this->listOffsite($target, $dir, $targetDiskName);
 
-        try {
-            foreach ($target->getDriver()->listContents($dir, false) as $item) {
-                if (! $item instanceof FileAttributes) {
-                    continue;
-                }
-
-                $filename = basename($item->path());
-                if ($filename === '') {
-                    continue;
-                }
-
-                $listed[$filename] = $item->fileSize();
-            }
-        } catch (Throwable $e) {
-            Log::warning('split-upload: листинг off-site не удался, докатка отложена', [
-                'exception' => $e->getMessage(),
-            ]);
-
+        if ($listed === null) {
+            // Строку листинга уже выкрикнул listOffsite(): fresh-путь — со
+            // stderr'ом subprocess'а, in-process — с исключением.
             return;
         }
 
@@ -581,8 +594,9 @@ class SplitUploadToYandex
 
             // Уже лежащие куски обязаны совпасть с раскладкой байт-в-байт по
             // размеру: иначе это мусор от другой конфигурации, не докатываем.
-            // Размер берётся из того же листинга; отдельный size() — только
-            // когда метаданных в нём нет или они непригодны (null/0).
+            // Размер берётся из того же листинга (H6556: в fresh-режиме — из
+            // ответа свежего subprocess'а); отдельный size() — только когда
+            // метаданных в нём нет или они непригодны (null/0).
             $consistent = true;
             foreach (array_keys($group['indices']) as $index) {
                 $placed = $plan[$index - 1] ?? null;
@@ -665,6 +679,104 @@ class SplitUploadToYandex
                 break;
             }
         }
+    }
+
+    /**
+     * Листинг off-site каталога для докатки: карта basename => размер.
+     *
+     * H6556 (прод 12-10-2026): по умолчанию — свежий subprocess
+     * (backup:list-yandex-parts, по образцу backup:verify-yandex-part):
+     * один короткий процесс — один свежий curl-хендл — один Depth-1
+     * PROPFIND. null = листинг не удался в пределах таймаута (кривые
+     * креды/мёртвая сеть — негативный контроль обязан выйти, а не зависнуть).
+     * Гейт fresh_list выключен (тесты: subprocess не видит Storage::fake) —
+     * листим in-process, как до H6556.
+     *
+     * @return array<int|string, int|null>|null
+     */
+    private function listOffsite(Filesystem $target, string $dir, string $targetDiskName): ?array
+    {
+        if (! $this->freshListEnabled || $targetDiskName === '') {
+            try {
+                /** @var array<int|string, int|null> $listed */
+                $listed = [];
+                foreach ($target->getDriver()->listContents($dir, false) as $item) {
+                    if (! $item instanceof FileAttributes) {
+                        continue;
+                    }
+
+                    $filename = basename($item->path());
+                    if ($filename === '') {
+                        continue;
+                    }
+
+                    $listed[$filename] = $item->fileSize();
+                }
+            } catch (Throwable $e) {
+                Log::warning('split-upload: листинг off-site не удался, докатка отложена', [
+                    'exception' => $e->getMessage(),
+                ]);
+
+                return null;
+            }
+
+            return $listed;
+        }
+
+        $artisan = defined('ARTISAN_BINARY') && is_file(ARTISAN_BINARY)
+            ? ARTISAN_BINARY
+            : base_path('artisan');
+
+        try {
+            $startedAt = microtime(true);
+            $result = Process::timeout(self::LISTING_TIMEOUT_SECONDS)->run([
+                PHP_BINARY,
+                $artisan,
+                'backup:list-yandex-parts',
+                $dir,
+                '--disk='.$targetDiskName,
+            ]);
+        } catch (Throwable $e) {
+            // Таймаут пробы — не ответ: докатка откладывается громко, а не висит.
+            Log::warning('split-upload: свежепроцессный листинг off-site не удался, докатка отложена', [
+                'disk' => $targetDiskName,
+                'dir' => $dir,
+                'reason' => 'timeout',
+                'exception' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+
+        if (! $result->successful()) {
+            Log::warning('split-upload: свежепроцессный листинг off-site не удался, докатка отложена', [
+                'disk' => $targetDiskName,
+                'dir' => $dir,
+                'stderr' => mb_substr(trim($result->errorOutput()), 0, 300),
+            ]);
+
+            return null;
+        }
+
+        /** @var array<int|string, int> $map */
+        $map = [];
+        foreach (preg_split('/\r?\n/', trim($result->output())) ?: [] as $line) {
+            if ($line === '' || ! str_contains($line, "\t")) {
+                continue;
+            }
+
+            [$name, $size] = explode("\t", $line, 2);
+            $map[$name] = (int) $size;
+        }
+
+        Log::info('split-upload: листинг off-site свежим процессом', [
+            'disk' => $targetDiskName,
+            'dir' => $dir,
+            'files' => count($map),
+            'seconds' => round(microtime(true) - $startedAt, 1),
+        ]);
+
+        return $map;
     }
 
     /**

@@ -1,0 +1,20 @@
+# systema-yandex-backup-alert.service — OnFailure-пейджер бэкапа hermes → Yandex
+# Disk на .92 (ZZK, 25-12-2026). MANAGED FILE — см.
+# scripts/server_guards/sbin/systema-yandex-backup-alert.sh и drop-in
+# hermes-temporal-yandex-backup.service.d/onfailure.conf.
+#
+# Не таймер: юнит дёргает systemd из OnFailure= упавшего
+# hermes-temporal-yandex-backup.service. Дедуп страницы (PAGE_EVERY=3600 c) —
+# в скрипте: бэкап ходит каждые 10 мин, без дедупа авария пейджила бы 6 раз в час.
+[Unit]
+Description=Page «Вестник» when hermes-temporal-yandex-backup.service fails (ZZK, 25-12-2026)
+After=network-online.target
+
+[Service]
+Type=oneshot
+# HOME обязателен: uprava_alert при set -u читает $HOME/.config/uprava/alert.env,
+# а systemd-окружение HOME не несёт (ZR55, 25-12-2026).
+Environment=HOME=/root
+ExecStart=/usr/local/sbin/systema-yandex-backup-alert.sh
+TimeoutStartSec=90
+Nice=10

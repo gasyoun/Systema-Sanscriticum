@@ -1,6 +1,6 @@
 # Laravel Dusk локально на Windows
 
-_Created: 10-08-2026 · Last updated: 18-08-2026_
+_Created: 10-08-2026 · Last updated: 23-12-2026_
 
 Как запустить браузерные тесты ([`tests/Browser/`](https://github.com/gasyoun/Systema-Sanscriticum/tree/main/tests/Browser)) на рабочей машине под Windows. Заведено в H2532; проверено на этой машине 10-08-2026.
 
@@ -19,16 +19,16 @@ Dusk — **локальный инструмент**, в CI он не завод
 
 ## Разовая настройка
 
-### 1. Пакет и каркас
+### 1. Установите зависимости из lock-файла
 
-```
+В корне свежей копии проекта выполните в `cmd.exe`:
+
+```bat
 php C:\php83\composer.phar install
-php C:\php83\composer.phar require --dev "laravel/dusk:^8.6"
-php C:\php83\composer.phar dump-autoload
-php artisan dusk:install
+php C:\php83\composer.phar show laravel/dusk
 ```
 
-`dump-autoload` — не косметика: без него `php artisan dusk:install` падает с `Class "Laravel\Dusk\DuskServiceProvider" not found`, потому что пакет уже лежит в `vendor/`, но ещё не попал в `vendor/composer/autoload_psr4.php`.
+Первая команда устанавливает зависимости разработки; не добавляйте `--no-dev`. Вторая показывает установленную версию Dusk. Пакет и каркас тестов уже есть в проекте: зависимость зафиксирована в `composer.lock`, базовый класс лежит в `tests/DuskTestCase.php`. Повторно добавлять пакет или запускать `dusk:install` не нужно. Если установка прервалась, сначала завершите `composer install`; при ошибке автозагрузки см. таблицу в конце инструкции.
 
 ### 2. ChromeDriver (CA-сертификаты)
 
@@ -116,14 +116,29 @@ php -d max_execution_time=0 -d memory_limit=1024M ^
 процесс с рабочим каталогом `public/`). Запуск из корня даёт
 `Failed opening required '.../index.php'`.
 
-Второе окно — тесты:
+Во втором окне `cmd.exe` вернитесь в корень проекта. Начните с короткой проверки:
 
+```bat
+php artisan dusk tests/Browser/SmokeTest.php
 ```
-php artisan dusk                                             # вся папка tests/Browser
-php artisan dusk tests/Browser/SmokeTest.php                 # харнес жив
-php artisan dusk tests/Browser/TeacherGuideScreenshotsTest.php  # кадры руководства
-php artisan dusk tests/Browser/VisualDcsLearnerEvidenceTest.php # H2869: кадры+аудит VisualDCS
-php artisan dusk tests/Browser/VisualDcsReducedMotionTest.php   # H2869: reduced-motion ветка
+
+Для запуска всей папки `tests/Browser/`:
+
+```bat
+php artisan dusk
+```
+
+Команды для отдельных задач:
+
+```bat
+REM Кадры руководства преподавателя
+php artisan dusk tests/Browser/TeacherGuideScreenshotsTest.php
+
+REM Кадры и аудит VisualDCS
+php artisan dusk tests/Browser/VisualDcsLearnerEvidenceTest.php
+
+REM Проверка reduced-motion в VisualDCS
+php artisan dusk tests/Browser/VisualDcsReducedMotionTest.php
 ```
 
 Для пары VisualDCS-тестов нужны `VISUALDCS_VERB/NOMINAL/PASSAGE=true` в

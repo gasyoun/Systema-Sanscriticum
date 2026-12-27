@@ -170,8 +170,12 @@
                     setTimeout(() => { this.open = true }, 1800);
                 },
                 dismiss() {
-                    localStorage.setItem('newsletter_popup_v1', 'dismissed');
                     this.open = false;
+                    try {
+                        localStorage.setItem('newsletter_popup_v1', 'dismissed');
+                    } catch {
+                        // Закрытие окна не зависит от доступности хранилища.
+                    }
                 }
             }"
             x-show="open"

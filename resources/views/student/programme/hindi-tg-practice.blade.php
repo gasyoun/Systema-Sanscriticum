@@ -10,24 +10,39 @@ function hindiTgCuratedPractice() {
         checkUrl: @js(route('student.programme.hindi.tg.check')),
         csrf: @js(csrf_token()),
         results: {},
+        revisions: {},
+        clearFeedback(itemId) {
+            this.revisions[itemId] = (this.revisions[itemId] || 0) + 1;
+            delete this.results[itemId];
+        },
         async submitItem(itemId, answer) {
+            this.clearFeedback(itemId);
+            const revision = this.revisions[itemId];
+            this.results[itemId] = { status: 'pending', message: 'Проверяем…' };
             const body = new FormData();
             body.append('_token', this.csrf);
             body.append('item_id', itemId);
             body.append('answer', answer);
-            const res = await fetch(this.checkUrl, {
-                method: 'POST',
-                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf },
-                body,
-            });
-            if (!res.ok) {
-                this.results[itemId] = { status: 'err', message: 'Не удалось проверить. Попробуйте еще раз.' };
-                return;
+            let result;
+            try {
+                const res = await fetch(this.checkUrl, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf },
+                    body,
+                });
+                const data = res.ok ? await res.json() : null;
+                if (typeof data?.ok !== 'boolean' || data.item_id !== itemId) {
+                    throw new Error('Invalid check response');
+                }
+                result = data.ok
+                    ? { status: 'ok', message: 'Верно' }
+                    : { status: 'err', message: data.correct_answer ? ('Неверно. Правильно: ' + data.correct_answer) : 'Неверно' };
+            } catch (_) {
+                result = { status: 'err', message: 'Не удалось проверить. Попробуйте еще раз.' };
             }
-            const data = await res.json();
-            this.results[itemId] = data.ok
-                ? { status: 'ok', message: 'Верно' }
-                : { status: 'err', message: data.correct_answer ? ('Неверно. Правильно: ' + data.correct_answer) : 'Неверно' };
+            if (this.revisions[itemId] === revision) {
+                this.results[itemId] = result;
+            }
         },
     };
 }
@@ -98,6 +113,7 @@ function hindiTgCuratedPractice() {
                            autocomplete="off"
                            class="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold focus:ring-2 focus:ring-brand outline-none"
                            data-testid="hindi-tg-answer"
+                           @input="clearFeedback('{{ $item['id'] }}')"
                            aria-labelledby="hindi-tg-prompt-{{ $loop->iteration }}"
                            placeholder="Ответ">
                     <button type="submit"
@@ -108,10 +124,9 @@ function hindiTgCuratedPractice() {
                 </form>
             @endif
 
-            <p class="mt-3 text-sm font-bold"
+            <p class="text-sm font-bold" role="status" aria-live="polite" aria-atomic="true"
                data-testid="hindi-tg-feedback"
-               x-show="results['{{ $item['id'] }}']"
-               :class="results['{{ $item['id'] }}']?.status === 'ok' ? 'text-green-700' : 'text-red-600'"
+               :class="!results['{{ $item['id'] }}'] ? '' : (results['{{ $item['id'] }}'].status === 'ok' ? 'mt-3 text-green-700' : (results['{{ $item['id'] }}'].status === 'err' ? 'mt-3 text-red-600' : 'mt-3 text-gray-500'))"
                x-text="results['{{ $item['id'] }}']?.message || ''"></p>
         </article>
     @empty

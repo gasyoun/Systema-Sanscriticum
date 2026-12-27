@@ -24,6 +24,8 @@ class CascadeLemmatizer
 {
     private static ?array $dcsTable = null;
 
+    private static ?string $dcsTablePath = null;
+
     public function __construct(
         private readonly ?string $dcsPath = null,
         private readonly ?string $vidyutPath = null,
@@ -88,13 +90,13 @@ class CascadeLemmatizer
     /** @return array<string, array{lemma?: string, pos?: string}> */
     private function dcsTable(): array
     {
-        if (self::$dcsTable !== null) {
+        $path = $this->dcsPath ?? resource_path('data/dcs_form2lemma.json');
+        if (self::$dcsTable !== null && self::$dcsTablePath === $path) {
             return self::$dcsTable;
         }
 
-        $path = $this->dcsPath ?? resource_path('data/dcs_form2lemma.json');
         if (! is_file($path)) {
-            return self::$dcsTable = [];
+            return [];
         }
 
         $entries = Cache::rememberForever(
@@ -107,6 +109,8 @@ class CascadeLemmatizer
                     : [];
             }
         );
+
+        self::$dcsTablePath = $path;
 
         return self::$dcsTable = $entries;
     }
@@ -135,5 +139,6 @@ class CascadeLemmatizer
     public static function flush(): void
     {
         self::$dcsTable = null;
+        self::$dcsTablePath = null;
     }
 }

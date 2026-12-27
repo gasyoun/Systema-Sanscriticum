@@ -140,9 +140,13 @@ final class RuTextNormalizer
         '/(?:как|куда)[^.!?]{0,25}оплат/iu' => ['самозапись', 'онлайн'],
     ];
 
-    /** Свернуть ё→е и привести к нижнему регистру. */
+    /** NFC, затем свернуть ё→е и привести к нижнему регистру. */
     public function fold(string $text): string
     {
+        if (class_exists(\Normalizer::class)) {
+            $text = \Normalizer::normalize($text, \Normalizer::FORM_C) ?: $text;
+        }
+
         return str_replace(['ё', 'Ё'], 'е', mb_strtolower($text, 'UTF-8'));
     }
 

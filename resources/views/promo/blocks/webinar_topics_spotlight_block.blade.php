@@ -6,6 +6,7 @@
      Обернут в <section> с .container → работает глобальный сдвиг под
      плавающую боковую форму. CTA открывает ее ($dispatch open-order-form).
 ============================================================== --}}
+@if(!empty($data['topics']) || !empty($data['subtitle']) || !empty($data['button_text']))
 <section class="py-12 lg:py-20 bg-[#F9FAFB]">
     <div class="container mx-auto px-4">
 
@@ -91,3 +92,4 @@
 
     </div>
 </section>
+@endif

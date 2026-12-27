@@ -8,6 +8,7 @@ use App\Jobs\SendZapisiBotMessageJob;
 use App\Models\Group;
 use App\Models\MarketingSetting;
 use App\Models\Schedule;
+use App\Services\Access\StudentScheduleVisibility;
 use App\Support\Timezone;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -93,6 +94,11 @@ class PostClassLinkToGroupChat extends Command
 
             // H8526: мёртвая группа — ссылки в архивированный чат не постим.
             if ($group->status === Group::STATUS_ARCHIVED) {
+                continue;
+            }
+
+            // Архивный курс: ссылку в чат не постим и не помечаем.
+            if (! StudentScheduleVisibility::courseOpen($schedule)) {
                 continue;
             }
 

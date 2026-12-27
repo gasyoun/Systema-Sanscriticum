@@ -34,12 +34,27 @@ final class PromoFaqKeyboardFocusTest extends TestCase
             ]],
         ]);
 
-        $this->get('/faq-keyboard-fixture')->assertOk()->assertViewIs('promo.show')
+        $response = $this->get('/faq-keyboard-fixture')->assertOk()->assertViewIs('promo.show')
             ->assertSee('Первый тестовый вопрос?')
             ->assertSee('Второй тестовый вопрос?')
             ->assertSee('focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-700', false)
             ->assertSee('aria-controls="faq-answer-0-0"', false)
             ->assertSee('aria-controls="faq-answer-0-1"', false);
+
+        // Without Alpine, answers remain readable and inert buttons are disabled.
+        $page = new Crawler($response->getContent());
+        $buttons = $page->filter('button[aria-controls^="faq-answer-"]');
+        $this->assertCount(2, $buttons);
+        foreach (['Первый ответ.', 'Второй ответ.'] as $index => $text) {
+            $button = $buttons->eq($index);
+            $panel = $page->filter('#faq-answer-0-'.$index);
+            $this->assertNotNull($button->attr('disabled'));
+            $this->assertSame('false', $button->attr('x-bind:disabled'));
+            $this->assertCount(1, $panel);
+            $this->assertNull($panel->attr('x-cloak'));
+            $this->assertSame('activeFaq === '.$index, $panel->attr('x-show'));
+            $this->assertSame($text, $panel->text());
+        }
     }
 
     public function test_multiple_faq_blocks_have_unique_answer_targets(): void

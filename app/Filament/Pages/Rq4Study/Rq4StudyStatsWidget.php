@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Pages\Rq4Study;
 
 use App\Models\Rq4Participant;
+use App\Support\RoleGate;
+use App\Support\Roles;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -16,6 +18,11 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
  */
 class Rq4StudyStatsWidget extends StatsOverviewWidget
 {
+    public static function canView(): bool
+    {
+        return RoleGate::any(Roles::ADMIN, Roles::SUPER_ADMIN);
+    }
+
     protected static ?string $pollingInterval = null;
 
     protected function getStats(): array

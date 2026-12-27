@@ -42,6 +42,10 @@ class OpenLessonCardSender
     /** @param  string  $stage  announce|morning|manual */
     public function sendCard(Schedule $schedule, string $chatId, string $stage): string
     {
+        if (! $this->occasions->courseOpen($schedule)) {
+            return self::SKIPPED;
+        }
+
         $journaled = $stage !== OpenLessonCardBuilder::STAGE_MANUAL;
         if ($journaled && ! $this->claim($schedule, $chatId, $stage)) {
             return self::DUPLICATE;
@@ -69,6 +73,10 @@ class OpenLessonCardSender
     {
         $rsvp = OpenLessonRsvp::query()->where('schedule_id', $schedule->id)->where('chat_id', $chatId)->first();
         if ($rsvp === null || $rsvp->going_at === null || $rsvp->zoom_sent_at !== null) {
+            return self::SKIPPED;
+        }
+
+        if (! $this->occasions->courseOpen($schedule)) {
             return self::SKIPPED;
         }
 

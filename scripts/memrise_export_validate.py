@@ -84,10 +84,15 @@ def validate_level(directory: Path, level: dict, declared_headers: list) -> None
                 f"column(s): {missing!r}"
             )
 
-        try:
-            next(reader)
-        except StopIteration:
-            raise ValidationError(f"{csv_path} has a header row but zero data rows") from None
+        # Only declared fields reach the importer. Blank CSV records and data
+        # in unmapped columns do not make a level non-empty.
+        header_indexes = {header: index for index, header in enumerate(header_row)}
+        declared_indexes = [header_indexes[header] for header in declared_headers]
+        if not any(
+            any(index < len(row) and row[index].strip() for index in declared_indexes)
+            for row in reader
+        ):
+            raise ValidationError(f"{csv_path} has a header row but zero data rows")
 
 
 def validate(directory: Path) -> None:

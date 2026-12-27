@@ -512,8 +512,10 @@ function makeWriteCanvas(container, size, initialGlyph) {
   var ctl = el('div', 'writectl');
   var glyph = initialGlyph || 'क';
   var showGhost = true, thick = 3;
+  var activePointer = null, last = null;
 
   function draw() {
+    if (activePointer !== null) up({ pointerId: activePointer });
     var ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, size, size);
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
@@ -536,7 +538,6 @@ function makeWriteCanvas(container, size, initialGlyph) {
   draw();
 
   /* рисование */
-  var activePointer = null, last = null;
   function pos(e) {
     var rect = cv.getBoundingClientRect();
     return { x: (e.clientX - rect.left) * (size / rect.width), y: (e.clientY - rect.top) * (size / rect.height) };

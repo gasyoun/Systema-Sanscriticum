@@ -361,6 +361,7 @@
 
     function build() {
       clearSelection();
+      dragged = null;
       feedback.classList.remove("show");
       usedHues = {}; linkCtr = 0;
       roundStart = now();   // H4692 — fresh timer per round

@@ -1458,7 +1458,8 @@ class LandingPageResource extends Resource
                         FileUpload::make('lead_magnet_file_path')
                             ->label('Файл (PDF / DOC / DOCX)')
                             ->directory('magnets')
-                            ->disk('public')
+                            ->disk('local')
+                            ->visibility('private')
                             ->acceptedFileTypes([
                                 'application/pdf',
                                 'application/msword',

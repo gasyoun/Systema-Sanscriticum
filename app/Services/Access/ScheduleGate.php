@@ -30,7 +30,7 @@ final class ScheduleGate
             return true;
         }
 
-        if (! $this->studentCourseIsOpen($schedule)) {
+        if (! StudentScheduleVisibility::courseOpen($schedule)) {
             return false;
         }
 
@@ -51,30 +51,5 @@ final class ScheduleGate
     public function staffSeesEveryClass(User $user): bool
     {
         return $user->isAdminLike() || $user->isTeacher() || $user->isManager() || $user->isAccountant();
-    }
-
-    /**
-     * Студенту закрыт вход, когда занятие принадлежит архивному курсу.
-     * Занятие без course_id остаётся доступным, пока группа не состоит
-     * только из архивных курсов.
-     */
-    private function studentCourseIsOpen(Schedule $schedule): bool
-    {
-        if ($schedule->course_id !== null) {
-            $schedule->loadMissing('course');
-
-            return (bool) $schedule->course?->is_active;
-        }
-
-        if ($schedule->group_id === null) {
-            return true;
-        }
-
-        $schedule->loadMissing('group');
-        if ($schedule->group === null || ! $schedule->group->courses()->exists()) {
-            return true;
-        }
-
-        return $schedule->group->courses()->where('courses.is_active', true)->exists();
     }
 }

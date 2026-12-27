@@ -31,7 +31,7 @@
 
     <main class="flex-1 container mx-auto px-4 py-10 md:py-14 max-w-5xl">
 
-        <h1 class="text-2xl md:text-3xl font-bold mb-2">
+        <h1 class="text-2xl md:text-3xl font-bold mb-2 wrap-anywhere">
             Поиск: <span class="text-brand">{{ $q }}</span>
         </h1>
 
@@ -56,7 +56,7 @@
 
         @if($total === 0)
             <div class="bg-[#111622] border border-[#1F2636] rounded-2xl p-8 text-center">
-                <p class="text-slate-300 mb-4">
+                <p class="text-slate-300 mb-4 wrap-anywhere">
                     По запросу «{{ $q }}» ничего не нашлось. Попробуйте короче: «йога», «грамматика», «Костина».
                 </p>
                 <a href="{{ route('shop.index') }}"
@@ -79,7 +79,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         @foreach($group['items'] as $item)
                             <a href="{{ $item['url'] }}"
-                               class="block bg-[#111622] border border-[#1F2636] rounded-xl px-5 py-4 hover:border-brand transition-all group">
+                               class="block bg-[#111622] border border-[#1F2636] rounded-xl px-5 py-4 hover:border-brand transition-all group wrap-anywhere">
                                 <span class="block font-semibold group-hover:text-brand transition-colors">{{ $item['title'] }}</span>
                                 @if(filled($item['hint']))
                                     <span class="block text-xs text-slate-400 mt-1">{{ $item['hint'] }}</span>

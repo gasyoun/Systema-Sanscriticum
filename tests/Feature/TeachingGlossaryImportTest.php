@@ -8,6 +8,7 @@ use App\Models\TeachingGlossaryCourse;
 use App\Models\TeachingGlossaryTerm;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
@@ -22,21 +23,21 @@ class TeachingGlossaryImportTest extends TestCase
 
     private string $coursesPath;
 
+    /** @var list<string> */
+    private array $tsvFixtures = [];
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->termsPath = sys_get_temp_dir().'/tg_terms_test.tsv';
-        $this->coursesPath = sys_get_temp_dir().'/tg_courses_test.tsv';
-
-        file_put_contents($this->termsPath, implode("\n", [
+        $this->termsPath = $this->writeTsvFixture(implode("\n", [
             "cyrillic_form\tlemma_slp1\tru_gloss\tcorpus_freq\tn_files\tn_courses\tambiguous_lemmas\tgloss_provenance",
             "вишну\tvizRu\tВишну\t4303\t441\t36\t\tagent",
             "атман\tAtman atman\tсебя; Атман\t3950\t279\t16\tyes\thuman-pending",
             "редкое\tракта\t\t20\t3\t1\t\t",
         ]));
 
-        file_put_contents($this->coursesPath, implode("\n", [
+        $this->coursesPath = $this->writeTsvFixture(implode("\n", [
             "course\tn_headwords\ttop_terms",
             "Астро 1\t199\tнакшатра индра вишну",
             "Бюлероведение 2023-2024\t595\tвишну риши брахма",
@@ -45,10 +46,13 @@ class TeachingGlossaryImportTest extends TestCase
 
     protected function tearDown(): void
     {
-        @unlink($this->termsPath);
-        @unlink($this->coursesPath);
-
-        parent::tearDown();
+        try {
+            if ($this->tsvFixtures !== []) {
+                File::delete($this->tsvFixtures);
+            }
+        } finally {
+            parent::tearDown();
+        }
     }
 
     public function test_import_loads_terms_and_course_profile(): void
@@ -100,14 +104,11 @@ class TeachingGlossaryImportTest extends TestCase
 
     public function test_unexpected_header_fails_loud(): void
     {
-        $bad = sys_get_temp_dir().'/tg_bad_test.tsv';
-        file_put_contents($bad, "word\tlemma\tfreq\nвишну\tvizRu\t4303\n");
+        $bad = $this->writeTsvFixture("word\tlemma\tfreq\nвишну\tvizRu\t4303\n");
 
-        try {
-            $this->artisan('teaching-glossary:import', ['termsPath' => $bad])->assertExitCode(1);
-        } finally {
-            @unlink($bad);
-        }
+        $this->artisan('teaching-glossary:import', ['termsPath' => $bad])
+            ->expectsOutputToContain('Неожиданная шапка TSV')
+            ->assertExitCode(1);
 
         $this->assertSame(0, TeachingGlossaryTerm::query()->count());
     }
@@ -117,5 +118,16 @@ class TeachingGlossaryImportTest extends TestCase
         $this->artisan('teaching-glossary:import', ['termsPath' => '/nonexistent/glossary.tsv'])->assertExitCode(1);
 
         $this->assertSame(0, DB::table('teaching_glossary_terms')->count());
+    }
+
+    private function writeTsvFixture(string $contents): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'teaching-glossary-');
+        $this->assertIsString($path);
+        $this->tsvFixtures[] = $path;
+
+        $this->assertSame(strlen($contents), file_put_contents($path, $contents));
+
+        return $path;
     }
 }
