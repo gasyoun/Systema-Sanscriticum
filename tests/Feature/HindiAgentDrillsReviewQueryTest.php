@@ -72,11 +72,11 @@ class HindiAgentDrillsReviewQueryTest extends TestCase
             ], JSON_THROW_ON_ERROR),
         ];
         $public = Mockery::mock(FilesystemAdapter::class);
-        $public->shouldReceive('exists')->andReturnUsing(fn (string $path): bool => isset($files[$path]));
+        $public->shouldReceive('fileExists')->andReturnUsing(fn (string $path): bool => isset($files[$path]));
         $public->shouldReceive('lastModified')->andReturn(1);
         $public->shouldReceive('get')->andReturnUsing(fn (string $path): string => $files[$path]);
         $local = Mockery::mock(FilesystemAdapter::class);
-        $local->shouldReceive('exists')->andReturn(false);
+        $local->shouldReceive('fileExists')->andReturn(false);
         Storage::shouldReceive('disk')->with('public')->andReturn($public);
         Storage::shouldReceive('disk')->with('local')->andReturn($local);
 
