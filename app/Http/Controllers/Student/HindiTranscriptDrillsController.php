@@ -87,7 +87,8 @@ class HindiTranscriptDrillsController extends Controller
                 break;
             }
         }
-        abort_if($stored === null || ! LessonDownloadPath::canServeAsLessonFile($stored), 404);
+        $stored = $stored === null ? null : LessonDownloadPath::lessonFilePath($stored);
+        abort_if($stored === null, 404);
 
         $diskName = $files->diskFor($stored);
         abort_if($diskName === null, 404);

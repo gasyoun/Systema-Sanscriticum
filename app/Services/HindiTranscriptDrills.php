@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\User;
+use App\Support\LessonDownloadPath;
 use App\Support\TranscriptParser;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -189,11 +190,11 @@ final class HindiTranscriptDrills
      */
     private function cachedPayload(Lesson $lesson): ?array
     {
-        $path = $lesson->transcript_file;
-        $diskName = is_string($path) && $path !== ''
-            ? app(HindiAttachmentTextExtractor::class)->diskFor($path)
-            : null;
-        if (! is_string($path) || $path === '' || $diskName === null) {
+        $path = LessonDownloadPath::transcriptPath($lesson->transcript_file);
+        $diskName = $path === null
+            ? null
+            : app(HindiAttachmentTextExtractor::class)->diskFor($path);
+        if ($path === null || $diskName === null) {
             return null;
         }
 
