@@ -77,7 +77,7 @@ final class LessonGate
 
         return (bool) $lesson->is_free
             || $hasLessonGrant
-            || $clubLesson
+            || $club->unlocksLesson($user, $course, $lesson)
             || $lesson->isUnlockedBy($ownedKeys);
     }
 }

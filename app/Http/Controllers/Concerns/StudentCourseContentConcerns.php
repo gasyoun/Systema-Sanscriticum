@@ -186,7 +186,6 @@ trait StudentCourseContentConcerns
             return $access['redirect'];
         }
         $hasLessonGrant = $access['hasLessonGrant'];
-        $clubLesson = $access['clubLesson'];
         $unlockedTariffs = $access['unlockedTariffs'];
         $recordingAccess = $access['recordingAccess'];
 
@@ -652,7 +651,7 @@ trait StudentCourseContentConcerns
         // Открытые уроки/вебинары доступны любому залогиненному без покупки
         $isFreeLesson = (bool) $lesson->is_free;
 
-        if (! $isFreeLesson && ! $hasLessonGrant && ! $clubLesson && ! $lesson->isUnlockedBy($unlockedTariffs)) {
+        if (! $isFreeLesson && ! $hasLessonGrant && ! $club->unlocksLesson($user, $course, $lesson) && ! $lesson->isUnlockedBy($unlockedTariffs)) {
             return [
                 'redirect' => redirect()->route('student.course', $course->slug)
                     ->with('error', 'Этот урок доступен в Блоке '.$lesson->block_number.'. Для просмотра необходимо оплатить доступ.'),
