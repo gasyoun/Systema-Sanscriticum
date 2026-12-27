@@ -75,6 +75,59 @@ class SupportFactAccessGateTest extends TestCase
         $this->assertNull($reply);
     }
 
+    public function test_hidden_preview_recording_is_not_handed_out_when_the_player_refuses_it(): void
+    {
+        $course = Course::factory()->create([
+            'is_active' => true,
+            'is_visible' => false,
+            'slug' => 'hidden-preview-support',
+        ]);
+        $group = Group::create(['name' => 'Скрытый поток']);
+        $course->groups()->attach($group->id);
+        $student = User::factory()->create();
+        $this->pay($student, $course);
+        $student->groups()->sync([$group->id]);
+        $lesson = Lesson::factory()->for($course)->create([
+            'group_id' => $group->id,
+            'title' => 'Скрытый пример',
+            'is_published' => true,
+            'is_free' => false,
+            'is_preview' => true,
+            'block_number' => 1,
+            'youtube_url' => 'https://youtu.be/hidden-preview',
+            'lesson_date' => now()->subDay(),
+        ]);
+
+        $gate = $this->actingAs($student)->get('/c/'.$course->slug.'/u/'.$lesson->id.'/video/youtube');
+        $reply = app(StudentSelfService::class)->lmsFactReply($student->fresh(), 'где запись урока');
+
+        $gate->assertNotFound();
+        $this->assertTrue($reply === null || ! str_contains($reply, 'hidden-preview'));
+        $this->assertTrue($reply === null || ! str_contains($reply, '/video/'));
+    }
+
+    public function test_enforced_recording_gate_is_not_bypassed_by_the_support_reply(): void
+    {
+        config()->set('features.membership_recording_enforce', true);
+        [$course, $group, $student] = $this->courseGroupStudent(true);
+        $this->pay($student, $course);
+        $lesson = Lesson::factory()->for($course)->create([
+            'group_id' => $group->id,
+            'title' => 'Запись без клуба',
+            'is_published' => true,
+            'is_free' => false,
+            'block_number' => 1,
+            'youtube_url' => 'https://youtu.be/club-secret',
+            'lesson_date' => now()->subDay(),
+        ]);
+
+        $gate = $this->actingAs($student->fresh())->get('/c/'.$course->slug.'/u/'.$lesson->id.'/video/youtube');
+        $reply = app(StudentSelfService::class)->lmsFactReply($student->fresh(), 'где запись урока');
+
+        $gate->assertNotFound();
+        $this->assertNull($reply);
+    }
+
     public function test_paid_student_still_receives_their_zoom_link_and_recording(): void
     {
         [$course, $group, $student] = $this->courseGroupStudent(true);
@@ -101,9 +154,11 @@ class SupportFactAccessGateTest extends TestCase
         $recording = app(StudentSelfService::class)->lmsFactReply($student, 'где запись урока');
 
         $this->assertNotNull($zoom);
-        $this->assertStringContainsString('https://zoom.us/j/own-secret', $zoom);
+        $this->assertStringContainsString('/class/', $zoom);
+        $this->assertStringNotContainsString('https://zoom.us/j/own-secret', $zoom);
         $this->assertNotNull($recording);
-        $this->assertStringContainsString('https://youtu.be/own-secret', $recording);
+        $this->assertStringContainsString('/video/youtube', $recording);
+        $this->assertStringNotContainsString('https://youtu.be/own-secret', $recording);
     }
 
     /**

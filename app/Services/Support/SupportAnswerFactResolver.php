@@ -14,6 +14,7 @@ use App\Models\SupportAnswerSuggestion;
 use App\Models\Tariff;
 use App\Models\User;
 use App\Services\Access\LessonGate;
+use App\Services\Access\StudentRecordingAccess;
 use App\Services\AccessDiagnosticsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -161,13 +162,14 @@ class SupportAnswerFactResolver
     private function resolveZoom(User $user): ?array
     {
         $class = $this->nextClass($user);
-        if ($class === null || empty($class->link)) {
+        $joinUrl = $class?->trackedJoinUrlFor($user, 'support');
+        if ($class === null || $joinUrl === null) {
             return null;
         }
 
         $title = trim((string) $class->title) !== '' ? "«{$class->title}» " : '';
         $draft = "Ближайшее занятие {$title}— {$this->formatWhen($class)} (МСК).\n"
-            ."Ссылка для подключения: {$class->link}";
+            ."Ссылка для подключения: {$joinUrl}";
 
         return $this->answer(
             $draft,
@@ -176,7 +178,7 @@ class SupportAnswerFactResolver
                 'schedule_id' => $class->id,
                 'starts_at' => optional($class->start)->toIso8601String(),
                 'title' => $class->title,
-                'link' => $class->link,
+                'link' => $joinUrl,
             ],
             0.9,
         );
@@ -232,15 +234,14 @@ class SupportAnswerFactResolver
     private function resolveRecording(User $user): ?array
     {
         $lesson = $this->latestRecordedLesson($user);
-        if ($lesson === null) {
+        if ($lesson === null || $lesson->course === null) {
             return null;
         }
 
-        $url = $lesson->youtube_url ?: ($lesson->rutube_url ?: $lesson->video_url);
+        $player = filled($lesson->youtube_url) ? 'youtube' : (filled($lesson->rutube_url) ? 'rutube' : 'video');
+        $url = route('student.recording.gate', [$lesson->course->slug, $lesson->id, $player]);
         $title = trim((string) $lesson->title) !== '' ? "«{$lesson->title}» " : '';
-        $draft = filled($url)
-            ? "Запись урока {$title}доступна: {$url}"
-            : "Запись урока {$title}доступна в личном кабинете, раздел «Уроки».";
+        $draft = "Запись урока {$title}доступна: {$url}";
 
         return $this->answer(
             $draft,
@@ -248,7 +249,7 @@ class SupportAnswerFactResolver
                 'type' => self::TYPE_RECORDING,
                 'lesson_id' => $lesson->id,
                 'title' => $lesson->title,
-                'url' => $url ?: null,
+                'url' => $url,
             ],
             0.85,
         );
@@ -837,16 +838,25 @@ class SupportAnswerFactResolver
     private function latestRecordedLesson(User $user): ?Lesson
     {
         $gate = app(LessonGate::class);
+        $recordings = app(StudentRecordingAccess::class);
 
-        return Lesson::query()
+        $lessons = Lesson::query()
             ->forUserGroups($user)
             ->where('is_published', true)
             ->withVideo()
             ->with('course')
             ->orderByDesc('lesson_date')
             ->orderByDesc('sort_order')
-            ->get()
-            ->first(fn (Lesson $lesson): bool => $gate->canWatch($user, $lesson));
+            ->orderByDesc('id')
+            ->cursor();
+
+        foreach ($lessons as $lesson) {
+            if ($gate->canWatch($user, $lesson) && $recordings->allows($user, $lesson)) {
+                return $lesson;
+            }
+        }
+
+        return null;
     }
 
     private function formatWhen(Schedule $class): string
