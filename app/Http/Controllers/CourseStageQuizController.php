@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\CourseQuiz;
 use App\Models\CourseQuizAttempt;
+use App\Models\Lesson;
 use App\Services\Membership\ClubEntitlement;
 use App\Support\CourseFinalRewards;
 use App\Support\CourseStageQuiz;
@@ -114,11 +115,21 @@ class CourseStageQuizController extends Controller
         $course = Course::resolveBySlugOrFail($slug);
         abort_unless($course->is_active, 404);
 
-        $clubCovers = app(ClubEntitlement::class)->coversCourse($user, $course);
-        abort_unless(
-            $clubCovers || $course->groups()->whereIn('groups.id', $user->groups->pluck('id'))->exists(),
-            404,
-        );
+        $club = app(ClubEntitlement::class);
+        $clubCovers = $club->coversCourse($user, $course);
+        $inCourseGroup = $course->groups()->whereIn('groups.id', $user->groups->pluck('id'))->exists();
+        abort_unless($clubCovers || $inCourseGroup, 404);
+
+        // Видимость полки не открывает чужой этап. Клубный ключ block_N
+        // пускает квиз только этого блока; финал и соседний блок остаются
+        // за обычным платным доступом. Участник группы курса идёт прежним путём.
+        if ($clubCovers && ! $inCourseGroup) {
+            $stage = new Lesson([
+                'block_number' => $block,
+                'is_preview' => false,
+            ]);
+            abort_unless($stage->isUnlockedBy($club->extraTariffKeys($user, $course)), 404);
+        }
 
         /** @var CourseQuiz|null $quiz */
         $quiz = $course->quizzes()

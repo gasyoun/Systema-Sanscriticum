@@ -159,6 +159,9 @@ immediately with no data migration and no stale `payments` row to clean up.
   *unlocking*. A `block_1` scope therefore reads as "member sees the course, block 1
   plays, the rest sits behind the normal paid gate". Collapsing the two would
   either 404 the member out of the block they paid for, or open the whole course.
+  A club member who is not in a course group may open a stage quiz only when that
+  same key unlocks the quiz block. A `block_1` shelf key does not open another
+  block's quiz or the final quiz.
 - Membership grants **no homework review**: `HomeworkController` is untouched on
   purpose, and that omission is the enforcement of "no curator time".
 - Shelf composition (`club_included` + `club_access_key`) is set by
