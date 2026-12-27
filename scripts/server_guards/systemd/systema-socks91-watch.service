@@ -6,6 +6,12 @@
 Description=External witness of vps91 SOCKS channel heartbeat (H8564, #4429)
 Documentation=https://github.com/gasyoun/Systema-Sanscriticum/issues/4429
 After=network-online.target
+# ZR55 (25-12-2026): смерть юнита тоже должна кричать. Собственный пейджер
+# скрипта покрывает только тишину метки, которую скрипт успел прочитать
+# (exit 2); несостоявшийся запуск (нет скрипта, таймаут, operational exit 1)
+# до крика не доходит — 75 тихих отказов за NL-аварию 25-12.
+# %N (имя без суффикса): %n давал двойной .service.service в имени инстанса.
+OnFailure=systema-onfail-page@%N.service
 
 [Service]
 Type=oneshot

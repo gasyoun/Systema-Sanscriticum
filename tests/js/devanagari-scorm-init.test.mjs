@@ -8,6 +8,7 @@ const script = readFileSync(new URL('../../public/interactive/devanagari-de7107/
 function fixture({ initialize = 'true', status = 'not attempted', throwRead = false, hasApi = true } = {}) {
     const calls = { initialize: [], read: [], write: [] };
     const events = {};
+    const documentEvents = {};
     const api = {
         LMSInitialize(value) {
             calls.initialize.push(value);
@@ -29,8 +30,11 @@ function fixture({ initialize = 'true', status = 'not attempted', throwRead = fa
     };
     window.parent = window;
     if (hasApi) window.API = api;
-    const sandbox = { window };
+    const document = { addEventListener(type, handler) { documentEvents[type] = handler; } };
+    const sandbox = { window, document };
     runInNewContext(script, sandbox);
+    assert.equal(typeof documentEvents.DOMContentLoaded, 'function');
+    documentEvents.DOMContentLoaded();
     assert.equal(typeof events.load, 'function');
     events.load();
     return { calls, scorm: sandbox.SCORM };
@@ -73,7 +77,7 @@ test('SCORM refuses failed initialization and still works autonomously without a
     for (const options of [{ initialize: 'false' }, { initialize: false }, { hasApi: false }]) {
         const { calls, scorm } = fixture(options);
         assert.equal(scorm.available(), false);
-        assert.deepEqual(calls.initialize, options.hasApi === false ? [] : ['']);
+        assert.deepEqual(calls.initialize, options.hasApi === false ? [] : ['', '']);
         assert.deepEqual(calls.read, []);
         assert.deepEqual(calls.write, []);
     }

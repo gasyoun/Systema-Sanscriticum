@@ -8,6 +8,7 @@ use App\Models\Certificate;
 use App\Models\CertificateMilestone;
 use App\Models\Course;
 use App\Models\Group;
+use App\Models\User;
 use App\Services\CertificateIssuedNotifier;
 use App\Services\MilestoneCertificateIssuer;
 use App\Services\MilestoneIssueTarget;
@@ -52,6 +53,33 @@ class ListCertificates extends ListRecords
         return $query->orderBy('title')->pluck('title', 'id')->all();
     }
 
+    /**
+     * Группы для массовой выдачи и архива. Преподаватель видит только группы
+     * своих курсов; админ — все группы, как раньше.
+     *
+     * @return array<int, string>
+     */
+    protected static function groupOptions(): array
+    {
+        $user = auth()->user();
+        $query = Group::query()->orderBy('name');
+        if ($user?->isTeacher()) {
+            $query->whereHas('courses', fn (Builder $course) => $course->forTeacher($user->teacher_id ?: 0));
+        }
+
+        return $query->pluck('name', 'id')->all();
+    }
+
+    private static function teacherGroupBelongsToCourse(User $user, mixed $groupId, mixed $courseId): bool
+    {
+        return Group::query()
+            ->whereKey($groupId)
+            ->whereHas('courses', fn (Builder $course) => $course
+                ->whereKey($courseId)
+                ->forTeacher($user->teacher_id ?: 0))
+            ->exists();
+    }
+
     protected function getHeaderActions(): array
     {
         return [
@@ -85,7 +113,7 @@ class ListCertificates extends ListRecords
 
                     Select::make('group_id')
                         ->label('Выберите группу студентов')
-                        ->options(Group::pluck('name', 'id'))
+                        ->options(fn (): array => static::groupOptions())
                         ->required()
                         ->searchable()
                         ->preload()
@@ -106,6 +134,12 @@ class ListCertificates extends ListRecords
                             ->exists();
                         if (! $owns) {
                             Notification::make()->title('Этот курс не закреплён за вами')->danger()->send();
+
+                            return;
+                        }
+
+                        if (! static::teacherGroupBelongsToCourse($user, $groupId, $courseId)) {
+                            Notification::make()->title('Эта группа не относится к выбранному курсу')->danger()->send();
 
                             return;
                         }
@@ -220,6 +254,12 @@ class ListCertificates extends ListRecords
                     // Явно выбранная группа — выдаём только по её готовым итерациям
                     // (manual-веха порогов не имеет: одна цель на группу).
                     if (! empty($data['group_id'])) {
+                        if ($user?->isTeacher() && ! static::teacherGroupBelongsToCourse($user, $data['group_id'], $data['course_id'])) {
+                            Notification::make()->title('Эта группа не относится к выбранному курсу')->danger()->send();
+
+                            return;
+                        }
+
                         $group = Group::find($data['group_id']);
                         $issued = collect();
                         if ($group) {
@@ -259,7 +299,7 @@ class ListCertificates extends ListRecords
                 ->form([
                     Select::make('group_id')
                         ->label('Выберите группу')
-                        ->options(Group::pluck('name', 'id'))
+                        ->options(fn (): array => static::groupOptions())
                         ->required()
                         ->searchable(),
                 ])
@@ -269,6 +309,17 @@ class ListCertificates extends ListRecords
                     // фильтруется по его курсам (course.teacher_id) внутри джобы,
                     // иначе в ZIP попали бы сертификаты чужих курсов тех же студентов.
                     $user = auth()->user();
+                    if ($user?->isTeacher()) {
+                        $ownGroup = Group::query()
+                            ->whereKey($data['group_id'])
+                            ->whereHas('courses', fn (Builder $course) => $course->forTeacher($user->teacher_id ?: 0))
+                            ->exists();
+                        if (! $ownGroup) {
+                            Notification::make()->title('Эта группа не относится к вашим курсам')->danger()->send();
+
+                            return;
+                        }
+                    }
                     $teacherId = $user?->isTeacher() ? ($user->teacher_id ?: 0) : null;
 
                     GenerateCertificatesArchive::dispatch(

@@ -83,6 +83,9 @@ final class LessonTranscriptPageScopeTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.lesson.transcript', $lesson))
             ->assertNotFound();
+        $this->actingAs($student)
+            ->get('/c/'.$course->slug.'/u/'.$lesson->id.'/transcript')
+            ->assertNotFound();
 
         $lesson->forceFill(['transcript_file' => 'transcripts/own.json'])->save();
         $own = $this->actingAs($admin)->get(route('admin.lesson.transcript', $lesson));

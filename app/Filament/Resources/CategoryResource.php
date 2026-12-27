@@ -41,8 +41,16 @@ class CategoryResource extends Resource
                         ->label('Название')
                         ->required()
                         ->live(onBlur: true)
-                        ->afterStateUpdated(fn (string $operation, $state, Forms\Set $set) => $operation === 'create' ? $set('slug', Str::slug($state)) : null
-                        ),
+                        ->afterStateUpdated(function (string $operation, ?string $state, ?string $old, Forms\Get $get, Forms\Set $set): void {
+                            // Автогенерация только при создании и пока URL не выбран вручную.
+                            if ($operation !== 'create') {
+                                return;
+                            }
+
+                            if (blank($get('slug')) || $get('slug') === Str::slug((string) $old)) {
+                                $set('slug', Str::slug((string) $state));
+                            }
+                        }),
                     Forms\Components\TextInput::make('slug')
                         ->label('URL-адрес')
                         ->required()

@@ -170,7 +170,7 @@ final class HindiProgrammePlaylist
         $course = $lesson->relationLoaded('course')
             ? $lesson->course
             : Course::query()->find($lesson->course_id);
-        if (! $course instanceof Course) {
+        if (! $course instanceof Course || ! $course->is_active) {
             return false;
         }
         if (! $this->orderedShells()->contains(

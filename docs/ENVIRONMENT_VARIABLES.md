@@ -23,7 +23,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `APP_DEBUG` | optional | `false` | config/app.php:56 |
 | `APP_ENV` | optional | `'production'` | config/app.php:43<br>config/server_guards.php:35 |
 | `APP_KEY` | required | `—` | config/app.php:136 |
-| `APP_NAME` | optional | `'Laravel'` | config/app.php:30<br>config/backup.php:21<br>config/backup.php:175<br>config/cache.php:109<br>config/database.php:133<br>config/horizon.php:72<br>config/session.php:131 |
+| `APP_NAME` | optional | `'Laravel'` | config/app.php:30<br>config/backup.php:21<br>config/backup.php:182<br>config/cache.php:109<br>config/database.php:133<br>config/horizon.php:72<br>config/session.php:131 |
 | `APP_URL` | optional | `'http://localhost'` | config/app.php:69<br>config/filesystems.php:42<br>config/money_sli.php:27 |
 | `ASSET_URL` | required | `—` | config/app.php:71 |
 | `ATTENDANCE_CHRONIC_THRESHOLD` | optional | `3` | config/attendance.php:16 |
@@ -49,11 +49,12 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `B2B_GROUP_PENDING_ACCESS` | optional | `false` | config/features.php:1749 |
 | `B2B_GROUP_SELF_PAY` | optional | `false` | config/features.php:1742 |
 | `B2B_PAYER_REMINDERS` | optional | `false` | config/features.php:1735 |
-| `BACKUP_ARCHIVE_PASSWORD` | secret | `—` | config/backup.php:125 |
-| `BACKUP_CLEANUP_MB` | optional | `1000` | config/backup.php:207 |
+| `BACKUP_ARCHIVE_PASSWORD` | secret | `—` | config/backup.php:132 |
+| `BACKUP_CLEANUP_MB` | optional | `1000` | config/backup.php:214 |
+| `BACKUP_FRESH_LIST_OFFSITE` | optional | `true` | config/backup.php:128 |
 | `BACKUP_KEEP_PARTS_DAYS` | optional | `16` | config/backup.php:105 |
-| `BACKUP_MAX_AGE_DAYS` | optional | `8` | config/backup.php:189 |
-| `BACKUP_MAX_STORAGE_MB` | optional | `15000` | config/backup.php:190 |
+| `BACKUP_MAX_AGE_DAYS` | optional | `8` | config/backup.php:196 |
+| `BACKUP_MAX_STORAGE_MB` | optional | `15000` | config/backup.php:197 |
 | `BACKUP_RESUME_BUDGET_SECONDS` | optional | `900` | config/backup.php:121 |
 | `BACKUP_SPLIT_PART_MB` | optional | `20` | config/backup.php:103 |
 | `BACKUP_VERIFY_PARTS` | optional | `true` | config/backup.php:109 |
@@ -99,20 +100,23 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `CABINET_HYBRID` | optional | `false` | config/features.php:1188 |
 | `CABINET_OFFER_ATTRIBUTION` | optional | `false` | config/features.php:2430 |
 | `CABINET_OFFER_ATTRIBUTION_WINDOW_DAYS` | optional | `7` | config/features.php:2436 |
-| `CABINET_PROBE_CHECK_DEPLOY_DRIFT` | optional | `true` | config/cabinet_probe.php:174 |
+| `CABINET_PROBE_CHECK_DEPLOY_DRIFT` | optional | `true` | config/cabinet_probe.php:189 |
 | `CABINET_PROBE_CHECK_GUARDS` | optional | `true` | config/cabinet_probe.php:82 |
 | `CABINET_PROBE_CHECK_HOMEWORK_UPLOAD` | optional | `true` | config/cabinet_probe.php:120 |
+| `CABINET_PROBE_CHECK_LESSON_RENDERED` | optional | `true` | config/cabinet_probe.php:186 |
 | `CABINET_PROBE_CHECK_OLLAMA_TUNNEL` | optional | `true` | config/cabinet_probe.php:144 |
 | `CABINET_PROBE_CHECK_PAYMENT_TLS` | optional | `true` | config/cabinet_probe.php:93 |
 | `CABINET_PROBE_CHECK_SCHEDULE_LINKS` | optional | `true` | config/cabinet_probe.php:132 |
 | `CABINET_PROBE_CRON` | optional | `'*/15 * * * *'` | config/cabinet_probe.php:67 |
-| `CABINET_PROBE_DEPLOY_DRIFT_BEHIND_MAX_AGE` | optional | `60` | config/cabinet_probe.php:176 |
-| `CABINET_PROBE_DEPLOY_DRIFT_FETCH_MAX_AGE` | optional | `90` | config/cabinet_probe.php:175 |
+| `CABINET_PROBE_DEPLOY_DRIFT_BEHIND_MAX_AGE` | optional | `60` | config/cabinet_probe.php:191 |
+| `CABINET_PROBE_DEPLOY_DRIFT_FETCH_MAX_AGE` | optional | `90` | config/cabinet_probe.php:190 |
 | `CABINET_PROBE_HISTORY_KEEP` | optional | `500` | config/cabinet_probe.php:72 |
 | `CABINET_PROBE_HOMEWORK_COURSE` | optional | `''` | config/cabinet_probe.php:171 |
 | `CABINET_PROBE_HOMEWORK_LESSON_ID` | optional | `0` | config/cabinet_probe.php:172 |
-| `CABINET_PROBE_KANVA_COURSE_ID` | optional | `0` | config/cabinet_probe.php:239 |
+| `CABINET_PROBE_KANVA_COURSE_ID` | optional | `0` | config/cabinet_probe.php:254 |
 | `CABINET_PROBE_LANE_HEARTBEAT_HOURS` | optional | `6` | config/cabinet_probe.php:61 |
+| `CABINET_PROBE_LANE_PING_URL` | optional | `''` | config/cabinet_probe.php:274 |
+| `CABINET_PROBE_LESSON_ID` | optional | `0` | config/cabinet_probe.php:187 |
 | `CABINET_PROBE_PAYMENT_URL` | optional | `'https://enter.tochka.com/uapi/acquiring/v1.0/payments_with_receipt',` | config/cabinet_probe.php:94 |
 | `CABINET_PROBE_PING_URL` | optional | `''` | config/cabinet_probe.php:20 |
 | `CABINET_PROBE_SCHEDULE_LINKS_HORIZON_DAYS` | optional | `14` | config/cabinet_probe.php:147 |
@@ -506,7 +510,7 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `MAIL_BOUNCE_SCAN_ENABLED` | feature-flag | `false` | config/mail.php:149 |
 | `MAIL_EHLO_DOMAIN` | required | `—` | config/mail.php:46 |
 | `MAIL_ENCRYPTION` | optional | `'tls'` | config/mail.php:42 |
-| `MAIL_FROM_ADDRESS` | optional | `'robot@tvoy-sayt.ru'` | config/backup.php:154<br>config/mail.php:111 |
+| `MAIL_FROM_ADDRESS` | optional | `'robot@tvoy-sayt.ru'` | config/backup.php:161<br>config/mail.php:111 |
 | `MAIL_FROM_NAME` | optional | `'Общество ревнителей санскрита'` | config/mail.php:112 |
 | `MAIL_HOST` | optional | `'smtp.mailgun.org'` | config/mail.php:40 |
 | `MAIL_LOG_CHANNEL` | required | `—` | config/mail.php:75 |
@@ -857,9 +861,9 @@ Classification is deterministic: feature switches first, then credentials/secret
 | `SOCIAL_TELEGRAM_URL` | required | `—` | config/social.php:12 |
 | `SOCIAL_VK_URL` | required | `—` | config/social.php:11 |
 | `SOCIAL_WEBSITE_URL` | required | `—` | config/social.php:14 |
-| `SOFT_ALERT_WEBHOOK_SECRET` | secret | `''` | config/cabinet_probe.php:257 |
-| `SOFT_ALERT_WEBHOOK_TIMEOUT` | optional | `8` | config/cabinet_probe.php:258 |
-| `SOFT_ALERT_WEBHOOK_URL` | optional | `''` | config/cabinet_probe.php:256 |
+| `SOFT_ALERT_WEBHOOK_SECRET` | secret | `''` | config/cabinet_probe.php:272 |
+| `SOFT_ALERT_WEBHOOK_TIMEOUT` | optional | `8` | config/cabinet_probe.php:273 |
+| `SOFT_ALERT_WEBHOOK_URL` | optional | `''` | config/cabinet_probe.php:271 |
 | `SQS_PREFIX` | optional | `'https://sqs.us-east-1.amazonaws.com/your-account-id'` | config/queue.php:58 |
 | `SQS_QUEUE` | optional | `'default'` | config/queue.php:59 |
 | `SQS_SUFFIX` | required | `—` | config/queue.php:60 |

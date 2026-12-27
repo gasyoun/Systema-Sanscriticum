@@ -182,6 +182,7 @@ final class EvidenceClassifier
             'unmatched' => [[X::UNKNOWN_PURPOSE, 'webhook_unmatched_order']],
             'rejected_amount_mismatch' => [[X::CURRENCY_AMOUNT_MISMATCH, 'webhook_amount_mismatch']],
             'rejected_resurrection' => [[X::UNKNOWN_PURPOSE, 'webhook_paid_for_cancelled_order']],
+            'rejected_paid_reversal' => [[X::UNKNOWN_PURPOSE, 'webhook_failure_for_paid_order']],
             'rejected_charge' => [[X::UNKNOWN_PURPOSE, 'webhook_rejected_charge']],
             // Банк подтвердил деньги, но предохранитель H4930 не выдал доступ — ждёт человека.
             'breaker_refused' => [[X::IMPOSSIBLE_ACCESS, 'webhook_breaker_refused']],

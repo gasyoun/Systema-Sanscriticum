@@ -30,6 +30,7 @@ class ListTranscriptQueue extends Command
 
     public function handle(): int
     {
+        $limit = $this->option('limit');
         $lessons = Lesson::query()
             ->whereRaw("COALESCE(transcript_file, '') = ''")
             ->where(function ($q) {
@@ -42,7 +43,7 @@ class ListTranscriptQueue extends Command
             ->orderBy('course_id')
             ->orderBy('lesson_date')
             ->orderBy('id')
-            ->when($this->option('limit'), fn ($q, $limit) => $q->limit((int) $limit))
+            ->when($limit !== null, fn ($q) => $q->limit(max(0, (int) $limit)))
             ->get();
 
         $rows = $lessons->map(fn (Lesson $lesson): array => [

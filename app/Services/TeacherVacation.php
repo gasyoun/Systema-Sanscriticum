@@ -41,15 +41,28 @@ final class TeacherVacation
      */
     public static function resumeDate(Group $group, CarbonInterface $date): ?CarbonInterface
     {
-        foreach (self::teachersOf($group) as $teacher) {
-            if ($teacher->isOnVacationOn($date)) {
-                return $teacher->on_vacation_until !== null
-                    ? Carbon::parse($teacher->on_vacation_until->toDateString())
-                    : null;
+        $through = null;
+        $firstUncovered = Carbon::parse($date->toDateString());
+        $teachers = self::teachersOf($group)->sortBy(fn (Teacher $teacher): string => $teacher->on_vacation_from?->toDateString() ?? '');
+
+        // Границы включительные. Продлеваем общий отпуск только пока между
+        // окнами нет свободного дня; бессрочное покрытие не обещает дату выхода.
+        foreach ($teachers as $teacher) {
+            if ($teacher->on_vacation_from?->gt($firstUncovered)) {
+                break;
             }
+            if (! $teacher->isOnVacationOn($firstUncovered)) {
+                continue;
+            }
+            if ($teacher->on_vacation_until === null) {
+                return null;
+            }
+
+            $through = $teacher->on_vacation_until->copy();
+            $firstUncovered = $through->copy()->addDay();
         }
 
-        return null;
+        return $through;
     }
 
     /**

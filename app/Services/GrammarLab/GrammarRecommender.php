@@ -139,7 +139,10 @@ final class GrammarRecommender
         $due = SrsReviewState::query()
             ->where('user_id', $user->id)
             ->where('due', '<=', now())
-            ->whereIn('card_id', SrsCard::query()->where('deck_id', $deck->id)->select('id'))
+            ->whereIn('card_id', SrsCard::query()
+                ->where('deck_id', $deck->id)
+                ->whereIn('fields->topic_id', $topics->keys())
+                ->select('id'))
             ->orderBy('due')
             ->orderBy('id')
             ->first();

@@ -68,7 +68,7 @@
                                     <input type="checkbox" name="pd_consent" value="1" required x-model="agreedForm" class="w-5 h-5 rounded border-gray-300 text-brand focus:ring-brand cursor-pointer transition-colors">
                                 </div>
                                 <div class="text-xs sm:text-sm text-gray-600 leading-relaxed select-none group-hover:text-gray-900 transition">
-                                    {{ $data['pd_text'] ?? 'Чтобы попасть в лист ожидания, я даю' }} <span @click.prevent.stop="viewDocument('Согласие на обработку персональных данных', '/docs/soglasie-pd.pdf')" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer">согласие</span> на обработку моих персональных данных в соответствии с <span @click.prevent.stop="viewDocument('Политика конфиденциальности', '/docs/privacy.pdf')" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer">политикой конфиденциальности</span>
+                                    {{ $data['pd_text'] ?? 'Чтобы попасть в лист ожидания, я даю' }} <a href="/docs/soglasie-pd.pdf" target="_blank" rel="noopener" @click.prevent.stop="viewDocument('Согласие на обработку персональных данных', $el.getAttribute('href'))" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">согласие</a> на обработку моих персональных данных в соответствии с <a href="/docs/privacy.pdf" target="_blank" rel="noopener" @click.prevent.stop="viewDocument('Политика конфиденциальности', $el.getAttribute('href'))" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">политикой конфиденциальности</a>
                                 </div>
                             </label>
 
@@ -81,7 +81,7 @@
                                            class="w-5 h-5 rounded border-gray-300 text-brand focus:ring-brand cursor-pointer transition-colors">
                                 </div>
                                 <div class="text-xs sm:text-sm text-gray-600 leading-relaxed select-none group-hover:text-gray-900 transition">
-                                    {{ $data['promo_text'] ?? 'Хочу получать анонсы школы — примерно раз в месяц: старты потоков, расписание, набор групп' }} (<span @click.prevent.stop="viewDocument('Рассылка', '/docs/soglasie-promo.pdf')" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer">согласие на рассылку</span>)
+                                    {{ $data['promo_text'] ?? 'Хочу получать анонсы школы — примерно раз в месяц: старты потоков, расписание, набор групп' }} (<a href="/docs/soglasie-promo.pdf" target="_blank" rel="noopener" @click.prevent.stop="viewDocument('Рассылка', $el.getAttribute('href'))" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">согласие на рассылку</a>)
                                 </div>
                             </label>
                         </div>
@@ -198,7 +198,7 @@
                                     <input type="checkbox" name="pd_consent" value="1" required x-model="agreedForm" class="w-5 h-5 rounded border-gray-300 text-brand focus:ring-brand cursor-pointer transition-colors">
                                 </div>
                                 <div class="text-xs sm:text-sm text-gray-600 leading-relaxed select-none group-hover:text-gray-900 transition">
-                                    {{ $data['pd_text'] ?? 'Чтобы попасть в лист ожидания, я даю' }} <span @click.prevent.stop="viewDocument('Согласие на обработку персональных данных', '/docs/soglasie-pd.pdf')" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer">согласие</span> на обработку моих персональных данных в соответствии с <span @click.prevent.stop="viewDocument('Политика конфиденциальности', '/docs/privacy.pdf')" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer">политикой конфиденциальности</span>
+                                    {{ $data['pd_text'] ?? 'Чтобы попасть в лист ожидания, я даю' }} <a href="/docs/soglasie-pd.pdf" target="_blank" rel="noopener" @click.prevent.stop="viewDocument('Согласие на обработку персональных данных', $el.getAttribute('href'))" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">согласие</a> на обработку моих персональных данных в соответствии с <a href="/docs/privacy.pdf" target="_blank" rel="noopener" @click.prevent.stop="viewDocument('Политика конфиденциальности', $el.getAttribute('href'))" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">политикой конфиденциальности</a>
                                 </div>
                             </label>
 
@@ -211,7 +211,7 @@
                                            class="w-5 h-5 rounded border-gray-300 text-brand focus:ring-brand cursor-pointer transition-colors">
                                 </div>
                                 <div class="text-xs sm:text-sm text-gray-600 leading-relaxed select-none group-hover:text-gray-900 transition">
-                                    {{ $data['promo_text'] ?? 'Хочу получать анонсы школы — примерно раз в месяц: старты потоков, расписание, набор групп' }} (<span @click.prevent.stop="viewDocument('Рассылка', '/docs/soglasie-promo.pdf')" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer">согласие на рассылку</span>)
+                                    {{ $data['promo_text'] ?? 'Хочу получать анонсы школы — примерно раз в месяц: старты потоков, расписание, набор групп' }} (<a href="/docs/soglasie-promo.pdf" target="_blank" rel="noopener" @click.prevent.stop="viewDocument('Рассылка', $el.getAttribute('href'))" class="text-brand hover:text-brand-hover hover:underline font-semibold cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">согласие на рассылку</a>)
                                 </div>
                             </label>
                         </div>

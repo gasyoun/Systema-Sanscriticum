@@ -80,7 +80,11 @@
         <h1 class="text-4xl md:text-5xl font-extrabold mb-6">Заявка уже зарегистрирована</h1>
 
         <p class="text-xl text-gray-300 mb-12 leading-relaxed">
-            С адреса <span class="text-white font-semibold">{{ session('duplicate_email') }}</span> заявка на этот курс уже принята.<br>
+            @if (filled(session('duplicate_email')))
+                С адреса <span class="text-white font-semibold">{{ session('duplicate_email') }}</span> заявка на этот курс уже принята.<br>
+            @else
+                Заявка с этими контактами на этот курс уже принята.<br>
+            @endif
             Повторно отправлять ничего не нужно — всё приходит автоматически.
         </p>
 

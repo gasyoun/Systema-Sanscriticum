@@ -94,8 +94,9 @@ final class SupportHintSendButton
         // Резолвер по-прежнему МЕТИТ draft_only в facts/send_policy — маркер
         // остаётся в аудите, решает человек нажатием.
 
-        $maxAgeDays = max(1, (int) config('support.hint_send_button_max_age_days', 7));
-        if ($suggestion->created_at !== null && $suggestion->created_at->lt(now()->subDays($maxAgeDays))) {
+        if ($suggestion->isTooOldToSend()) {
+            $maxAgeDays = SupportAnswerSuggestion::maxSendAgeDays();
+
             // Пролистали старый чат и нажали — отвечать студенту нечего.
             $suggestion->forceFill(['status' => SupportAnswerSuggestion::STATUS_EXPIRED])->save();
 

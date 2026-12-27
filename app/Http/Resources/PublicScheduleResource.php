@@ -123,8 +123,8 @@ class PublicScheduleResource extends JsonResource
      */
     private function groupVacationResume(Group $group): ?string
     {
-        if ($group->vacation_resume_date !== null) {
-            return $group->vacation_resume_date->toDateString();
+        if ((bool) $group->is_on_vacation) {
+            return $group->vacation_resume_date?->toDateString();
         }
 
         if ($this->start === null) {

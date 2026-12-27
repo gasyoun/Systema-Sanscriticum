@@ -6,11 +6,18 @@ namespace App\Filament\Pages\LeadCost;
 
 use App\Models\DirectAdSpend;
 use App\Support\LeadCostReport;
+use App\Support\RoleGate;
+use App\Support\Roles;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Carbon;
 
 class LeadCostChartWidget extends ChartWidget
 {
+    public static function canView(): bool
+    {
+        return RoleGate::any(Roles::ADMIN, Roles::MANAGER);
+    }
+
     protected static ?string $maxHeight = '260px';
 
     protected int|string|array $columnSpan = 'full';

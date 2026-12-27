@@ -33,15 +33,11 @@
                 }
             }
 
-            $seatsTaken = $data['seats_taken'] ?? null;
-            $seatsTotal = $data['seats_total'] ?? null;
-            $showSeats = is_numeric($seatsTaken) && is_numeric($seatsTotal)
-                && (int) $seatsTotal > 0
-                && (int) $seatsTaken >= 0
-                && (int) $seatsTaken <= (int) $seatsTotal;
+            $seatsTaken = \App\Support\ConfirmedSeatCounts::parse($data['seats_taken'] ?? null);
+            $seatsTotal = \App\Support\ConfirmedSeatCounts::parse($data['seats_total'] ?? null);
+            $showSeats = $seatsTaken !== null && $seatsTotal !== null
+                && $seatsTotal > 0 && $seatsTaken <= $seatsTotal;
             if ($showSeats) {
-                $seatsTaken = (int) $seatsTaken;
-                $seatsTotal = (int) $seatsTotal;
                 $seatsPercent = ($seatsTaken / $seatsTotal) * 100;
             }
         @endphp

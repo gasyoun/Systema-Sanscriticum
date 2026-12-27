@@ -123,7 +123,7 @@
                                             <span class="text-xs {{ $priceMuted }}">
                                                 от
                                                 <span class="text-sm font-extrabold {{ $cardText }}">
-                                                    {{ number_format((float) $minPrice, 0, '.', ' ') }} ₽
+                                                    {{ rtrim(rtrim(number_format((float) $minPrice, 2, ',', ' '), '0'), ',') }} ₽
                                                 </span>
                                             </span>
                                         @else

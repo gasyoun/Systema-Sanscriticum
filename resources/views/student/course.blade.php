@@ -89,6 +89,8 @@
     </div>
 @endif
 
+@endif
+
 {{-- Библиотека курса — реестр ссылок на литературу (файлы лежат не у нас).
      За флагом features.course_library: выключен — ссылки нет, маршрут 404. --}}
 @if(config('features.course_library', false))
@@ -99,8 +101,6 @@
             <span>Библиотека курса</span>
         </a>
     </div>
-@endif
-
 @endif
 
             </div>

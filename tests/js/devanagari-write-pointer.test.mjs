@@ -106,3 +106,24 @@ test('existing handwriting glyph, ghost and clear controls still redraw the grid
     button('Очистить').onclick();
     assert.equal(canvas.clearCount,clears+2);
 });
+
+test('redrawing during an active stroke releases pointer capture and ignores the old move', () => {
+    for (const action of ['ख', 'Образец: вкл', 'Очистить']) {
+        const { canvas, button } = fixture().mount('क');
+        canvas.dispatch('pointerdown', { pointerId: 1 });
+        canvas.dispatch('pointermove', { pointerId: 1, clientX: 40, clientY: 50 });
+        assert.equal(canvas.strokes.length, 1);
+        assert.equal(canvas.capture, 1);
+
+        button(action).onclick();
+        assert.equal(canvas.capture, null, action);
+        assert.equal(canvas.dispatch('pointermove', { pointerId: 1, clientX: 50, clientY: 60 }), false);
+        assert.equal(canvas.strokes.length, 1);
+
+        assert.equal(canvas.dispatch('pointerdown', { pointerId: 2 }), true);
+        canvas.dispatch('pointermove', { pointerId: 2, clientX: 30, clientY: 40 });
+        assert.equal(canvas.strokes.length, 2);
+        canvas.dispatch('pointerup', { pointerId: 2 });
+        assert.equal(canvas.capture, null);
+    }
+});

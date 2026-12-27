@@ -10,7 +10,11 @@ function hindiKostinaDictDrills() {
         checkUrl: @js(route('student.programme.hindi.vocab.check', $module)),
         csrf: @js(csrf_token()),
         results: {},
+        latestRequests: {},
         async submitItem(itemId, answer) {
+            const requestId = (this.latestRequests[itemId] || 0) + 1;
+            this.latestRequests[itemId] = requestId;
+            delete this.results[itemId];
             const body = new FormData();
             body.append('_token', this.csrf);
             body.append('item_id', itemId);
@@ -20,6 +24,8 @@ function hindiKostinaDictDrills() {
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': this.csrf },
                 body,
             }).then(res => res.ok ? res.json() : null).catch(() => null);
+            // A slower response must not replace feedback for a newer attempt on this item.
+            if (this.latestRequests[itemId] !== requestId) return;
             if (typeof data?.ok !== 'boolean') {
                 this.results[itemId] = { status: 'err', message: 'Не удалось проверить. Попробуйте еще раз.' };
                 return;

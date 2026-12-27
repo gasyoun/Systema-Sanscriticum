@@ -42,7 +42,7 @@ final class LessonCopier
     public const KEEP = 'keep';
 
     private const CONTENT = [
-        'attachments', 'flash_cards', 'homework_prompt', 'homework_attachments',
+        'content_html', 'attachments', 'flash_cards', 'homework_prompt', 'homework_attachments',
         'material_tag', 'material_tag_source',
     ];
 
@@ -116,7 +116,11 @@ final class LessonCopier
             return $sources->map(function (Lesson $source) use ($target, $groupId, $recordingKind, $blockNumber, $fields, &$sortOrder): Lesson {
                 $copy = new Lesson;
                 foreach ($fields as $field) {
-                    $copy->setAttribute($field, $source->getAttribute($field));
+                    $value = $source->getAttribute($field);
+                    if ($field === 'content_html' && $value === null) {
+                        continue; // The HTML mutator would turn a missing body into an empty string.
+                    }
+                    $copy->setAttribute($field, $value);
                 }
 
                 $copy->forceFill([

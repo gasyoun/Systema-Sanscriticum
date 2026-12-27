@@ -226,8 +226,13 @@
                 }
             @endphp
             <form action="{{ route('student.homework.store', [$course->slug, $lesson->id]) }}" method="POST" enctype="multipart/form-data"
+                x-on:submit="guardSubmit($event)"
                 x-data="{
                     files: [],
+                    rowKeys: new WeakMap(),
+                    nextRowKey: 0,
+                    pendingPicks: [],
+                    picking: false,
                     limit: {{ $hwMaxFiles }},
                     maxFileBytes: {{ (int) config('homework.max_file_kb', 30720) }} * 1024,
                     totalMaxBytes: {{ (int) config('homework.total_max_kb', 92160) }} * 1024,
@@ -238,8 +243,48 @@
                     // Браузер заменяет FileList целиком при каждом выборе, поэтому копим сами
                     // и переписываем input.files через DataTransfer — иначе на сервер уходит
                     // только последняя пачка (фото пропадают, когда следом выбирают аудио).
-                    add(input) {
-                        const incoming = Array.from(input.files);
+                    metadataKey(file) {
+                        return JSON.stringify([file.name, file.size, file.lastModified, file.type]);
+                    },
+                    fileKey(file) {
+                        return this.rowKeys.get(file);
+                    },
+                    async sameContents(first, second) {
+                        if (first === second) return true;
+                        try {
+                            const chunkSize = 256 * 1024;
+                            for (let offset = 0; offset < first.size; offset += chunkSize) {
+                                const end = offset + chunkSize;
+                                const [left, right] = await Promise.all([
+                                    first.slice(offset, end).arrayBuffer(),
+                                    second.slice(offset, end).arrayBuffer(),
+                                ]);
+                                const a = new Uint8Array(left);
+                                const b = new Uint8Array(right);
+                                if (a.length !== b.length || a.some((byte, i) => byte !== b[i])) return false;
+                            }
+                            return true;
+                        } catch {
+                            // Если сравнение невозможно, не выбрасываем выбранный файл.
+                            return false;
+                        }
+                    },
+                    async add(input) {
+                        this.pendingPicks.push(Array.from(input.files));
+                        if (this.picking) return;
+                        this.picking = true;
+                        try {
+                            while (this.pendingPicks.length) {
+                                await this.applyPick(this.pendingPicks.shift(), input);
+                            }
+                        } finally {
+                            this.picking = false;
+                        }
+                    },
+                    guardSubmit(event) {
+                        if (this.picking) event.preventDefault();
+                    },
+                    async applyPick(incoming, input) {
                         // H4294: тяжелый файл (длинное видео с телефона) не должен
                         // стартовать в загрузку — nginx убьет тело голой 413, телефон
                         // сольет трафик впустую, а ни серверная валидация, ни
@@ -247,9 +292,33 @@
                         // Режем до отправки: каждый файл против max_file_kb, сумма
                         // против total_max_kb (те же числа, что у серверной валидации).
                         const heavy = incoming.filter(f => f.size > this.maxFileBytes);
-                        const merged = [...this.files, ...incoming.filter(f => f.size <= this.maxFileBytes)]
-                            .filter((f, i, all) => all.findIndex(g => g.name === f.name && g.size === f.size) === i);
-                        this.overflow = merged.length > this.limit;
+                        const merged = [...this.files];
+                        const byMetadata = new Map();
+                        const remember = file => {
+                            const key = this.metadataKey(file);
+                            if (!byMetadata.has(key)) byMetadata.set(key, []);
+                            byMetadata.get(key).push(file);
+                        };
+                        merged.forEach(remember);
+                        this.overflow = false;
+                        for (const file of incoming) {
+                            if (file.size > this.maxFileBytes) continue;
+                            const matches = byMetadata.get(this.metadataKey(file)) || [];
+                            let duplicate = false;
+                            for (const candidate of matches) {
+                                if (await this.sameContents(candidate, file)) {
+                                    duplicate = true;
+                                    break;
+                                }
+                            }
+                            if (duplicate) continue;
+                            if (merged.length >= this.limit) {
+                                this.overflow = true;
+                                break;
+                            }
+                            merged.push(file);
+                            remember(file);
+                        }
                         this.oversize = [...heavy];
                         const kept = [];
                         let total = 0;
@@ -264,6 +333,7 @@
                         this.sync(kept, input);
                     },
                     remove(index, input) {
+                        if (this.picking) return;
                         this.overflow = false;
                         this.oversize = [];
                         this.sync(this.files.filter((f, i) => i !== index), input);
@@ -272,7 +342,11 @@
                         const dt = new DataTransfer();
                         list.forEach(f => dt.items.add(f));
                         input.files = dt.files;
-                        this.files = Array.from(dt.files);
+                        const files = Array.from(dt.files);
+                        files.forEach(file => {
+                            if (!this.rowKeys.has(file)) this.rowKeys.set(file, ++this.nextRowKey);
+                        });
+                        this.files = files;
                     },
                     oversizeHint() {
                         const mb = b => Math.round(b / 1048576);
@@ -319,6 +393,7 @@
                                accept="{{ $hwAccept }}"
                                x-on:change="add($event.target)">
                     </label>
+                    <p class="mt-2 text-xs text-gray-500" x-show="picking" x-cloak role="status">Проверяем выбранные файлы…</p>
                     <template x-if="overflow">
                         <p class="mt-2 text-xs text-amber-600"><i class="fas fa-triangle-exclamation mr-1"></i>Можно прикрепить не более {{ $hwMaxFiles }} файлов — лишние не добавлены.</p>
                     </template>
@@ -327,12 +402,12 @@
                     </template>
                     <template x-if="files.length">
                         <ul class="mt-2 space-y-1">
-                            <template x-for="(file, index) in files" :key="file.name + file.size">
+                            <template x-for="(file, index) in files" :key="fileKey(file)">
                                 <li class="text-xs text-gray-600 flex items-center gap-1.5">
                                     <i class="fas fa-file text-gray-400"></i>
                                     <span x-text="file.name"></span>
                                     <button type="button" class="ml-auto text-gray-400 hover:text-red-500 transition-colors"
-                                            x-on:click="remove(index, $refs.picker)"
+                                            x-on:click="remove(index, $refs.picker)" :disabled="picking"
                                             :aria-label="'Убрать ' + file.name"><i class="fas fa-xmark"></i></button>
                                 </li>
                             </template>
@@ -342,13 +417,13 @@
                 </div>
 
                 <div class="mt-5 flex flex-col sm:flex-row gap-3">
-                    <button type="submit" name="action" value="submit"
+                    <button type="submit" name="action" value="submit" :disabled="picking"
                             class="flex-1 bg-brand hover:bg-brand-hover text-white font-extrabold py-3.5 px-4 rounded-xl shadow-lg transition-all text-sm uppercase tracking-wider">
                         <i class="fas {{ $hwIsSubmitted || $hwIsRework ? 'fa-rotate' : 'fa-paper-plane' }} mr-2"></i>
                         {{ $hwIsSubmitted ? 'Обновить работу' : ($hwIsRework ? 'Отправить снова' : ($hwUnreviewed ? 'Сохранить работу' : 'Отправить на проверку')) }}
                     </button>
                     @unless($hwIsSubmitted)
-                        <button type="submit" name="action" value="draft"
+                        <button type="submit" name="action" value="draft" :disabled="picking"
                                 class="px-5 py-3.5 rounded-xl border border-gray-200 bg-white text-gray-600 font-bold text-sm hover:border-gray-300 transition-colors">
                             Сохранить черновик
                         </button>

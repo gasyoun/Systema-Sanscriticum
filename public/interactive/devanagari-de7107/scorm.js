@@ -10,6 +10,7 @@ var SCORM = (function () {
     return win && win.API ? win.API : null;
   }
   function init() {
+    if (initialized) return true;
     try {
       api = findAPI(window);
       if (!api && window.opener) api = findAPI(window.opener);
@@ -64,4 +65,10 @@ var SCORM = (function () {
     finish: finish
   };
 })();
-if (typeof window !== 'undefined') { window.addEventListener('load', function () { SCORM.init(); }); window.addEventListener('unload', function () { SCORM.finish(); }); }
+if (typeof window !== 'undefined') {
+  // Register before app.js's DOMContentLoaded listener reads the course state.
+  if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', function () { SCORM.init(); });
+  // Preserve the load-time attempt if the LMS adapter was not yet ready.
+  window.addEventListener('load', function () { SCORM.init(); });
+  window.addEventListener('unload', function () { SCORM.finish(); });
+}

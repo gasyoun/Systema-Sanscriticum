@@ -84,6 +84,46 @@ final class FreeIntroBannerCachedHostTest extends TestCase
         $this->assertSame('https://public.example.test'.route('shop.index', [], false), $banner->filter('[data-analytics="free-intro-banner-cta"]')->attr('href'));
     }
 
+    public function test_a_warm_banner_switches_to_the_next_session_then_hides_its_date(): void
+    {
+        Carbon::setTestNow('2026-08-10 18:29:30');
+        $first = $this->webinar();
+        $second = LandingPage::create([
+            'title' => 'Синтетический следующий вебинар',
+            'slug' => 'synthetic-next-intro-webinar',
+            'is_active' => true,
+            'webinar_date' => Carbon::parse('2026-08-10 18:31:00'),
+        ]);
+
+        $origin = 'https://public.example.test';
+        $firstPath = route('promo.show', $first->slug, false);
+        $secondPath = route('promo.show', $second->slug, false);
+        $this->assertSame(
+            'http://localhost'.$firstPath,
+            $this->banner('http://localhost')->filter('[data-analytics="free-intro-banner-cta"]')->attr('href'),
+        );
+
+        Carbon::setTestNow('2026-08-10 18:30:00');
+        $this->assertSame(
+            $origin.$firstPath,
+            $this->banner($origin)->filter('[data-analytics="free-intro-banner-cta"]')->attr('href'),
+        );
+
+        Carbon::setTestNow('2026-08-10 18:30:01');
+        $next = $this->banner($origin);
+        $this->assertSame($origin.$secondPath, $next->filter('[data-analytics="free-intro-banner-cta"]')->attr('href'));
+        $this->assertStringContainsString($second->title, $next->text());
+        $this->assertStringNotContainsString($first->title, $next->text());
+        $this->assertSame($second->slug, Cache::get(NextIntroSession::CACHE_KEY)['landing_slug']);
+
+        Carbon::setTestNow('2026-08-10 18:31:01');
+        $empty = $this->banner($origin);
+        $this->assertSame('empty', $empty->attr('data-intro-source'));
+        $this->assertSame('0', $empty->attr('data-intro-has-date'));
+        $this->assertSame($origin.route('shop.index', [], false), $empty->filter('[data-analytics="free-intro-banner-cta"]')->attr('href'));
+        $this->assertStringNotContainsString('Ближайшее', $empty->text());
+    }
+
     private function webinar(): LandingPage
     {
         return LandingPage::create([

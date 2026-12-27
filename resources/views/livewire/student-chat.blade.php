@@ -55,7 +55,7 @@
                           aria-label="Сообщение в чат поддержки"
                           placeholder="Напишите сообщение..."
                           class="flex-1 resize-none rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm focus:bg-white focus:border-brand focus:ring-1 focus:ring-brand outline-none transition"
-                          x-data x-on:keydown.enter.prevent="$wire.send()"></textarea>
+                          x-data x-on:keydown.enter="if (!$event.isComposing && $event.keyCode !== 229 && !$event.shiftKey) { $event.preventDefault(); $wire.send(); }"></textarea>
                 <button type="submit"
                         aria-label="Отправить сообщение"
                         class="shrink-0 bg-brand hover:bg-brand-hover text-white font-bold w-12 h-12 rounded-xl shadow transition-colors flex items-center justify-center"

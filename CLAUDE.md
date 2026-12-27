@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-_Created: 07-05-2026 · Last updated: 01-11-2026 — H7274 claims pass: 8/8 money-contour paths OK; composer matches Stack; grantAccess/TeacherSalaryService/MutualSettlementService/group_reviewer present)_
+_Created: 07-05-2026 · Last updated: 27-12-2026 — H7274 claims pass 01-11 (8/8 money-contour paths OK) still holds; 27-12: what-marker restored per agent-docs SLA (H2816)._
 
-**Systema-Sanscriticum** is the Laravel LMS for [samskrte.ru](https://samskrte.ru).
-Org spine applies; repo-local always-on only — open the matching section,
-don't read end-to-end.
+What this repo is: **Systema-Sanscriticum**, the Laravel LMS behind
+[samskrte.ru](https://samskrte.ru) (prod box .92). Org spine applies;
+repo-local always-on only — open the matching section, don't read end-to-end.
 
 ## Stack
 

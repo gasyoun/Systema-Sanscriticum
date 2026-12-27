@@ -75,7 +75,10 @@ send_page() {
     log "ALARM SKIP: нет $ALERT_BIN (канал «Вестник» не развёрнут на .92)"
     return 78
   fi
-  out=$("$ALERT_BIN" "$text" 2>&1); rc=$?
+  # HOME обязателен: uprava_alert при set -u читает $HOME/.config/uprava/alert.env,
+  # а systemd-юнит окружения HOME не несёт (ZR55, 25-12-2026: сотни отказов
+  # «HOME: unbound variable» в /var/log/systema-socks91-watch.log).
+  out=$(env HOME="${HOME:-/root}" "$ALERT_BIN" "$text" 2>&1); rc=$?
   log "ALARM rc=$rc $(printf '%s' "$out" | tail -n 1 | cut -c1-160)"
   return "$rc"
 }

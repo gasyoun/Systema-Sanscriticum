@@ -193,10 +193,12 @@ class HomeworkSubmissionResource extends Resource
         $ttl = 24 * 60 * 60 * 1000; // сутки: дольше черновик отзыва не живёт
 
         return [
+            // Пишем синхронно: модалку могут закрыть или перезагрузить до таймера.
+            // Берём значение ввода, не ожидая обновления связанного состояния.
             // Пустое поле = черновика нет, иначе «стёр текст» осталось бы навсегда.
-            'x-on:input.debounce.500ms' => <<<JS
-                state
-                    ? localStorage.setItem({$key}, JSON.stringify({ v: state, t: Date.now() }))
+            'x-on:input' => <<<JS
+                \$event.target.value
+                    ? localStorage.setItem({$key}, JSON.stringify({ v: \$event.target.value, t: Date.now() }))
                     : localStorage.removeItem({$key})
             JS,
             'x-init' => <<<JS

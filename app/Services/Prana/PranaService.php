@@ -170,6 +170,32 @@ class PranaService
     }
 
     /**
+     * Проверки только отправителя: баланс и общий дневной лимит.
+     * Вызываются до поиска получателя, чтобы отказ не зависел от того,
+     * есть ли такой email. Авторитетная повторная проверка остаётся
+     * внутри {@see transfer()} под блокировкой строки.
+     *
+     * @throws \RuntimeException при ошибке суммы/баланса/лимита
+     */
+    public function assertSenderCanTransfer(User $from, int $amount): void
+    {
+        if ($amount <= 0) {
+            throw new \RuntimeException('Сумма перевода должна быть положительной.');
+        }
+
+        $current = (int) DB::table('users')->where('id', $from->id)->value('prana_balance');
+        if ($current < $amount) {
+            throw new \RuntimeException("Недостаточно праны: запрошено {$amount}, доступно {$current}.");
+        }
+
+        $dailyTotal = (int) config('prana.daily_p2p_limit', 30);
+        $sentToday = $this->sentToday($from);
+        if ($sentToday + $amount > $dailyTotal) {
+            throw new \RuntimeException("Дневной лимит перевода — {$dailyTotal} праны.");
+        }
+    }
+
+    /**
      * P2P-перевод тратимой праны между студентами (подарок). Списывает у
      * отправителя, зачисляет получателю — оба только balance, lifetime/ранг НЕ
      * меняется (иначе ранги фармились бы перекидыванием). Соблюдает дневные лимиты.
@@ -195,11 +221,7 @@ class PranaService
             }
 
             // Дневные лимиты считаем по уже отправленному сегодня (p2p_sent — отрицательные).
-            $sentToday = (int) abs(PranaTransaction::query()
-                ->where('user_id', $from->id)
-                ->where('reason', 'p2p_sent')
-                ->whereDate('created_at', now()->toDateString())
-                ->sum('amount'));
+            $sentToday = $this->sentToday($from);
             if ($sentToday + $amount > $dailyTotal) {
                 throw new \RuntimeException("Дневной лимит перевода — {$dailyTotal} праны.");
             }
@@ -231,6 +253,15 @@ class PranaService
             ]);
             DB::table('users')->where('id', $to->id)->increment('prana_balance', $amount);
         });
+    }
+
+    private function sentToday(User $from): int
+    {
+        return (int) abs(PranaTransaction::query()
+            ->where('user_id', $from->id)
+            ->where('reason', 'p2p_sent')
+            ->whereDate('created_at', now()->toDateString())
+            ->sum('amount'));
     }
 
     /**

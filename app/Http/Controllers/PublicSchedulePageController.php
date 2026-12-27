@@ -195,6 +195,7 @@ class PublicSchedulePageController extends Controller
         $lessonsByCourse = $courses->isEmpty() ? collect() : Lesson::query()
             ->whereIn('course_id', $courses->pluck('id'))
             ->whereNotNull('lesson_date')
+            ->whereDate('lesson_date', '<=', now()->toDateString())
             ->orderBy('lesson_date')
             ->get(['course_id', 'title', 'textbook_lesson', 'lesson_date'])
             ->groupBy('course_id');

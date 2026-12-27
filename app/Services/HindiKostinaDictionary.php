@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Generator;
+
 /**
  * H3206 — Kostina Hindi module dictionaries (M1–M12) from the PDF text layer.
  *
@@ -31,14 +33,20 @@ final class HindiKostinaDictionary
      */
     public function modules(): array
     {
-        $counts = $this->payload()['per_module'] ?? [];
+        $counts = array_fill_keys(self::MODULES, 0);
+        foreach ($this->usableRows() as [$module]) {
+            if (isset($counts[$module])) {
+                $counts[$module]++;
+            }
+        }
+
         $out = [];
         foreach (self::MODULES as $module) {
             $out[] = [
                 'id' => $module,
                 'module' => $module,
                 'label' => $this->label($module),
-                'count' => (int) ($counts[$module] ?? 0),
+                'count' => $counts[$module],
             ];
         }
 
@@ -72,22 +80,7 @@ final class HindiKostinaDictionary
     public function entriesFor(string $module): array
     {
         $out = [];
-        foreach ((array) ($this->payload()['entries'] ?? []) as $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-            if (is_array($row['module'] ?? null) || (string) ($row['module'] ?? '') !== $module) {
-                continue;
-            }
-            if (is_array($row['id'] ?? null) || is_array($row['hindi'] ?? null) || is_array($row['ru'] ?? null)) {
-                // A nested payload is not a word, translation or stable identity.
-                continue;
-            }
-            $hindi = trim((string) ($row['hindi'] ?? ''));
-            $ru = trim((string) ($row['ru'] ?? ''));
-            if ($hindi === '' || $ru === '') {
-                continue;
-            }
+        foreach ($this->usableRows($module) as [, $hindi, $ru, $row]) {
             $examples = $row['examples'] ?? [];
             $page = $row['page'] ?? 0;
             $gender = $row['gender'] ?? '';
@@ -105,6 +98,34 @@ final class HindiKostinaDictionary
         }
 
         return $out;
+    }
+
+    /**
+     * @return Generator<int, array{string, string, string, array}>
+     */
+    private function usableRows(?string $onlyModule = null): Generator
+    {
+        foreach ((array) ($this->payload()['entries'] ?? []) as $row) {
+            if (! is_array($row) || is_array($row['module'] ?? null)) {
+                continue;
+            }
+
+            $module = (string) ($row['module'] ?? '');
+            if ($onlyModule !== null && $module !== $onlyModule) {
+                continue;
+            }
+            if (is_array($row['id'] ?? null) || is_array($row['hindi'] ?? null) || is_array($row['ru'] ?? null)) {
+                // A nested payload is not a word, translation or stable identity.
+                continue;
+            }
+            $hindi = trim((string) ($row['hindi'] ?? ''));
+            $ru = trim((string) ($row['ru'] ?? ''));
+            if ($hindi === '' || $ru === '') {
+                continue;
+            }
+
+            yield [$module, $hindi, $ru, $row];
+        }
     }
 
     /**

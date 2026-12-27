@@ -7,6 +7,7 @@ namespace App\Filament\Resources\BotSubscriberResource\Widgets;
 use App\Filament\Resources\ScheduleResource;
 use App\Models\OpenLessonCardSend;
 use App\Models\Schedule;
+use App\Support\RoleGate;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
@@ -22,6 +23,11 @@ class OpenLessonSendsWidget extends TableWidget
     protected static ?string $heading = 'Открытые занятия в боте';
 
     protected int|string|array $columnSpan = 'full';
+
+    public static function canView(): bool
+    {
+        return RoleGate::adminOnly();
+    }
 
     public function table(Table $table): Table
     {

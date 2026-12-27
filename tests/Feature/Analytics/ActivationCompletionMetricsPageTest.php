@@ -14,6 +14,10 @@ use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -160,6 +164,84 @@ class ActivationCompletionMetricsPageTest extends TestCase
         $this->get('/admin/activation-completion-metrics')
             ->assertSuccessful()
             ->assertSee('Нет данных');
+    }
+
+    public function test_course_completion_reads_only_pairs_in_the_displayed_denominator(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Queue::fake();
+        config(['activation_metrics.completion_lesson_ratio' => 0.75]);
+
+        $course = Course::factory()->create(['title' => 'Курс для проверки прогресса']);
+        $parallel = Course::factory()->create(['title' => 'Параллельный курс']);
+        $lessons = Lesson::factory()->count(4)->create(['course_id' => $course->id]);
+        $parallelLesson = Lesson::factory()->create(['course_id' => $parallel->id]);
+        $finished = User::factory()->create(['role' => null]);
+        $partial = User::factory()->create(['role' => null]);
+        $staff = User::factory()->create(['role' => Roles::TEACHER]);
+        $other = User::factory()->create(['role' => null]);
+        $visitors = User::factory()->count(12)->create(['role' => null]);
+
+        DB::table('course_user')->insert([
+            ['course_id' => $course->id, 'user_id' => $finished->id, 'status' => 'Записался'],
+            ['course_id' => $course->id, 'user_id' => $partial->id, 'status' => 'Завершил'],
+            ['course_id' => $course->id, 'user_id' => $staff->id, 'status' => 'Записался'],
+            ['course_id' => $parallel->id, 'user_id' => $other->id, 'status' => 'Записался'],
+        ]);
+
+        foreach ($lessons->take(3) as $index => $lesson) {
+            DB::table('lesson_user')->insert([
+                ['lesson_id' => $lesson->id, 'user_id' => $finished->id, 'is_completed' => true],
+                ['lesson_id' => $lesson->id, 'user_id' => $partial->id, 'is_completed' => $index < 2],
+                ['lesson_id' => $lesson->id, 'user_id' => $staff->id, 'is_completed' => true],
+                ['lesson_id' => $lesson->id, 'user_id' => $other->id, 'is_completed' => true],
+            ]);
+        }
+        foreach ($visitors->chunk(100) as $batch) {
+            DB::table('lesson_user')->insert($batch->map(fn (User $user): array => [
+                'lesson_id' => $lessons[0]->id,
+                'user_id' => $user->id,
+                'is_completed' => true,
+            ])->all());
+        }
+        DB::table('lesson_user')->insert([
+            ['lesson_id' => $parallelLesson->id, 'user_id' => $other->id, 'is_completed' => true],
+            ['lesson_id' => $parallelLesson->id, 'user_id' => $finished->id, 'is_completed' => true],
+        ]);
+
+        $this->actingAs(User::factory()->create(['role' => Roles::MANAGER]));
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $response = $this->get('/admin/activation-completion-metrics')->assertOk();
+            $completions = array_values(array_filter(DB::getQueryLog(), static function (array $entry): bool {
+                $sql = strtolower(str_replace(['"', chr(96)], '', $entry['query']));
+
+                return str_contains($sql, 'from lesson_user')
+                    && str_contains($sql, 'group by lessons.course_id, lesson_user.user_id');
+            }));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $page = new Crawler($response->getContent());
+        $courseRows = $page->filter('[data-testid="completion-courses"] tbody tr')
+            ->each(fn (Crawler $row): array => $row->filter('td')->each(fn (Crawler $cell): string => $cell->text()));
+        $this->assertSame([
+            ['Курс для проверки прогресса', '2', '0', '4', '50,0 % (1 / 2, порог 3 ур.)', '0,0 % (0 / 2)'],
+            ['Параллельный курс', '1', '0', '1', '100,0 % (1 / 1, порог 1 ур.)', '0,0 % (0 / 1)'],
+        ], $courseRows);
+        $this->assertCount(1, $completions);
+
+        // Replay the captured read outside the request log to verify what SQL returned to PHP.
+        $rows = DB::select($completions[0]['query'], $completions[0]['bindings']);
+        $this->assertEqualsCanonicalizing([
+            $course->id.':'.$finished->id.':3',
+            $course->id.':'.$partial->id.':2',
+            $parallel->id.':'.$other->id.':1',
+        ], array_map(static fn (object $row): string => $row->course_id.':'.$row->user_id.':'.$row->c, $rows));
     }
 
     /** @test */
