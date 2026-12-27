@@ -38,6 +38,16 @@ tests/
 - **Env**: `APP_ENV=testing`, `CACHE_DRIVER=array`, `QUEUE_CONNECTION=sync`.
 - **Покрытие**: источник — `app/` directory.
 
+## Как набор идёт в CI
+
+В CI набор делится на шесть частей, они идут параллельно (`php-shards` в [`ci.yml`](../.github/workflows/ci.yml)). Обязательная проверка одна, `PHP 8.3 — tests`: она зелёная, только если прошли все части, проверки стиля и `composer audit`.
+
+- Новый тест регистрировать не нужно: файлы берутся из каталогов, указанных в `phpunit.xml`.
+- [`scripts/ci_test_shards.py`](../scripts/ci_test_shards.py) раскладывает файлы по частям и после прогона сверяет отчёты: каждый файл должен отработать ровно один раз.
+- Чтобы повторить часть у себя: `python scripts/ci_test_shards.py split 3 6 phpunit.shard.xml`, затем `php artisan test --configuration=phpunit.shard.xml`.
+- Если части заметно разошлись по времени, скачайте отчёты `php-part-*` из полного прогона и обновите веса: `python scripts/ci_test_shards.py timings junit-*.xml`.
+- Покрытие собирается только для pull request.
+
 ## Приоритеты для написания новых тестов
 
 Покрытие выросло (свыше тысячи тестов); перечисленная ранее критичная логика
