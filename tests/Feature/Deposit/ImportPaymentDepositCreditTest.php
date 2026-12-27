@@ -21,12 +21,17 @@ class ImportPaymentDepositCreditTest extends TestCase
     {
         [$course, $student, $deposit, $tariff] = $this->courseWithDeposit();
 
-        $stats = app(PaymentImportService::class)->import(
-            $this->csv(["{$student->name},6000"]),
-            $course,
-            ['user' => 'A', 'amount' => 'B'],
-            'name',
-        );
+        $path = $this->csv(["{$student->name},6000"]);
+        try {
+            $stats = app(PaymentImportService::class)->import(
+                $path,
+                $course,
+                ['user' => 'A', 'amount' => 'B'],
+                'name',
+            );
+        } finally {
+            @unlink($path);
+        }
 
         $imported = Payment::query()
             ->where('user_id', $student->id)
@@ -52,12 +57,17 @@ class ImportPaymentDepositCreditTest extends TestCase
             'status' => 'paid',
         ]);
 
-        app(PaymentImportService::class)->import(
-            $this->csv(["{$student->name},6000"]),
-            $course,
-            ['user' => 'A', 'amount' => 'B'],
-            'name',
-        );
+        $path = $this->csv(["{$student->name},6000"]);
+        try {
+            app(PaymentImportService::class)->import(
+                $path,
+                $course,
+                ['user' => 'A', 'amount' => 'B'],
+                'name',
+            );
+        } finally {
+            @unlink($path);
+        }
 
         $imported = Payment::query()
             ->where('user_id', $student->id)
@@ -84,13 +94,16 @@ class ImportPaymentDepositCreditTest extends TestCase
             "{$student->name},4000,1,2",
         ]);
 
-        $stats = app(PaymentImportService::class)->import(
-            $path,
-            $course,
-            ['user' => 'A', 'amount' => 'B', 'start_block' => 'C', 'end_block' => 'D'],
-            'name',
-        );
-        @unlink($path);
+        try {
+            $stats = app(PaymentImportService::class)->import(
+                $path,
+                $course,
+                ['user' => 'A', 'amount' => 'B', 'start_block' => 'C', 'end_block' => 'D'],
+                'name',
+            );
+        } finally {
+            @unlink($path);
+        }
 
         $rows = Payment::query()
             ->where('user_id', $student->id)
@@ -107,6 +120,57 @@ class ImportPaymentDepositCreditTest extends TestCase
             $row->update(['status' => 'paid']);
         }
 
+        $this->assertDepositUntouched($deposit);
+    }
+
+    public function test_repeat_import_does_not_rewrite_an_older_null_marker(): void
+    {
+        [$course, $student, $deposit] = $this->courseWithDeposit();
+        $paidAt = now()->startOfSecond();
+
+        $historical = Payment::withoutEvents(function () use ($student, $course, $paidAt): Payment {
+            $payment = new Payment([
+                'user_id' => $student->id,
+                'course_id' => $course->id,
+                'amount' => 6000,
+                'tariff' => 'full',
+                'status' => 'paid',
+                'transaction_id' => 'Импорт через админку',
+            ]);
+            $payment->created_at = $paidAt;
+            $payment->updated_at = $paidAt;
+            $payment->first_paid_at = $paidAt;
+            $payment->received_account = Payment::RECEIVED_SCHOOL;
+            $payment->save();
+
+            return $payment;
+        });
+
+        $path = $this->csvPath([
+            'Студент,Сумма,Дата',
+            "{$student->name},6000,{$paidAt->format('Y-m-d H:i:s')}",
+        ]);
+
+        try {
+            $stats = app(PaymentImportService::class)->import(
+                $path,
+                $course,
+                ['user' => 'A', 'amount' => 'B', 'date' => 'C'],
+                'name',
+            );
+        } finally {
+            @unlink($path);
+        }
+
+        $historical->refresh();
+        $this->assertSame(0, $stats['inserted']);
+        $this->assertSame(1, $stats['duplicates']);
+        $this->assertNull($historical->deposit_credit_applied);
+        $this->assertSame(1, Payment::query()
+            ->where('user_id', $student->id)
+            ->where('course_id', $course->id)
+            ->where('tariff', 'full')
+            ->count());
         $this->assertDepositUntouched($deposit);
     }
 
