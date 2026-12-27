@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\Payment;
 use App\Services\GroupMembershipManager;
 use App\Support\CourseNoteBlockParser;
+use App\Support\RoleGate;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -163,7 +164,8 @@ class CoursesRelationManager extends RelationManager
                     ->icon('heroicon-m-sparkles')
                     ->iconButton()
                     ->tooltip('Распознать блоки входа/выхода из примечания')
-                    ->visible(fn ($record): bool => filled($record->pivot?->note)
+                    ->visible(fn ($record): bool => RoleGate::canMutateStudentCard()
+                        && filled($record->pivot?->note)
                         && (blank($record->pivot?->joined_at_block) || blank($record->pivot?->left_after_block)))
                     ->fillForm(function ($record): array {
                         $parsed = CourseNoteBlockParser::parse($record->pivot?->note);
@@ -192,6 +194,8 @@ class CoursesRelationManager extends RelationManager
                             ->helperText(filled($record->pivot?->left_after_block) ? 'Уже заполнено — не меняем.' : 'Распознано из примечания, можно поправить.'),
                     ])
                     ->action(function ($record, array $data): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
                         $payload = [];
 
                         // Пишем только в реально пустые колонки (политика «только пустые»).
@@ -246,6 +250,7 @@ class CoursesRelationManager extends RelationManager
                     ->label('Блоки из примечаний')
                     ->icon('heroicon-m-sparkles')
                     ->color('warning')
+                    ->visible(fn (): bool => RoleGate::canMutateStudentCard())
                     ->modalHeading('Распознанные блоки из примечаний')
                     ->modalWidth('5xl')
                     ->modalSubmitActionLabel('Проставить пустые')
@@ -255,6 +260,8 @@ class CoursesRelationManager extends RelationManager
                         ['rows' => $this->buildBlockPreview($records)],
                     ))
                     ->action(function (Collection $records): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
                         $setEntry = 0;
                         $setExit = 0;
                         $skipped = 0;
