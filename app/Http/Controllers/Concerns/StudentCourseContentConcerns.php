@@ -301,9 +301,12 @@ trait StudentCourseContentConcerns
             if ($userInCourseGroups) {
                 // Считаем только уроки, видимые этому студенту по его группе
                 // (для курсов из 2 потоков total у каждой группы свой).
-                $totalLessons = $course->lessons()->releasedTo($user)->forUserGroups($user)->count();
+                $visibleLessonIds = $course->lessons()->releasedTo($user)->forUserGroups($user)->pluck('lessons.id');
+                $totalLessons = $visibleLessonIds->count();
+                // Грант на урок другого потока не должен закрывать свой поток:
+                // числитель тот же набор уроков, что и знаменатель.
                 $completedLessons = $user->completedLessons()
-                    ->where('lessons.course_id', $course->id)
+                    ->whereIn('lessons.id', $visibleLessonIds)
                     ->count();
 
                 if ($totalLessons > 0 && $completedLessons >= $totalLessons) {

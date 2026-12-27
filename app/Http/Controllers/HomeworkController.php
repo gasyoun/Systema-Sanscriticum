@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Services\Access\StaffArchiveAccess;
 use App\Services\HomeworkImagePdfService;
 use App\Services\HomeworkService;
+use App\Services\Membership\BuhlerMembersOnlyLessons;
 use App\Services\Payments\B2bGroupEntitlement;
 use App\Support\HomeworkFrameGate;
 use Illuminate\Http\Request;
@@ -359,6 +360,13 @@ class HomeworkController extends Controller
         // поток — сабмишен попадал в чужую очередь проверки и в уведомления.
         abort_unless($lesson->isReleasedTo($user), 404);
         abort_unless($course->is_active, 404);
+
+        // Конспекты Бюлера закрыты тем же гейтом, что у плеера: грант, блок
+        // и is_free их не открывают.
+        $membersOnly = app(BuhlerMembersOnlyLessons::class);
+        if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
+            abort(403, $membersOnly->message());
+        }
 
         // Грант главнее группы: плеер пускает студента с разовым доступом к
         // уроку чужого потока, и проверка группы до гранта отвечала 403.

@@ -10,8 +10,10 @@ use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
 use App\Models\Payment;
+use App\Models\PranaTransaction;
 use App\Models\Tariff;
 use App\Models\User;
+use App\Support\BuhlerLessonPages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -43,12 +45,108 @@ class LessonGrantSideDoorTest extends TestCase
             ->post(route('student.lesson.note', [$course->slug, $lesson->id]), ['notes' => 'Заметка по гранту'])
             ->assertRedirect();
 
+        $this->assertSame(
+            'Заметка по гранту',
+            $student->lessonProgress()->where('lesson_id', $lesson->id)->first()?->pivot?->notes,
+        );
+
         $this->actingAs($student)
             ->post(route('student.homework.store', [$course->slug, $lesson->id]), [
                 'action' => 'draft',
                 'body' => 'Черновик по гранту',
             ])
             ->assertRedirect();
+
+        $this->assertDatabaseHas('homework_comments', [
+            'body' => 'Черновик по гранту',
+        ]);
+    }
+
+    public function test_granted_foreign_lesson_does_not_award_the_course_bonus_early(): void
+    {
+        config()->set('prana.enabled', true);
+        $course = Course::factory()->create(['is_active' => true]);
+        $own = Group::create(['name' => 'Свой поток']);
+        $other = Group::create(['name' => 'Чужой поток']);
+        $course->groups()->attach([$own->id, $other->id]);
+        $ownLesson = Lesson::factory()->for($course)->create([
+            'group_id' => $own->id,
+            'is_free' => false,
+            'block_number' => 1,
+        ]);
+        $foreign = Lesson::factory()->for($course)->create([
+            'group_id' => $other->id,
+            'is_free' => false,
+            'block_number' => 1,
+        ]);
+        $student = User::factory()->create();
+        $student->groups()->attach($own->id);
+        Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'amount' => 1000,
+            'tariff' => 'block_1',
+            'status' => 'paid',
+        ]);
+        $student->groups()->detach($other->id);
+        LessonAccessGrant::query()->create([
+            'user_id' => $student->id,
+            'lesson_id' => $foreign->id,
+            'course_id' => $course->id,
+            'reason' => 'trial',
+        ]);
+
+        $this->actingAs($student)
+            ->post(route('student.lesson.complete', [$course->slug, $foreign->id]))
+            ->assertRedirect();
+
+        $this->assertSame(0, PranaTransaction::query()
+            ->where('user_id', $student->id)
+            ->where('reason', 'course_complete')
+            ->count());
+
+        $this->actingAs($student)
+            ->post(route('student.lesson.complete', [$course->slug, $ownLesson->id]))
+            ->assertRedirect();
+
+        $this->assertSame(1, PranaTransaction::query()
+            ->where('user_id', $student->id)
+            ->where('reason', 'course_complete')
+            ->count());
+    }
+
+    public function test_grant_does_not_open_homework_on_a_members_only_lesson(): void
+    {
+        $course = Course::factory()->create([
+            'slug' => BuhlerLessonPages::COURSE_SLUG,
+            'is_active' => true,
+        ]);
+        $group = Group::create(['name' => 'Бюлер']);
+        $course->groups()->attach($group->id);
+        $lesson = Lesson::factory()->for($course)->create([
+            'group_id' => $group->id,
+            'title' => 'Урок XXX — Инфинитив и причастие долженствования',
+            'homework_enabled' => true,
+        ]);
+        $student = User::factory()->create();
+        LessonAccessGrant::query()->create([
+            'user_id' => $student->id,
+            'lesson_id' => $lesson->id,
+            'course_id' => $course->id,
+            'reason' => 'trial',
+        ]);
+
+        $this->actingAs($student)
+            ->post(route('student.homework.store', [$course->slug, $lesson->id]), [
+                'action' => 'submit',
+                'body' => 'Сдача без членства',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('homework_submissions', [
+            'user_id' => $student->id,
+            'lesson_id' => $lesson->id,
+        ]);
     }
 
     public function test_revoked_grant_does_not_open_completion_or_homework(): void
