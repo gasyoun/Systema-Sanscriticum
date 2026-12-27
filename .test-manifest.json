@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "generated_utc": "2026-12-25T13:36Z",
+  "verdict": "tests",
+  "tests": {
+    "tests/p4/test_readiness.py": "unreviewed",
+    "tests/p4/test_repo_invariants.py": "unreviewed",
+    "tools/test_bench_jev_sufler.py": "unreviewed",
+    "tools/test_lint_pedagogy_model.py": "unreviewed",
+    "tools/test_manifest_gate.py": "unreviewed",
+    "tools/test_oxalpha_gate_conclude.py": "unreviewed",
+    "tools/test_oxalpha_gate_match.py": "unreviewed",
+    "tools/test_oxalpha_gate_verdict.py": "unreviewed"
+  }
+}

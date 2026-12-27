@@ -287,8 +287,8 @@ class ServerGuardsAuditorTest extends TestCase
     {
         $sys = $this->healthy();
         $user = $this->spec->get('HERMES_USER');
-        $sys->crontabs[$user] = str_replace(
-            "55 3 * * * /home/hermes/bin/foreman_daily.sh >> /home/hermes/pilots/foreman.log 2>&1\n",
+        $sys->crontabs[$user] = (string) preg_replace(
+            '/^.*foreman_daily\.sh.*\n/m',
             '',
             (string) $sys->crontabs[$user],
         );
