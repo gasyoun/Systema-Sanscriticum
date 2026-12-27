@@ -14,9 +14,6 @@ use Illuminate\Support\Facades\URL;
  */
 final class CanonicalUrl
 {
-    /**
-     * @param  mixed  $parameters
-     */
     public static function route(string $name, mixed $parameters = []): string
     {
         return self::withCanonicalRoot(fn (): string => route($name, $parameters));
@@ -27,9 +24,6 @@ final class CanonicalUrl
         return self::withCanonicalRoot(fn (): string => url($path));
     }
 
-    /**
-     * @param  mixed  $parameters
-     */
     public static function signedRoute(string $name, mixed $parameters = []): string
     {
         return self::withCanonicalRoot(fn (): string => URL::signedRoute($name, $parameters));
@@ -37,7 +31,6 @@ final class CanonicalUrl
 
     /**
      * @param  DateTimeInterface|DateInterval|int  $expiration
-     * @param  mixed  $parameters
      */
     public static function temporarySignedRoute(string $name, mixed $expiration, mixed $parameters = []): string
     {
