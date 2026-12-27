@@ -394,4 +394,48 @@ class HomeworkTelegramTagTest extends TestCase
 
         $this->assertPrompt($lesson, 'Упр. из чата zapisi');
     }
+
+    /** @test */
+    public function shared_group_teacher_cannot_set_another_course_homework(): void
+    {
+        $this->staff();
+        $otherTeacher = Teacher::create(['name' => 'Другой курс']);
+        $otherCourse = Course::factory()->create(['teacher_id' => $otherTeacher->id]);
+        $this->group->courses()->attach($otherCourse->id);
+        $lesson = Lesson::factory()->for($otherCourse)->create([
+            'group_id' => $this->group->id,
+            'homework_enabled' => true,
+            'homework_prompt' => 'Домашнее задание',
+        ]);
+
+        $this->postGroup('#ДЗ Чужой курс');
+
+        $lesson->refresh();
+        $this->assertSame('Домашнее задание', $lesson->homework_prompt);
+    }
+
+    /** @test */
+    public function stale_open_invite_does_not_update_a_moved_lesson(): void
+    {
+        $this->staff();
+        $other = Group::create(['name' => 'Другая группа']);
+        $other->courses()->attach($this->course->id);
+        $lesson = Lesson::factory()->for($this->course)->create([
+            'group_id' => $other->id,
+            'homework_enabled' => true,
+            'homework_prompt' => 'Домашнее задание',
+        ]);
+        LessonTelegramHook::create([
+            'lesson_id' => $lesson->id,
+            'group_id' => $this->group->id,
+            'telegram_chat_id' => self::CHAT_ID,
+            'telegram_message_id' => 77,
+            'purpose' => LessonTelegramHook::PURPOSE_OPEN_INVITE,
+        ]);
+
+        $this->postGroup('#ДЗ Устаревший якорь', replyTo: 77);
+
+        $lesson->refresh();
+        $this->assertSame('Домашнее задание', $lesson->homework_prompt);
+    }
 }

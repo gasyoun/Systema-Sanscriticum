@@ -82,6 +82,26 @@ class HomeworkTelegramTagService
     }
 
     /**
+     * Группа может нести несколько курсов. Преподаватель задаёт ДЗ только
+     * уроку курса, который он ведёт. Админ и менеджер проходят по группе.
+     */
+    public function maySetLessonHomework(?User $user, Group $group, Lesson $lesson): bool
+    {
+        if (! $this->maySetHomework($user, $group) || $user === null) {
+            return false;
+        }
+
+        if ($user->isAdminLike() || $user->isManager()) {
+            return true;
+        }
+
+        $lesson->loadMissing('course');
+
+        return $lesson->course !== null
+            && $lesson->course->isTaughtBy($user->teacher_id !== null ? (int) $user->teacher_id : null);
+    }
+
+    /**
      * Обработать входящее сообщение с #ДЗ. Возвращает true, если сообщение
      * «съедено» (даже при отказе по правам — в группу не уводим в AI-чат).
      *
@@ -145,6 +165,9 @@ class HomeworkTelegramTagService
         if ($resolved['status'] === 'one') {
             /** @var Lesson $lesson */
             $lesson = $resolved['lesson'];
+            if (! $this->maySetLessonHomework($user, $group, $lesson)) {
+                return true;
+            }
             $this->applyPrompt($lesson, $prompt);
             $this->replyHtml($chatId, $this->successText($lesson));
 
@@ -153,7 +176,19 @@ class HomeworkTelegramTagService
 
         if ($resolved['status'] === 'many') {
             /** @var Collection<int, Lesson> $lessons */
-            $lessons = $resolved['lessons'];
+            $lessons = $resolved['lessons']
+                ->filter(fn (Lesson $lesson) => $this->maySetLessonHomework($user, $group, $lesson))
+                ->values();
+            if ($lessons->isEmpty()) {
+                return true;
+            }
+            if ($lessons->count() === 1) {
+                $lesson = $lessons->first();
+                $this->applyPrompt($lesson, $prompt);
+                $this->replyHtml($chatId, $this->successText($lesson));
+
+                return true;
+            }
             $this->storePending($fromId, $chatId, $prompt, $lessons->pluck('id')->all());
             $this->replyWithChoices($chatId, $lessons);
 
@@ -219,7 +254,9 @@ class HomeworkTelegramTagService
         }
 
         $lesson = Lesson::query()->with('course')->find($lessonId);
-        if ($lesson === null || ! $this->lessonsForGroup($group)->contains('id', $lesson->id)) {
+        if ($lesson === null
+            || ! $this->lessonsForGroup($group)->contains('id', $lesson->id)
+            || ! $this->maySetLessonHomework($user, $group, $lesson)) {
             $this->answerCallback($callbackId, 'Урок не найден.');
 
             return true;
@@ -326,8 +363,13 @@ class HomeworkTelegramTagService
                 ->with(['lesson.course'])
                 ->first();
 
-            if ($hook?->lesson) {
+            if ($hook?->lesson && $this->lessonsForGroup($group)->contains('id', $hook->lesson->id)) {
                 return ['status' => 'one', 'lesson' => $hook->lesson];
+            }
+
+            // Якорь есть, но урок уже не в этой группе: не подставляем другой урок.
+            if ($hook !== null) {
+                return ['status' => 'none'];
             }
         }
 
