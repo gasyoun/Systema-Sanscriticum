@@ -6,6 +6,7 @@ use App\Models\Schedule;
 use App\Models\ScheduleAccessGrant;
 use App\Models\ScheduleAttendanceNotice;
 use App\Models\User;
+use App\Services\Access\ScheduleGate;
 use App\Services\AttendanceNoticeService;
 use Illuminate\Http\Request;
 
@@ -34,6 +35,10 @@ trait StudentScheduleConcerns
         $grantedIds = ScheduleAccessGrant::userActiveScheduleIds($user);
 
         $upcomingEvents = Schedule::with('course:id,title,slug')
+            ->when(
+                ! app(ScheduleGate::class)->staffSeesEveryClass($user),
+                fn ($query) => $query->visibleInStudentCabinet(),
+            )
             ->where(function ($query) use ($groupIds, $grantedIds) {
                 // orWhereIn — ВНУТРИ той же группы условий: снаружи получилось бы
                 // (A AND B) OR C, и гостевое занятие протекло бы мимо фильтра по
