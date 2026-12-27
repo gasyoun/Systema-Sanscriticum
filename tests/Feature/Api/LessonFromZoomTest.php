@@ -117,7 +117,7 @@ class LessonFromZoomTest extends TestCase
     {
         $teacher = Teacher::create(['name' => 'Препод']);
         $course = Course::factory()->create(['teacher_id' => $teacher->id]);
-        User::factory()->create(['teacher_id' => $teacher->id, 'telegram_id' => '471824146']);
+        User::factory()->create(['role' => 'teacher', 'teacher_id' => $teacher->id, 'telegram_id' => '471824146']);
 
         $this->withHeader('X-Secret-Key', self::SECRET)
             ->getJson('/api/lessons/teacher-chat?course_id='.$course->id)
