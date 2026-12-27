@@ -19,7 +19,7 @@ def changed_lines(diff):
     return lines
 
 
-def check(base, report=None):
+def check(base, *reports):
     entries = iter(git("diff", "-M", "--name-status", "-z", "--diff-filter=AMRT", base, "HEAD").split("\0")[:-1])
     files = {}
     for status in entries:
@@ -28,7 +28,7 @@ def check(base, report=None):
             files[next(entries)] = source
         else:
             files[source] = None
-    if not report:
+    if not reports:
         oversized = []
         for path in files:
             obj = git("ls-tree", "-l", "-z", "HEAD", "--", ":(literal)" + path)
@@ -41,10 +41,16 @@ def check(base, report=None):
 
     root = Path.cwd().resolve()
     coverage = {}
-    for file in ET.parse(report, forbid_dtd=True).iter("file"):
-        path = Path(file.attrib["name"]).resolve().relative_to(root).as_posix()
-        coverage[path] = {int(line.attrib["num"]): int(line.attrib["count"])
-                          for line in file.findall("line") if line.get("type") == "stmt"}
+    # Each parallel CI part writes its own report, and every report lists all of
+    # app/: a statement is covered when any part ran it, so counts are summed.
+    for report in reports:
+        for file in ET.parse(report, forbid_dtd=True).iter("file"):
+            path = Path(file.attrib["name"]).resolve().relative_to(root).as_posix()
+            counts = coverage.setdefault(path, {})
+            for line in file.findall("line"):
+                if line.get("type") == "stmt":
+                    num = int(line.attrib["num"])
+                    counts[num] = counts.get(num, 0) + int(line.attrib["count"])
 
     totals = {"app": [0, 0], "money/access": [0, 0]}
     failed = False
