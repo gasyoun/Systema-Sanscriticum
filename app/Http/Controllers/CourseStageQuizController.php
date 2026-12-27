@@ -84,7 +84,7 @@ class CourseStageQuizController extends Controller
      */
     private function rewardsFor(Course $course, CourseQuiz $quiz, $user, bool $passed): ?array
     {
-        $isFinal = $quiz->block_number > (int) $course->blocks->max('number') && $quiz->block_number > 1;
+        $isFinal = $this->isFinalQuiz($course, $quiz);
 
         if (! $isFinal || ! $passed) {
             return null;
@@ -134,7 +134,20 @@ class CourseStageQuizController extends Controller
             ->first();
         abort_if($quiz === null, 404);
 
+        // Финал определяется номером квиза выше последнего блока курса.
+        // Если блоки не заведены, квиз 2 уже считается итоговым, а ключ
+        // полки block_2 этот номер открывает. Частичный ключ финал не
+        // открывает: иначе зачёт выдаёт промокод и записывает в пробную группу.
+        if ($clubCovers && ! $inCourseGroup && $this->isFinalQuiz($course, $quiz)) {
+            abort_unless(in_array('full', $club->extraTariffKeys($user, $course), true), 404);
+        }
+
         return [$course, $quiz];
+    }
+
+    private function isFinalQuiz(Course $course, CourseQuiz $quiz): bool
+    {
+        return $quiz->block_number > (int) $course->blocks->max('number') && $quiz->block_number > 1;
     }
 
     /**
