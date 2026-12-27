@@ -26,8 +26,12 @@ final class ScheduleGate
     {
         // Сотрудники (не студенты) — всегда: у студентов роль пустая, у персонала
         // — одна из Roles::* (админ/преподаватель/менеджер/бухгалтер).
-        if ($user->isAdminLike() || $user->isTeacher() || $user->isManager() || $user->isAccountant()) {
+        if ($this->staffSeesEveryClass($user)) {
             return true;
+        }
+
+        if (! StudentScheduleVisibility::courseOpen($schedule)) {
+            return false;
         }
 
         // Общее занятие без группы видно всем авторизованным — поведение не меняем.
@@ -42,5 +46,10 @@ final class ScheduleGate
         // Гостевое место: студент чужого курса, которому открыли вход на это
         // занятие (менеджер вручную или сам в кабинете «раз на курс»).
         return ScheduleAccessGrant::userHasSeat($user, $schedule);
+    }
+
+    public function staffSeesEveryClass(User $user): bool
+    {
+        return $user->isAdminLike() || $user->isTeacher() || $user->isManager() || $user->isAccountant();
     }
 }
