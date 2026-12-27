@@ -1,0 +1,264 @@
+{
+  "sections": [
+    {
+      "id": "h-fonetika",
+      "anchor": "za-h-fonetika",
+      "title": "Историческая фонетика",
+      "kind": "section"
+    },
+    {
+      "id": "h-pie-ii",
+      "anchor": "za-h-pie-ii",
+      "title": "ПИЕ → древнеиндийский",
+      "kind": "section"
+    },
+    {
+      "id": "h-morfonologia",
+      "anchor": "za-h-morfonologia",
+      "title": "Морфонология",
+      "kind": "section"
+    },
+    {
+      "id": "sandhi-vneshnie",
+      "anchor": "za-sandhi-vneshnie",
+      "title": "Внешние сандхи (7 правил)",
+      "kind": "section"
+    },
+    {
+      "id": "sandhi-vnutrennie",
+      "anchor": "za-sandhi-vnutrennie",
+      "title": "Внутренние сандхи (7 правил)",
+      "kind": "section"
+    },
+    {
+      "id": "h-slovoizmenenie",
+      "anchor": "za-h-slovoizmenenie",
+      "title": "Словоизменение",
+      "kind": "section"
+    },
+    {
+      "id": "h-sklonenie",
+      "anchor": "za-h-sklonenie",
+      "title": "Склонение (таблица окончаний)",
+      "kind": "section"
+    },
+    {
+      "id": "h-spryazhenie",
+      "anchor": "za-h-spryazhenie",
+      "title": "Спряжение (окончания)",
+      "kind": "section"
+    },
+    {
+      "id": "h-klassy-prezent",
+      "anchor": "za-h-klassy-prezent",
+      "title": "Классы презенса (1–10)",
+      "kind": "section"
+    },
+    {
+      "id": "h-aorist",
+      "anchor": "za-h-aorist",
+      "title": "Аорист (5 типов)",
+      "kind": "section"
+    },
+    {
+      "id": "h-perfekt",
+      "anchor": "za-h-perfekt",
+      "title": "Перфект",
+      "kind": "section"
+    },
+    {
+      "id": "h-slovoobrazovanie",
+      "anchor": "za-h-slovoobrazovanie",
+      "title": "Словообразование",
+      "kind": "section"
+    },
+    {
+      "id": "slozhnye-slova",
+      "anchor": "za-slozhnye-slova",
+      "title": "Сложные слова",
+      "kind": "section"
+    },
+    {
+      "id": "h-leksika",
+      "anchor": "za-h-leksika",
+      "title": "Из лексики",
+      "kind": "section"
+    },
+    {
+      "id": "korni",
+      "anchor": "za-korni",
+      "title": "Важнейшие корни",
+      "kind": "section"
+    },
+    {
+      "id": "preverby",
+      "anchor": "za-preverby",
+      "title": "Превербы",
+      "kind": "section"
+    },
+    {
+      "id": "chasticy",
+      "anchor": "za-chasticy",
+      "title": "Частицы",
+      "kind": "section"
+    },
+    {
+      "id": "ved-udarenie",
+      "anchor": "za-ved-udarenie",
+      "title": "Ведийская акцентуация",
+      "kind": "section"
+    },
+    {
+      "id": "ved-razmery",
+      "anchor": "za-ved-razmery",
+      "title": "Ведийские размеры",
+      "kind": "section"
+    }
+  ],
+  "rules": [
+    {
+      "id": "chet-3stup",
+      "anchor": "za-chet-3stup",
+      "title": "Трёхступенчатые чередования (таблица рядов)",
+      "kind": "rule"
+    },
+    {
+      "id": "mestoimenia-lichnye",
+      "anchor": "za-mestoimenia-lichnye",
+      "title": "Личные местоимения",
+      "kind": "rule"
+    },
+    {
+      "id": "mestoimenia-nelichnye",
+      "anchor": "za-mestoimenia-nelichnye",
+      "title": "Неличные местоимения (ya-, sa-, ayam)",
+      "kind": "rule"
+    },
+    {
+      "id": "chislitelnye",
+      "anchor": "za-chislitelnye",
+      "title": "Числительные",
+      "kind": "rule"
+    },
+    {
+      "id": "imperfekt",
+      "anchor": "za-imperfekt",
+      "title": "Имперфект",
+      "kind": "rule"
+    },
+    {
+      "id": "optativ",
+      "anchor": "za-optativ",
+      "title": "Оптатив",
+      "kind": "rule"
+    },
+    {
+      "id": "futurum",
+      "anchor": "za-futurum",
+      "title": "Футурум",
+      "kind": "rule"
+    },
+    {
+      "id": "futurum-2",
+      "anchor": "za-futurum-2",
+      "title": "Описательный футурум",
+      "kind": "rule"
+    },
+    {
+      "id": "injunktiv",
+      "anchor": "za-injunktiv",
+      "title": "Инъюнктив",
+      "kind": "rule"
+    },
+    {
+      "id": "prekativ",
+      "anchor": "za-prekativ",
+      "title": "Прекатив",
+      "kind": "rule"
+    },
+    {
+      "id": "passiv",
+      "anchor": "za-passiv",
+      "title": "Пассив",
+      "kind": "rule"
+    },
+    {
+      "id": "perfekt-opis",
+      "anchor": "za-perfekt-opis",
+      "title": "Описательный перфект",
+      "kind": "rule"
+    },
+    {
+      "id": "infinitiv",
+      "anchor": "za-infinitiv",
+      "title": "Инфинитив",
+      "kind": "rule"
+    },
+    {
+      "id": "ppr-ta",
+      "anchor": "za-ppr-ta",
+      "title": "Претеритное причастие -ta-/-na-",
+      "kind": "rule"
+    },
+    {
+      "id": "part-tavant",
+      "anchor": "za-part-tavant",
+      "title": "Причастие на -tavant",
+      "kind": "rule"
+    },
+    {
+      "id": "deeprichastie",
+      "anchor": "za-deeprichastie",
+      "title": "Деепричастие",
+      "kind": "rule"
+    },
+    {
+      "id": "gerundivy",
+      "anchor": "za-gerundivy",
+      "title": "Герундивы",
+      "kind": "rule"
+    },
+    {
+      "id": "imena-deistvia",
+      "anchor": "za-imena-deistvia",
+      "title": "Имена действия",
+      "kind": "rule"
+    },
+    {
+      "id": "imena-deyatelya",
+      "anchor": "za-imena-deyatelya",
+      "title": "Имена деятеля",
+      "kind": "rule"
+    },
+    {
+      "id": "kauzativ",
+      "anchor": "za-kauzativ",
+      "title": "Каузатив",
+      "kind": "rule"
+    },
+    {
+      "id": "deziderativ",
+      "anchor": "za-deziderativ",
+      "title": "Дезидератив",
+      "kind": "rule"
+    },
+    {
+      "id": "intensiv",
+      "anchor": "za-intensiv",
+      "title": "Интенсив",
+      "kind": "rule"
+    },
+    {
+      "id": "denominativ",
+      "anchor": "za-denominativ",
+      "title": "Деноминатив",
+      "kind": "rule"
+    },
+    {
+      "id": "stepeni-sravnenia",
+      "anchor": "za-stepeni-sravnenia",
+      "title": "Степени сравнения",
+      "kind": "rule"
+    }
+  ]
+}
