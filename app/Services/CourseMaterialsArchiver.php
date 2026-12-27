@@ -56,17 +56,8 @@ class CourseMaterialsArchiver
         // gate would open now. Hiding a course can close a preview recording
         // without changing watchable lessons, and a warm ZIP must not keep
         // serving that URL.
-        $recordingLessonIds = $lessons
-            ->filter(fn (Lesson $lesson): bool => $this->recordingLinkAllowed($user, $course, $lesson))
-            ->pluck('id')
-            ->values()
-            ->all();
-        $scope = hash('sha256', serialize([
-            $this->normalizeTariffs($unlockedTariffs),
-            $privatePaths,
-            $lessons->pluck('id')->all(),
-            $recordingLessonIds,
-        ]));
+        $recordingLessonIds = $this->allowedRecordingLessonIds($user, $course, $lessons);
+        $scope = $this->archiveScope($unlockedTariffs, $privatePaths, $lessons, $recordingLessonIds);
         // Never serve a pre-fence cached ZIP; ordinary contents are rebuilt unchanged.
         // v7 drops archives that still listed a hidden preview recording URL.
         // v6 is already the live key after the dotted-path fence.
@@ -79,12 +70,60 @@ class CourseMaterialsArchiver
             return $this->respondWithFile($cachedPath, $course);
         }
 
-        // Иначе собираем заново
-        $archivePath = $this->buildArchive($course, $user, $lessons, $unlockedTariffs, $privatePaths);
+        // Build only the recording set chosen for this key. A later policy
+        // check must not add a URL the key excluded.
+        $archivePath = $this->buildArchive($course, $user, $lessons, $unlockedTariffs, $privatePaths, $recordingLessonIds);
+        $freshRecordingLessonIds = $this->allowedRecordingLessonIds($user, $course, $lessons);
+
+        if ($freshRecordingLessonIds !== $recordingLessonIds) {
+            @unlink($archivePath);
+            $recordingLessonIds = $freshRecordingLessonIds;
+            $scope = $this->archiveScope($unlockedTariffs, $privatePaths, $lessons, $recordingLessonIds);
+            $cacheKey = sprintf('course_materials:v7:%d:%s', $course->id, $scope);
+            $archivePath = $this->buildArchive($course, $user, $lessons, $unlockedTariffs, $privatePaths, $recordingLessonIds);
+            $stableRecordingLessonIds = $this->allowedRecordingLessonIds($user, $course, $lessons);
+
+            if ($stableRecordingLessonIds !== $recordingLessonIds) {
+                @unlink($archivePath);
+                $archivePath = $this->buildArchive($course, $user, $lessons, $unlockedTariffs, $privatePaths, $stableRecordingLessonIds);
+
+                return $this->respondWithFile($archivePath, $course);
+            }
+        }
 
         Cache::put($cacheKey, $archivePath, now()->addMinutes(self::CACHE_TTL_MINUTES));
 
         return $this->respondWithFile($archivePath, $course);
+    }
+
+    /**
+     * @param  Collection<int, Lesson>  $lessons
+     * @return list<int>
+     */
+    private function allowedRecordingLessonIds(User $user, Course $course, Collection $lessons): array
+    {
+        return $lessons
+            ->filter(fn (Lesson $lesson): bool => $this->recordingLinkAllowed($user, $course, $lesson))
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  list<string>  $unlockedTariffs
+     * @param  array<int, array<string, true>>  $privatePaths
+     * @param  Collection<int, Lesson>  $lessons
+     * @param  list<int>  $recordingLessonIds
+     */
+    private function archiveScope(array $unlockedTariffs, array $privatePaths, Collection $lessons, array $recordingLessonIds): string
+    {
+        return hash('sha256', serialize([
+            $this->normalizeTariffs($unlockedTariffs),
+            $privatePaths,
+            $lessons->pluck('id')->all(),
+            $recordingLessonIds,
+        ]));
     }
 
     /**
@@ -176,7 +215,10 @@ class CourseMaterialsArchiver
      *
      * @param  array<int, array<string, true>>  $privatePaths
      */
-    private function buildArchive(Course $course, User $user, Collection $accessibleLessons, array $unlockedTariffs, array $privatePaths): string
+    /**
+     * @param  list<int>  $recordingLessonIds
+     */
+    private function buildArchive(Course $course, User $user, Collection $accessibleLessons, array $unlockedTariffs, array $privatePaths, array $recordingLessonIds): string
     {
         \Log::info('[Archiver] Старт сборки', [
             'course_id' => $course->id,
@@ -255,8 +297,9 @@ class CourseMaterialsArchiver
 
             // The lesson page can open while the recording gate still refuses
             // the embed. The archive must not hand out that raw provider URL.
+            $allowedRecordingIds = array_fill_keys($recordingLessonIds, true);
             $videoLessons = $accessibleLessons->filter(
-                fn (Lesson $lesson): bool => $this->recordingLinkAllowed($user, $course, $lesson)
+                fn (Lesson $lesson): bool => isset($allowedRecordingIds[(int) $lesson->id])
             );
             $videoLinksContent = $this->buildVideoLinksFile($course, $videoLessons);
             $hasVideoLinks = $videoLinksContent !== null;

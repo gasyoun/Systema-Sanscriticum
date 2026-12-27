@@ -9,6 +9,8 @@ use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Membership\RecordingAccessDecision;
+use App\Services\Membership\RecordingAccessPolicy;
 use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -147,6 +149,36 @@ class CourseArchivePreviewVideoGateTest extends TestCase
         $this->assertStringContainsString('warmPrev001', $this->videoLinks($student, $course));
     }
 
+    public function test_archive_does_not_serve_a_recording_url_under_a_refused_cache_key(): void
+    {
+        [$course, $student] = $this->visibleCourseWithPaidRecording();
+        $state = (object) ['calls' => 0, 'force' => null];
+        $this->app->instance(RecordingAccessPolicy::class, new class($state)
+        {
+            public function __construct(private object $state) {}
+
+            public function decide(
+                User $user,
+                Course $course,
+                Lesson $lesson,
+                bool $hasLessonGrant = false,
+                string $surface = 'web',
+                bool $recordVerdict = true,
+            ): RecordingAccessDecision {
+                $this->state->calls++;
+                $allowed = $this->state->force ?? $this->state->calls > 1;
+
+                return new RecordingAccessDecision($allowed, $allowed, false, 'off', 'probe');
+            }
+        });
+
+        $this->videoLinks($student, $course);
+
+        $state->force = false;
+        $refusedLinks = $this->videoLinks($student, $course);
+        $this->assertStringNotContainsString('archFlip001', $refusedLinks);
+    }
+
     public function test_archive_built_before_the_preview_gate_is_not_served(): void
     {
         [$course, $student] = $this->hiddenCourseWithPreview();
@@ -175,6 +207,36 @@ class CourseArchivePreviewVideoGateTest extends TestCase
         $links = $this->videoLinks($student, $course);
         $this->assertStringNotContainsString('archPrev001', $links);
         $this->assertStringContainsString('archPaid001', $links);
+    }
+
+    /**
+     * @return array{0: Course, 1: User}
+     */
+    private function visibleCourseWithPaidRecording(): array
+    {
+        $course = Course::factory()->create([
+            'title' => 'Курс с записью',
+            'is_active' => true,
+            'is_visible' => true,
+            'slug' => 'archive-recording-flip',
+        ]);
+        $group = Group::create(['name' => 'Поток записи']);
+        $course->groups()->attach($group->id);
+        $student = $this->enrolledStudent($course, $group);
+        Storage::disk('local')->put('lesson-materials/arch-flip.pdf', '%PDF-1.4 flip fixture');
+        Lesson::factory()->create([
+            'course_id' => $course->id,
+            'group_id' => $group->id,
+            'title' => 'Обычный урок',
+            'is_published' => true,
+            'is_free' => false,
+            'is_preview' => false,
+            'block_number' => 1,
+            'youtube_url' => 'https://youtu.be/archFlip001',
+            'attachments' => ['lesson-materials/arch-flip.pdf'],
+        ]);
+
+        return [$course, $student];
     }
 
     /**
