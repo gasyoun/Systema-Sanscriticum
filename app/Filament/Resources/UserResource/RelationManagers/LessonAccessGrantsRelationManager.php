@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
 use App\Services\ConditionalAccessGranter;
+use App\Support\RoleGate;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -92,7 +93,8 @@ class LessonAccessGrantsRelationManager extends RelationManager
                     ->label('Выдать доступ к уроку')
                     ->icon('heroicon-o-key')
                     ->color('info')
-                    ->visible(fn (): bool => ! ($this->getOwnerRecord()?->isUnreliable() ?? false))
+                    ->visible(fn (): bool => RoleGate::canMutateStudentCard()
+                        && ! ($this->getOwnerRecord()?->isUnreliable() ?? false))
                     ->modalHeading('Разовый доступ к уроку')
                     ->modalDescription('Откроет студенту один конкретный урок без покупки целого блока. Сначала выберите курс — затем урок из него.')
                     ->form([
@@ -133,6 +135,8 @@ class LessonAccessGrantsRelationManager extends RelationManager
                             ->placeholder('Например: «пропустил первое бесплатное занятие, открываем 2-е».'),
                     ])
                     ->action(function (array $data): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
                         $student = $this->getOwnerRecord();
                         $lesson = Lesson::find($data['lesson_id'] ?? null);
                         if (! $student || ! $lesson || (int) $lesson->course_id !== (int) ($data['course_id'] ?? 0)) {
@@ -164,10 +168,12 @@ class LessonAccessGrantsRelationManager extends RelationManager
                     ->label('Отозвать')
                     ->icon('heroicon-o-lock-closed')
                     ->color('danger')
-                    ->visible(fn (LessonAccessGrant $r): bool => $r->isActive())
+                    ->visible(fn (LessonAccessGrant $r): bool => RoleGate::canMutateStudentCard() && $r->isActive())
                     ->requiresConfirmation()
                     ->modalDescription('Доступ к уроку будет закрыт. Студенту уйдёт TG-уведомление.')
                     ->action(function (LessonAccessGrant $r): void {
+                        abort_unless(RoleGate::canMutateStudentCard(), 403);
+
                         app(ConditionalAccessGranter::class)->revokeLesson($r, auth()->user());
                         Notification::make()->title('Доступ отозван')->warning()->send();
                     }),
