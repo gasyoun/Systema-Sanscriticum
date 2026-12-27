@@ -152,6 +152,13 @@ class DebtPaymentController extends Controller
     public function payBundle(Course $course, Request $request): RedirectResponse
     {
         $user = auth()->user();
+
+        // Архивный курс пропадает из списка долгов, и бандл иначе отвечает
+        // отказом про договорённость, не доходя до CoursePurchaseGate.
+        if (! CoursePurchaseGate::allows($course)) {
+            return $this->backToDebts('error', 'Курс недоступен для оплаты.');
+        }
+
         $debt = $this->debtRow($user, (int) $course->id);
 
         if ($debt === null || ! empty($debt->has_arrangement)) {
