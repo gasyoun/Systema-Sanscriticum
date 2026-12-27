@@ -97,6 +97,14 @@ final class CourseArchivePathScopeTest extends TestCase
                 'homework/./9/1/secret-work.txt',
                 './transcripts/foreign.json',
                 'transcripts/./foreign.json',
+                '',
+                'homework\\9\\1\\secret-work.txt',
+                '/homework/9/1/secret-work.txt',
+                'homework/../9/1/secret-work.txt',
+                'https://evil.example/secret-work.txt',
+                "homework/9/1/secret\x01work.txt",
+                '.',
+                './',
             ],
         ]);
 
