@@ -55,6 +55,25 @@ final class ClubShelfQuizGateTest extends MembershipTestCase
         $this->assertSame(0, $own->attempts()->count());
     }
 
+    public function test_half_shelf_key_opens_that_block_quiz_only(): void
+    {
+        $this->shelfCourse->forceFill(['club_access_key' => 'block_2_h1'])->save();
+        $user = User::factory()->create();
+        $this->payClub($user, 1, MembershipTier::Top);
+        $this->quiz(1, 'Чужой этап');
+        $this->quiz(2, 'Свой этап');
+
+        $this->actingAs($user->fresh())
+            ->get(route('student.course.quiz', [$this->shelfCourse->slug, 2]))
+            ->assertOk()
+            ->assertSee('Свой этап');
+
+        $this->actingAs($user->fresh())
+            ->get(route('student.course.quiz', [$this->shelfCourse->slug, 1]))
+            ->assertNotFound()
+            ->assertDontSee('Чужой этап');
+    }
+
     public function test_full_shelf_key_still_opens_another_block_quiz(): void
     {
         $this->shelfCourse->forceFill(['club_access_key' => 'full'])->save();

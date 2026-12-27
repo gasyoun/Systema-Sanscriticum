@@ -124,11 +124,7 @@ class CourseStageQuizController extends Controller
         // пускает квиз только этого блока; финал и соседний блок остаются
         // за обычным платным доступом. Участник группы курса идёт прежним путём.
         if ($clubCovers && ! $inCourseGroup) {
-            $stage = new Lesson([
-                'block_number' => $block,
-                'is_preview' => false,
-            ]);
-            abort_unless($stage->isUnlockedBy($club->extraTariffKeys($user, $course)), 404);
+            abort_unless($this->clubKeyOpensQuizBlock($club->extraTariffKeys($user, $course), $block), 404);
         }
 
         /** @var CourseQuiz|null $quiz */
@@ -139,5 +135,27 @@ class CourseStageQuizController extends Controller
         abort_if($quiz === null, 404);
 
         return [$course, $quiz];
+    }
+
+    /**
+     * Квиз этапа открыт, если ключ полки открывает сам блок или его половину.
+     * `block_2_h1` не должен запирать квиз блока 2 и не открывает соседний блок.
+     *
+     * @param  list<string>  $keys
+     */
+    private function clubKeyOpensQuizBlock(array $keys, int $block): bool
+    {
+        foreach ([null, 1, 2] as $half) {
+            $stage = new Lesson([
+                'block_number' => $block,
+                'block_half' => $half,
+                'is_preview' => false,
+            ]);
+            if ($stage->isUnlockedBy($keys)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
