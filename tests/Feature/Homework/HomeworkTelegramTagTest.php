@@ -10,6 +10,7 @@ use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\LessonTelegramHook;
 use App\Models\MarketingSetting;
+use App\Models\Teacher;
 use App\Models\User;
 use App\Services\HomeworkTelegramTagService;
 use App\Support\Roles;
@@ -31,6 +32,8 @@ class HomeworkTelegramTagTest extends TestCase
 
     private Group $group;
 
+    private int $teacherId;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -51,7 +54,13 @@ class HomeworkTelegramTagTest extends TestCase
             'result' => ['message_id' => 9001],
         ], 200)]);
 
-        $this->course = Course::factory()->create(['slug' => 'hindi-pilot', 'title' => 'Хинди']);
+        $teacher = Teacher::create(['name' => 'Препод хинди']);
+        $this->course = Course::factory()->create([
+            'slug' => 'hindi-pilot',
+            'title' => 'Хинди',
+            'teacher_id' => $teacher->id,
+        ]);
+        $this->teacherId = $teacher->id;
         $this->group = Group::create([
             'name' => 'Хинди А',
             'telegram_chat_id' => self::CHAT_ID,
@@ -64,6 +73,7 @@ class HomeworkTelegramTagTest extends TestCase
         return User::factory()->create([
             'telegram_id' => $telegramId,
             'role' => Roles::TEACHER,
+            'teacher_id' => $this->teacherId,
         ]);
     }
 
@@ -218,6 +228,26 @@ class HomeworkTelegramTagTest extends TestCase
 
         $this->assertSame('Домашнее задание', $a->fresh()->homework_prompt);
         $this->assertPrompt($b, 'Общее условие');
+    }
+
+    /** @test */
+    public function foreign_teacher_tag_is_silently_ignored(): void
+    {
+        $foreign = Teacher::create(['name' => 'Чужой']);
+        User::factory()->create([
+            'telegram_id' => 333,
+            'role' => Roles::TEACHER,
+            'teacher_id' => $foreign->id,
+        ]);
+        $lesson = Lesson::factory()->for($this->course)->create([
+            'group_id' => $this->group->id,
+            'homework_enabled' => true,
+            'homework_prompt' => 'Домашнее задание',
+        ]);
+
+        $this->postGroup('#ДЗ Чужое условие', fromId: 333);
+
+        $this->assertSame('Домашнее задание', $lesson->fresh()->homework_prompt);
     }
 
     /** @test */

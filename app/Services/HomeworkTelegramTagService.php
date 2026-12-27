@@ -64,6 +64,24 @@ class HomeworkTelegramTagService
     }
 
     /**
+     * Преподаватель задаёт ДЗ только в группе своего курса. Админ и менеджер
+     * по-прежнему могут задать его в любом привязанном чате.
+     */
+    public function maySetHomework(?User $user, Group $group): bool
+    {
+        if (! $this->isStaff($user) || $user === null) {
+            return false;
+        }
+
+        if ($user->isAdminLike() || $user->isManager()) {
+            return true;
+        }
+
+        return $user->teacher_id !== null
+            && Group::ledBy((int) $user->teacher_id)->whereKey($group->id)->exists();
+    }
+
+    /**
      * Обработать входящее сообщение с #ДЗ. Возвращает true, если сообщение
      * «съедено» (даже при отказе по правам — в группу не уводим в AI-чат).
      *
@@ -111,6 +129,10 @@ class HomeworkTelegramTagService
                 'Этот чат не привязан к группе на платформе. Заполните <code>telegram_chat_id</code> у группы в админке.',
             );
 
+            return true;
+        }
+
+        if (! $this->maySetHomework($user, $group)) {
             return true;
         }
 
@@ -182,6 +204,13 @@ class HomeworkTelegramTagService
             return true;
         }
 
+        $group = Group::query()->where('telegram_chat_id', $chatId)->first();
+        if ($group === null || ! $this->maySetHomework($user, $group)) {
+            $this->answerCallback($callbackId, 'Недостаточно прав.');
+
+            return true;
+        }
+
         $pending = $this->getPending($fromId, $chatId);
         if ($pending === null || ! in_array($lessonId, $pending['lesson_ids'], true)) {
             $this->answerCallback($callbackId, 'Запрос устарел — отправьте #ДЗ ещё раз.');
@@ -190,7 +219,7 @@ class HomeworkTelegramTagService
         }
 
         $lesson = Lesson::query()->with('course')->find($lessonId);
-        if ($lesson === null) {
+        if ($lesson === null || ! $this->lessonsForGroup($group)->contains('id', $lesson->id)) {
             $this->answerCallback($callbackId, 'Урок не найден.');
 
             return true;
