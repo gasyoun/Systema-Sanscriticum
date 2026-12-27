@@ -115,14 +115,14 @@ class CourseArchivePreviewVideoGateTest extends TestCase
         $this->actingAs($student);
         $this->streamBytes($this->get($url)->assertOk());
         $this->assertCount(1, $cacheKeys);
-        $this->assertStringStartsWith('course_materials:v6:', $cacheKeys[0]);
+        $this->assertStringStartsWith('course_materials:v7:', $cacheKeys[0]);
 
         $stale = Storage::disk('local')->path('stale-preview.zip');
         $zip = new ZipFile;
         $zip->addFromString('Ссылки на видео.txt', "YouTube: https://youtu.be/archPrev001\n");
         $zip->saveAsFile($stale);
         $zip->close();
-        Cache::put(str_replace('course_materials:v6:', 'course_materials:v5:', $cacheKeys[0]), $stale, now()->addHour());
+        Cache::put(str_replace('course_materials:v7:', 'course_materials:v6:', $cacheKeys[0]), $stale, now()->addHour());
         Cache::forget($cacheKeys[0]);
 
         $links = $this->videoLinks($student, $course);
