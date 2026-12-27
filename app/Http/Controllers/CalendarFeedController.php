@@ -44,13 +44,15 @@ class CalendarFeedController extends Controller
     /**
      * H6347 — страница выдачи feed-токена для ПРЕПОДАВАТЕЛЯ/АДМИНА: до сих пор
      * webcal-фид выдавался только в студенческом кабинете (student.calendar).
-     * Студенты (без teacher_id и не adminLike) redirected на свой кабинет.
+     * Студент без роли преподавателя, в том числе с одной карточкой
+     * teacher_id, уходит в свой кабинет. Админ открывает страницу и без карточки.
      */
     public function teacherPage(Request $request): Response|RedirectResponse|View
     {
         $user = $request->user();
 
-        if ($user->teacher_id === null && ! in_array($user->role, Roles::adminLike(), true)) {
+        $teacherWithCard = $user->isTeacher() && $user->teacher_id !== null;
+        if (! $teacherWithCard && ! in_array($user->role, Roles::adminLike(), true)) {
             return redirect()->route('student.calendar');
         }
 
