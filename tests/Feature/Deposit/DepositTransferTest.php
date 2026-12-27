@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Deposit;
 
 use App\Filament\Resources\PaymentResource;
+use App\Filament\Resources\PaymentResource\Pages\EditPayment;
 use App\Filament\Resources\PaymentResource\Pages\ListPayments;
 use App\Jobs\SendTelegramMessageJob;
 use App\Mail\DepositReceivedMail;
@@ -196,15 +197,14 @@ class DepositTransferTest extends TestCase
         $this->assertNull($deposit->deposit_consumed_at);
 
         Livewire::test(ListPayments::class)
-            ->assertTableActionVisible('transferDeposit', $deposit->fresh())
-            ->callTableAction('transferDeposit', $deposit->fresh(), [
-                'new_course_id' => $to->id,
-                'notify_student' => false,
-            ]);
+            ->assertTableActionHidden('transferDeposit', $deposit->fresh());
 
         $this->assertNull(PaymentResource::transferUntouchedDeposit($deposit->fresh(), $to->id));
-        $this->assertNull(PaymentResource::transferUntouchedDeposit($deposit->fresh(), $from->id));
-        $this->assertNull(PaymentResource::transferUntouchedDeposit($deposit->fresh(), 999999));
+
+        $untouchedTarget = $this->paidDeposit($student, $from, 1500);
+        $this->assertNull(PaymentResource::transferUntouchedDeposit($untouchedTarget, $from->id));
+        $this->assertNull(PaymentResource::transferUntouchedDeposit($untouchedTarget, 999999));
+        $this->assertSame($from->id, $untouchedTarget->fresh()->course_id);
 
         $untouched = $this->paidDeposit($student, $from, 1000);
         $this->actingAs(User::factory()->create(['role' => Roles::MANAGER]));
@@ -233,5 +233,64 @@ class DepositTransferTest extends TestCase
         $this->assertSame($from->id, $deposit->course_id);
         $this->assertNull($deposit->consumed_amount);
         $this->assertNull($deposit->deposit_consumed_at);
+    }
+
+    /** @test */
+    public function edit_form_and_pending_quote_cannot_move_a_deposit(): void
+    {
+        $admin = User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]);
+        $manager = User::factory()->create(['role' => Roles::MANAGER]);
+        $student = User::factory()->create();
+        $from = Course::factory()->create(['title' => 'Курс A']);
+        $to = Course::factory()->create(['title' => 'Курс B']);
+
+        $partial = $this->paidDeposit($student, $from, 5000);
+        $purchase = Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $from->id,
+            'amount' => 3000,
+            'tariff' => 'full',
+            'status' => 'pending',
+            'deposit_credit_applied' => 4000,
+        ]);
+        $purchase->update(['status' => 'paid']);
+        $partial->refresh();
+
+        $this->actingAs($admin);
+        Livewire::test(EditPayment::class, [
+            'record' => $partial->getRouteKey(),
+        ])->fillForm(['course_id' => $to->id])->call('save')->assertHasErrors(['course_id']);
+        $this->assertSame($from->id, $partial->fresh()->course_id);
+        $this->assertSame(4000.0, (float) $partial->fresh()->consumed_amount);
+
+        Livewire::test(ListPayments::class)
+            ->callTableAction('edit', $partial->fresh(), ['course_id' => $to->id]);
+        $this->assertSame($from->id, $partial->fresh()->course_id);
+
+        $purchase->update(['status' => 'canceled']);
+        $partial->refresh();
+        $this->assertSame($from->id, $partial->course_id);
+        $this->assertNull($partial->consumed_amount);
+
+        $untouched = $this->paidDeposit($student, $from, 2000);
+        $this->actingAs($manager);
+        Livewire::test(EditPayment::class, [
+            'record' => $untouched->getRouteKey(),
+        ])->fillForm(['course_id' => $to->id])->call('save')->assertHasErrors(['course_id']);
+        $this->assertSame($from->id, $untouched->fresh()->course_id);
+
+        Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $from->id,
+            'amount' => 1000,
+            'tariff' => 'full',
+            'status' => 'pending',
+            'deposit_credit_applied' => 2000,
+        ]);
+        $this->actingAs($admin);
+        Mail::fake();
+        $this->assertNull(PaymentResource::transferUntouchedDeposit($untouched->fresh(), $to->id));
+        $this->assertSame($from->id, $untouched->fresh()->course_id);
+        Mail::assertNothingSent();
     }
 }

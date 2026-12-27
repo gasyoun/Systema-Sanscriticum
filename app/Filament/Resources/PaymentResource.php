@@ -28,7 +28,9 @@ use Filament\Tables\Table;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 
 class PaymentResource extends Resource
 {
@@ -96,19 +98,26 @@ class PaymentResource extends Resource
      */
     public static function transferUntouchedDeposit(Payment $record, int $newCourseId): ?Course
     {
-        $record->refresh();
-        if (! self::depositCanBeTransferred($record)) {
+        try {
+            return DB::transaction(function () use ($record, $newCourseId): ?Course {
+                $locked = Payment::query()->whereKey($record->getKey())->lockForUpdate()->first();
+                if (! $locked || ! self::depositCanBeTransferred($locked)) {
+                    return null;
+                }
+
+                $to = Course::find($newCourseId);
+                if (! $to || (int) $to->id === (int) $locked->course_id) {
+                    return null;
+                }
+
+                $locked->update(['course_id' => $to->id]);
+                $record->setRawAttributes($locked->fresh()->getAttributes(), true);
+
+                return $to;
+            });
+        } catch (ValidationException) {
             return null;
         }
-
-        $to = Course::find($newCourseId);
-        if (! $to || (int) $to->id === (int) $record->course_id) {
-            return null;
-        }
-
-        $record->update(['course_id' => $to->id]);
-
-        return $to;
     }
 
     /**
@@ -1045,10 +1054,7 @@ class PaymentResource extends Resource
                     ->label('Перенести бронь')
                     ->icon('heroicon-o-arrows-right-left')
                     ->color('warning')
-                    ->visible(fn (Payment $record): bool => RoleGate::adminOnly()
-                        && $record->isDeposit()
-                        && in_array($record->status, Payment::PAID_STATUSES, true)
-                        && $record->deposit_consumed_at === null)
+                    ->visible(fn (Payment $record): bool => self::depositCanBeTransferred($record))
                     ->modalHeading('Перенести бронь на другой курс')
                     ->modalDescription('Переносится только бронь, из которой ещё ничего не зачли. Оплаченная сумма зачтётся при оплате выбранного курса. Курс текущей брони будет заменён; доступ к урокам бронь не открывала.')
                     ->form([
@@ -1109,7 +1115,16 @@ class PaymentResource extends Resource
                     ->visible(fn (Payment $record) => (bool) $record->proof_path)
                     ->url(fn (Payment $record) => $record->proof_path ? route('paypal.proof', $record) : null, shouldOpenInNewTab: true),
 
-                Tables\Actions\EditAction::make()->iconButton(),
+                Tables\Actions\EditAction::make()
+                    ->iconButton()
+                    ->mutateFormDataUsing(function (array $data, Payment $record): array {
+                        if ((int) ($data['course_id'] ?? 0) !== (int) $record->course_id) {
+                            $record->course_id = (int) $data['course_id'];
+                            $record->guardDepositCourseMove();
+                        }
+
+                        return $data;
+                    }),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([

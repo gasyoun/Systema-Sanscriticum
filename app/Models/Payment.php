@@ -22,6 +22,7 @@ use App\Services\Prana\PranaService;
 use App\Services\PromiseAutoFulfiller;
 use App\Services\Reconciliation\RefundAccessPolicy;
 use App\Support\BeginnerPilotOffer;
+use App\Support\RoleGate;
 use App\Support\TelegramTransport;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -35,6 +36,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class Payment extends Model
 {
@@ -325,6 +327,48 @@ class Payment extends Model
     public function isTrial(): bool
     {
         return $this->tariff === 'trial';
+    }
+
+    /**
+     * Отказ в смене курса у брони и пробного, из которых уже что-то зачли,
+     * и пока открытый заказ этого курса держит их кредит.
+     */
+    public function guardDepositCourseMove(): void
+    {
+        if (! $this->exists || ! $this->isDirty('course_id')) {
+            return;
+        }
+
+        $tariff = (string) $this->getOriginal('tariff');
+        if (! in_array($tariff, ['deposit', 'trial'], true)) {
+            return;
+        }
+
+        if (auth()->check() && ! RoleGate::adminOnly()) {
+            throw ValidationException::withMessages([
+                'course_id' => 'Перенести бронь на другой курс может только администратор.',
+            ]);
+        }
+
+        $consumed = (float) ($this->getOriginal('consumed_amount') ?? 0);
+        if ($this->getOriginal('deposit_consumed_at') !== null || $consumed > 0) {
+            throw ValidationException::withMessages([
+                'course_id' => 'Зачтённую бронь нельзя перенести на другой курс.',
+            ]);
+        }
+
+        $quoted = self::query()
+            ->where('user_id', $this->getOriginal('user_id'))
+            ->where('course_id', $this->getOriginal('course_id'))
+            ->where('status', 'pending')
+            ->where('deposit_credit_applied', '>', 0)
+            ->exists();
+
+        if ($quoted) {
+            throw ValidationException::withMessages([
+                'course_id' => 'Пока открыт заказ с зачётом этой брони, переносить её нельзя.',
+            ]);
+        }
     }
 
     /** H440/H471 — оплата трека «с проверкой» ₽500 диагностического марафона. Доступа к курсу не даёт. */
@@ -857,6 +901,12 @@ class Payment extends Model
             // H5445 (P3, D10): частичный возврат — только с блоками (флаг
             // money_refund_access_rules, дефолт OFF).
             app(RefundAccessPolicy::class)->guardLegacyRefund($payment);
+
+            // Смена курса брони или пробного — тот же инвариант, что у переноса:
+            // частично зачтённую строку откат ищет по исходному курсу, а открытый
+            // заказ уже посчитал её кредит. Обычное редактирование платежа иначе
+            // обходит кнопку переноса.
+            $payment->guardDepositCourseMove();
         });
 
         // H5445 (P3, D10): полный возврат отзывает оставшийся доступ, частичный —

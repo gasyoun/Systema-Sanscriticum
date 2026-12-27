@@ -317,8 +317,11 @@ from the deposit rows FIFO (partial consumption stamps `consumed_amount`, the
 remainder survives for the next purchase — H071 #10). While an unconsumed deposit
 exists, a **second pending order on the same course is refused** (H071 #2: the same
 deposit must not credit two open orders at once). An admin may move a paid deposit
-to another course only while `consumed_amount` is still zero: a partial credit must
-stay on the purchase course so a later paid→canceled reversal can restore it.
+to another course only while `consumed_amount` is still zero and no pending order
+on that course already quotes the credit. The same rule holds when the payment
+form changes `course_id`: a manager or accountant cannot move the deposit, and a
+partial credit must stay on the purchase course so a later paid→canceled reversal
+can restore it.
 
 ### 4.4 Promo code (step 4)
 
