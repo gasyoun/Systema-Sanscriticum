@@ -73,6 +73,9 @@ final class CompanyInvoiceController extends Controller
                 'tariff' => $tariff->accessKey(),
                 'start_block' => $startBlock,
                 'end_block' => $endBlock,
+                // Счёт пишет номинал тарифа и бронь не зачитывает. 0, не null:
+                // пустой маркер гасит депозит целиком при подтверждении.
+                'deposit_credit_applied' => 0.0,
                 'status' => 'pending',
                 'provider' => Payment::PROVIDER_INVOICE,
                 'claim_meta' => $claimMeta,

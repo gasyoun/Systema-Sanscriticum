@@ -316,7 +316,10 @@ course. Only the amount actually needed is applied and recorded in
 from the deposit rows FIFO (partial consumption stamps `consumed_amount`, the
 remainder survives for the next purchase — H071 #10). While an unconsumed deposit
 exists, a **second pending order on the same course is refused** (H071 #2: the same
-deposit must not credit two open orders at once).
+deposit must not credit two open orders at once). Manual claims (PayPal, company
+invoice, SEPA, teacher transfer, Gasuns transfer) record the tariff nominal and do
+not apply prepaid credit; their `deposit_credit_applied` is `0`, and a claim row
+that still has a null marker does not consume the deposit.
 
 ### 4.4 Promo code (step 4)
 

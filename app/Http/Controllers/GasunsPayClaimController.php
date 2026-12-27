@@ -161,6 +161,8 @@ final class GasunsPayClaimController extends Controller
                 'tariff' => $tariff->accessKey(),
                 'start_block' => $startBlock,
                 'end_block' => $endBlock,
+                // Заявка бронь не зачитывает: 0, иначе paid сожжёт депозит.
+                'deposit_credit_applied' => 0.0,
                 // Рулинг MG 06-10 «сверка сразу проходит»: устоявшийся ученик —
                 // сразу paid (доступ и учёт открывает Payment::booted()), сверка
                 // выборочная пост-фактум; гость/курс без групп — pending.
