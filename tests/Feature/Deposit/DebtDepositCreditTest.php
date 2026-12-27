@@ -34,7 +34,7 @@ class DebtDepositCreditTest extends TestCase
 
         $payment = $this->pendingSelfService($user);
         $this->assertSame(4000.0, (float) $payment->amount);
-        $this->assertSame(0.0, (float) $payment->deposit_credit_applied);
+        $this->assertExplicitZeroDepositMarker($payment);
 
         $payment->update(['status' => 'paid']);
 
@@ -57,7 +57,7 @@ class DebtDepositCreditTest extends TestCase
 
         $payment = $this->pendingSelfService($user);
         $this->assertSame(4000.0, (float) $payment->amount);
-        $this->assertSame(0.0, (float) $payment->deposit_credit_applied);
+        $this->assertExplicitZeroDepositMarker($payment);
 
         $payment->update(['status' => 'paid']);
 
@@ -78,7 +78,7 @@ class DebtDepositCreditTest extends TestCase
         ]);
 
         $this->assertSame(4000.0, (float) $payment->amount);
-        $this->assertSame(0.0, (float) $payment->deposit_credit_applied);
+        $this->assertExplicitZeroDepositMarker($payment);
 
         $deposit->refresh();
         $this->assertNull($deposit->deposit_consumed_at);
@@ -150,6 +150,86 @@ class DebtDepositCreditTest extends TestCase
         $deposit->refresh();
         $this->assertNotNull($deposit->deposit_consumed_at);
         $this->assertSame(5000.0, (float) $deposit->consumed_amount);
+    }
+
+    public function test_empty_promise_amount_applies_the_deposit_once_when_strict_coverage_is_on(): void
+    {
+        $this->fakeTochka('https://pay.tochka.test/empty-promise');
+        config(['features.debt_strict_block_coverage' => true]);
+
+        $user = User::factory()->create();
+        $course = $this->twoBlockDebtCourse($user);
+        $deposit = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'amount' => 1500,
+            'tariff' => 'deposit',
+            'status' => 'paid',
+        ]);
+        $promise = PaymentPromise::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'promised_at' => now()->addWeek()->toDateString(),
+            'amount' => null,
+            'status' => PaymentPromise::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('student.debt.promise.pay', $promise))
+            ->assertRedirect('https://pay.tochka.test/empty-promise');
+
+        $payment = $this->pendingSelfService($user);
+        $this->assertSame(6500.0, (float) $payment->amount);
+        $this->assertSame('1500.00', $payment->fresh()->deposit_credit_applied);
+
+        $payment->update(['status' => 'paid']);
+
+        $deposit->refresh();
+        $this->assertSame(1500.0, (float) $deposit->consumed_amount);
+    }
+
+    public function test_empty_promise_requotes_after_another_payment_consumed_the_deposit(): void
+    {
+        $this->fakeTochka('https://pay.tochka.test/requote');
+        config(['features.debt_strict_block_coverage' => true]);
+
+        $user = User::factory()->create();
+        $course = $this->twoBlockDebtCourse($user);
+        $deposit = Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'amount' => 1500,
+            'tariff' => 'deposit',
+            'status' => 'paid',
+        ]);
+        $promise = PaymentPromise::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'promised_at' => now()->addWeek()->toDateString(),
+            'amount' => null,
+            'status' => PaymentPromise::STATUS_ACTIVE,
+        ]);
+
+        Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'amount' => 2500,
+            'tariff' => 'block_3',
+            'status' => 'paid',
+            'start_block' => 3,
+            'end_block' => 3,
+            'deposit_credit_applied' => 1500,
+        ]);
+        $deposit->refresh();
+        $this->assertSame(1500.0, (float) $deposit->consumed_amount);
+
+        $this->actingAs($user)
+            ->post(route('student.debt.promise.pay', $promise))
+            ->assertRedirect('https://pay.tochka.test/requote');
+
+        $payment = $this->pendingSelfService($user);
+        $this->assertSame(4000.0, (float) $payment->amount);
+        $this->assertExplicitZeroDepositMarker($payment);
     }
 
     public function test_legacy_payment_without_a_marker_still_consumes_the_deposit(): void
@@ -236,6 +316,14 @@ class DebtDepositCreditTest extends TestCase
             ->where('status', 'pending')
             ->where('is_self_service', true)
             ->firstOrFail();
+    }
+
+    private function assertExplicitZeroDepositMarker(Payment $payment): void
+    {
+        $fresh = Payment::query()->findOrFail($payment->id);
+
+        $this->assertNotNull($fresh->deposit_credit_applied);
+        $this->assertSame('0.00', $fresh->deposit_credit_applied);
     }
 
     private function fakeTochka(string $link): void

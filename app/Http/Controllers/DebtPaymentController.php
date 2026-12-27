@@ -460,6 +460,22 @@ class DebtPaymentController extends Controller
                 return null;
             }
 
+            // Сумма и маркер посчитаны до лока. Если другую оплату уже провели и
+            // предоплату списали, старый зачёт нельзя записывать в новый заказ.
+            if ($depositCreditApplied > 0) {
+                Payment::query()
+                    ->where('user_id', $user->id)
+                    ->where('course_id', $courseId)
+                    ->unconsumedDeposits()
+                    ->lockForUpdate()
+                    ->get();
+
+                $currentCredit = app(DebtorsReport::class)->depositCreditFor($user->id, $courseId);
+                if (abs($currentCredit - $depositCreditApplied) > 0.009) {
+                    return 'stale';
+                }
+            }
+
             $finalAmount = $amount;
             $pranaToSpend = 0;
 
@@ -507,6 +523,10 @@ class DebtPaymentController extends Controller
 
         if ($result === null) {
             return $this->backToDebts('error', 'У вас уже есть незавершённый заказ по этому курсу. Завершите оплату или подождите несколько минут, прежде чем начинать новый.');
+        }
+
+        if ($result === 'stale') {
+            return $this->backToDebts('error', 'Сумма предоплаты изменилась. Обновите страницу и оплатите снова.');
         }
 
         [$payment, $finalAmount] = $result;
