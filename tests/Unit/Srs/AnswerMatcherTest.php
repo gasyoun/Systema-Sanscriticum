@@ -73,6 +73,7 @@ class AnswerMatcherTest extends TestCase
             ['रामः', 'रामः।', AnswerMatcher::EXACT],
             ['रामः॥', 'रामः', AnswerMatcher::EXACT],
             ['rāmaḥ', "ra\u{0304}maḥ\u{00A0}।", AnswerMatcher::EXACT],
+            ['अध्याय 10', 'अध्याय 10।', AnswerMatcher::EXACT],
             ['रामः वनम्', 'रामः।वनम्', AnswerMatcher::SOFT],
             ['रामः', 'राम', AnswerMatcher::SOFT],
             ['rāmaḥ', 'ramaḥ', AnswerMatcher::SOFT],

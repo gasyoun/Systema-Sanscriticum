@@ -6,6 +6,8 @@ namespace App\Services;
 
 use App\Models\ActivityEvent;
 use App\Models\SrsCard;
+use App\Models\SrsDeck;
+use App\Models\SrsNoteType;
 use App\Models\User;
 use App\Support\StartChteniyaSrsDeck;
 use Illuminate\Support\Collection;
@@ -29,7 +31,7 @@ final class StartChteniyaProgress
         $count = 0;
         foreach ($pack['sentences'] as $sentence) {
             foreach ($sentence['tokens'] as $token) {
-                if (! empty($token['lemma'])) {
+                if (isset($token['lemma']) && $token['lemma'] !== '') {
                     $count++;
                 }
             }
@@ -48,7 +50,7 @@ final class StartChteniyaProgress
             ->map(fn ($row) => json_decode((string) $row->event_data, true) ?: [])
             ->filter(fn (array $data): bool => ($data['pack'] ?? null) === $packSlug)
             ->pluck('lemma_slp1')
-            ->filter()
+            ->filter(fn ($lemma): bool => $lemma !== null && $lemma !== '')
             ->unique();
     }
 
@@ -65,7 +67,7 @@ final class StartChteniyaProgress
 
         foreach ($pack['sentences'] as $sentence) {
             foreach ($sentence['tokens'] as $token) {
-                if (empty($token['lemma'])) {
+                if (! isset($token['lemma']) || $token['lemma'] === '') {
                     continue;
                 }
 
@@ -84,11 +86,20 @@ final class StartChteniyaProgress
     /** Unique lemmas the student has collected into their private cohort deck. */
     public static function uniqueLemmaCountFor(User $user): int
     {
-        $deck = StartChteniyaSrsDeck::deckFor($user);
+        StartChteniyaSrsDeck::deckFor($user);
+        $deckIds = SrsDeck::query()
+            ->where('user_id', $user->id)
+            ->where(function ($query): void {
+                $query->where('slug', StartChteniyaSrsDeck::DECK_SLUG)
+                    ->orWhereIn('note_type_id', SrsNoteType::query()
+                        ->where('key', StartChteniyaSrsDeck::NOTE_TYPE_KEY)
+                        ->select('id'));
+            })
+            ->pluck('id');
 
         $field = 'fields->lemma_slp1';
         $cards = SrsCard::query()
-            ->where('deck_id', $deck->id)
+            ->whereIn('deck_id', $deckIds)
             ->whereNotNull($field)
             ->where($field, '<>', '');
 
@@ -120,7 +131,7 @@ final class StartChteniyaProgress
             ->each(function ($row) use (&$byLemma): void {
                 $data = json_decode((string) $row->event_data, true) ?: [];
                 $lemma = $data['lemma_slp1'] ?? null;
-                if (! $lemma || $row->user_id === null) {
+                if ($lemma === null || $lemma === '' || $row->user_id === null) {
                     return;
                 }
 
@@ -174,7 +185,12 @@ final class StartChteniyaProgress
         foreach (array_chunk(array_keys($studentIds), 500) as $studentBatch) {
             SrsCard::query()
                 ->join('srs_decks', 'srs_decks.id', '=', 'srs_cards.deck_id')
-                ->where('srs_decks.slug', StartChteniyaSrsDeck::DECK_SLUG)
+                ->where(function ($query): void {
+                    $query->where('srs_decks.slug', StartChteniyaSrsDeck::DECK_SLUG)
+                        ->orWhereIn('srs_decks.note_type_id', SrsNoteType::query()
+                            ->where('key', StartChteniyaSrsDeck::NOTE_TYPE_KEY)
+                            ->select('id'));
+                })
                 ->whereIn('srs_decks.user_id', $studentBatch)
                 ->select('srs_cards.id', 'srs_cards.fields', 'srs_decks.user_id as student_id')
                 ->eachById(function (SrsCard $card) use ($byLemma, &$added): void {

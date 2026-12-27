@@ -28,8 +28,11 @@ final class AnonsOpsCommand extends Command
      * Фиксированный словарь каналов (anons-attribution-mint / UTM-стандарт).
      * inst — @institutsanskrita (D20): код есть в config/tracked_links.php с H8469,
      * здесь его не было, и journal-add отказывал inst-ключам (H8643, раунд 6).
+     * yt/rt/vkv — описания рилсов на YouTube Shorts, Rutube и VK Видео (пары
+     * площадок живут в модулях кампаний rl и zima27): массовый journal-add
+     * обрывался на первом таком ключе кампании.
      */
-    private const CHANNELS = ['ors', 'mg', 'inst', 'is', 'it', 'vk', 'samskrte', 'samskrtam'];
+    private const CHANNELS = ['ors', 'mg', 'inst', 'is', 'it', 'vk', 'samskrte', 'samskrtam', 'yt', 'rt', 'vkv'];
 
     protected $signature = 'anons:ops
         {op : metrics | archive-index | archive-search | history | journal-add | journal-fill | journal-list}

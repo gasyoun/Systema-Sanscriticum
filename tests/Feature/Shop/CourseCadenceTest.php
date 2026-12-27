@@ -160,6 +160,8 @@ class CourseCadenceTest extends TestCase
         $this->assertTrue($cadence->hasStarted());
         $this->assertTrue($cadence->isUnderway());
         $this->assertFalse($cadence->isFinished());
+        $this->assertSame('starting', $cadence->phase());
+        $this->assertSame('Начало', $cadence->phaseLabel());
     }
 
     /** @test */

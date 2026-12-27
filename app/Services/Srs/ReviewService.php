@@ -196,8 +196,12 @@ class ReviewService
 
         // A failed history write must not move this card out of the student's queue.
         DB::transaction(static function () use ($state, $log): void {
-            $state->save();
-            $log->save();
+            if (! $state->save()) {
+                throw new \RuntimeException('SRS review state write was cancelled.');
+            }
+            if (! $log->save()) {
+                throw new \RuntimeException('SRS review history write was cancelled.');
+            }
         });
 
         // H447 — flat XP on every graded review, wrong answers included

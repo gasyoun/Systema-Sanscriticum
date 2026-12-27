@@ -1,0 +1,5 @@
+# Ставится в /etc/mysql/mariadb.conf.d/ на .92. Вся база ~690 МБ (26-12-2026),
+# заводские 128 МБ давали 14 % промахов и ~280 ГБ чтения с диска в сутки.
+# Премортем и откат: docs/PREMORTEM_DB_MEMORY_SUPPORT_INDEX_26-12-2026.md
+[mariadbd]
+innodb_buffer_pool_size = 1G

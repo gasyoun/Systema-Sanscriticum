@@ -34,6 +34,8 @@ class TelegramSupportSyncService
 {
     private static bool $loggedMissingTelegramIdColumn = false;
 
+    private ?bool $usersHaveTelegramId = null;
+
     /**
      * Сколько пиров опрашивал последний заход (для finish()-лога, H4416).
      */
@@ -554,7 +556,10 @@ class TelegramSupportSyncService
             return null;
         }
 
-        if (! Schema::hasColumn('users', 'telegram_id')) {
+        // Проверяем колонку один раз на экземпляр, а не на каждое сообщение.
+        $this->usersHaveTelegramId ??= Schema::hasColumn('users', 'telegram_id');
+
+        if (! $this->usersHaveTelegramId) {
             if (! self::$loggedMissingTelegramIdColumn) {
                 Log::warning('Telegram support auto-link disabled: users.telegram_id column is missing');
                 self::$loggedMissingTelegramIdColumn = true;
