@@ -26,6 +26,7 @@ class SupportAnswerFactCheckerTest extends TestCase
     {
         $student = User::factory()->create();
         $class = $this->makeUpcomingClassFor($student, 'https://zoom.us/j/111');
+        $joinUrl = $class->trackedJoinUrlFor($student, 'support');
 
         $suggestion = SupportAnswerSuggestion::create([
             'user_id' => $student->id,
@@ -33,8 +34,8 @@ class SupportAnswerFactCheckerTest extends TestCase
             'source_id' => 1,
             'category' => SupportAnswerSuggestion::CATEGORY_ZOOM,
             'detected_text' => 'Есть ссылка на занятие?',
-            'draft_text' => 'Ссылка: https://zoom.us/j/111',
-            'facts' => ['type' => 'zoom', 'link' => 'https://zoom.us/j/111', 'schedule_id' => $class->id],
+            'draft_text' => 'Ссылка: '.$joinUrl,
+            'facts' => ['type' => 'zoom', 'link' => $joinUrl, 'schedule_id' => $class->id],
             'confidence' => 0.9,
             'status' => SupportAnswerSuggestion::STATUS_PENDING,
         ]);
