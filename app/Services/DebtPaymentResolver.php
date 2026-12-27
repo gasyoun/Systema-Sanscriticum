@@ -189,7 +189,8 @@ class DebtPaymentResolver
         // блока (block_N). Половинные (block_N_hH) в Phase 1 не собираем.
         $blockOptions = [];
         $unpriced = [];
-        $bundleAmount = 0.0;
+        $bundleGross = 0.0;
+        $bundlePrepaid = 0.0;
         foreach ($debtBlocks as $n) {
             $tariff = $tariffs->first(fn (Tariff $t) => $t->type === 'block'
                 && (int) $t->block_number === $n
@@ -203,7 +204,10 @@ class DebtPaymentResolver
                     'url' => route('checkout.show', $tariff),
                     'amount' => $blockAmount,
                 ];
-                $bundleAmount += $blockAmount;
+                // Предоплата курса одна: в сумму бандла она входит один раз,
+                // а не из цены каждого блока (DebtorsReport::computeDebtAmount).
+                $bundleGross += max(0.0, $tariff->priceAfterDiscountForUser($user) - $tariff->upgradeCreditForUser($user));
+                $bundlePrepaid = $user instanceof User ? $tariff->prepaidCreditForUser($user) : 0.0;
                 if ($gated($tariff)) {
                     $gateBlocks[] = $n;
                 }
@@ -237,8 +241,9 @@ class DebtPaymentResolver
                 ];
                 $gateWhole = $gated($bundleTariff) || $gateWhole;
             } else {
+                $bundleApplied = min($bundlePrepaid, $bundleGross);
                 $bundle = [
-                    'amount' => $bundleAmount,
+                    'amount' => max(0.0, $bundleGross - $bundleApplied),
                     'url' => route('student.debt.course.pay-bundle', $courseId),
                     'method' => 'POST',
                 ];
@@ -295,6 +300,50 @@ class DebtPaymentResolver
             'bundle' => $bundle,
             'club_gate' => $clubGate,
             'self_defer' => $selfDefer,
+        ];
+    }
+
+    /**
+     * Цена запасного бандла: скидка и докупка по каждому блоку, предоплата курса один раз.
+     *
+     * @param  list<int>  $blockNumbers
+     * @return array{amount: float, deposit_credit_applied: float, unpriced: list<int>, tariffs: list<Tariff>}
+     */
+    public function bundleQuote(User $user, int $courseId, array $blockNumbers): array
+    {
+        $gross = 0.0;
+        $prepaid = 0.0;
+        $unpriced = [];
+        $quoted = [];
+
+        foreach ($blockNumbers as $n) {
+            $tariff = Tariff::query()
+                ->with('course')
+                ->where('course_id', $courseId)
+                ->where('is_active', true)
+                ->where('type', 'block')
+                ->where('block_number', $n)
+                ->whereNull('block_half')
+                ->first();
+
+            if (! $tariff instanceof Tariff) {
+                $unpriced[] = $n;
+
+                continue;
+            }
+
+            $quoted[] = $tariff;
+            $gross += max(0.0, $tariff->priceAfterDiscountForUser($user) - $tariff->upgradeCreditForUser($user));
+            $prepaid = $tariff->prepaidCreditForUser($user);
+        }
+
+        $applied = $unpriced === [] ? min($prepaid, $gross) : 0.0;
+
+        return [
+            'amount' => max(0.0, $gross - $applied),
+            'deposit_credit_applied' => $applied,
+            'unpriced' => $unpriced,
+            'tariffs' => $quoted,
         ];
     }
 }

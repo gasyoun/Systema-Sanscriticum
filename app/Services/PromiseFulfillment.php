@@ -62,6 +62,9 @@ class PromiseFulfillment
                 'start_block' => $startBlock,
                 'end_block' => $endBlock,
                 'transaction_id' => $transactionId,
+                // Сумма обещания бронь не вычитает. Null читался бы как легаси-чекаут
+                // и consumeDepositsForCourse погасил бы всю предоплату.
+                'deposit_credit_applied' => 0.0,
                 // H1645: создаётся уже оплаченным — на silent-пути (withoutEvents)
                 // Payment::booted::created (fireOnPaid) не срабатывает, значит
                 // некому проставить first_paid_at. Пишем прямо в payload — общий
