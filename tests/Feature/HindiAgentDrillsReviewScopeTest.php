@@ -53,6 +53,22 @@ class HindiAgentDrillsReviewScopeTest extends TestCase
             ->assertSee('СвойОтветХинди');
     }
 
+    public function test_manager_with_a_teacher_card_does_not_see_foreign_hindi_drill_answers(): void
+    {
+        [$course, $lesson] = $this->hindiLesson('МенеджерОтветХинди');
+        $card = Teacher::factory()->create();
+        $manager = User::factory()->create(['role' => Roles::MANAGER, 'teacher_id' => $card->id]);
+
+        $this->actingAs($manager);
+
+        $this->assertFalse(HindiAgentDrillsReview::canAccess());
+        $this->get(HindiAgentDrillsReview::getUrl())
+            ->assertForbidden()
+            ->assertDontSee($course->title)
+            ->assertDontSee($lesson->title)
+            ->assertDontSee('МенеджерОтветХинди');
+    }
+
     public function test_admin_still_sees_hindi_drills_of_any_course(): void
     {
         [$course, $lesson] = $this->hindiLesson('АдминОтветХинди');
