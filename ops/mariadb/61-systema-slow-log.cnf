@@ -1,0 +1,9 @@
+# Ставится в /etc/mysql/mariadb.conf.d/ на .92. Пишет запросы дольше 0,5 с.
+# В журнале тексты запросов со значениями, то есть личные данные: папка 0750
+# mysql:mysql, срок хранения 14 дней (logrotate/systema-mariadb-slow), наружу не копировать.
+# Премортем, чтение и откат: docs/PREMORTEM_DB_SLOW_QUERY_LOG_27-12-2026.md
+[mariadbd]
+slow_query_log_file = /var/log/mariadb-slow/slow.log
+long_query_time     = 0.5
+log_slow_verbosity  = query_plan,explain
+slow_query_log      = 1
