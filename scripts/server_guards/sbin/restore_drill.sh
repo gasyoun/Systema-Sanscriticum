@@ -12,9 +12,21 @@
 #   2. RESTIC_PASSWORD (legacy literal) — still honoured for backward compatibility.
 # Secret values are never echoed, logged or passed in argv: restic reads them from env/file.
 #
-# v1 scope unchanged (files+manifest, no DB load): restore the newest systema snapshot's
-# include-mask sample into a scratch dir, verify non-empty, intact gzip streams.
-# A full scratch-DB restore (06-08-2026 precedent) is the v2 step — NOT this change.
+# H9152 (27-12-2026) — recovery rehearsal. The drill now measures the restore phase
+# (restore_seconds in the report) and cross-checks the restored bytes against the
+# repository itself. After an exit-0 restore it lists the snapshot's files
+# (restic ls <snap> <mask-dir> --recursive — restic >= 0.19 has no ls --include flag)
+# filtered by the SAME mask the restore used, and requires every expected path to
+# exist on disk with the expected count. Every restored .gz is additionally compared,
+# byte-for-byte, against `restic dump <snap> <path>` read back from the repository:
+# a missing gzip, a corrupt gzip, a restic error, or a byte substitution behind an
+# exit 0 all FAIL the drill. All comparison state lives only in the scratch dir and
+# dies with it (trap-guaranteed cleanup).
+#
+# v2 scope (files + manifest + digests, no DB load): restore the newest systema
+# snapshot's include-mask files into a scratch dir, compare manifest, file count and
+# per-file digests against the repository, verify intact gzip streams.
+# A full scratch-DB restore (06-08-2026 precedent) is the v3 step — NOT this change.
 # Report-only: never touches live data. The scratch dir is its own mktemp and is removed by a
 # trap on EVERY exit path; sibling restic_drill.* dirs of other runs are never touched.
 #
@@ -77,6 +89,24 @@ resolve_password_file() {
   fi
   PW_PATH="$RESTIC_PASSWORD_FILE"
   return 0
+}
+
+# Directory prefix of an include mask, up to the first glob metacharacter.
+#   /var/backups/*.gz        -> /var/backups
+#   **/var/backups/*.gz      -> /            (whole-tree listing; filtered later)
+#   /var/backups/dump.sql.gz -> /var/backups (literal mask, no glob metachars)
+# Used for `restic ls <snap> <dir> --recursive`: restic >= 0.19 removed ls --include,
+# so the mask itself is applied afterwards by case-glob filtering.
+mask_dir() {
+  local m="$1" i=0
+  while [ "$i" -lt "${#m}" ]; do
+    case "${m:i:1}" in '*'|'?'|'[') break ;; esac
+    i=$((i + 1))
+  done
+  m="${m:0:i}"
+  case "$m" in */*) m="${m%/*}" ;; *) m="/" ;; esac
+  [ -z "$m" ] && m="/"
+  printf '%s\n' "$m"
 }
 
 # ── source creds exactly the way the real backup lane does — never re-type secrets ──
@@ -142,30 +172,87 @@ print(latest["id"], int(age))
     fi
     if [ -n "$snap" ]; then
       echo "GREEN — свежайший снапшот ${snap} отвечает; восстанавливаю файлы в scratch"
+      # H9152: the restore phase is timed separately from the whole drill — a real
+      # (натурное) wall-clock measurement, reported as restore_seconds.
+      t0=$(date +%s)
       # restore: scratch-only target, --verify on, mask from INCLUDE. Exit status is taken
       # from restic itself. Keep remote paths and credentials out of the report.
       if "${NICE[@]}" restic -r "$REPO" restore "$snap" --target "$SCRATCH" --include "$INCLUDE" --verify >/dev/null 2>&1; then
-        if find "$SCRATCH" -type f -name '*.gz' -print0 > "$SCRATCH/.samples" && [ -s "$SCRATCH/.samples" ]; then
-          n=0
-          while IFS= read -r -d '' sample; do
-            # Read the complete stream once, including its CRC. A valid
-            # gzip container can still contain zero bytes of backup data.
-            if ! bytes=$(set -o pipefail; gzip -dc -- "$sample" 2>/dev/null | wc -c) || [ "$bytes" -eq 0 ]; then
-              echo "FAIL — пустой или повреждённый gzip: $(basename "$sample")"
-              page_or_queue "P1" "Restore drill: empty or corrupt gzip in snapshot $snap"
-              n=0
-              break
-            fi
-            n=$((n + 1))
-            echo "GREEN — целостность сэмпла OK: $(basename "$sample") sha256=$(sha256sum "$sample" | cut -d' ' -f1)"
-          done < "$SCRATCH/.samples"
-          if [ "$n" -gt 0 ]; then
-            echo "GREEN — файлов восстановлено: $n (маска $INCLUDE)"
-            result=0
-          fi
+        restore_seconds=$(( $(date +%s) - t0 ))
+        echo "restore_seconds=$restore_seconds"
+        # H9152 manifest comparison: the snapshot's own listing, filtered by the same
+        # mask the restore used. Line-based parse — identical to restic ls's own output
+        # format (paths with embedded newlines cannot round-trip through restic ls).
+        expected=0
+        missing=0
+        MANIFEST="$SCRATCH/.manifest"
+        if ! "${NICE[@]}" restic -r "$REPO" ls "$snap" "$(mask_dir "$INCLUDE")" --recursive > "$MANIFEST" 2>/dev/null; then
+          echo "FAIL — restic ls не вернул манифест снапшота; сверить руками"
+          page_or_queue "P1" "Restore drill: restic ls manifest failed on snapshot $snap"
         else
-          echo "FAIL — нет gzip-файлов по include-маске"
-          page_or_queue "P1" "Restore drill: no gzip files in snapshot $snap"
+          while IFS= read -r mpath; do
+            case "$mpath" in "snapshot "*) continue ;; esac   # ls header line
+            # shellcheck disable=SC2254  # unquoted $INCLUDE: glob-matching against the SAME mask restore used IS the intent
+            case "$mpath" in
+              $INCLUDE) ;;
+              *) continue ;;
+            esac
+            expected=$((expected + 1))
+            if [ ! -f "$SCRATCH$mpath" ]; then
+              missing=$((missing + 1))
+              echo "FAIL — пропал файл из снапшота: $(basename "$mpath") (restore отдал код 0, файла на диске нет)"
+            fi
+          done < "$MANIFEST"
+          if [ "$missing" -gt 0 ]; then
+            page_or_queue "P1" "Restore drill: $missing snapshot file(s) missing on disk after exit-0 restore (snapshot $snap)"
+          elif [ "$expected" -eq 0 ]; then
+            echo "FAIL — нет gzip-файлов по include-маске"
+            page_or_queue "P1" "Restore drill: no gzip files in snapshot $snap"
+          elif find "$SCRATCH" -type f -name '*.gz' -print0 > "$SCRATCH/.samples" && [ -s "$SCRATCH/.samples" ]; then
+            n=0
+            while IFS= read -r -d '' sample; do
+              # Read the complete stream once, including its CRC. A valid
+              # gzip container can still contain zero bytes of backup data.
+              if ! bytes=$(set -o pipefail; gzip -dc -- "$sample" 2>/dev/null | wc -c) || [ "$bytes" -eq 0 ]; then
+                echo "FAIL — пустой или повреждённый gzip: $(basename "$sample")"
+                page_or_queue "P1" "Restore drill: empty or corrupt gzip in snapshot $snap"
+                n=0
+                break
+              fi
+              # H9152 anti-substitution: an exit 0 from restore proves nothing about
+              # the bytes on disk — compare against the repository's own copy.
+              abs_path="${sample#"$SCRATCH"}"
+              disk_sha=$(sha256sum -- "$sample" 2>/dev/null | cut -d' ' -f1)
+              if ! repo_sha=$(set -o pipefail; "${NICE[@]}" restic -r "$REPO" dump "$snap" "$abs_path" 2>/dev/null | sha256sum | cut -d' ' -f1); then
+                echo "FAIL — restic dump не прочитал файл из снапшота: $(basename "$sample")"
+                page_or_queue "P1" "Restore drill: restic dump failed on snapshot $snap"
+                n=0
+                break
+              fi
+              if [ "$disk_sha" != "$repo_sha" ]; then
+                echo "FAIL — подмена байтов: $(basename "$sample") disk_sha256=$disk_sha repo_sha256=$repo_sha (restore отдал код 0)"
+                page_or_queue "P1" "Restore drill: restored bytes differ from repository (exit-0 substitution, snapshot $snap)"
+                n=0
+                break
+              fi
+              n=$((n + 1))
+              echo "GREEN — целостность сэмпла OK: $(basename "$sample") sha256=$disk_sha repo_sha256=$repo_sha digest=match"
+            done < "$SCRATCH/.samples"
+            if [ "$n" -gt 0 ]; then
+              restored_gzip=$(tr -cd '\0' < "$SCRATCH/.samples" | wc -c | tr -d ' ')
+              if [ "$restored_gzip" -ne "$expected" ]; then
+                echo "FAIL — расхождение числа файлов: манифест $expected, на диске $restored_gzip"
+                page_or_queue "P1" "Restore drill: file count mismatch manifest=$expected disk=$restored_gzip (snapshot $snap)"
+              else
+                echo "GREEN — файлов восстановлено: $n (маска $INCLUDE)"
+                echo "manifest_paths=$expected restored_gzip=$restored_gzip"
+                result=0
+              fi
+            fi
+          else
+            echo "FAIL — нет gzip-файлов по include-маске"
+            page_or_queue "P1" "Restore drill: no gzip files in snapshot $snap"
+          fi
         fi
       else
         echo "FAIL — restic restore завершился ошибкой (снапшот ${snap}); сверить руками"
