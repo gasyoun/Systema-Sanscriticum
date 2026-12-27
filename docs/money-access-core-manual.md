@@ -1,6 +1,6 @@
 # Money / access-core systems manual — Systema-Sanscriticum
 
-_Created: 25-07-2026 · Last updated: 16-08-2026_
+_Created: 25-07-2026 · Last updated: 27-12-2026_
 
 The deep systems manual for the money and access core of the Systema-Sanscriticum LMS
 (samskrte.ru): how a payment becomes access, how a price is computed, how the bank
@@ -316,7 +316,9 @@ course. Only the amount actually needed is applied and recorded in
 from the deposit rows FIFO (partial consumption stamps `consumed_amount`, the
 remainder survives for the next purchase — H071 #10). While an unconsumed deposit
 exists, a **second pending order on the same course is refused** (H071 #2: the same
-deposit must not credit two open orders at once).
+deposit must not credit two open orders at once). An admin may move a paid deposit
+to another course only while `consumed_amount` is still zero: a partial credit must
+stay on the purchase course so a later paid→canceled reversal can restore it.
 
 ### 4.4 Promo code (step 4)
 

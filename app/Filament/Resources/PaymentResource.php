@@ -77,6 +77,41 @@ class PaymentResource extends Resource
     }
 
     /**
+     * Перенос брони меняет только курс. Частично или полностью зачтённая бронь
+     * должна остаться на курсе покупки: откат оплаты ищет депозит по course_id
+     * и иначе не возвращает уже списанную сумму.
+     */
+    public static function depositCanBeTransferred(Payment $record): bool
+    {
+        return RoleGate::adminOnly()
+            && $record->isDeposit()
+            && in_array($record->status, Payment::PAID_STATUSES, true)
+            && $record->deposit_consumed_at === null
+            && (float) ($record->consumed_amount ?? 0) <= 0.0;
+    }
+
+    /**
+     * Меняет курс только у нетронутой брони. Проверка внутри действия нужна
+     * и когда кнопка ещё видна: частично зачтённую бронь переносить нельзя.
+     */
+    public static function transferUntouchedDeposit(Payment $record, int $newCourseId): ?Course
+    {
+        $record->refresh();
+        if (! self::depositCanBeTransferred($record)) {
+            return null;
+        }
+
+        $to = Course::find($newCourseId);
+        if (! $to || (int) $to->id === (int) $record->course_id) {
+            return null;
+        }
+
+        $record->update(['course_id' => $to->id]);
+
+        return $to;
+    }
+
+    /**
      * Месяцы для override начисления ЗП: от 12 вперёд (предоплата) до 30 назад
      * (просрочка/исторические правки), формат YYYY-MM => «Июнь 2026».
      *
@@ -1015,7 +1050,7 @@ class PaymentResource extends Resource
                         && in_array($record->status, Payment::PAID_STATUSES, true)
                         && $record->deposit_consumed_at === null)
                     ->modalHeading('Перенести бронь на другой курс')
-                    ->modalDescription('Оплаченная сумма брони зачтётся при оплате выбранного курса. Курс текущей брони будет заменён; доступ к урокам бронь не открывала.')
+                    ->modalDescription('Переносится только бронь, из которой ещё ничего не зачли. Оплаченная сумма зачтётся при оплате выбранного курса. Курс текущей брони будет заменён; доступ к урокам бронь не открывала.')
                     ->form([
                         Forms\Components\Select::make('new_course_id')
                             ->label('Новый курс')
@@ -1032,16 +1067,16 @@ class PaymentResource extends Resource
                     ])
                     ->action(function (Payment $record, array $data): void {
                         $from = $record->course;
-                        $to = Course::find($data['new_course_id']);
+                        $to = self::transferUntouchedDeposit($record, (int) $data['new_course_id']);
                         if (! $to) {
-                            Notification::make()->title('Курс не найден')->danger()->send();
+                            Notification::make()
+                                ->title('Эту бронь перенести нельзя')
+                                ->body('Перенести можно только оплаченную бронь, из которой ещё ничего не списали, и только на другой курс.')
+                                ->danger()
+                                ->send();
 
                             return;
                         }
-
-                        // Единственное изменение — курс брони. Аудит (PaymentAuditObserver),
-                        // blame и Google-Sheet ре-синк срабатывают автоматически.
-                        $record->update(['course_id' => $to->id]);
 
                         if (($data['notify_student'] ?? true) && $record->user_id) {
                             if ($record->user?->email && $from) {
