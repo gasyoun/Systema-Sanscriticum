@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Services\Access\StaffArchiveAccess;
 use App\Services\HomeworkImagePdfService;
 use App\Services\HomeworkService;
+use App\Services\Membership\BuhlerMembersOnlyLessons;
 use App\Services\Payments\B2bGroupEntitlement;
 use App\Support\HomeworkFrameGate;
 use Illuminate\Http\Request;
@@ -360,6 +361,19 @@ class HomeworkController extends Controller
         abort_unless($lesson->isReleasedTo($user), 404);
         abort_unless($course->is_active, 404);
 
+        // Конспекты Бюлера закрыты тем же гейтом, что у плеера: грант, блок
+        // и is_free их не открывают.
+        $membersOnly = app(BuhlerMembersOnlyLessons::class);
+        if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
+            abort(403, $membersOnly->message());
+        }
+
+        // Грант главнее группы: плеер пускает студента с разовым доступом к
+        // уроку чужого потока, и проверка группы до гранта отвечала 403.
+        if (LessonAccessGrant::userCanWatch($user, $lesson)) {
+            return;
+        }
+
         if (! $lesson->isVisibleToGroupsOf($user)) {
             abort(403, 'Этот урок относится к другой группе курса.');
         }
@@ -371,14 +385,6 @@ class HomeworkController extends Controller
         }
 
         if ($lesson->is_free) {
-            return;
-        }
-
-        // Персональный грант на урок (платное пробное — Payment::processTrial,
-        // либо выданный куратором доступ к одному уроку). Плеер (StudentController)
-        // пускает такого студента, поэтому и сдача ДЗ должна пускать — иначе урок
-        // видно, а ДЗ 403 (money-core, H071 #16).
-        if (LessonAccessGrant::userCanWatch($user, $lesson)) {
             return;
         }
 
