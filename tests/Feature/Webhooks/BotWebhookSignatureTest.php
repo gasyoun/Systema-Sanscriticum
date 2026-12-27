@@ -6,6 +6,7 @@ namespace Tests\Feature\Webhooks;
 
 use App\Http\Middleware\VerifyTelegramBotWebhook;
 use App\Http\Middleware\VerifyVkBotWebhook;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -16,6 +17,8 @@ use Tests\TestCase;
  */
 class BotWebhookSignatureTest extends TestCase
 {
+    use RefreshDatabase;
+
     private function tgRoute(): void
     {
         Route::post('/__test/tg-bot', fn () => 'ok')->middleware(VerifyTelegramBotWebhook::class);

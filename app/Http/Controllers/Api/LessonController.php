@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\ZoomHold;
 use App\Services\VideoLinkNormalizer;
 use App\Services\ZoomLessonStore;
+use App\Support\Roles;
 use App\Support\TranscriptParser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -132,6 +133,7 @@ class LessonController extends Controller
 
         if ($course !== null && $course->teacher_id !== null) {
             $telegramId = User::query()
+                ->where('role', Roles::TEACHER)
                 ->where('teacher_id', $course->teacher_id)
                 ->whereNotNull('telegram_id')
                 ->value('telegram_id');
@@ -185,8 +187,8 @@ class LessonController extends Controller
      * «Нарезать лекцию» гарантированно давала пустой список спанов.
      *
      * Тело — сырой ответ Deepgram (или обёртка n8n): формат разбирает
-     * TranscriptParser, он же кэширует по mtime, поэтому перезаливка сама
-     * инвалидирует кэш плеера и лендинга.
+     * TranscriptParser. После успешной записи инвалидируем его кэш даже при
+     * неизменном mtime, чтобы плеер и лендинг читали свежую расшифровку.
      */
     public function storeTranscript(Request $request, Lesson $lesson)
     {
@@ -213,7 +215,10 @@ class LessonController extends Controller
         // Пишем на приватный диск; студентам её отдаёт гейт-роут
         // student.lesson.transcript с той же цепочкой доступа, что у плеера.
         $path = 'transcripts/lesson-'.$lesson->id.'.json';
-        Storage::disk('local')->put($path, json_encode($payload, JSON_UNESCAPED_UNICODE));
+        if (Storage::disk('local')->put($path, json_encode($payload, JSON_UNESCAPED_UNICODE))) {
+            // A second upload in the same filesystem tick can keep the old mtime.
+            TranscriptParser::forgetCachedSentences('local', $path);
+        }
 
         // quiet=1 — привязать стенограмму БЕЗ событий модели. Массовая заливка
         // (конвейер scripts/transcribe_lessons.py, сотни уроков разом) иначе

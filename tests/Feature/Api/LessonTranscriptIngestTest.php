@@ -5,10 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Models\Course;
+use App\Models\Group;
 use App\Models\Lesson;
+use App\Models\User;
 use App\Services\Lecture\ClipSpanPlanner;
+use App\Support\TranscriptParser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Mockery;
 use Tests\TestCase;
 
 /**
@@ -147,6 +154,95 @@ class LessonTranscriptIngestTest extends TestCase
 
         $stored = json_decode(Storage::disk('local')->get("transcripts/lesson-{$lesson->id}.json"), true);
         $this->assertCount(360, $stored['results']['channels'][0]['alternatives'][0]['words']);
+    }
+
+    public function test_same_mtime_reposting_refreshes_the_student_transcript_without_discarding_it_on_a_failed_write(): void
+    {
+        Bus::fake();
+        Http::preventStrayRequests();
+        Mail::fake();
+        config(['cache.default' => 'array']);
+
+        $course = Course::factory()->create(['slug' => 'fixture-transcript-course']);
+        $group = Group::factory()->create();
+        $course->groups()->attach($group->id);
+        $student = User::factory()->create();
+        $student->groups()->attach($group->id);
+        $lesson = Lesson::factory()->free()->for($course)->create(['group_id' => $group->id]);
+
+        $path = "transcripts/lesson-{$lesson->id}.json";
+        $local = Storage::disk('local');
+        $writes = 0;
+        $reads = 0;
+        $sameMtimeDisk = Mockery::mock($local);
+        $sameMtimeDisk->shouldReceive('put')->with($path, Mockery::type('string'))
+            ->andReturnUsing(function (string $file, string $contents) use ($local, &$writes): bool {
+                if (++$writes === 3) {
+                    return false;
+                }
+
+                $written = $local->put($file, $contents);
+                if ($written) {
+                    // Model two uploads inside one filesystem timestamp tick,
+                    // without making the test depend on the machine's speed.
+                    touch($local->path($file), 1700000000);
+                    clearstatcache(true, $local->path($file));
+                }
+
+                return $written;
+            });
+        $sameMtimeDisk->shouldReceive('get')->with($path)
+            ->andReturnUsing(function (string $file) use ($local, &$reads): string {
+                $reads++;
+
+                return $local->get($file);
+            });
+        Storage::set('local', $sameMtimeDisk);
+
+        $payload = static fn (array $words): array => [
+            'results' => ['channels' => [['alternatives' => [['words' => $words]]]]],
+        ];
+        $first = $payload([
+            ['word' => 'Первый', 'punctuated_word' => 'Первый', 'start' => 0, 'end' => 0.4],
+            ['word' => 'текст', 'punctuated_word' => 'текст.', 'start' => 0.4, 'end' => 1],
+        ]);
+        $second = $payload([
+            ['word' => 'Новый', 'punctuated_word' => 'Новый.', 'start' => 2, 'end' => 3],
+            ['word' => 'Точный', 'punctuated_word' => 'Точный.', 'start' => 4, 'end' => 5],
+        ]);
+        $upload = fn (array $data) => $this->postJson(
+            "/api/lessons/{$lesson->id}/transcript",
+            ['transcript' => $data, 'quiet' => true],
+            ['X-Secret-Key' => self::SECRET],
+        );
+
+        $upload($first)->assertOk()->assertJsonPath('sentences', 1);
+        $this->assertSame(1700000000, $local->lastModified($path));
+        $this->assertSame($first, json_decode($local->get($path), true));
+        $url = route('student.lesson', [$course->slug, $lesson->id]);
+        $this->actingAs($student)->get($url)->assertOk()
+            ->assertSee('Первый текст.');
+
+        $response = $upload($second)->assertOk();
+        $this->assertSame(1700000000, $local->lastModified($path));
+        $secondBytes = $local->get($path);
+        $this->assertSame($second, json_decode($secondBytes, true));
+        $page = $this->get($url)->assertOk();
+        $this->assertSame(
+            [2, ['Новый.', 'Точный.']],
+            [$response->json('sentences'), array_column($page->viewData('transcriptSentences'), 'text')],
+        );
+        $page->assertSeeInOrder(['Новый.', 'Точный.'])->assertDontSee('Первый текст.');
+        $this->assertSame([2.0, 4.0], array_column(TranscriptParser::sentencesFromStoredFile($path), 'start'));
+
+        // The third fake upload leaves the existing file untouched. This
+        // change must not evict the good cached parse on an unsuccessful put.
+        $readsBeforeFailure = $reads;
+        $upload($first);
+        $this->assertSame($secondBytes, $local->get($path));
+        $this->assertSame(['Новый.', 'Точный.'], array_column(TranscriptParser::sentencesFromStoredFile($path), 'text'));
+        $this->assertSame($readsBeforeFailure, $reads);
+        $this->assertSame(3, $writes);
     }
 
     /** Неизвестный урок — 404, а не тихое создание файла в пустоту. */

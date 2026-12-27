@@ -7,6 +7,7 @@ namespace App\Services\Srs;
 use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use Illuminate\Support\Collection;
+use Normalizer;
 
 /**
  * Sample wrong multiple-choice answers from the same deck (Memrise P2).
@@ -25,6 +26,7 @@ final class DistractorSampler
         }
 
         $correctLen = mb_strlen($correctAnswer);
+        $correctKey = $this->comparableAnswer($correctAnswer);
 
         /** @var Collection<int, SrsCard> $others */
         $others = SrsCard::query()
@@ -34,8 +36,8 @@ final class DistractorSampler
 
         $candidates = $others
             ->map(fn (SrsCard $c) => preg_replace('/[ \t\r\n\f]+/', ' ', CardFace::answer($c)))
-            ->filter(fn (string $a) => $a !== '' && mb_strtolower($a) !== mb_strtolower($correctAnswer))
-            ->uniqueStrict(fn (string $a) => mb_strtolower($a))
+            ->filter(fn (string $a) => $a !== '' && $this->comparableAnswer($a) !== $correctKey)
+            ->uniqueStrict(fn (string $a) => $this->comparableAnswer($a))
             ->values();
 
         if ($candidates->isEmpty()) {
@@ -50,6 +52,18 @@ final class DistractorSampler
 
         // If the deck is thin, pad is impossible — return what we have.
         return array_values($picked);
+    }
+
+    private function comparableAnswer(string $answer): string
+    {
+        if (class_exists(Normalizer::class)) {
+            $normalized = Normalizer::normalize($answer, Normalizer::FORM_C);
+            if ($normalized !== false) {
+                $answer = $normalized;
+            }
+        }
+
+        return mb_strtolower($answer);
     }
 
     /**

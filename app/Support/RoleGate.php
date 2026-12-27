@@ -31,6 +31,25 @@ final class RoleGate
     }
 
     /**
+     * Support desk and the other screens that used to mean «anyone except a
+     * teacher». `/livewire/update` does not re-run the panel middleware, so a
+     * student or a guest must fail here. Legacy `is_admin` fixtures stay in,
+     * matching the older helpdesk tests that never set `role`.
+     */
+    public static function supportStaff(): bool
+    {
+        $user = auth()->user();
+        if (! $user instanceof User || $user->isTeacher()) {
+            return false;
+        }
+
+        return $user->isAdminLike()
+            || $user->isManager()
+            || $user->isAccountant()
+            || (bool) $user->is_admin;
+    }
+
+    /**
      * Standing rule (H3219): admin-like staff see every teacher surface
      * (playlist preview, draft drills, load, homework). Overlay, not a role
      * change. To see a named teacher's own rows, use impersonation MODE_TEACHER.
@@ -96,6 +115,16 @@ final class RoleGate
      * student/teacher/accountant — нет. super_admin проходит через any().
      */
     public static function canManageGuestSeats(): bool
+    {
+        return self::any(Roles::ADMIN, Roles::MANAGER);
+    }
+
+    /**
+     * Карточка студента: бухгалтер только смотрит. Менять доступы, группы,
+     * обещания и блоки может администратор или куратор. super_admin проходит
+     * через any().
+     */
+    public static function canMutateStudentCard(): bool
     {
         return self::any(Roles::ADMIN, Roles::MANAGER);
     }

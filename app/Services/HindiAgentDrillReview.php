@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Course;
 use App\Models\Lesson;
 
 /**
@@ -33,7 +34,23 @@ final class HindiAgentDrillReview
      */
     public function lessons(): array
     {
-        $courses = $this->graph->orderedShells('hindi')->keyBy('id');
+        $courses = $this->graph->orderedShells('hindi');
+        $user = auth()->user();
+        // Админ видит весь список. Редактор лекций без роли teacher — тоже.
+        // Любой другой вошедший видит упражнения только своих хинди-курсов.
+        $seesEveryHindiCourse = $user?->isAdminLike()
+            || ((bool) $user?->is_lecture_editor && ! $user->isTeacher());
+        if ($user !== null && ! $seesEveryHindiCourse) {
+            $taughtIds = Course::query()
+                ->forTeacher($user->teacher_id)
+                ->whereIn('id', $courses->pluck('id'))
+                ->pluck('id')
+                ->all();
+            $courses = $courses
+                ->filter(fn (Course $course): bool => in_array($course->id, $taughtIds, true))
+                ->values();
+        }
+        $courses = $courses->keyBy('id');
         if ($courses->isEmpty()) {
             return [];
         }

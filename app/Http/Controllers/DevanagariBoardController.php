@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Course;
 use App\Models\DevanagariBoard;
 use App\Models\Lesson;
 use Illuminate\Http\JsonResponse;
@@ -101,6 +102,11 @@ class DevanagariBoardController extends Controller
             abort(404, 'Занятие не найдено.');
         }
 
+        $course = $lesson->course;
+        if (! $course instanceof Course || ! $course->is_active) {
+            abort(404, 'Занятие не найдено.');
+        }
+
         if (! $lesson->isReleasedTo($request->user()) || ! $this->studentHasLessonAccess($request->user(), $lesson)) {
             abort(403, 'Нет доступа к этому занятию.');
         }
@@ -117,10 +123,14 @@ class DevanagariBoardController extends Controller
                 return false;
             }
 
-            return Lesson::query()
+            $inCourseGroup = Lesson::query()
                 ->where('lessons.id', $lesson->id)
                 ->whereHas('course.groups', fn ($q) => $q->whereIn('groups.id', $groupIds))
                 ->exists();
+
+            // Общая группа курса не открывает урок другого потока: страница
+            // курса этот урок не показывает, доска тоже не должна.
+            return $inCourseGroup && $lesson->isVisibleToGroupsOf($user);
         }
 
         return false;

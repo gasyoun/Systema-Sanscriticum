@@ -52,7 +52,7 @@ final class RecordedCourseMiniCacheProjectionTest extends TestCase
             if ($number % 4 !== 0) {
                 Tariff::factory()->create([
                     'course_id' => $course->id,
-                    'price' => $number % 2 === 0 ? '0.00' : '1234.56',
+                    'price' => $number === 26 ? '1500.00' : ($number % 2 === 0 ? '0.00' : '1234.56'),
                     'is_active' => true,
                 ]);
                 Tariff::factory()->block(1)->create([
@@ -88,6 +88,13 @@ final class RecordedCourseMiniCacheProjectionTest extends TestCase
         Cache::forget('recorded_courses_mini_v2'); // Test cache only.
 
         $response = $this->get(route('promo.show', $page->slug))->assertOk();
+        $html = new Crawler($response->getContent());
+        foreach ([25 => '1 234,56 ₽', 26 => '1 500 ₽'] as $number => $expectedPrice) {
+            $card = $html->filterXPath('//a[contains(@href,"/k/mini-cache-'.$number.'")]');
+            $this->assertCount(1, $card);
+            $this->assertStringContainsString($expectedPrice, $card->text());
+        }
+
         $cached = Cache::get('recorded_courses_mini_v2');
         $this->assertCount(24, $cached);
         $this->assertSame($expected, $this->snapshot($cached));

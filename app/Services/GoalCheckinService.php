@@ -133,8 +133,8 @@ class GoalCheckinService
             return 'success';
         }
 
-        // Доля отставания/опережения относительно полного размаха цели.
-        $deltaPct = ($currentValue - $expected) / abs($span);
+        // Знак размаха задаёт направление: для цели на снижение меньший факт лучше.
+        $deltaPct = ($currentValue - $expected) / $span;
 
         if ($deltaPct >= 0) {
             return 'success';

@@ -76,7 +76,7 @@ class PranaLeaderboard
         return $out;
     }
 
-    /** 1-based позиция студента в рейтинге за период. */
+    /** Та же 1-based позиция, что в таблице: по очкам убывающе, при равенстве — по ID возрастающе. */
     public static function positionFor(int $userId, string $period = self::PERIOD_ALL): int
     {
         $period = self::normalizePeriod($period);
@@ -88,7 +88,8 @@ class PranaLeaderboard
 
         if ($period === self::PERIOD_ALL) {
             return self::baseUsersQuery()
-                ->where('lifetime_prana', '>', $myScore)
+                ->where(fn ($ahead) => $ahead->where('lifetime_prana', '>', $myScore)
+                    ->orWhere(fn ($tied) => $tied->where('lifetime_prana', $myScore)->where('id', '<', $userId)))
                 ->count() + 1;
         }
 
@@ -101,7 +102,7 @@ class PranaLeaderboard
             ->where('created_at', '>=', $since)
             ->whereHas('user', fn ($q) => $q->where('is_admin', false))
             ->groupBy('user_id')
-            ->havingRaw('SUM(amount) > ?', [$myScore])
+            ->havingRaw('SUM(amount) > ? OR (SUM(amount) = ? AND user_id < ?)', [$myScore, $myScore, $userId])
             ->get()
             ->count();
 

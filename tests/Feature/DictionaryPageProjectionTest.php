@@ -27,7 +27,7 @@ class DictionaryPageProjectionTest extends TestCase
             $rows[] = [
                 'dictionary_id' => $i <= 65 ? $dictA->id : $dictB->id,
                 'slug' => 'fixture-word-'.$suffix,
-                'iast' => 'syntheticword'.$suffix,
+                'iast' => 'syntheticword'.(($i >= 60 && $i <= 62) ? '060' : $suffix),
                 'devanagari' => 'क',
                 'cyrillic' => 'тест-'.$suffix,
                 'translation' => $translation,
@@ -77,6 +77,7 @@ class DictionaryPageProjectionTest extends TestCase
         }
 
         $this->assertCount(1, $queries);
+        $this->assertStringContainsString('order by iast asc, id asc', $queries->first());
         $this->assertStringContainsString(
             'select id, dictionary_id, slug, iast, devanagari, cyrillic from dictionary_words',
             $queries->first(),

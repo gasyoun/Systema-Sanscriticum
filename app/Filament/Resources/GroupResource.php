@@ -106,6 +106,7 @@ class GroupResource extends Resource
                     ->schema([
                         Forms\Components\Toggle::make('is_on_vacation')
                             ->label('Группа на каникулах')
+                            ->live()
                             ->helperText('Включённый флаг без даты = «дата уточняется»: в последнюю неделю августа бот спросит чат группы, когда возобновляются занятия, и при недоборе кворума за 2 недели предложит распустить группу.'),
 
                         Forms\Components\DatePicker::make('vacation_resume_date')

@@ -109,6 +109,7 @@ class VisualDcsController extends Controller
             'state' => VisualDcsEntitlement::matrixState($user),
             'progress' => $progress,
             'canWrite' => $user && VisualDcsEntitlement::hasFullAccess($user),
+            'returnQuery' => $this->returnListQuery($request),
         ]);
     }
 
@@ -137,8 +138,21 @@ class VisualDcsController extends Controller
         );
 
         return redirect()
-            ->route('student.visualdcs.show', [$surface, $id])
+            ->route('student.visualdcs.show', ['surface' => $surface, 'id' => $id, ...$this->returnListQuery($request)])
             ->with('success', 'Прогресс сохранён.');
+    }
+
+    /** @return array{q: ?string, page: ?int} */
+    private function returnListQuery(Request $request): array
+    {
+        $query = $request->query('q');
+        $q = is_string($query) ? trim($query) : '';
+        $page = filter_var($request->query('page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 2]]);
+
+        return [
+            'q' => $q !== '' ? $q : null,
+            'page' => $page !== false ? $page : null,
+        ];
     }
 
     private function assertSurface(string $surface): void

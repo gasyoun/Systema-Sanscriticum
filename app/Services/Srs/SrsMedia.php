@@ -93,7 +93,9 @@ final class SrsMedia
             return null;
         }
 
-        return asset('storage/'.$relative);
+        // The stored filename is a literal filesystem name, not a URL.
+        // Encode each segment while keeping directory separators intact.
+        return asset('storage/'.implode('/', array_map('rawurlencode', explode('/', $relative))));
     }
 
     /**

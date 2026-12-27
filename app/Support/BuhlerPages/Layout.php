@@ -132,8 +132,9 @@ final class Layout
             .'<tr style="background:#F7F3EA;">';
 
         foreach (['Клейм', 'Вердикт', 'Утверждение'] as $th) {
+            $wrap = $th === 'Утверждение' ? 'overflow-wrap:anywhere;' : '';
             $html .= '<th style="text-align:left;padding:9px 12px;font-size:11px;letter-spacing:.06em;'
-                .'text-transform:uppercase;color:#8C8375;">'.$th.'</th>';
+                .'text-transform:uppercase;color:#8C8375;'.$wrap.'">'.$th.'</th>';
         }
 
         $html .= '</tr></thead><tbody>';
@@ -145,7 +146,7 @@ final class Layout
                 .'<td style="padding:9px 12px;font-weight:800;white-space:nowrap;">'.self::e($c[0]).'</td>'
                 .'<td style="padding:9px 12px;"><span style="font-size:10px;font-weight:800;letter-spacing:.06em;'
                 .'padding:2px 7px;border-radius:6px;'.$badge.'">'.self::e($c[1]).'</span></td>'
-                .'<td style="padding:9px 12px;line-height:1.55;color:#3D3931;">'.$c[2].'</td>'
+                .'<td style="padding:9px 12px;line-height:1.55;color:#3D3931;overflow-wrap:anywhere;">'.$c[2].'</td>'
                 .'</tr>';
         }
 

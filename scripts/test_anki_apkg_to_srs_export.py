@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Synthetic front-field parsing checks, without importing an actual deck."""
+"""Synthetic Anki field parsing checks, without importing an actual deck."""
 import unittest
 
-from scripts.anki_apkg_to_srs_export import split_front
+from scripts.anki_apkg_to_srs_export import split_back, split_front
 
 
 class SplitFrontTest(unittest.TestCase):
@@ -23,6 +23,19 @@ class SplitFrontTest(unittest.TestCase):
         self.assertEqual(split_front("धर्म dharma"), ("धर्म", "dharma"))
         self.assertEqual(split_front("dharma"), ("", "dharma"))
         self.assertEqual(split_front("अ॒ग्नि"), ("अ॒ग्नि", ""))
+
+
+class SplitBackTest(unittest.TestCase):
+    def test_an_image_never_becomes_the_translation(self):
+        image = '<img src="sun.png" alt="illustration">'
+        for back, expected in (
+            (f"{image}<br>sun", "sun"),
+            (f"sun<br>{image}", "sun"),
+            (f"sun {image}", "sun"),
+            (image, ""),
+        ):
+            with self.subTest(back=back):
+                self.assertEqual(split_back(back), expected)
 
 
 if __name__ == "__main__":

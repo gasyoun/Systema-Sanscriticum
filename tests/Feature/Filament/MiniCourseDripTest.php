@@ -152,6 +152,23 @@ class MiniCourseDripTest extends TestCase
     }
 
     /** @test */
+    public function lesson_opened_mail_renders_with_the_lesson_link(): void
+    {
+        // Mail::fake() не рендерит шаблон: письмо падало в очереди, а тесты были зелёными.
+        $url = route('student.lesson', [$this->course->slug, $this->lessons[2]->id]);
+
+        $html = (new MiniCourseLessonOpenedMail(
+            $this->student,
+            $this->lessons[2],
+            $this->course->title,
+            $url,
+        ))->render();
+
+        $this->assertStringContainsString('href="'.e($url).'"', $html);
+        $this->assertStringContainsString('Урок 2', $html);
+    }
+
+    /** @test */
     public function drip_command_skips_admins(): void
     {
         DB::table('course_user')->insert([

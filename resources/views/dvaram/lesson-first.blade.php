@@ -105,9 +105,10 @@
                 @endif
 
                 @foreach($lesson['topics'] as $topic)
+                    @php($topicAnchor = \App\Support\LessonFirstTopicAnchor::id((string) $lesson['lesson'], (string) $topic['key']))
                     <div class="rounded-lg bg-stone-50 border border-stone-200 p-4 space-y-2">
                         <div class="flex flex-wrap items-baseline justify-between gap-2">
-                            <h3 class="font-medium text-gray-900">{{ $topic['title'] }}</h3>
+                            <h3 class="font-medium text-gray-900" @once($topicAnchor) id="{{ $topicAnchor }}" tabindex="-1" @endonce>{{ $topic['title'] }}</h3>
                             <span class="text-xs font-mono text-gray-500">{{ $topic['key'] }}</span>
                         </div>
                         @if(! empty($topic['buhler_locus']))
@@ -160,7 +161,7 @@
                             <div class="pt-2 border-t border-stone-200 text-xs text-gray-700">
                                 <span class="font-semibold">Ещё в уроках:</span>
                                 @foreach($siblings as $s)
-                                    <a href="{{ route('student.lesson-first', ['lesson' => $s['lesson']]) }}"
+                                    <a href="{{ route('student.lesson-first', ['lesson' => $s['lesson']]) }}#{{ \App\Support\LessonFirstTopicAnchor::id((string) $s['lesson'], (string) $topic['key']) }}"
                                        class="inline-block bg-white border border-stone-300 rounded px-1.5 py-0.5 mr-1 mb-1 text-indigo-700 hover:bg-indigo-50">
                                         Урок {{ $s['lesson'] }}
                                     </a>

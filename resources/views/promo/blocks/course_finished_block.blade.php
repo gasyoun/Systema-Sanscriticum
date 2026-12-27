@@ -4,7 +4,8 @@
     // Контент
     $title = $data['title'] ?? 'Курс завершен';
     $subtitle = $data['subtitle'] ?? 'Повторный набор не планируется. Все лекции доступны в записи — учитесь в своем темпе с пожизненным доступом.';
-    $buttonText = $data['button_text'] ?? 'Купить запись курса';
+    $purchaseLabel = 'Купить запись курса';
+    $buttonText = $data['button_text'] ?? $purchaseLabel;
     $badges = $data['badges'] ?? [];
 
     // Дизайн
@@ -16,8 +17,13 @@
     // Ссылка на карточку курса в витрине (/online/kursy/{slug}).
     // Кнопку показываем только если курс существует и виден в магазине.
     $course = !empty($data['course_id'])
-        ? \App\Models\Course::where('is_visible', true)->find($data['course_id'])
+        ? \App\Models\Course::where('is_visible', true)
+            ->withExists(['tariffs as has_active_tariff' => fn ($query) => $query->where('is_active', true)])
+            ->find($data['course_id'])
         : null;
+    if ($course && ! $course->has_active_tariff && $buttonText === $purchaseLabel) {
+        $buttonText = 'Подробнее о курсе';
+    }
     $buttonUrl = $course ? route('shop.course.show', $course->slug) : null;
 @endphp
 

@@ -58,7 +58,7 @@ class TeacherWeeklyPayoutCalendar extends Page
 
     public function mount(): void
     {
-        $this->year = (int) now()->year;
+        $this->year = (int) now()->isoWeekYear;
         $this->tab = request()->query('tab') === 'year' && (bool) config('features.teacher_payout_year_view')
             ? 'year'
             : 'week';

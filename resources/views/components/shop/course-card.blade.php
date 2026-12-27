@@ -352,7 +352,7 @@
                             onclick="window.dispatchEvent(new CustomEvent('open-deposit-modal', { detail: { action: @js(route('deposit.create', $course->slug)), title: @js($course->title), amount: {{ $courseDepositAmount }} } }))"
                             class="mt-2 flex justify-center items-center w-full py-3 px-4 bg-transparent border border-brand/40 hover:border-brand hover:bg-brand/10 text-brand text-xs font-bold rounded-xl transition-all">
                         <i class="fas fa-bookmark mr-2 text-[10px]"></i>
-                        Забронировать за {{ number_format($courseDepositAmount, 0, '.', ' ') }} ₽
+                        Забронировать за {{ rtrim(rtrim(number_format($courseDepositAmount, 2, ',', ' '), '0'), ',') }} ₽
                     </button>
                 @endif
 

@@ -46,7 +46,7 @@
             // Пустая конфигурация деградирует до честного списка потоков, а не до фальшивки.
             $deadline = null;
             if (!empty($data['timer_end'])) {
-                $deadline = \Illuminate\Support\Carbon::parse($data['timer_end']);
+                $deadline = \Illuminate\Support\Carbon::parse($data['timer_end'])->setTimezone('Europe/Moscow');
                 if ($deadline->isPast()) {
                     $deadline = null; // истекший дедлайн — тоже фальшивка, не показываем
                 }
@@ -77,7 +77,7 @@
                         Текущая цена действует до
                     </div>
                     <div class="text-3xl font-black text-[#101010] leading-none">
-                        {{ $deadline->format('H:i') === '00:00' ? $deadline->translatedFormat('d F') : $deadline->translatedFormat('d F, H:i') }}
+                        {{ $deadline->translatedFormat('d F, H:i') }} МСК
                     </div>
                     <div class="text-sm text-gray-500 mt-3">После этой даты стоимость будет выше.</div>
                 </div>

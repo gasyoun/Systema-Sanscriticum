@@ -37,8 +37,11 @@ class HindiAgentDrillsReviewQueryTest extends TestCase
         Queue::fake();
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $teacher = Teacher::create(['name' => 'Синтетический преподаватель']);
+        $this->teacherId = $teacher->id;
         $this->actingAs(User::factory()->create(['role' => Roles::TEACHER, 'teacher_id' => $teacher->id]));
     }
+
+    private int $teacherId;
 
     public function test_lesson_read_is_batched_without_changing_review_order_or_sources(): void
     {
@@ -50,6 +53,9 @@ class HindiAgentDrillsReviewQueryTest extends TestCase
         $empty = Course::factory()->count(3)->create()->modelKeys();
         $inactive = Course::factory()->create(['is_active' => false]);
         $other = Course::factory()->create();
+        Course::query()
+            ->whereIn('id', [$first->id, $next->id, $parallel->id, $inactive->id, $other->id, ...$empty])
+            ->update(['teacher_id' => $this->teacherId]);
         $this->configureSeeds([$parallel->id, $next->id, ...$empty, $inactive->id]);
 
         $text = 'lesson_materials/review-query-fixture.txt';
@@ -66,11 +72,11 @@ class HindiAgentDrillsReviewQueryTest extends TestCase
             ], JSON_THROW_ON_ERROR),
         ];
         $public = Mockery::mock(FilesystemAdapter::class);
-        $public->shouldReceive('exists')->andReturnUsing(fn (string $path): bool => isset($files[$path]));
+        $public->shouldReceive('fileExists')->andReturnUsing(fn (string $path): bool => isset($files[$path]));
         $public->shouldReceive('lastModified')->andReturn(1);
         $public->shouldReceive('get')->andReturnUsing(fn (string $path): string => $files[$path]);
         $local = Mockery::mock(FilesystemAdapter::class);
-        $local->shouldReceive('exists')->andReturn(false);
+        $local->shouldReceive('fileExists')->andReturn(false);
         Storage::shouldReceive('disk')->with('public')->andReturn($public);
         Storage::shouldReceive('disk')->with('local')->andReturn($local);
 

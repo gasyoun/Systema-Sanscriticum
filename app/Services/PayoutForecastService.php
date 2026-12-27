@@ -58,7 +58,7 @@ final class PayoutForecastService
             }
         }
 
-        $receipts = $this->trailingReceiptsByTeacher();
+        $receiptsByTeacher = $this->trailingReceiptsByTeacher();
 
         // 1. Преподаватели: даты из недельной сетки (блок 4 / годовщина), суммы — формула.
         foreach ($base['weeks'] as &$week) {
@@ -71,7 +71,7 @@ final class PayoutForecastService
                 // Фантом-фильтр (MG 26-08-2026): строка без предстоящей выплаты не нужна.
                 // Нулевой баланс регистра И нулевые поступления после отсечки = курса
                 // деятельности нет (поток закончился и выплачен) — строку не рисуем.
-                $receipts = (float) ($receipts[$tid] ?? 0.0);
+                $receipts = (float) ($receiptsByTeacher[$tid] ?? 0.0);
                 $balance = max(0.0, (float) ($due['balance'] ?? 0.0));
                 if ($receipts <= 0.0 && $balance <= 0.0) {
                     unset($week['due'][$i]);

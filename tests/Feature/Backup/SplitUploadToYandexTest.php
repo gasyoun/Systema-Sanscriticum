@@ -32,6 +32,10 @@ class SplitUploadToYandexTest extends TestCase
             // Свежепроцессная верификация в тестах выключена: subprocess не
             // видит Storage::fake. Сама команда покрыта VerifyYandexPartTest.
             'backup.backup.split_upload.verify' => false,
+            // Свежепроцессный листинг докатки — по той же причине (H6556):
+            // subprocess не видит fake-диски. fresh_list-механика покрыта
+            // Process::fake в SplitUploadToYandexFreshListTest.
+            'backup.backup.split_upload.fresh_list' => false,
         ]);
         Storage::fake('local');
         Storage::fake('yandex_disk');

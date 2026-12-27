@@ -6,6 +6,7 @@ use App\Filament\Clusters\TelegramSupport;
 use App\Filament\Resources\TelegramSupportContactResource\Pages;
 use App\Models\TelegramSupportContact;
 use App\Models\User;
+use App\Support\RoleGate;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -28,7 +29,7 @@ class TelegramSupportContactResource extends Resource
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->isTeacher() !== true;
+        return RoleGate::supportStaff();
     }
 
     public static function canCreate(): bool

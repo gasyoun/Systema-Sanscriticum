@@ -21,6 +21,7 @@ class LessonPackMarkdown
         $lines = explode("\n", htmlspecialchars($text, ENT_QUOTES, 'UTF-8', false));
         $html = [];
         $list = null; // 'ul' | 'ol' | null
+        $itemIndent = 0;
 
         $closeList = function () use (&$list, &$html): void {
             if ($list !== null) {
@@ -31,6 +32,7 @@ class LessonPackMarkdown
 
         foreach ($lines as $line) {
             $t = trim($line);
+            $indent = strspn($line, ' ');
 
             if ($t === '') {
                 $closeList();
@@ -70,16 +72,27 @@ class LessonPackMarkdown
                     $list = 'ul';
                 }
                 $html[] = '<li>'.self::inline(substr($t, 2)).'</li>';
+                $itemIndent = $indent + 2;
 
                 continue;
             }
-            if (preg_match('/^\d+\.\s+(.*)$/', $t, $m) === 1) {
+            if (preg_match('/^(\d+\.\s+)(.*)$/', $t, $m) === 1) {
                 if ($list !== 'ol') {
                     $closeList();
                     $html[] = '<ol>';
                     $list = 'ol';
                 }
-                $html[] = '<li>'.self::inline($m[1]).'</li>';
+                $html[] = '<li>'.self::inline($m[2]).'</li>';
+                $itemIndent = $indent + strlen($m[1]);
+
+                continue;
+            }
+
+            // The lesson packs indent explanations beneath the numbered row.
+            // Keep them in that item rather than restarting the list at 1.
+            if ($list !== null && $indent >= $itemIndent) {
+                $last = array_key_last($html);
+                $html[$last] = substr_replace($html[$last], '<br>'.self::inline($t), -strlen('</li>'), 0);
 
                 continue;
             }

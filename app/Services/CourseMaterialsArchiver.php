@@ -55,7 +55,8 @@ class CourseMaterialsArchiver
             $lessons->pluck('id')->all(),
         ]));
         // Never serve a pre-fence cached ZIP; ordinary contents are rebuilt unchanged.
-        $cacheKey = sprintf('course_materials:v4:%d:%s', $course->id, $scope);
+        // v6 drops archives built before dotted homework and transcript aliases were refused.
+        $cacheKey = sprintf('course_materials:v6:%d:%s', $course->id, $scope);
 
         $cachedPath = Cache::get($cacheKey);
 
@@ -83,8 +84,8 @@ class CourseMaterialsArchiver
         foreach ($lessons as $lesson) {
             $paths = [];
             foreach ((array) $lesson->attachments as $item) {
-                $path = $this->attachmentPath($item);
-                if (! BuhlerPupilSupplements::isReservedStoredPath($path) && PublicDiskPath::isPrivateLessonMaterial($path)) {
+                $path = $this->canonicalArchivePath($this->attachmentPath($item));
+                if ($path !== null && ! BuhlerPupilSupplements::isReservedStoredPath($path) && PublicDiskPath::isPrivateLessonMaterial($path)) {
                     $paths[$path] = true;
                 }
             }
@@ -108,6 +109,52 @@ class CourseMaterialsArchiver
         return is_array($item)
             ? (string) ($item['path'] ?? $item['name'] ?? '')
             : (string) $item;
+    }
+
+    /**
+     * The public-disk fallback can open any stored relative path. Keep lecture
+     * transcripts and student homework files out of the course archive.
+     */
+    private function archivePathAllowed(string $path): bool
+    {
+        $path = $this->canonicalArchivePath($path);
+        if ($path === null) {
+            return false;
+        }
+        if (str_starts_with($path, 'homework/') || str_starts_with($path, 'transcripts/')) {
+            return false;
+        }
+
+        return ! BuhlerPupilSupplements::isReservedStoredPath($path);
+    }
+
+    /**
+     * Stored attachment paths are checked and opened as the same collapsed
+     * string. `.` and empty segments are removed before the directory rule,
+     * so `./homework/...` cannot pass a prefix check the canonical path fails.
+     */
+    private function canonicalArchivePath(string $path): ?string
+    {
+        $path = trim($path);
+        if ($path === '' || str_contains($path, '\\') || preg_match('/[\x00-\x1F\x7F]/', $path) === 1) {
+            return null;
+        }
+        if (str_starts_with($path, '/') || str_contains($path, '..') || preg_match('#^https?://#i', $path) === 1) {
+            return null;
+        }
+
+        $parts = [];
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+            if ($segment === '..') {
+                return null;
+            }
+            $parts[] = $segment;
+        }
+
+        return $parts === [] ? null : implode('/', $parts);
     }
 
     /**
@@ -149,9 +196,10 @@ class CourseMaterialsArchiver
                 $lessonNum = str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT);
                 $lessonFolder = $courseFolder.'/Урок '.$lessonNum.' - '.$this->sanitizeFolderName($lesson->title);
 
+                $lessonFiles = [];
                 foreach ($lesson->attachments as $item) {
-                    $relativePath = $this->attachmentPath($item);
-                    if (BuhlerPupilSupplements::isReservedStoredPath($relativePath)) {
+                    $relativePath = $this->canonicalArchivePath($this->attachmentPath($item));
+                    if ($relativePath === null || ! $this->archivePathAllowed($relativePath)) {
                         continue;
                     }
                     $absolutePath = isset($privatePaths[$lesson->id][$relativePath])
@@ -172,16 +220,21 @@ class CourseMaterialsArchiver
                         );
                     }
 
-                    $fileName = basename($relativePath);
-                    $entryName = $lessonFolder.'/'.$fileName;
+                    $lessonFiles[] = ['path' => $absolutePath, 'name' => basename($relativePath)];
+                    $totalSize += $fileSize;
+                }
+
+                // Reserve genuine filenames, including those that already end in "(2)".
+                $originalNames = array_fill_keys(array_column($lessonFiles, 'name'), true);
+                foreach ($lessonFiles as $file) {
+                    $fileName = $file['name'];
+                    $entryName = $this->uniqueMaterialEntryName($zipFile, $lessonFolder, $fileName, $originalNames);
 
                     $compressionMethod = $this->shouldCompress($fileName)
                         ? ZipCompressionMethod::DEFLATED
                         : ZipCompressionMethod::STORED;
 
-                    $zipFile->addFile($absolutePath, $entryName, $compressionMethod);
-
-                    $totalSize += $fileSize;
+                    $zipFile->addFile($file['path'], $entryName, $compressionMethod);
                     $filesAdded++;
                 }
             }
@@ -291,6 +344,30 @@ class CourseMaterialsArchiver
 
         // BOM для корректного отображения кириллицы в Windows Notepad
         return "\xEF\xBB\xBF".implode("\r\n", $lines);
+    }
+
+    /**
+     * @param  array<string, true>  $originalNames
+     */
+    private function uniqueMaterialEntryName(ZipFile $zipFile, string $folder, string $fileName, array $originalNames): string
+    {
+        $entryName = $folder.'/'.$fileName;
+        if (! $zipFile->hasEntry($entryName)) {
+            return $entryName;
+        }
+
+        $stem = pathinfo($fileName, PATHINFO_FILENAME);
+        $extension = pathinfo($fileName, PATHINFO_EXTENSION);
+        $extension = $extension === '' ? '' : '.'.$extension;
+
+        $index = 2;
+        do {
+            $candidate = $stem.' ('.$index.')'.$extension;
+            $index++;
+            $entryName = $folder.'/'.$candidate;
+        } while (isset($originalNames[$candidate]) || $zipFile->hasEntry($entryName));
+
+        return $entryName;
     }
 
     /**

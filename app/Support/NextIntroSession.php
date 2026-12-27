@@ -59,7 +59,16 @@ class NextIntroSession
             return self::serializeForCache(self::resolveFresh($now));
         });
 
-        return self::hydrateFromCache($cached);
+        $hit = self::hydrateFromCache($cached);
+        if ($hit === null || ! $hit['starts_at']->lt($now)) {
+            return $hit;
+        }
+
+        // A warmed cache may outlive the session's start time.
+        $fresh = self::resolveFresh($now);
+        Cache::put(self::CACHE_KEY, self::serializeForCache($fresh), self::CACHE_TTL_SECONDS);
+
+        return $fresh;
     }
 
     /**

@@ -130,6 +130,8 @@ class FlagshipLandingPageTest extends TestCase
         $response->assertSee('data-free-step-kind="evergreen"', false);
         $response->assertSee('Открытый отрывок', false);
         $response->assertSee(route('reading.kosha-demo'), false);
+        $response->assertSeeText('словарные значения, преимущественно на английском');
+        $response->assertDontSeeText('слово за словом, с русской глоссой');
     }
 
     public function test_filled_db_fields_are_not_replaced(): void

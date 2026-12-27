@@ -216,7 +216,7 @@
                         </li>
                     </ol>
 
-                    @if ($paidSupportAvailable && session('marathon_track') === 'paid' && ! session('marathon_paid'))
+                    @if ($paidSupportAvailable && session('marathon_track') === 'paid' && ! session('marathon_paid') && filled(session('marathon_contact')))
                         <div class="mt-5 p-5 bg-orange-50 border border-orange-200 rounded-2xl text-left">
                             <p class="font-extrabold text-stone-900 mb-1">Шаг 2 из 2 — оплата трека «с проверкой»</p>
                             <p class="text-sm text-stone-600 mb-4">

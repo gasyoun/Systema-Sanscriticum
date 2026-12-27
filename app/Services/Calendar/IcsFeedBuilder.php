@@ -8,6 +8,7 @@ use App\Models\CourseBlock;
 use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Services\Access\ScheduleGate;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -70,6 +71,10 @@ class IcsFeedBuilder
         $defaultDurationStart = $now->copy()->subHours(Schedule::DEFAULT_DURATION_HOURS);
 
         return Schedule::with(['course', 'group'])
+            ->when(
+                ! app(ScheduleGate::class)->staffSeesEveryClass($user),
+                fn ($query) => $query->visibleInStudentCabinet(),
+            )
             ->where(function ($query) use ($groupIds) {
                 $query->whereIn('group_id', $groupIds)
                     ->orWhereNull('group_id');
@@ -93,6 +98,10 @@ class IcsFeedBuilder
 
         return CourseBlock::whereIn('course_id', $courseIds)
             ->whereNotNull('starts_at')
+            ->when(
+                ! app(ScheduleGate::class)->staffSeesEveryClass($user),
+                fn ($query) => $query->whereHas('course', fn ($course) => $course->where('is_active', true)),
+            )
             ->with('course')
             ->orderBy('starts_at')
             ->get();
@@ -155,8 +164,10 @@ class IcsFeedBuilder
     {
         $start = $block->starts_at->copy()->startOfDay();
         // DTEND для all-day событий в RFC 5545 эксклюзивен — берём день ПОСЛЕ
-        // последнего дня блока (ends_at, если задан, иначе тот же день, что start).
-        $end = ($block->ends_at ?? $block->starts_at)->copy()->startOfDay()->addDay();
+        // последнего дня блока. Если окончание отсутствует или раньше начала,
+        // оставляем однодневное событие, как и для блока без окончания.
+        $lastDay = ($block->ends_at ?? $block->starts_at)->copy()->startOfDay();
+        $end = ($lastDay->lt($start) ? $start->copy() : $lastDay)->addDay();
         $title = ($block->course->title ?? 'Курс').' — '.(filled($block->title) ? $block->title : 'блок '.$block->number);
 
         return [

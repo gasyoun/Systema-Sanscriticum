@@ -6,7 +6,6 @@ namespace App\Support;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /**
  * Разбор JSON-расшифровки (формат Deepgram) в массив предложений с таймкодами.
@@ -28,20 +27,31 @@ final class TranscriptParser
      */
     public static function sentencesFromStoredFile(?string $path): array
     {
-        // Абсолютный URL (например, опубликованная лекция) — не файл на диске.
-        if (empty($path) || Str::startsWith($path, ['http://', 'https://', '/'])) {
+        // Lesson uploads and the transcript ingest both store files under transcripts/.
+        // A stored path outside that directory is not a lecture transcript.
+        $path = LessonDownloadPath::transcriptPath($path);
+        if ($path === null) {
             return [];
         }
 
         // H3308: приватный диск — основное хранилище; `public` — легаси до прогона
         // lessons:privatize-gated-assets на проде.
         foreach (['local', 'public'] as $disk) {
-            if (Storage::disk($disk)->exists($path)) {
+            if (Storage::disk($disk)->fileExists($path)) {
                 return self::parseFromDisk($disk, $path);
             }
         }
 
         return [];
+    }
+
+    /**
+     * Stored lecture transcripts live under transcripts/. URLs, traversal, and
+     * paths in other directories are not read as a lesson transcript.
+     */
+    public static function isStoredTranscriptPath(?string $path): bool
+    {
+        return LessonDownloadPath::transcriptPath($path) !== null;
     }
 
     /**
@@ -61,11 +71,7 @@ final class TranscriptParser
      */
     private static function parseFromDisk(string $disk, string $path): array
     {
-        // Версия разбора, диск и mtime отделяют старую разбивку и перезалитые файлы.
-        $mtime = Storage::disk($disk)->lastModified($path);
-        $cacheKey = 'transcript_sentences:v3:'.$disk.':'.hash('sha256', $path).':'.$mtime;
-
-        return Cache::rememberForever($cacheKey, function () use ($disk, $path): array {
+        return Cache::rememberForever(self::cacheKey($disk, $path), function () use ($disk, $path): array {
             $data = json_decode(Storage::disk($disk)->get($path), true);
             $words = array_values(self::wordsFrom(is_array($data) ? $data : []));
 
@@ -96,6 +102,20 @@ final class TranscriptParser
 
             return $sentences;
         });
+    }
+
+    /** Forget the current parse after a successful overwrite, even if mtime did not change. */
+    public static function forgetCachedSentences(string $disk, string $path): void
+    {
+        Cache::forget(self::cacheKey($disk, $path));
+    }
+
+    private static function cacheKey(string $disk, string $path): string
+    {
+        // Версия разбора, диск и mtime отделяют старую разбивку и перезалитые файлы.
+        $mtime = Storage::disk($disk)->lastModified($path);
+
+        return 'transcript_sentences:v3:'.$disk.':'.hash('sha256', $path).':'.$mtime;
     }
 
     private static function wordText(mixed $word): string

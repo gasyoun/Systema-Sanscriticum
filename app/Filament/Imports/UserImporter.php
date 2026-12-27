@@ -4,6 +4,7 @@ namespace App\Filament\Imports;
 
 use App\Mail\StudentWelcomeMail;
 use App\Models\User;
+use App\Support\RoleGate;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
@@ -34,6 +35,8 @@ class UserImporter extends Importer
 
     public function resolveRecord(): ?User
     {
+        abort_unless(RoleGate::adminOnly(), 403);
+
         // Ищем студента по email. Если такого нет — создаем нового.
         $user = User::firstOrNew([
             'email' => $this->data['email'],

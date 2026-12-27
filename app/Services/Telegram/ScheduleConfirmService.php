@@ -12,6 +12,7 @@ use App\Models\Teacher;
 use App\Models\User;
 use App\Services\Schedule\FullSchedulePost;
 use App\Services\Schedule\SchedulePostSender;
+use App\Support\Roles;
 use App\Support\TelegramSendGuard;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
@@ -88,6 +89,7 @@ final class ScheduleConfirmService
 
         foreach ($course->allTeachers() as $teacher) {
             $user = User::query()
+                ->where('role', Roles::TEACHER)
                 ->where('teacher_id', $teacher->id)
                 ->whereNotNull('telegram_id')
                 ->first();

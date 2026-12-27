@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\CourseDesignAsset;
 use App\Models\CourseWaitlistItem;
+use App\Models\Schedule;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -149,6 +150,61 @@ class TeachersPublicPagesTest extends TestCase
             ->assertSee('Санскрит с нуля')
             ->assertSee('/k/'.$visible->slug, false)
             ->assertDontSee('Скрытый курс без витрины');
+    }
+
+    public function test_teacher_cards_show_public_live_dates_without_giving_recordings_a_cadence(): void
+    {
+        $this->travelTo(now()->setDate(2030, 2, 13)->startOfDay());
+        $teacher = Teacher::factory()->create(['page_enabled' => true, 'page_slug' => 'calendar-teacher']);
+        $courses = [];
+        foreach ([
+            'live' => '14:30',
+            'enrolling' => '16:45',
+            'recorded' => '19:00',
+        ] as $format => $time) {
+            $course = Course::factory()->create([
+                'teacher_id' => $teacher->id,
+                'title' => 'Синтетический курс '.$format,
+                'format' => $format,
+                'is_active' => true,
+                'is_visible' => true,
+                'recording_of_course_id' => null,
+            ]);
+            $courses[$format] = $course;
+            [$hour, $minute] = array_map('intval', explode(':', $time));
+            if ($format === 'live') {
+                Schedule::create([
+                    'title' => 'Синтетическое прошедшее занятие',
+                    'course_id' => $course->id,
+                    'start' => now()->subWeek()->setTime($hour, $minute),
+                ]);
+            }
+            Schedule::create([
+                'title' => 'Синтетическое будущее занятие',
+                'course_id' => $course->id,
+                'start' => now()->addWeek()->setTime($hour, $minute),
+            ]);
+        }
+        Course::factory()->live()->create([
+            'teacher_id' => $teacher->id,
+            'title' => 'Синтетический курс без календаря',
+            'is_active' => true,
+            'is_visible' => true,
+            'recording_of_course_id' => null,
+        ]);
+
+        $response = $this->get(route('teachers.show', $teacher->page_slug))
+            ->assertOk()
+            ->assertSeeText($courses['recorded']->title)
+            ->assertSeeText('Синтетический курс без календаря');
+        $rows = (new Crawler($response->getContent()))->filter('#teacher-courses [data-testid="course-card-cadence"]');
+
+        $this->assertCount(2, $rows);
+        $text = implode(' ', $rows->each(fn (Crawler $row) => $row->text()));
+        $this->assertStringContainsString('14:30', $text);
+        $this->assertStringContainsString('16:45', $text);
+        $this->assertStringContainsString('осталось 1 занятие из 2', $text);
+        $this->assertStringNotContainsString('19:00', $text);
     }
 
     public function test_teacher_course_cards_load_only_catalog_badges_in_one_query(): void

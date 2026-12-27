@@ -7,7 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Лид-магнит на «полке подписчика» (H324). Свободный файл или ссылка, видимые
@@ -41,7 +41,8 @@ class SubscriberMagnet extends Model
     }
 
     /**
-     * Публичная ссылка на магнит: внешний url, либо public-URL загруженного файла.
+     * Ссылка на магнит: внешний url, либо подписанный маршрут скачивания файла.
+     * Файл больше не лежит на публичном диске, поэтому прямой /storage URL не выдаём.
      * null — магнит настроен некорректно (ни файла, ни ссылки) и рендерить нечего.
      */
     public function publicUrl(): ?string
@@ -50,8 +51,8 @@ class SubscriberMagnet extends Model
             return $this->url;
         }
 
-        if (filled($this->file_path)) {
-            return Storage::disk('public')->url($this->file_path);
+        if (filled($this->file_path) && $this->exists) {
+            return URL::signedRoute('subscriber-magnet.file', ['magnet' => $this->id]);
         }
 
         return null;

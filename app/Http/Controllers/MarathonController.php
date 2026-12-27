@@ -204,7 +204,7 @@ class MarathonController extends Controller
                     ->with('marathon_result', $enrollment->quiz_goal)
                     ->with('marathon_track', $enrollment->track)
                     ->with('marathon_paid', $enrollment->isPaidConfirmed())
-                    ->with('marathon_contact', $existingLead->contact);
+                    ->with('marathon_contact', $this->duplicateContactForPay($existingLead, $validated['contact']));
             }
             $lead = $existingLead;
         } else {
@@ -452,7 +452,7 @@ class MarathonController extends Controller
                     ->with('marathon_result', $enrollment->quiz_goal)
                     ->with('marathon_track', $enrollment->track)
                     ->with('marathon_paid', $enrollment->isPaidConfirmed())
-                    ->with('marathon_contact', $existingLead->contact);
+                    ->with('marathon_contact', $this->duplicateContactForPay($existingLead, $validated['contact']));
             }
             $lead = $existingLead;
         } else {
@@ -752,6 +752,17 @@ class MarathonController extends Controller
      * Гость с СУЩЕСТВУЮЩИМ email — отказ (защита от account takeover, как в
      * TrialController::resolveUser()).
      */
+    /**
+     * Повторная запись по одному email не должна подставлять в форму оплаты
+     * другой контакт, уже сохранённый у этого лида.
+     */
+    private function duplicateContactForPay(Lead $existing, string $submittedContact): ?string
+    {
+        return hash_equals((string) $existing->contact, $submittedContact)
+            ? $existing->contact
+            : null;
+    }
+
     private function resolveUserForCheckout(string $email, Lead $lead): User
     {
         if (auth()->check()) {

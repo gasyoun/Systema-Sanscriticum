@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Lesson;
+use App\Support\LessonDownloadPath;
 use Illuminate\Support\Facades\Storage;
 use ZipArchive;
 
@@ -114,13 +115,8 @@ final class HindiAttachmentTextExtractor
         if (! is_string($item)) {
             return '';
         }
-        $path = trim(str_replace('\\', '/', $item));
-        $path = ltrim($path, '/');
-        if ($path === '' || str_contains($path, '..')) {
-            return '';
-        }
 
-        return $path;
+        return LessonDownloadPath::lessonFilePath($item) ?? '';
     }
 
     /**
@@ -129,12 +125,13 @@ final class HindiAttachmentTextExtractor
      */
     public function diskFor(string $path): ?string
     {
-        if ($path === '' || str_contains($path, '..')) {
+        $path = LessonDownloadPath::canonical($path);
+        if ($path === null) {
             return null;
         }
 
         foreach (['local', 'public'] as $disk) {
-            if (Storage::disk($disk)->exists($path)) {
+            if (Storage::disk($disk)->fileExists($path)) {
                 return $disk;
             }
         }

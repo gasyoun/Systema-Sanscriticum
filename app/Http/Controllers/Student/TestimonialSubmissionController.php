@@ -10,9 +10,13 @@ use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use RuntimeException;
+use Throwable;
 
 /**
  * Студент сам пишет отзыв: GET/POST /dvaram/otzyv (флаг features.student_testimonials).
@@ -60,6 +64,14 @@ class TestimonialSubmissionController extends Controller
             return redirect()->route('student.testimonial.create');
         }
 
+        // Validate the same plain text that will be stored and moderated.
+        foreach (['author_name', 'city', 'body'] as $field) {
+            $value = $request->input($field);
+            if (is_string($value)) {
+                $request->merge([$field => trim(strip_tags($value))]);
+            }
+        }
+
         $data = $request->validate([
             'author_name' => ['required', 'string', 'max:80'],
             'city' => ['nullable', 'string', 'max:80'],
@@ -67,8 +79,8 @@ class TestimonialSubmissionController extends Controller
             'rating' => ['nullable', 'integer', 'between:1,5'],
             // Фото и видео — по желанию. Лимит видео = лимит PHP-FPM на проде (100 МБ);
             // nginx samskrte.ru пропускает 200 МБ.
-            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.self::AVATAR_MAX_KB],
-            'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/quicktime,video/webm', 'max:'.self::VIDEO_MAX_KB],
+            'avatar' => ['bail', 'nullable', 'file', 'max:'.self::AVATAR_MAX_KB, 'image', 'mimes:jpg,jpeg,png,webp'],
+            'video' => ['bail', 'nullable', 'file', 'max:'.self::VIDEO_MAX_KB, 'mimetypes:video/mp4,video/quicktime,video/webm'],
             'media_url' => ['nullable', 'url:https', 'max:1024'],
             'consent' => ['accepted'],
         ], [
@@ -90,38 +102,70 @@ class TestimonialSubmissionController extends Controller
         // Файлы — на диск public (там же фото отзывов из админки). Если запись отзыва
         // не удалась — убираем уже сохранённые файлы, чтобы не копить сирот.
         $disk = Storage::disk('public');
-        $avatarPath = $request->file('avatar')?->store('testimonials', 'public');
-        $videoPath = $request->file('video')?->store('testimonials/videos', 'public');
-
-        $now = now();
-        $testimonial = new Testimonial;
+        $paths = [];
         try {
-            $testimonial->forceFill([
-                'user_id' => $user->id,
-                'author_name' => trim(strip_tags($data['author_name'])),
-                'city' => filled($data['city'] ?? null) ? trim(strip_tags($data['city'])) : null,
-                'body' => trim(strip_tags($data['body'])),
-                'rating' => $data['rating'] ?? null,
-                'avatar_path' => $avatarPath ?: null,
-                'video_path' => $videoPath ?: null,
-                'media_url' => filled($data['media_url'] ?? null) ? trim($data['media_url']) : null,
-                'is_visible' => false,
-                'is_featured' => false,
-                'show_on_login' => false,
-                'moderation_status' => Testimonial::STATUS_PENDING,
-                'publish_consent_at' => $now,
-                'submitted_at' => $now,
-            ])->save();
-        } catch (\Throwable $e) {
-            $disk->delete(array_filter([$avatarPath, $videoPath]));
+            foreach (['avatar' => 'testimonials', 'video' => 'testimonials/videos'] as $field => $directory) {
+                $file = $request->file($field);
+                if ($file === null) {
+                    continue;
+                }
+                $path = $file->store($directory, 'public');
+                if (! $path) {
+                    throw ValidationException::withMessages([
+                        $field => 'Не удалось сохранить файл. Прикрепите его и попробуйте ещё раз.',
+                    ]);
+                }
+                $paths[$field] = $path;
+            }
+
+            // Serialize submissions per student only after file I/O. Lock
+            // the existing user row even if there is no pending review yet.
+            $testimonial = DB::transaction(function () use ($user, $data, $paths): ?Testimonial {
+                User::query()->lockForUpdate()->findOrFail($user->id);
+                if ($this->pendingOf($user) !== null) {
+                    return null;
+                }
+
+                $now = now();
+                $testimonial = new Testimonial;
+                $testimonial->forceFill([
+                    'user_id' => $user->id,
+                    'author_name' => $data['author_name'],
+                    'city' => filled($data['city'] ?? null) ? $data['city'] : null,
+                    'body' => $data['body'],
+                    'rating' => $data['rating'] ?? null,
+                    'avatar_path' => $paths['avatar'] ?? null,
+                    'video_path' => $paths['video'] ?? null,
+                    'media_url' => $data['media_url'] ?? null,
+                    'is_visible' => false,
+                    'is_featured' => false,
+                    'show_on_login' => false,
+                    'moderation_status' => Testimonial::STATUS_PENDING,
+                    'publish_consent_at' => $now,
+                    'submitted_at' => $now,
+                ]);
+                if (! $testimonial->save()) {
+                    throw new RuntimeException('Testimonial save cancelled');
+                }
+
+                return $testimonial;
+            });
+        } catch (Throwable $e) {
+            $disk->delete(array_values($paths));
             throw $e;
+        }
+
+        if ($testimonial === null) {
+            $disk->delete(array_values($paths));
+
+            return redirect()->route('student.testimonial.create');
         }
 
         // Уведомление — побочный эффект: его сбой не должен терять отзыв
         // (на драйвере sync джоба исполняется прямо здесь).
         try {
             NotifyTestimonialSubmittedJob::dispatch($testimonial->id);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             report($e);
             Log::warning('Отзыв студента сохранён, но уведомление админам не ушло', [
                 'testimonial_id' => $testimonial->id,
