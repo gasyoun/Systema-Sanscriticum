@@ -156,28 +156,26 @@ export async function activationScenario(page, route, width, context, log) {
                 const trace = [];
                 let kept = true;
                 let left = '';
-                log.blocked.length = 0;
                 for (const key of ['Enter', 'Space']) {
+                    log.blocked.length = 0;
                     await page.keyboard.press(key);
                     await page.waitForTimeout(150);
-                    // Either read may meet the navigation the key started: both stay inside the try.
+                    // A submit button is confirmed by the request it sends, navigation or not; any other button that leaves the page is not judged in place.
+                    const request = log.blocked.filter(entry => /^(POST|PUT|PATCH|DELETE) /.test(entry)).at(-1);
                     try {
                         values.push(await readState());
                         const after = await activeKey(page);
                         kept &&= after !== 'BODY';
                         trace.push(`${key} → focus ${after}` + (initial === null ? '' : `, state ${values.at(-1)}`));
                     } catch (error) {
-                        // A submit button is confirmed by the request it sends; any other button that leaves the page is not judged in place.
-                        const request = log.blocked.filter(entry => /^(POST|PUT|PATCH|DELETE) /.test(entry)).at(-1);
-                        left = (request ? `${key} submits the form (${request}, intercepted offline)`
-                            : `${key} leaves the page (${error.message.split(',')[0]}): a button that navigates`) + ' — the in-place state is not applicable';
+                        left = request ? `${key} submits the form (${request}, intercepted offline)` : `${key} leaves the page (${error.message.split(',')[0]}): a button that navigates`;
                         break;
                     }
+                    if (request) { left = `${key} submits the form (${request}, intercepted offline)`; break; }
                 }
                 const toggled = values.length === 2 && (initial === null || (values[0] !== initial && values[0] !== 'removed' && values[1] === initial));
                 const detail = `${label} after ${reached.presses} Tab presses; `;
-                if (/^Enter submits|^Space submits/.test(left)) record(result, 'button-activation', 'PASS', detail + left);
-                else if (left) record(result, 'button-activation', 'N/A', detail + left);
+                if (left) record(result, 'button-activation', /submits the form/.test(left) ? 'PASS' : 'N/A', detail + left + ' — the in-place state is not applicable');
                 else record(result, 'button-activation', kept && toggled ? 'PASS' : 'FAIL', detail + trace.join('; ') + (initial === null ? ' (no aria-expanded / aria-pressed to flip)' : ''));
             }
         }
