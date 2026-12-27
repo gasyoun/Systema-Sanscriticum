@@ -32,6 +32,11 @@ class ZoomHoldNameService
             return false;
         }
 
+        $actor = app(TelegramCommandAcl::class)->resolve((int) $fromId);
+        if ($actor === null || $actor['teacher'] === null) {
+            return false;
+        }
+
         $hold = ZoomHold::query()
             ->where('teacher_telegram_id', (string) $fromId)
             ->latest('id')

@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Jobs\SendZapisiBotMessageJob;
 use App\Models\Course;
 use App\Models\Teacher;
+use App\Models\User;
 use App\Models\ZoomHold;
 use App\Services\Telegram\ZoomHoldNameService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -80,6 +81,11 @@ class ZoomHoldNameTest extends TestCase
 
         $teacher = Teacher::create(['name' => 'Препод']);
         $course = Course::factory()->create(['teacher_id' => $teacher->id]);
+        User::factory()->create([
+            'role' => 'teacher',
+            'teacher_id' => $teacher->id,
+            'telegram_id' => '471824146',
+        ]);
 
         ZoomHold::create([
             'course_id' => $course->id,

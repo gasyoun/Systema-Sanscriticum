@@ -9,12 +9,16 @@ use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Models\ZoomHold;
 use App\Services\Telegram\DateAwareCancelService;
+use App\Services\Telegram\ScheduleConfirmService;
 use App\Services\Telegram\TelegramCommandAcl;
 use App\Services\Telegram\VacationCommandService;
+use App\Services\Telegram\ZoomHoldNameService;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
@@ -58,6 +62,46 @@ class TelegramTeacherRoleGateTest extends TestCase
         app(VacationCommandService::class)->handle($this->message('Каникулы с 23.09 по 06.10', 7002));
 
         $this->assertNull($teacher->fresh()->on_vacation_from);
+    }
+
+    public function test_teacher_chat_and_schedule_draft_skip_a_non_teacher_card(): void
+    {
+        config()->set('services.lesson_sync.secret', 'test-secret-key');
+        [$teacher, $group] = $this->world();
+        $this->panelUser(null, $teacher->id, 111001);
+        $this->panelUser(Roles::TEACHER, $teacher->id, 222002);
+
+        $this->withHeader('X-Secret-Key', 'test-secret-key')
+            ->getJson('/api/lessons/teacher-chat?course_id='.$teacher->courses()->value('id'))
+            ->assertOk()
+            ->assertJson(['telegram_id' => '222002']);
+
+        $this->assertSame('222002', app(ScheduleConfirmService::class)->teacherDmChatId($group));
+    }
+
+    public function test_non_teacher_card_cannot_name_a_held_zoom_lesson(): void
+    {
+        Http::fake(['https://n8n.example/zoom' => Http::response(['ok' => true], 200)]);
+        config()->set('services.n8n.zoom_webhook_url', 'https://n8n.example/zoom');
+        [$teacher] = $this->world();
+        $this->panelUser(null, $teacher->id, 111001);
+
+        ZoomHold::create([
+            'course_id' => $teacher->courses()->value('id'),
+            'meeting_id' => 'm-card',
+            'teacher_telegram_id' => '111001',
+            'raw_payload' => ['meeting' => 'm-card'],
+        ]);
+
+        $handled = app(ZoomHoldNameService::class)->handle([
+            'chat' => ['id' => 111001, 'type' => 'private'],
+            'from' => ['id' => 111001],
+            'text' => 'Чужое название',
+        ]);
+
+        $this->assertFalse($handled);
+        $this->assertSame(1, ZoomHold::count());
+        Http::assertNothingSent();
     }
 
     public function test_teacher_role_still_sets_own_vacation(): void
