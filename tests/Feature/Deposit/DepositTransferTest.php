@@ -21,6 +21,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -292,5 +293,70 @@ class DepositTransferTest extends TestCase
         $this->assertNull(PaymentResource::transferUntouchedDeposit($untouched->fresh(), $to->id));
         $this->assertSame($from->id, $untouched->fresh()->course_id);
         Mail::assertNothingSent();
+    }
+
+    /** @test */
+    public function stale_edit_cannot_move_a_deposit_consumed_after_the_form_was_loaded(): void
+    {
+        $admin = User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]);
+        $student = User::factory()->create();
+        $from = Course::factory()->create(['title' => 'Курс A']);
+        $to = Course::factory()->create(['title' => 'Курс B']);
+        $deposit = $this->paidDeposit($student, $from, 5000);
+        $stale = Payment::query()->findOrFail($deposit->id);
+
+        Payment::query()->whereKey($deposit->id)->update([
+            'consumed_amount' => 1000,
+        ]);
+
+        $this->actingAs($admin);
+        try {
+            $stale->course_id = $to->id;
+            $stale->save();
+            $this->fail('Устаревшая модель не должна перенести уже зачтённую бронь.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('course_id', $exception->errors());
+        }
+
+        $this->assertSame($from->id, $deposit->fresh()->course_id);
+        $this->assertSame('1000.00', $deposit->fresh()->consumed_amount);
+    }
+
+    /** @test */
+    public function pending_deposit_and_consumed_trial_stay_on_the_purchase_course(): void
+    {
+        $admin = User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]);
+        $student = User::factory()->create();
+        $from = Course::factory()->create(['title' => 'Курс A']);
+        $to = Course::factory()->create(['title' => 'Курс B']);
+
+        $pending = Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $from->id,
+            'amount' => 2000,
+            'tariff' => 'deposit',
+            'status' => 'pending',
+        ]);
+        $trial = Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $from->id,
+            'amount' => 500,
+            'tariff' => 'trial',
+            'status' => 'paid',
+            'consumed_amount' => 500,
+            'deposit_consumed_at' => now(),
+        ]);
+
+        $this->actingAs($admin);
+        Livewire::test(EditPayment::class, [
+            'record' => $pending->getRouteKey(),
+        ])->fillForm(['course_id' => $to->id])->call('save')->assertHasErrors(['course_id']);
+        Livewire::test(EditPayment::class, [
+            'record' => $trial->getRouteKey(),
+        ])->fillForm(['course_id' => $to->id])->call('save')->assertHasErrors(['course_id']);
+
+        $this->assertSame($from->id, $pending->fresh()->course_id);
+        $this->assertSame($from->id, $trial->fresh()->course_id);
+        $this->assertNull(PaymentResource::transferUntouchedDeposit($pending->fresh(), $to->id));
     }
 }

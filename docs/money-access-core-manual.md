@@ -319,9 +319,11 @@ exists, a **second pending order on the same course is refused** (H071 #2: the s
 deposit must not credit two open orders at once). An admin may move a paid deposit
 to another course only while `consumed_amount` is still zero and no pending order
 on that course already quotes the credit. The same rule holds when the payment
-form changes `course_id`: a manager or accountant cannot move the deposit, and a
-partial credit must stay on the purchase course so a later paid→canceled reversal
-can restore it.
+form changes `course_id`: a manager or accountant cannot move the deposit, a
+pending deposit cannot move, and a partial credit must stay on the purchase
+course so a later paid→canceled reversal can restore it. The check reads the
+current locked row, and deposit consumption locks the same rows, so a credit
+taken after the form was opened still blocks the move.
 
 ### 4.4 Promo code (step 4)
 

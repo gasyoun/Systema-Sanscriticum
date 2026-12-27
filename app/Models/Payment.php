@@ -330,8 +330,24 @@ class Payment extends Model
     }
 
     /**
+     * Смена курса брони и пробного сериализуется с зачётом: проверка читает
+     * текущую строку под блокировкой, а не снимок уже загруженной модели.
+     */
+    public function save(array $options = []): bool
+    {
+        if ($this->exists
+            && $this->isDirty('course_id')
+            && in_array((string) $this->getOriginal('tariff'), ['deposit', 'trial'], true)
+        ) {
+            return (bool) DB::transaction(fn (): bool => parent::save($options));
+        }
+
+        return parent::save($options);
+    }
+
+    /**
      * Отказ в смене курса у брони и пробного, из которых уже что-то зачли,
-     * и пока открытый заказ этого курса держит их кредит.
+     * пока строка ещё не оплачена, и пока открытый заказ этого курса держит их кредит.
      */
     public function guardDepositCourseMove(): void
     {
@@ -339,7 +355,12 @@ class Payment extends Model
             return;
         }
 
-        $tariff = (string) $this->getOriginal('tariff');
+        $persisted = self::query()->whereKey($this->getKey())->lockForUpdate()->first();
+        if (! $persisted) {
+            return;
+        }
+
+        $tariff = (string) $persisted->tariff;
         if (! in_array($tariff, ['deposit', 'trial'], true)) {
             return;
         }
@@ -350,16 +371,22 @@ class Payment extends Model
             ]);
         }
 
-        $consumed = (float) ($this->getOriginal('consumed_amount') ?? 0);
-        if ($this->getOriginal('deposit_consumed_at') !== null || $consumed > 0) {
+        if (! in_array($persisted->status, self::PAID_STATUSES, true)) {
+            throw ValidationException::withMessages([
+                'course_id' => 'Перенести можно только оплаченную бронь.',
+            ]);
+        }
+
+        $consumed = (float) ($persisted->consumed_amount ?? 0);
+        if ($persisted->deposit_consumed_at !== null || $consumed > 0) {
             throw ValidationException::withMessages([
                 'course_id' => 'Зачтённую бронь нельзя перенести на другой курс.',
             ]);
         }
 
         $quoted = self::query()
-            ->where('user_id', $this->getOriginal('user_id'))
-            ->where('course_id', $this->getOriginal('course_id'))
+            ->where('user_id', $persisted->user_id)
+            ->where('course_id', $persisted->course_id)
             ->where('status', 'pending')
             ->where('deposit_credit_applied', '>', 0)
             ->exists();
@@ -1579,48 +1606,51 @@ class Payment extends Model
             return;
         }
 
-        $deposits = self::query()
-            ->where('user_id', $this->user_id)
-            ->where('course_id', $this->course_id)
-            ->unconsumedDeposits()
-            ->orderBy('created_at')
-            ->get();
+        DB::transaction(function (): void {
+            $deposits = self::query()
+                ->where('user_id', $this->user_id)
+                ->where('course_id', $this->course_id)
+                ->unconsumedDeposits()
+                ->orderBy('created_at')
+                ->lockForUpdate()
+                ->get();
 
-        if ($this->deposit_credit_applied === null) {
-            $deposits->each(fn (self $deposit) => $deposit->updateQuietly([
-                'consumed_amount' => $deposit->amount,
-                'deposit_consumed_at' => now(),
-            ]));
+            if ($this->deposit_credit_applied === null) {
+                $deposits->each(fn (self $deposit) => $deposit->updateQuietly([
+                    'consumed_amount' => $deposit->amount,
+                    'deposit_consumed_at' => now(),
+                ]));
 
-            return;
-        }
-
-        $remaining = (float) $this->deposit_credit_applied;
-
-        foreach ($deposits as $deposit) {
-            if ($remaining <= 0) {
-                break;
+                return;
             }
 
-            $alreadyConsumed = (float) ($deposit->consumed_amount ?? 0);
-            $residual = (float) $deposit->amount - $alreadyConsumed;
+            $remaining = (float) $this->deposit_credit_applied;
 
-            if ($residual <= 0) {
-                // Стоимость выбрана ранее, но штамп не поставлен — дочищаем.
-                $deposit->updateQuietly(['deposit_consumed_at' => now()]);
+            foreach ($deposits as $deposit) {
+                if ($remaining <= 0) {
+                    break;
+                }
 
-                continue;
+                $alreadyConsumed = (float) ($deposit->consumed_amount ?? 0);
+                $residual = (float) $deposit->amount - $alreadyConsumed;
+
+                if ($residual <= 0) {
+                    // Стоимость выбрана ранее, но штамп не поставлен — дочищаем.
+                    $deposit->updateQuietly(['deposit_consumed_at' => now()]);
+
+                    continue;
+                }
+
+                $take = min($residual, $remaining);
+                $remaining -= $take;
+                $newConsumed = $alreadyConsumed + $take;
+
+                $deposit->updateQuietly([
+                    'consumed_amount' => $newConsumed,
+                    'deposit_consumed_at' => $newConsumed >= (float) $deposit->amount ? now() : null,
+                ]);
             }
-
-            $take = min($residual, $remaining);
-            $remaining -= $take;
-            $newConsumed = $alreadyConsumed + $take;
-
-            $deposit->updateQuietly([
-                'consumed_amount' => $newConsumed,
-                'deposit_consumed_at' => $newConsumed >= (float) $deposit->amount ? now() : null,
-            ]);
-        }
+        });
     }
 
     /**
