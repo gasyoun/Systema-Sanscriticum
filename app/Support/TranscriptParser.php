@@ -29,16 +29,15 @@ final class TranscriptParser
     {
         // Lesson uploads and the transcript ingest both store files under transcripts/.
         // A stored path outside that directory is not a lecture transcript.
-        if (! self::isStoredTranscriptPath($path)) {
+        $path = LessonDownloadPath::transcriptPath($path);
+        if ($path === null) {
             return [];
         }
-
-        $path = str_replace('\\', '/', trim((string) $path));
 
         // H3308: приватный диск — основное хранилище; `public` — легаси до прогона
         // lessons:privatize-gated-assets на проде.
         foreach (['local', 'public'] as $disk) {
-            if (Storage::disk($disk)->exists($path)) {
+            if (Storage::disk($disk)->fileExists($path)) {
                 return self::parseFromDisk($disk, $path);
             }
         }
@@ -52,19 +51,7 @@ final class TranscriptParser
      */
     public static function isStoredTranscriptPath(?string $path): bool
     {
-        if (! is_string($path)) {
-            return false;
-        }
-
-        $path = str_replace('\\', '/', trim($path));
-        if ($path === '' || str_starts_with($path, '/') || str_contains($path, '..') || str_contains($path, "\0")) {
-            return false;
-        }
-        if (preg_match('#^https?://#i', $path) === 1) {
-            return false;
-        }
-
-        return str_starts_with($path, 'transcripts/');
+        return LessonDownloadPath::transcriptPath($path) !== null;
     }
 
     /**

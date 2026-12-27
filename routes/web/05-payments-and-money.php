@@ -17,9 +17,9 @@ use App\Models\MarathonEnrollment;
 use App\Models\Payment;
 use App\Services\Design\CourseDesignArchiver;
 use App\Services\Materials\TranscriptArchiver;
+use App\Support\LessonDownloadPath;
 use App\Support\RoleGate;
 use App\Support\Roles;
-use App\Support\TranscriptParser;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -210,13 +210,13 @@ Route::get('/admin/lessons/{lesson}/transcript', function (Lesson $lesson) {
         abort_unless($lesson->course?->isTaughtBy($user->teacher_id) === true, 403);
     }
 
-    $path = (string) $lesson->transcript_file;
+    $path = LessonDownloadPath::transcriptPath((string) $lesson->transcript_file);
     // Абсолютный URL опубликованной лекции — не наш файл (как в GatedAssetController).
     // Путь вне transcripts/ тоже не отдаём: иначе сохранённая строка читает чужой файл.
-    abort_unless(TranscriptParser::isStoredTranscriptPath($path), 404);
+    abort_unless(is_string($path), 404);
 
     foreach (['local', 'public'] as $disk) {
-        if (Storage::disk($disk)->exists($path)) {
+        if (Storage::disk($disk)->fileExists($path)) {
             return Storage::disk($disk)->download($path, $lesson->transcriptDownloadName());
         }
     }

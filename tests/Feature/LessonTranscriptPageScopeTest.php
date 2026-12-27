@@ -91,6 +91,23 @@ final class LessonTranscriptPageScopeTest extends TestCase
         $own = $this->actingAs($admin)->get(route('admin.lesson.transcript', $lesson));
         $own->assertOk();
         $this->assertStringContainsString('OwnLectureText.', $own->streamedContent());
+
+        $lesson->forceFill(['transcript_file' => 'transcripts/./own.json'])->save();
+        $this->actingAs($student)
+            ->get('/c/'.$course->slug.'/u/'.$lesson->id.'/transcript')
+            ->assertOk();
+
+        $lesson->forceFill(['transcript_file' => 'transcripts/'])->save();
+        $this->actingAs($student)
+            ->get('/c/'.$course->slug.'/u/'.$lesson->id)
+            ->assertOk()
+            ->assertDontSee('OwnLectureText.', false);
+        $this->actingAs($student)
+            ->get('/c/'.$course->slug.'/u/'.$lesson->id.'/transcript')
+            ->assertNotFound();
+        $this->actingAs($admin)
+            ->get(route('admin.lesson.transcript', $lesson))
+            ->assertNotFound();
     }
 
     private function deepgram(string $word): string

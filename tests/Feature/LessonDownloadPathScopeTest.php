@@ -60,6 +60,15 @@ final class LessonDownloadPathScopeTest extends TestCase
         $this->get('/c/'.$course->slug.'/u/'.$lesson->id.'/materials/secret-work.txt')->assertNotFound();
         $this->get('/c/'.$course->slug.'/u/'.$lesson->id.'/homework-files/secret-work.txt')->assertNotFound();
         $this->get('/c/'.$course->slug.'/u/'.$lesson->id.'/transcript')->assertNotFound();
+
+        $lesson->forceFill([
+            'attachments' => [
+                './homework/9/1/secret-work.txt',
+                './transcripts/foreign.json',
+            ],
+        ])->save();
+        $this->get('/c/'.$course->slug.'/u/'.$lesson->id.'/materials/secret-work.txt')->assertNotFound();
+        $this->get('/c/'.$course->slug.'/u/'.$lesson->id.'/materials/foreign.json')->assertNotFound();
     }
 
     public function test_hindi_handout_refuses_transcript_and_student_homework_paths(): void
