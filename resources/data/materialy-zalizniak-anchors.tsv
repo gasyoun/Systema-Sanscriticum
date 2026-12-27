@@ -1,0 +1,44 @@
+id	line	first_words	title_ru	kind
+h-fonetika	8	Из исторической фонетики	Историческая фонетика	section
+h-pie-ii	10	От праиндоевропейского к древнеиндийскому	ПИЕ → древнеиндийский	section
+h-morfonologia	30	Морфонология	Морфонология	section
+chet-3stup	32	Трехступенчатые чередования	Трёхступенчатые чередования (таблица рядов)	rule
+sandhi-vneshnie	78	Внешние сандхи	Внешние сандхи (7 правил)	section
+sandhi-vnutrennie	123	Внутренние сандхи	Внутренние сандхи (7 правил)	section
+h-slovoizmenenie	159	Словоизменение	Словоизменение	section
+h-sklonenie	161	Склонение	Склонение (таблица окончаний)	section
+mestoimenia-lichnye	233	Личные местоимения	Личные местоимения	rule
+mestoimenia-nelichnye	241	Неличные местоимения	Неличные местоимения (ya-, sa-, ayam)	rule
+chislitelnye	251	Простые числительные	Числительные	rule
+h-spryazhenie	257	Спряжение	Спряжение (окончания)	section
+h-klassy-prezent	307	Классы презенса	Классы презенса (1–10)	section
+imperfekt	337	Имперфект	Имперфект	rule
+h-aorist	339	Аорист	Аорист (5 типов)	section
+h-perfekt	357	Перфект	Перфект	section
+optativ	379	Оптатив	Оптатив	rule
+futurum	381	Футурум	Футурум	rule
+futurum-2	385	Футурум 2	Описательный футурум	rule
+injunktiv	387	Инъюнктив	Инъюнктив	rule
+prekativ	389	Прекатив	Прекатив	rule
+passiv	391	Пассив	Пассив	rule
+perfekt-opis	393	Описательный перфект	Описательный перфект	rule
+infinitiv	395	Инфинитив	Инфинитив	rule
+ppr-ta	397	Претеритное причастие	Претеритное причастие -ta-/-na-	rule
+part-tavant	399	Причастие действительное	Причастие на -tavant	rule
+deeprichastie	401	Деепричастие	Деепричастие	rule
+gerundivy	403	Герундивы	Герундивы	rule
+h-slovoobrazovanie	405	Словообразование	Словообразование	section
+imena-deistvia	407	Имена действия	Имена действия	rule
+imena-deyatelya	409	Имена деятеля	Имена деятеля	rule
+kauzativ	415	Каузатив	Каузатив	rule
+deziderativ	417	Дезидератив	Дезидератив	rule
+intensiv	419	Интенсив	Интенсив	rule
+denominativ	421	Деноминатив	Деноминатив	rule
+stepeni-sravnenia	432	Степени сравнения	Степени сравнения	rule
+slozhnye-slova	438	Сложные слова	Сложные слова	section
+h-leksika	444	Из лексики	Из лексики	section
+korni	446	Важнейшие корни	Важнейшие корни	section
+preverby	452	Превербы	Превербы	section
+chasticy	460	Частицы	Частицы	section
+ved-udarenie	555	Сведения об акцентуации	Ведийская акцентуация	section
+ved-razmery	627	Сведения о стихотворных размерах	Ведийские размеры	section

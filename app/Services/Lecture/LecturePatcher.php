@@ -149,13 +149,9 @@ class LecturePatcher
             throw new RuntimeException('data.json содержит не-объект');
         }
 
-        // Бэкап ДО изменений
-        $backupDir = dirname($absoluteDataJsonPath).DIRECTORY_SEPARATOR.'backups';
-        if (! is_dir($backupDir) && ! mkdir($backupDir, 0775, true) && ! is_dir($backupDir)) {
-            throw new RuntimeException("Не удалось создать {$backupDir}");
-        }
-        $backupPath = $backupDir.DIRECTORY_SEPARATOR.date('Ymd_His').'.json';
-        file_put_contents($backupPath, $raw);
+        // Бэкап ДО изменений: даже несколько сохранений за секунду должны
+        // сохранять каждую прежнюю версию отдельно.
+        $backupPath = LectureStorage::writeBackup($absoluteDataJsonPath, $raw);
 
         $updated = $this->apply($lecture, $patches);
 

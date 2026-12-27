@@ -12,7 +12,9 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\AttributionService;
 use App\Services\Consent\ConsentRecorder;
+use App\Services\Membership\PrivateArchiveEligibility;
 use App\Services\Payments\TochkaPaymentService;
+use App\Support\CoursePurchaseGate;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +27,18 @@ final class DepositController extends Controller
 {
     public function create(StoreDepositRequest $request, Course $course, TochkaPaymentService $tochka): RedirectResponse
     {
+        // Бронь — кнопка витрины. Скрытый курс и закрытый архив страница /k/{slug}
+        // не показывает, поэтому прямой POST не должен создавать счёт в банке.
+        // Прямая ссылка куратора на /checkout/{tariff} этим не закрывается:
+        // скрытый курс с активным тарифом по-прежнему продаётся.
+        abort_unless($course->is_visible, 404, 'Курс не найден');
+        abort_if(
+            (bool) config('features.membership_private_archives', false)
+            && in_array($course->slug, PrivateArchiveEligibility::privateOfferSlugs(), true),
+            404,
+            'Курс не найден'
+        );
+
         $settings = MarketingSetting::cached();
         $amount = (float) $course->deposit_amount;
 
@@ -34,6 +48,7 @@ final class DepositController extends Controller
             403,
             'Бронь для этого курса сейчас недоступна.'
         );
+        CoursePurchaseGate::abortUnlessCourse($course);
 
         // Резолв пользователя — вне транзакции, может бросить ValidationException
         // (например, гость указал email уже существующего аккаунта).

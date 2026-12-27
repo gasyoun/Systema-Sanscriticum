@@ -305,6 +305,23 @@ class HumanSendTest extends TestCase
         $this->assertSame(1, ChatMessage::query()->where('role', 'curator')->count());
     }
 
+    public function test_queue_refuses_a_web_draft_a_curator_already_answered(): void
+    {
+        [$draft, $student, $thread] = $this->webDraft();
+        $reply = ['support_conversation_id' => $thread->id, 'user_id' => $student->id, 'is_read' => false];
+
+        ChatMessage::create([...$reply, 'role' => 'bot', 'text' => 'Главное меню']);
+
+        $page = Livewire::actingAs($this->curator())->test(TelegramSupportDraftQueue::class);
+        $page->assertSee('во сколько сегодня занятие?');
+
+        ChatMessage::create([...$reply, 'role' => 'curator', 'text' => 'В 18:00.']);
+        $page->call('send', $draft->id)->assertSee('Показать отвеченные: 1');
+
+        $this->assertSame(1, ChatMessage::query()->where('role', 'curator')->count());
+        $this->assertSame(SupportAnswerSuggestion::STATUS_PENDING, $draft->fresh()->status);
+    }
+
     public function test_web_send_with_missing_source_refuses_cleanly(): void
     {
         $draft = SupportAnswerSuggestion::create([

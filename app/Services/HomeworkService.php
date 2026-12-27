@@ -441,7 +441,7 @@ class HomeworkService
 
     /**
      * Служебная строка в треде: кто удалил + что (время = created_at).
-     * Сами байты файла с диска уже сняты — остаётся только эта отметка.
+     * После commit байты файла удаляются с диска — остаётся только эта отметка.
      */
     private function recordDeletionNote(
         HomeworkSubmission $submission,
@@ -477,8 +477,14 @@ class HomeworkService
         $path = $file->path;
         $file->delete();
 
-        if ($path && Storage::disk($disk)->exists($path)) {
-            Storage::disk($disk)->delete($path);
+        if ($path) {
+            // A later failure may roll back the file row, so leave its bytes
+            // untouched until the surrounding database transaction commits.
+            DB::afterCommit(function () use ($disk, $path) {
+                if (Storage::disk($disk)->exists($path)) {
+                    Storage::disk($disk)->delete($path);
+                }
+            });
         }
     }
 

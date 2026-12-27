@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Support\FormulaGuard;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -50,7 +51,7 @@ class SurveyAudienceCommand extends Command
         fwrite($out, "\xEF\xBB\xBF");
         fputcsv($out, array_keys($rows[0]), ';');
         foreach ($rows as $row) {
-            fputcsv($out, $row, ';');
+            fputcsv($out, FormulaGuard::row($row), ';');
         }
         fclose($out);
 

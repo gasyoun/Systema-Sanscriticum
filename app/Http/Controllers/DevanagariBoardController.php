@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Course;
 use App\Models\DevanagariBoard;
 use App\Models\Lesson;
 use Illuminate\Http\JsonResponse;
@@ -98,6 +99,11 @@ class DevanagariBoardController extends Controller
         $lesson = Lesson::find($lessonId);
 
         if ($lesson === null) {
+            abort(404, 'Занятие не найдено.');
+        }
+
+        $course = $lesson->course;
+        if (! $course instanceof Course || ! $course->is_active) {
             abort(404, 'Занятие не найдено.');
         }
 

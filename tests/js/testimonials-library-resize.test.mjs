@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 const blade = readFileSync(new URL('../../resources/views/shop/testimonials-library.blade.php', import.meta.url), 'utf8');
 const script = blade.match(/<script>([\s\S]*?)<\/script>/)[1];
 
-function fixture(width, count, reduced = false) {
+function fixture(width, count, reduced = false, media) {
     class Element {
         constructor() {
             this.children = [];
@@ -17,6 +17,7 @@ function fixture(width, count, reduced = false) {
             this.classList = {
                 add: (value) => this.classes.add(value),
                 contains: (value) => this.classes.has(value),
+                remove: (value) => this.classes.delete(value),
                 toggle: (value) => {
                     if (this.classes.delete(value)) return false;
                     this.classes.add(value);
@@ -57,6 +58,7 @@ function fixture(width, count, reduced = false) {
         matchMedia: () => ({ matches: reduced }),
         addEventListener(event, callback) { this[event] = callback; },
     };
+    if (media) window.matchMedia = () => media;
     runInNewContext(script, {
         document: {
             getElementById: () => stage,
@@ -121,4 +123,33 @@ test('single-column cap and reduced-motion source grid remain unchanged', () => 
     assert.equal(reduced.stage.classList.contains('glx-live'), false);
     assert.equal(reduced.source.children.length, 6);
     assert.deepEqual(reduced.widths(), []);
+});
+
+test('a reduced-motion preference change stops moving reviews until animation is explicitly resumed', () => {
+    const mediaQuery = Object.assign(new EventTarget(), { matches: false });
+    const setReducedMotion = (matches) => {
+        mediaQuery.matches = matches;
+        mediaQuery.dispatchEvent(new Event('change'));
+    };
+    const f = fixture(600, 6, false, mediaQuery);
+    assert.equal(f.stage.classList.contains('glx-live'), true);
+    assert.deepEqual(f.widths(), [300, 300]);
+
+    setReducedMotion(true);
+    assert.equal(f.stage.classList.contains('glx-live'), false);
+    assert.equal(f.toggle.attrs['aria-pressed'], 'true');
+    assert.equal(f.toggle.attrs['aria-disabled'], 'true');
+    f.click();
+    assert.equal(f.stage.classList.contains('glx-live'), false);
+    f.resize(800);
+
+    setReducedMotion(false);
+    assert.equal(f.stage.classList.contains('glx-live'), false);
+    assert.equal(f.toggle.attrs['aria-pressed'], 'true');
+    assert.equal(f.toggle.attrs['aria-disabled'], 'false');
+    f.click();
+    assert.equal(f.stage.classList.contains('glx-live'), true);
+    assert.equal(f.toggle.attrs['aria-pressed'], 'false');
+    assert.deepEqual(f.widths(), [266, 266, 266]);
+    assert.equal(f.source.children.length, 6);
 });

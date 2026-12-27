@@ -13,12 +13,16 @@ use Illuminate\Support\Collection;
 
 /**
  * Аналитика по студентам конкретного преподавателя: посуточная воронка просмотров
- * и прогресс студентов. Все сигналы берутся из lesson_views (одна строка на
- * студента+урок: first_opened_at — момент первого открытия, is_completed — факт
- * прохождения). teacherId=null → агрегат по всем курсам (для админа).
+ * и прогресс студентов. Просмотры берутся из lesson_views (одна строка на
+ * студента+урок), факт прохождения — из lesson_user.is_completed.
+ * teacherId=null → агрегат по всем курсам (для админа).
  */
 class TeacherAnalytics
 {
+    // A view is counted once even if historical duplicate lesson_user rows exist.
+    // LessonView.is_completed is never maintained by the completion action.
+    private const COMPLETED_VIEW = 'EXISTS (SELECT 1 FROM lesson_user WHERE lesson_user.user_id = lesson_views.user_id AND lesson_user.lesson_id = lesson_views.lesson_id AND lesson_user.is_completed = ?)';
+
     private ?Collection $courseIdSnapshot = null;
 
     public function __construct(private ?int $teacherId = null) {}
@@ -84,8 +88,8 @@ class TeacherAnalytics
 
         $counts = LessonView::query()->whereIn('course_id', $courseIds)
             ->selectRaw('COUNT(DISTINCT user_id) as opened')
-            ->selectRaw('COUNT(DISTINCT CASE WHEN is_completed = ? THEN user_id END) as completed_any', [true])
-            ->selectRaw('COUNT(CASE WHEN is_completed = ? THEN 1 END) as views_completed', [true])
+            ->selectRaw('COUNT(DISTINCT CASE WHEN '.self::COMPLETED_VIEW.' THEN user_id END) as completed_any', [true])
+            ->selectRaw('COUNT(CASE WHEN '.self::COMPLETED_VIEW.' THEN 1 END) as views_completed', [true])
             ->first();
         $lessonsTotal = Lesson::query()->whereIn('course_id', $courseIds)->count();
 
@@ -116,7 +120,7 @@ class TeacherAnalytics
             ->join('courses', 'courses.id', '=', 'lesson_views.course_id')
             ->groupBy('lesson_views.user_id', 'users.name', 'lesson_views.course_id', 'courses.title')
             ->selectRaw('lesson_views.user_id as user_id, users.name as name, lesson_views.course_id, courses.title as course_title')
-            ->selectRaw('SUM(lesson_views.is_completed) as completed')
+            ->selectRaw('COUNT(CASE WHEN '.self::COMPLETED_VIEW.' THEN 1 END) as completed', [true])
             ->selectRaw('MAX(lesson_views.last_opened_at) as last_seen')
             ->get()
             ->map(function ($row) use ($lessonCounts): array {

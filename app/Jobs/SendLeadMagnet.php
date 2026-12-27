@@ -85,10 +85,17 @@ final class SendLeadMagnet implements ShouldQueue
             return;
         }
 
-        $filePath = Storage::disk('public')->path($landing->lead_magnet_file_path);
+        $relative = ltrim((string) $landing->lead_magnet_file_path, '/');
+        $filePath = null;
+        foreach (['local', 'public'] as $disk) {
+            if ($relative !== '' && ! str_contains($relative, '..') && Storage::disk($disk)->exists($relative)) {
+                $filePath = Storage::disk($disk)->path($relative);
+                break;
+            }
+        }
 
-        if (! file_exists($filePath)) {
-            Log::error("SendLeadMagnet: file not found at {$filePath}");
+        if ($filePath === null || ! file_exists($filePath)) {
+            Log::error('SendLeadMagnet: file not found', ['path' => $relative]);
 
             return;
         }

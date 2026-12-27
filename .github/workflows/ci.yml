@@ -20,15 +20,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  php-tests:
-    name: PHP ${{ matrix.php }} — tests
+  # The PHP suite is one required check, «PHP 8.3 — tests», built from the jobs
+  # below. They run side by side; `php-tests` at the end collects them, so branch
+  # protection still names a single check however many parts there are.
+  php-gates:
+    name: PHP 8.3 — style and platform gates
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # Прод на 8.3 (05-07-2026, docs/php-8.3-upgrade.md); require php ^8.3,
-        # danog/madelineproto требует >=8.2.14 — старые версии из матрицы убраны.
-        php: ["8.3"]
+    timeout-minutes: 15
+    outputs:
+      change_base: ${{ steps.pint.outputs.change_base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -36,7 +36,9 @@ jobs:
 
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: ${{ matrix.php }}
+          # Прод на 8.3 (05-07-2026, docs/php-8.3-upgrade.md); require php ^8.3,
+          # danog/madelineproto требует >=8.2.14.
+          php-version: "8.3"
           extensions: mbstring, xml, pdo, sqlite, pdo_sqlite, redis, curl, zip, pcntl, posix
           coverage: none
 
@@ -53,17 +55,14 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: vendor
-          key: php-${{ matrix.php }}-${{ hashFiles('composer.lock') }}
-          restore-keys: php-${{ matrix.php }}-
+          key: php-8.3-${{ hashFiles('composer.lock') }}
+          restore-keys: php-8.3-
 
       - name: Composer install
         run: composer install --no-interaction --prefer-dist --no-progress --optimize-autoloader
 
       - name: Composer platform requirements
         run: composer check-platform-reqs
-
-      - name: Composer security audit (locked dependencies)
-        run: composer audit --locked
 
       - name: Set up environment
         run: |
@@ -77,29 +76,16 @@ jobs:
       - name: Run migrations
         run: php artisan migrate --force --no-interaction
 
-      - name: Stub Vite manifest for tests
-        # @vite() in views throws ManifestNotFoundException (→ 500) if
-        # public/build/manifest.json is absent or missing required entry keys.
-        # Stub manifest with the app entrypoints satisfies the Vite plugin
-        # without requiring an actual frontend build. article.css — layouts.articles
-        # (блог), global-search.js — H7590 лоадер поиска в общих лейаутах.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned Clover reader
         run: |
-          mkdir -p public/build/assets
-          cat > public/build/manifest.json << 'JSON'
-          {
-            "resources/css/app.css": { "file": "assets/app.css", "src": "resources/css/app.css", "isEntry": true },
-            "resources/js/app.js":  { "file": "assets/app.js",  "src": "resources/js/app.js",  "isEntry": true },
-            "resources/css/fonts.css": { "file": "assets/fonts.css", "src": "resources/css/fonts.css", "isEntry": true },
-            "resources/js/alpine-standalone.js": { "file": "assets/alpine-standalone.js", "src": "resources/js/alpine-standalone.js", "isEntry": true },
-            "resources/css/article.css": { "file": "assets/article.css", "src": "resources/css/article.css", "isEntry": true },
-            "resources/js/global-search.js": { "file": "assets/global-search.js", "src": "resources/js/global-search.js", "isEntry": true },
-            "resources/js/lesson-mindmap.js": { "file": "assets/lesson-mindmap.js", "src": "resources/js/lesson-mindmap.js", "isEntry": true },
-            "resources/js/support-chat-loader.js": { "file": "assets/support-chat-loader.js", "src": "resources/js/support-chat-loader.js", "isEntry": true }
-          }
-          JSON
-          touch public/build/assets/app.css public/build/assets/app.js public/build/assets/fonts.css public/build/assets/alpine-standalone.js public/build/assets/article.css public/build/assets/global-search.js public/build/assets/lesson-mindmap.js public/build/assets/support-chat-loader.js
+          python3 -m pip install --only-binary=:all: --require-hashes -r scripts/coverage-requirements.txt
 
       - name: Laravel Pint format check
+        id: pint
         # Scope = the commits THIS change adds, not everything that differs from
         # the base tip. `pull_request.base.sha` is the base branch as it stood when
         # the PR was opened and never advances, while the checkout this runs on is
@@ -133,14 +119,168 @@ jobs:
           echo "Pint scope base: $PINT_BASE_SHA"
           echo "Files in scope: $(git diff --name-only "$PINT_BASE_SHA" | wc -l)"
           ./vendor/bin/pint --test --diff="$PINT_BASE_SHA"
+          echo "change_base=$PINT_BASE_SHA" >> "$GITHUB_OUTPUT"
+          python3 scripts/test_check_pr_changes.py
+          python3 scripts/test_ci_test_shards.py
+          python3 scripts/check_pr_changes.py "$PINT_BASE_SHA"
+
+  php-audit:
+    # Its own job: an advisory published today turns this one red by name, while
+    # the test result of the change stays readable. It still blocks the merge —
+    # `php-tests` requires it.
+    name: Composer security audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.3"
+          coverage: none
+
+      - name: Composer security audit (locked dependencies)
+        run: composer audit --locked
+
+  php-shards:
+    name: PHP 8.3 — tests, part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # To change the number of parts, edit this list only.
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, xml, pdo, sqlite, pdo_sqlite, redis, curl, zip, pcntl, posix
+          # Only a pull request reads the coverage; a push to main skips its cost.
+          coverage: ${{ github.event_name == 'pull_request' && 'pcov' || 'none' }}
+          ini-values: pcov.directory=${{ github.workspace }}/app
+
+      - name: Cache Composer packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: vendor
+          key: php-8.3-${{ hashFiles('composer.lock') }}
+          restore-keys: php-8.3-
+
+      - name: Composer install
+        run: composer install --no-interaction --prefer-dist --no-progress --optimize-autoloader
+
+      - name: Set up environment
+        run: |
+          cp .env.example .env
+          sed -i 's/DB_CONNECTION=mysql/DB_CONNECTION=sqlite/' .env
+          sed -i 's/DB_DATABASE=laravel/DB_DATABASE=\/tmp\/ci.sqlite/' .env
+          php artisan key:generate
+
+      - name: Stub Vite manifest for tests
+        # @vite() in views throws ManifestNotFoundException (→ 500) if
+        # public/build/manifest.json is absent or missing required entry keys.
+        # Stub manifest with the app entrypoints satisfies the Vite plugin
+        # without requiring an actual frontend build. article.css — layouts.articles
+        # (блог), global-search.js — H7590 лоадер поиска в общих лейаутах.
+        run: |
+          mkdir -p public/build/assets
+          cat > public/build/manifest.json << 'JSON'
+          {
+            "resources/css/app.css": { "file": "assets/app.css", "src": "resources/css/app.css", "isEntry": true },
+            "resources/js/app.js":  { "file": "assets/app.js",  "src": "resources/js/app.js",  "isEntry": true },
+            "resources/css/fonts.css": { "file": "assets/fonts.css", "src": "resources/css/fonts.css", "isEntry": true },
+            "resources/js/alpine-standalone.js": { "file": "assets/alpine-standalone.js", "src": "resources/js/alpine-standalone.js", "isEntry": true },
+            "resources/css/article.css": { "file": "assets/article.css", "src": "resources/css/article.css", "isEntry": true },
+            "resources/js/global-search.js": { "file": "assets/global-search.js", "src": "resources/js/global-search.js", "isEntry": true },
+            "resources/js/lesson-mindmap.js": { "file": "assets/lesson-mindmap.js", "src": "resources/js/lesson-mindmap.js", "isEntry": true },
+            "resources/js/support-chat-loader.js": { "file": "assets/support-chat-loader.js", "src": "resources/js/support-chat-loader.js", "isEntry": true }
+          }
+          JSON
+          touch public/build/assets/app.css public/build/assets/app.js public/build/assets/fonts.css public/build/assets/alpine-standalone.js public/build/assets/article.css public/build/assets/global-search.js public/build/assets/lesson-mindmap.js public/build/assets/support-chat-loader.js
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Pick the test files of this part
+        run: |
+          python3 -m pip install --only-binary=:all: --require-hashes -r scripts/coverage-requirements.txt
+          python3 scripts/ci_test_shards.py split ${{ matrix.part }} ${{ strategy.job-total }} phpunit.shard.xml
 
       - name: PHPUnit tests
         # --no-interaction is a Laravel artisan flag but PHPUnit 10 rejects it
-        # GUIDE_SHOTS_OPTIONAL: Playwright не в CI (решение 15 плана гидов).
+        # GUIDE_SHOTS_OPTIONAL: browser smoke does not generate guide screenshots.
         # Нет кадров — skip файловой проверки, не красный прогон и не фейковые PNG.
         env:
           GUIDE_SHOTS_OPTIONAL: "1"
-        run: php artisan test --parallel
+          PART: ${{ matrix.part }}
+          WITH_COVERAGE: ${{ github.event_name == 'pull_request' }}
+        run: |
+          mkdir -p storage/app/ci
+          args=(--parallel --configuration=phpunit.shard.xml "--log-junit=storage/app/ci/junit-$PART.xml")
+          if [ "$WITH_COVERAGE" = true ]; then
+            args+=("--coverage-clover=storage/app/ci/clover-$PART.xml")
+          fi
+          php artisan test "${args[@]}"
+
+      - name: Hand the reports to the collecting job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: php-part-${{ matrix.part }}
+          path: storage/app/ci/
+          if-no-files-found: error
+          retention-days: 7
+
+  php-tests:
+    # The required check. `always()` matters: a job skipped because something it
+    # needs failed is reported as skipped, and GitHub lets a skipped required
+    # check through.
+    name: PHP 8.3 — tests
+    needs: [php-gates, php-audit, php-shards]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Every PHP job succeeded
+        env:
+          GATES: ${{ needs.php-gates.result }}
+          AUDIT: ${{ needs.php-audit.result }}
+          PARTS: ${{ needs.php-shards.result }}
+        run: |
+          echo "gates=$GATES audit=$AUDIT parts=$PARTS"
+          [ "$GATES $AUDIT $PARTS" = "success success success" ]
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: php-part-*
+          path: ci-reports
+          merge-multiple: true
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned Clover reader
+        run: |
+          python3 -m pip install --only-binary=:all: --require-hashes -r scripts/coverage-requirements.txt
+
+      - name: Every test file ran exactly once
+        run: python3 scripts/ci_test_shards.py verify ci-reports/junit-*.xml
+
+      - name: Coverage on changed PHP statements
+        if: github.event_name == 'pull_request'
+        env:
+          CHANGE_BASE: ${{ needs.php-gates.outputs.change_base }}
+        run: python3 scripts/check_pr_changes.py "$CHANGE_BASE" ci-reports/clover-*.xml
 
   production-profile:
     # H5060 — production no-dev runtime parity gate. PRs #2577/#2646/#2648
@@ -229,6 +369,19 @@ jobs:
 
       - name: Vite build
         run: npm run build
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, xml, pdo, sqlite, pdo_sqlite, redis, curl, zip, pcntl, posix
+          coverage: none
+
+      - name: Browser smoke (isolated SQLite)
+        run: |
+          mkdir -p bootstrap/cache storage/framework/{cache/data,sessions,views} storage/logs storage/app
+          composer install --no-interaction --prefer-dist --no-progress
+          npx --no-install playwright install --with-deps chromium
+          node tests/Browser/smoke.mjs
 
   lila-inline-js:
     name: Lila inline JS gate (node --check)

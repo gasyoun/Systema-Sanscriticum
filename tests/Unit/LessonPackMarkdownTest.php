@@ -54,6 +54,44 @@ final class LessonPackMarkdownTest extends TestCase
         $this->assertSame($expected, LessonPackMarkdown::toHtml($markdown));
     }
 
+    public function test_indented_explanations_remain_inside_their_list_item(): void
+    {
+        $markdown = implode("\n", [
+            '1. Первый ряд',
+            '2. Второй ряд',
+            '   → **Учебное пояснение**',
+            '   Дополнение <буква>',
+            '3. Третий ряд',
+            '4. Четвёртый ряд',
+            '5. Пятый ряд',
+            'Отдельный абзац',
+            '- Пример',
+            '  → *подробности*',
+            '- Другой пример',
+            '',
+            '  Новый абзац после пустой строки',
+        ]);
+        $expected = implode("\n", [
+            '<ol>',
+            '<li>Первый ряд</li>',
+            '<li>Второй ряд<br>→ <strong>Учебное пояснение</strong><br>Дополнение &lt;буква&gt;</li>',
+            '<li>Третий ряд</li>',
+            '<li>Четвёртый ряд</li>',
+            '<li>Пятый ряд</li>',
+            '</ol>',
+            '<p>Отдельный абзац</p>',
+            '<ul>',
+            '<li>Пример<br>→ <em>подробности</em></li>',
+            '<li>Другой пример</li>',
+            '</ul>',
+            '<p>Новый абзац после пустой строки</p>',
+        ]);
+
+        foreach (["\n", "\r\n", "\r"] as $separator) {
+            $this->assertSame($expected, LessonPackMarkdown::toHtml(str_replace("\n", $separator, $markdown)));
+        }
+    }
+
     public function test_mixed_line_endings_do_not_merge_adjacent_blocks(): void
     {
         $this->assertSame(

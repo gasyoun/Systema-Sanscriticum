@@ -71,6 +71,11 @@
              this.mobileOpen = true;
              this.$nextTick(() => { this.$refs.inputMobile && this.$refs.inputMobile.focus(); });
          },
+         openFromLink(e) {
+             if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+             e.preventDefault();
+             this.openFromHotkey();
+         },
          onKeydown(e) {
              if (e.isComposing || e.keyCode === 229) return;
              const currentResults = this.open && this.resultsQuery === this.q.trim() && this.results.length > 0;
@@ -101,17 +106,16 @@
 
     <style>[x-cloak] { display: none !important; }</style>
 
-    {{-- Мобильная иконка-лупа (поле свёрнуто до неё на <md); без x-cloak:
-         до старта Alpine кнопка уже должна быть видна — это вход в поиск --}}
-    <button type="button"
-            x-show="!mobileOpen"
-            class="lg:hidden w-10 h-10 flex items-center justify-center rounded-lg {{ $gsIconIdle }} transition-colors"
-            @click="openFromHotkey()"
-            aria-label="Поиск по сайту">
+    {{-- На мобильном без Alpine ссылка открывает отдельную страницу поиска. --}}
+    <a href="/poisk"
+       x-show="!mobileOpen"
+       class="lg:hidden w-10 h-10 flex items-center justify-center rounded-lg {{ $gsIconIdle }} transition-colors"
+       @click="openFromLink($event)"
+       aria-label="Поиск по сайту">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
         </svg>
-    </button>
+    </a>
 
     {{-- Десктопное поле (md+): компактный бокс, ширина растёт в фокусе --}}
     <form action="/poisk" method="GET"

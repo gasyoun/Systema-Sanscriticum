@@ -35,10 +35,20 @@ final class SupportSmallTalk
         $isThanks = false;
         $hasContent = false;
 
-        foreach (explode(' ', $stripped) as $token) {
-            $token = trim($token);
+        $tokens = explode(' ', $stripped);
+        for ($i = 0; $i < count($tokens); $i++) {
+            $token = trim($tokens[$i]);
             if ($token === '') {
                 continue;
+            }
+
+            // Двухсловные обороты из тех же списков — один маркер, а не два слова.
+            if (isset($tokens[$i + 1])) {
+                $phrase = $token.' '.$tokens[$i + 1];
+                if (in_array($phrase, $thanksWords, true) || in_array($phrase, $greetingWords, true)) {
+                    $token = $phrase;
+                    $i++;
+                }
             }
 
             if (in_array($token, $thanksWords, true)) {

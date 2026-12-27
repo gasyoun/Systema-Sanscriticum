@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\PaymentPromise;
 use App\Models\User;
 use App\Services\DebtorsReport;
+use App\Support\FormulaGuard;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
@@ -33,40 +34,50 @@ class DebtorsExporter extends Exporter
     public static function getColumns(): array
     {
         return [
-            ExportColumn::make('id')->label('ID студента'),
-            ExportColumn::make('name')->label('Имя'),
-            ExportColumn::make('email')->label('Email'),
-            ExportColumn::make('phone')->label('Телефон'),
+            ExportColumn::make('id')->label('ID студента')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('name')->label('Имя')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('email')->label('Email')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
+            ExportColumn::make('phone')->label('Телефон')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('course_title')
                 ->label('Курс')
-                ->state(fn (User $r): string => self::courseTitles()[$r->course_id] ?? ''),
+                ->state(fn (User $r): string => self::courseTitles()[$r->course_id] ?? '')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
-            ExportColumn::make('ref_block_number')->label('№ блока'),
+            ExportColumn::make('ref_block_number')->label('№ блока')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('block_starts_at')
                 ->label('Начало блока')
-                ->state(fn (User $r, array $options): ?string => self::block($r, $options['years'] ?? [])?->starts_at?->format('d.m.Y')),
+                ->state(fn (User $r, array $options): ?string => self::block($r, $options['years'] ?? [])?->starts_at?->format('d.m.Y'))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('block_ends_at')
                 ->label('Конец блока')
-                ->state(fn (User $r, array $options): ?string => self::block($r, $options['years'] ?? [])?->ends_at?->format('d.m.Y')),
+                ->state(fn (User $r, array $options): ?string => self::block($r, $options['years'] ?? [])?->ends_at?->format('d.m.Y'))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('debt_type')
                 ->label('Тип долга')
-                ->formatStateUsing(fn (?string $state): string => match ($state) {
+                ->formatStateUsing(fn (?string $state): mixed => FormulaGuard::exportState(match ($state) {
                     'not_renewed' => 'Не продлил',
                     'no_payment' => 'Без оплат',
                     default => '',
-                }),
+                })),
 
             ExportColumn::make('last_payment_at')
                 ->label('Последний платёж: дата')
-                ->state(fn (User $r): ?string => self::lastPayment($r)?->created_at?->format('d.m.Y')),
+                ->state(fn (User $r): ?string => self::lastPayment($r)?->created_at?->format('d.m.Y'))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('last_payment_amount')
                 ->label('Последний платёж: сумма')
-                ->state(fn (User $r): ?string => self::lastPayment($r)?->amount),
+                ->state(fn (User $r): ?string => self::lastPayment($r)?->amount)
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('debt_amount')
                 ->label('Сумма долга, ₽')
@@ -77,31 +88,38 @@ class DebtorsExporter extends Exporter
                     }
 
                     return ($info['missing'] > 0 ? '≈ ' : '').number_format($info['amount'], 2, '.', '');
-                }),
+                })
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('debt_amount_approximate')
                 ->label('Сумма приблизительная')
-                ->state(fn (User $r, array $options): string => self::debtAmountInfo($r, $options['years'] ?? [])['missing'] > 0 ? 'да' : ''),
+                ->state(fn (User $r, array $options): string => self::debtAmountInfo($r, $options['years'] ?? [])['missing'] > 0 ? 'да' : '')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('promise_date')
                 ->label('Обещание: дата')
-                ->state(fn (User $r): ?string => self::activePromise($r)?->promised_at?->format('d.m.Y')),
+                ->state(fn (User $r): ?string => self::activePromise($r)?->promised_at?->format('d.m.Y'))
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('promise_amount')
                 ->label('Обещание: сумма')
-                ->state(fn (User $r): ?string => self::activePromise($r)?->amount),
+                ->state(fn (User $r): ?string => self::activePromise($r)?->amount)
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('promise_note')
                 ->label('Обещание: комментарий')
-                ->state(fn (User $r): ?string => self::activePromise($r)?->note),
+                ->state(fn (User $r): ?string => self::activePromise($r)?->note)
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('has_telegram')
                 ->label('TG')
-                ->state(fn (User $r): string => $r->telegram_id ? 'да' : ''),
+                ->state(fn (User $r): string => $r->telegram_id ? 'да' : '')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
 
             ExportColumn::make('has_vk')
                 ->label('VK')
-                ->state(fn (User $r): string => $r->vk_id ? 'да' : ''),
+                ->state(fn (User $r): string => $r->vk_id ? 'да' : '')
+                ->formatStateUsing(fn (mixed $state): mixed => FormulaGuard::exportState($state)),
         ];
     }
 

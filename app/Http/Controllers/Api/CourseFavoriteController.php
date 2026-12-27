@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use App\Models\CourseFavorite;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -57,6 +58,11 @@ class CourseFavoriteController extends Controller
             $existing->delete();
             $favorited = false;
         } else {
+            if (isset($data['course_id'])) {
+                $course = Course::query()->find($data['course_id']);
+                abort_unless($course?->isListedOnStorefront() === true, 404);
+            }
+
             CourseFavorite::create($match);
             $favorited = true;
         }

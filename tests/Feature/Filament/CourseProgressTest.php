@@ -13,8 +13,12 @@ use App\Services\Schedule\StreamProgressReport;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Tests\TestCase;
+use WeakReference;
 
 /**
  * «Ход курсов»: блок и занятие каждого потока — из расписания, не из
@@ -233,6 +237,52 @@ class CourseProgressTest extends TestCase
         $this->assertSame(1, $xpath->query('.//table/caption[normalize-space(.)="Ход курсов по блокам"]', $region->item(0))->length);
         $this->assertSame(7, $xpath->query('.//table/thead/tr/th[@scope="col"]', $region->item(0))->length);
         $this->assertSame(14, $xpath->query('.//table/tbody/tr/td', $region->item(0))->length);
+    }
+
+    public function test_dashboard_releases_historical_schedule_models_during_the_read(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Queue::fake();
+        [$course, $group] = $this->stream('Потоковый тест', 'Очередность по календарю');
+
+        for ($i = 1; $i <= 16; $i++) {
+            $this->lesson($course, $group, '2026-01-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT).' 14:00', 'Архив теста '.$i);
+        }
+        $this->lesson($course, $group, '2026-08-25 14:00', 'Обзор (#90, 25.08.26)', overview: true);
+        $this->lesson($course, $group, '2026-10-25 14:00', 'Занятие без номера');
+        $this->lesson($course, $group, '2026-11-18 14:00', 'Более позднее занятие');
+        $this->lesson($course, $group, '2026-12-15 14:00', 'Отменённое (#40, 15.12.26)')->delete();
+
+        foreach ([
+            ['Занятие курса (#6, 27.10.26)', '2026-10-27 14:00'],
+            ['Занятие курса (#8, 02.11.26)', '2026-11-02 14:00'],
+        ] as [$title, $at]) {
+            Schedule::create(['title' => $title, 'course_id' => $course->id, 'start' => Carbon::parse($at)]);
+        }
+
+        $firstHistorical = null;
+        $firstStillAliveAtLast = null;
+        Schedule::retrieved(static function (Schedule $schedule) use (&$firstHistorical, &$firstStillAliveAtLast): void {
+            if ($schedule->title === 'Архив теста 1') {
+                $firstHistorical = WeakReference::create($schedule);
+            }
+            if ($schedule->title === 'Отменённое (#40, 15.12.26)') {
+                $firstStillAliveAtLast = $firstHistorical?->get() !== null;
+            }
+        });
+
+        $admin = User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]);
+        $this->actingAs($admin)->get('/admin/course-progress')
+            ->assertOk()
+            ->assertSee('Очередность по календарю')
+            ->assertSee('17-е из 40')
+            ->assertSee('весь курс')
+            ->assertSee('6-е из 8')
+            ->assertDontSee('17-е из 90');
+
+        $this->assertInstanceOf(WeakReference::class, $firstHistorical);
+        $this->assertFalse($firstStillAliveAtLast);
     }
 
     /** @test */

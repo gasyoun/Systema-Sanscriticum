@@ -16,6 +16,9 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Js;
 use Livewire\Livewire;
 use ReflectionMethod;
 use Symfony\Component\DomCrawler\Crawler;
@@ -137,7 +140,73 @@ class TeacherLoadReportTest extends TestCase
         $byLabel = collect($data['datasets'])->keyBy('label');
         $this->assertSame([1, 1, 1, 0], $byLabel['Grammar']['data']);
         $this->assertSame([1, 1, 1, 0], $byLabel['Vedic']['data']);
-        $this->assertLessThanOrEqual(6, $queryCount);
+        $this->assertSame(3, $queryCount);
+    }
+
+    public function test_teacher_load_chart_renders_batched_group_counts_on_get(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Queue::fake();
+        Livewire::withoutLazyLoading();
+
+        $vedic = Category::factory()->create(['name' => 'Vedic', 'sort_order' => 3]);
+        $grammar = Category::factory()->create(['name' => 'Grammar', 'sort_order' => 1]);
+        Category::factory()->create(['name' => 'Unused', 'sort_order' => 2]);
+
+        $zero = Teacher::create(['name' => 'Zed', 'email' => 'zed@example.test']);
+        $a = Teacher::create(['name' => 'Alpha', 'email' => 'alpha@example.test']);
+        $b = Teacher::create(['name' => 'Beta', 'email' => 'beta@example.test']);
+        $c = Teacher::create(['name' => 'Gamma', 'email' => 'gamma@example.test']);
+
+        $first = Course::factory()->create(['teacher_id' => $a->id]);
+        $first->teachers()->attach($b);
+        $first->categories()->attach($grammar);
+        $second = Course::factory()->create(['teacher_id' => $b->id]);
+        $second->teachers()->attach($c);
+        $second->categories()->attach([$grammar->id, $vedic->id]);
+
+        for ($i = 0; $i < 30; $i++) {
+            Group::factory()->create()->courses()->attach([$first->id, $second->id]);
+        }
+
+        $cOnly = Course::factory()->create(['teacher_id' => null]);
+        $cOnly->teachers()->attach($c);
+        $cOnly->categories()->attach($vedic);
+        Group::factory()->create()->courses()->attach($cOnly);
+
+        Course::factory()->create(['teacher_id' => $zero->id])->categories()->attach($grammar);
+        $noDirection = Course::factory()->create(['teacher_id' => $a->id]);
+        Group::factory()->create()->courses()->attach($noDirection);
+        Group::factory()->create();
+
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $response = $this->get(TeacherLoadPage::getUrl(panel: 'admin'))->assertOk();
+            $queries = array_column(DB::getQueryLog(), 'query');
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $response->assertSee('Нагрузка по направлениям');
+        $page = new Crawler($response->getContent());
+        $chartState = $page->filter('[x-data^="chart({"]');
+        $this->assertCount(1, $chartState);
+        $this->assertStringContainsString('cachedData: '.Js::from([
+            'datasets' => [
+                ['label' => 'Grammar', 'data' => [30, 30, 30, 0], 'backgroundColor' => '#3b82f6'],
+                ['label' => 'Unused', 'data' => [0, 0, 0, 0], 'backgroundColor' => '#10b981'],
+                ['label' => 'Vedic', 'data' => [30, 30, 31, 0], 'backgroundColor' => '#f59e0b'],
+            ],
+            'labels' => ['Alpha', 'Beta', 'Gamma', 'Zed'],
+        ])->toHtml(), $chartState->attr('x-data'));
+
+        $this->assertCount(1, preg_grep('/\bcount\(\*\) as group_count\b/i', $queries));
+        $this->assertCount(0, preg_grep('/\bselect ["\x60]?id["\x60]? from ["\x60]?groups["\x60]?$/i', $queries));
+        Queue::assertNothingPushed();
     }
 
     /** @test */

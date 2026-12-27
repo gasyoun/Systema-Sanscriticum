@@ -43,9 +43,9 @@
                 <a href="{{ route('slovar.show', $word->slug).'#dictionary-entry-'.$word->id }}"
                    class="block bg-[#161b28] border border-gray-700/60 rounded-xl px-4 py-3 hover:border-brand/60 hover:-translate-y-0.5 transition-all">
                     @if($word->devanagari)
-                        <div class="deva text-lg text-white leading-tight">{{ $word->devanagari }}</div>
+                        <div class="deva text-lg text-white leading-tight wrap-anywhere">{{ $word->devanagari }}</div>
                     @endif
-                    <div class="text-sm text-brand font-semibold truncate">{{ $word->iast ?: $word->cyrillic }}</div>
+                    <div class="text-sm text-brand font-semibold wrap-anywhere">{{ $word->iast ?: $word->cyrillic }}</div>
                 </a>
             @endforeach
         </div>

@@ -210,6 +210,7 @@
         });
       });
       card.addEventListener("keydown", function (ev) {
+        if (cancelSelection(ev)) return;
         if (ev.key === "Enter" || ev.key === " ") {
           ev.preventDefault();
           // Activating a focused card in an occupied cell can replace it.
@@ -232,11 +233,20 @@
       });
     }
 
+    function cancelSelection(ev) {
+      if (ev.key !== "Escape" || !selectedCard) return false;
+      ev.preventDefault();
+      var card = selectedCard;
+      deselectCard();
+      card.focus();
+      return true;
+    }
+
     function wireSlot(slot) {
       var td = slot.td;
       td.tabIndex = 0;
       td.addEventListener("keydown", function (ev) {
-        if (ev.target !== td || (ev.key !== "Enter" && ev.key !== " ")) return;
+        if (ev.target !== td || cancelSelection(ev) || (ev.key !== "Enter" && ev.key !== " ")) return;
         ev.preventDefault();
         td.click();
       });

@@ -34,11 +34,12 @@ final class RecallContext
         $escaped = e($sentence);
         $target = trim((string) ($fields['target'] ?? ''));
         if ($target !== '') {
-            $pos = mb_strpos($sentence, $target);
-            if ($pos !== false) {
-                $escaped = e(mb_substr($sentence, 0, $pos))
+            $pattern = '/(?<![\p{L}\p{M}])'.preg_quote($target, '/').'(?![\p{L}\p{M}])/u';
+            if (preg_match($pattern, $sentence, $match, PREG_OFFSET_CAPTURE) === 1) {
+                $pos = $match[0][1];
+                $escaped = e(substr($sentence, 0, $pos))
                     .'<mark class="rounded-sm bg-amber-500/20 px-0.5 text-amber-200">'.e($target).'</mark>'
-                    .e(mb_substr($sentence, $pos + mb_strlen($target)));
+                    .e(substr($sentence, $pos + strlen($target)));
             }
         }
 

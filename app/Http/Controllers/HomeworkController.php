@@ -213,9 +213,18 @@ class HomeworkController extends Controller
 
         abort_unless($isOwner || $isStaff, 403);
 
-        abort_unless(Storage::disk($file->disk)->exists($file->path), 404);
+        $path = (string) $file->path;
+        abort_if($path === '' || str_contains($path, '..') || str_contains($path, '\\') || str_starts_with($path, '/'), 404);
 
-        return Storage::disk($file->disk)->download($file->path, $file->original_name);
+        // Файл вердикта отдаём только из каталога правок. Иначе уже
+        // прикреплённый чужой путь читался бы владельцем этой работы.
+        if ($file->comment?->type === HomeworkComment::TYPE_REVIEW) {
+            abort_unless(str_starts_with($path, 'homework/feedback/'), 404);
+        }
+
+        abort_unless(Storage::disk($file->disk)->exists($path), 404);
+
+        return Storage::disk($file->disk)->download($path, $file->original_name);
     }
 
     /**
@@ -349,6 +358,7 @@ class HomeworkController extends Controller
         // параллельного потока с оплаченным block-ключом сдавал ДЗ в чужой
         // поток — сабмишен попадал в чужую очередь проверки и в уведомления.
         abort_unless($lesson->isReleasedTo($user), 404);
+        abort_unless($course->is_active, 404);
 
         if (! $lesson->isVisibleToGroupsOf($user)) {
             abort(403, 'Этот урок относится к другой группе курса.');

@@ -24,7 +24,7 @@ declare(strict_types=1);
  *
  * Local:  php scripts/check_legacy_hash_calls.php
  *         php scripts/check_legacy_hash_calls.php --selftest
- * CI:     .github/workflows/ci.yml, php-tests job (before composer install).
+ * CI:     .github/workflows/ci.yml, php-gates job (before composer install).
  */
 final class LegacyHashCallGate
 {

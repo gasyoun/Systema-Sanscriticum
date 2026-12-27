@@ -1,3 +1,4 @@
+@if(!empty($data['modules']))
 <section class="py-10 lg:py-16 bg-[#F9FAFB]" x-data="{ activeModule: 0 }">
     <div class="container mx-auto px-4">
         
@@ -9,7 +10,6 @@
             <div class="w-24 h-1.5 bg-brand rounded-full"></div>
         </div>
 
-        @if(!empty($data['modules']))
         <div class="max-w-4xl mx-auto space-y-4">
             @foreach($data['modules'] as $index => $module)
                 {{-- Карточка модуля --}}
@@ -71,10 +71,10 @@
                 </div>
             @endforeach
         </div>
-        @endif
         
     </div>
 </section>
+@endif
 
 <style>
     [x-cloak] { display: none !important; }

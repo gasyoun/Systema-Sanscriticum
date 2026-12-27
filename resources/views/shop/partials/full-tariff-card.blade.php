@@ -25,9 +25,6 @@
     <div class="mb-4">
         @if($isPurchased)
             <div class="text-2xl font-black text-emerald-400">Доступ открыт</div>
-            <div class="text-sm text-slate-500 mt-1">
-                Оплачено: {{ number_format($tariff->price, 0, '.', ' ') }} ₽
-            </div>
         @elseif($finalPrice < $tariff->price)
             <div class="flex items-end gap-3 mb-1">
                 <div class="text-4xl font-black text-[#38BDF8]">

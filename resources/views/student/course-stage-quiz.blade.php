@@ -4,8 +4,21 @@
 @section('header', 'Квиз этапа')
 
 @section('content')
+@php
+    $sourceAnswers = $result ? $answers : old('answers', $answers);
+    $selectedAnswers = [];
+    if (is_array($sourceAnswers)) {
+        foreach ($questions as $question) {
+            $qid = $question['id'];
+            $choice = $sourceAnswers[$qid] ?? null;
+            if ((is_string($choice) || is_int($choice)) && array_key_exists($choice, $question['options'])) {
+                $selectedAnswers[$qid] = (string) $choice;
+            }
+        }
+    }
+@endphp
 <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 font-nunito"
-     x-data="{ answered: {}, get count() { return Object.values(this.answered).filter(Boolean).length } }">
+     x-data="{ answered: @js((object) $selectedAnswers), get count() { return Object.values(this.answered).filter(Boolean).length } }">
 
     <a href="{{ route('student.course', $course->slug) }}"
        class="inline-flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-brand transition-colors mb-6">
@@ -62,8 +75,9 @@
         {{-- Награды за зачёт финала: промокод + приглашение на напевное.
              Показываются и сразу после сабмита, и при возврате на страницу
              (лучший attempt зачтён). --}}
-        @if ($isFinalQuiz && $rewards)
+        @if ($isFinalQuiz && $rewards && ($rewards['promo_code'] || ($rewards['trial_event'] && $rewards['trial_course'])))
                 <div class="mt-4 rounded-2xl overflow-hidden border border-indigo-100">
+                    @if ($rewards['promo_code'])
                     <div class="bg-indigo-600 text-white p-5">
                         <p class="text-[10px] font-bold uppercase tracking-widest opacity-85">🎓 Награда за итоговый тест</p>
                         <p class="font-extrabold text-lg mt-1">Ваш промокод на «{{ $rewards['grammar_course']->title ?? 'Грамматику санскрита' }}»</p>
@@ -83,6 +97,7 @@
                             </a>
                         @endif
                     </div>
+                    @endif
                     @if ($rewards['trial_event'] && $rewards['trial_course'])
                         <div class="bg-white p-5 border-t border-indigo-50">
                             <p class="text-[10px] font-bold uppercase tracking-widest text-indigo-500 mb-1">🎤 Бонус: живое занятие по напевному санскриту</p>
@@ -120,7 +135,7 @@
                                 <input type="radio" name="answers[{{ $qid }}]" value="{{ $key }}"
                                        class="mt-1 accent-[color:var(--brand, #f97316)]"
                                        x-model="answered[{{ $qid }}]"
-                                       @checked(($answers[$qid] ?? '') === (string) $key)>
+                                       @checked(($selectedAnswers[$qid] ?? '') === (string) $key)>
                                 <span>{{ $label }}</span>
                             </label>
                         @endforeach

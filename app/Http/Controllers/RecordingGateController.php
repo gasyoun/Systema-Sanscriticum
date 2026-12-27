@@ -9,7 +9,9 @@ use App\Models\Lesson;
 use App\Models\LessonAccessGrant;
 use App\Services\Access\GuestSeatRecordings;
 use App\Services\Access\StaffArchiveAccess;
+use App\Services\Membership\BuhlerMembersOnlyLessons;
 use App\Services\Membership\ClubEntitlement;
+use App\Services\Membership\PrivateArchiveEligibility;
 use App\Services\Membership\RecordingAccessPolicy;
 use App\Support\KinescopePilot;
 use Illuminate\Http\Request;
@@ -59,6 +61,14 @@ class RecordingGateController extends Controller
             abort(404);
         }
 
+        // Та же граница, что у страницы урока: members-only конспект не
+        // отдаёт видео гостю и студенту без подписки, даже если урок
+        // помечен is_free или is_preview.
+        $membersOnly = app(BuhlerMembersOnlyLessons::class);
+        if ($membersOnly->contains($lesson) && ! $membersOnly->allowed($user)) {
+            abort(404);
+        }
+
         if ($user === null || ! $user->isAdminLike()) {
             if (! $course->is_active) {
                 abort(404);
@@ -70,7 +80,13 @@ class RecordingGateController extends Controller
         }
 
         // Бесплатные поверхности (free/preview) — гостю включительно.
-        $public = (bool) $lesson->is_free || (bool) $lesson->is_preview;
+        // Закрытый архив витрина не показывает, поэтому его free/preview
+        // не открываются одним фактом флага урока. Покупатель и персонал
+        // проходят обычную проверку доступа ниже.
+        $closedPrivateOffer = (bool) config('features.membership_private_archives', false)
+            && in_array($course->slug, PrivateArchiveEligibility::privateOfferSlugs(), true);
+        $public = ((bool) $lesson->is_free || (bool) $lesson->is_preview)
+            && (! $closedPrivateOffer || ($user !== null && $user->isAdminLike()));
 
         if (! $public) {
             if ($user === null) {

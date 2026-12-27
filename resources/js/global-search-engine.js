@@ -18,7 +18,8 @@ export async function boot(indexUrl) {
 
     const payload = await response.json();
 
-    const fuse = new Fuse(payload.items ?? [], {
+    const items = payload.items ?? [];
+    const fuse = new Fuse(items, {
         // Русские запросы короткие и падежные: ищем вхождение в любом месте,
         // порог мягче дефолтного (0.6), минимум 2 символа.
         threshold: 0.35,
@@ -36,9 +37,28 @@ export async function boot(indexUrl) {
 
     return {
         search(q, limit = 5) {
-            return fuse
+            const ranked = fuse
                 .search(q.normalize('NFC'), { limit })
                 .map((hit) => hit.item);
+            const normalized = q.normalize('NFC').toLowerCase();
+            const terms = normalized.split(/[\s\p{Z}]+/u).filter(Boolean);
+            if (terms.length < 2) return ranked;
+
+            // Match title + teacher terms exactly, as /poisk does, even when
+            // Fuse's whole-query fuzzy match cannot span two index fields.
+            const matches = (item, term) => [item.title, item.hint].some(value =>
+                typeof value === 'string' && value.normalize('NFC').toLowerCase().includes(term));
+            const exactCourses = new Set(items.filter(item => item.type === 'курс' && item.hint
+                && terms.every(term => matches(item, term))));
+            const rankedSet = new Set(ranked);
+            const missing = [...exactCourses].filter(item => !rankedSet.has(item));
+            if (!missing.length) return ranked;
+
+            // Keep Fuse's order for existing literal matches of every type
+            // and exact course matches; fill in missing courses before fuzzy-only hits.
+            const isExact = item => exactCourses.has(item) || matches(item, normalized);
+            const combined = [...ranked.filter(isExact), ...missing, ...ranked.filter(item => !isExact(item))];
+            return limit >= 0 ? combined.slice(0, limit) : combined;
         },
     };
 }

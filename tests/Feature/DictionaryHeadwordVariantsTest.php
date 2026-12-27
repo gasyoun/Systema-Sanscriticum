@@ -77,17 +77,28 @@ class DictionaryHeadwordVariantsTest extends TestCase
         Http::preventStrayRequests();
         $available = Dictionary::create(['name' => 'Открытый словарь', 'is_active' => true]);
         $alternate = Dictionary::create(['name' => 'Второй словарь', 'is_active' => true]);
-        $this->word($available, 'abala', 'अबल', 'Слабый, без силы.');
+        $retained = $this->word($available, 'abala', 'अबल', 'Слабый, без силы.');
         $this->word($alternate, 'abalā', 'अबला', 'Женщина, другое слово.');
 
         $choices = new Crawler($this->get('/slovar/abala')->assertOk()->getContent());
         $original = $choices->selectLink('abala')->link()->getUri();
         $removed = $choices->selectLink('abalā')->link()->getUri();
-        $this->get($original)->assertOk()->assertDontSee('Женщина, другое слово.');
+        $savedSource = $choices->filter('#dictionary-entry-'.$retained->id.' a')->link()->getUri();
+        [$sourceUrl, $fragment] = explode('#', $savedSource, 2);
+        $this->assertSame($original, $sourceUrl);
+        $this->assertSame('variant-entry-'.$retained->id, $fragment);
+
+        $variant = $this->get($sourceUrl)->assertOk()->assertDontSee('Женщина, другое слово.');
+        $this->assertCount(1, (new Crawler($variant->getContent()))->filter('#'.$fragment));
 
         $alternate->update(['is_active' => false]);
-        $this->get($original)->assertRedirect(route('slovar.show', 'abala'));
+        $this->get($sourceUrl)->assertRedirect(route('slovar.show', 'abala'));
         $this->get($removed)->assertNotFound();
+
+        $canonical = $this->get(route('slovar.show', 'abala'))->assertOk();
+        $anchor = (new Crawler($canonical->getContent()))->filter('#'.$fragment);
+        $this->assertCount(1, $anchor);
+        $this->assertSame($retained->translation, $anchor->text());
     }
 
     private function word(Dictionary $dictionary, string $iast, string $devanagari, string $translation): DictionaryWord

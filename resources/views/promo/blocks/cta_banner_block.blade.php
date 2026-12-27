@@ -21,6 +21,7 @@
     $isLocalLink = (str_starts_with($buttonUrl, '/') && !str_starts_with($buttonUrl, '//'))
         || (is_string($buttonHost) && strcasecmp($buttonHost, request()->getHost()) === 0);
     $isNativeLink = $isAnchor || $isLocalLink;
+    $videoTitle = filled($title) ? 'Видео: '.$title : 'Видео';
 
     // УМНЫЙ ПАРСЕР ССЫЛОК ДЛЯ ПЛЕЕРА
     $embedUrl = $buttonUrl;
@@ -73,6 +74,7 @@
             <div class="relative z-10 shrink-0 w-full lg:w-auto mt-2 lg:mt-0">
                 <a href="{{ $buttonUrl }}"
                    @if(!$isNativeLink) @click.prevent="videoOpen = true" @endif
+                   @if(!$isNativeLink) x-bind:aria-haspopup="'dialog'" @endif
                    class="flex items-center justify-center w-full lg:w-auto px-10 py-4 rounded-[14px] font-extrabold text-sm uppercase tracking-widest transition-all duration-300 hover:-translate-y-1 active:translate-y-0 shadow-lg hover:shadow-xl group"
                    style="background-color: {{ $buttonBgColor }}; color: {{ $buttonTextColor }};">
                     <div class="w-2 h-2 rounded-full bg-current animate-pulse mr-3 opacity-70 group-hover:opacity-100"></div>
@@ -89,10 +91,20 @@
     {{-- ========================================== --}}
     {{-- Обернули в x-teleport="body", чтобы вытащить модалку из-под z-10 родителя --}}
     <template x-teleport="body">
-        <div x-show="videoOpen" 
+        <dialog x-show="videoOpen"
+             x-effect="
+                 if (videoOpen && !$el.open) {
+                     $el.showModal();
+                     $nextTick(() => $refs.videoClose?.focus({ preventScroll: true }));
+                 } else if (!videoOpen && $el.open) {
+                     $el.close();
+                 }
+             "
+             @cancel.prevent="videoOpen = false"
+             @close="if (!$el.open) videoOpen = false"
+             aria-label="{{ $videoTitle }}"
              style="display: none;"
-             {{-- Заменили z-[100] на z-[9999], чтобы точно перекрыть вообще все на сайте --}}
-             class="fixed inset-0 z-[9999] flex items-center justify-center bg-[#101010]/90 backdrop-blur-md p-4 sm:p-6"
+             class="fixed inset-0 z-[9999] m-0 hidden h-full max-h-none w-full max-w-none items-center justify-center border-0 bg-[#101010]/90 p-4 backdrop-blur-md open:flex backdrop:bg-transparent sm:p-6"
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0"
              x-transition:enter-end="opacity-100"
@@ -114,7 +126,7 @@
                  x-transition:leave-end="opacity-0 scale-95">
                 
                 {{-- Кнопка закрыть (Крестик) --}}
-                <button @click="videoOpen = false" aria-label="Закрыть видео" class="absolute top-4 right-4 md:top-6 md:right-6 w-10 h-10 bg-white/10 hover:bg-brand text-white rounded-full flex items-center justify-center backdrop-blur-sm transition-colors z-20">
+                <button type="button" x-ref="videoClose" autofocus @click="videoOpen = false" aria-label="Закрыть видео" class="absolute top-4 right-4 md:top-6 md:right-6 w-10 h-10 bg-white/10 hover:bg-brand text-white rounded-full flex items-center justify-center backdrop-blur-sm transition-colors z-20">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
@@ -123,7 +135,7 @@
                 {{-- Iframe плеера --}}
                 <template x-if="videoOpen">
                     <iframe src="{{ $embedUrl }}"
-                            title="{{ filled($title) ? 'Видео: '.$title : 'Видео' }}"
+                            title="{{ $videoTitle }}"
                             class="w-full h-full border-0 absolute inset-0" 
                             allow="autoplay; encrypted-media; fullscreen; picture-in-picture" 
                             allowfullscreen>
@@ -131,7 +143,7 @@
                 </template>
                 
             </div>
-        </div>
+        </dialog>
     </template>
 
 </section>

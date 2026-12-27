@@ -44,7 +44,7 @@ class Element {
     get innerHTML() { return this.html ?? ''; }
 }
 
-function fixture(){
+function fixture(cfg){
     const document = { createElement: (tag) => new Element(tag, document), getElementById: () => root };
     const root = new Element('div', document);
     document.body = new Element('body', document);
@@ -54,7 +54,8 @@ function fixture(){
     const sandbox={document,window,setInterval:()=>1};
     runInNewContext(engine,sandbox);
     sandbox.TableExercise=window.TableExercise;
-    runInNewContext(inline,sandbox);
+    if (cfg) window.TableExercise.mount(root, cfg);
+    else runInNewContext(inline,sandbox);
     const table=root.children.find(c=>c.classList.contains('board-wrap')).children[0];
     const pool=root.children.find(c=>c.classList.contains('pool'));
     const toolbar=root.children.find(c=>c.classList.contains('toolbar'));
@@ -142,4 +143,36 @@ test('keyboard replacement keeps focus on the occupied cell rather than the page
         assert.equal(placed.parentElement, cell);
         assert.equal(document.activeElement, check);
     }
+});
+
+test('Escape cancels a pending table placement, restores focus, and allows a new selection', () => {
+    const { table, pool, toolbar, document } = fixture({
+        cells: [['', 'Первый', 'Второй'], ['Слог', 'क', 'त']],
+        shuffle: false,
+    });
+    const first = table.children[1].children[1];
+    const second = table.children[1].children[2];
+    const [a, b] = pool.children;
+    const score = toolbar.children.find(child => child.classList.contains('score'));
+
+    a.focus();
+    a.key('Enter');
+    first.focus();
+    first.key('Escape');
+    assert.equal(a.getAttribute('aria-pressed'), 'false');
+    assert.equal(a.classList.contains('selected'), false);
+    assert.equal(first.classList.contains('target'), false);
+    assert.equal(document.activeElement, a);
+    first.key('Enter');
+    assert.equal(score.textContent, 'Заполнено 0 / 2');
+
+    b.focus();
+    b.key('Enter');
+    b.key('Escape');
+    assert.equal(b.getAttribute('aria-pressed'), 'false');
+    b.key('Enter');
+    second.focus();
+    second.key('Enter');
+    assert.equal(score.textContent, 'Заполнено 1 / 2');
+    assert.equal(second.getAttribute('aria-label'), 'Ячейка 2,3 — त');
 });
