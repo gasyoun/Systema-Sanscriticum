@@ -91,6 +91,23 @@ export async function openPage(browser, route, html, width, log) {
         }
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
+    // A page may re-render after load (the lecture swaps part of its content): the first key press waits until the DOM is quiet.
+    await page.waitForLoadState('load');
+    await page.evaluate(() => new Promise(resolve => {
+        const start = performance.now();
+        let last = start;
+        const observer = new MutationObserver(() => { last = performance.now(); });
+        observer.observe(document.documentElement, { childList: true, subtree: true });
+        const tick = () => {
+            if (performance.now() - last >= 800 || performance.now() - start >= 6000) {
+                observer.disconnect();
+                resolve();
+                return;
+            }
+            setTimeout(tick, 100);
+        };
+        tick();
+    }));
     return { context, page, log };
 }
 
