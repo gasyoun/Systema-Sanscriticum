@@ -17,6 +17,7 @@ use App\Support\RoleGate;
 use App\Support\Roles;
 use Filament\Actions;
 use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -82,9 +83,9 @@ class AttendanceDashboard extends Page
      * Живые видимые курсы с группами. Преподаватель — только свои
      * (основной или со-преподаватель), как у ростера канвы.
      *
-     * @return \Illuminate\Database\Eloquent\Builder<Course>
+     * @return Builder<Course>
      */
-    private function canvasCourses()
+    private function canvasCourses(): Builder
     {
         $teacherId = $this->scopeTeacherId();
 
