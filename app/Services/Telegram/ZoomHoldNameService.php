@@ -3,6 +3,7 @@
 namespace App\Services\Telegram;
 
 use App\Jobs\SendZapisiBotMessageJob;
+use App\Models\Course;
 use App\Models\ZoomHold;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -43,6 +44,14 @@ class ZoomHoldNameService
             ->first();
 
         if ($hold === null) {
+            return false;
+        }
+
+        // Холд хранит Telegram id на момент вопроса. После смены преподавателя
+        // курса прежний адресат больше не называет занятие.
+        $course = Course::query()->find($hold->course_id);
+        $teacherId = $actor['teacher']->id ?? null;
+        if ($course === null || $teacherId === null || ! $course->isTaughtBy((int) $teacherId)) {
             return false;
         }
 

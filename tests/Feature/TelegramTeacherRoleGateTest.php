@@ -104,6 +104,35 @@ class TelegramTeacherRoleGateTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_former_course_teacher_cannot_name_a_held_zoom_lesson(): void
+    {
+        Http::fake(['https://n8n.example/zoom' => Http::response(['ok' => true], 200)]);
+        config()->set('services.n8n.zoom_webhook_url', 'https://n8n.example/zoom');
+        [$teacher] = $this->world();
+        $this->panelUser(Roles::TEACHER, $teacher->id, 471824146);
+        $courseId = $teacher->courses()->value('id');
+
+        ZoomHold::create([
+            'course_id' => $courseId,
+            'meeting_id' => 'm-reassign',
+            'teacher_telegram_id' => '471824146',
+            'raw_payload' => ['meeting' => 'm-reassign'],
+        ]);
+
+        $replacement = Teacher::create(['name' => 'Новый']);
+        Course::query()->whereKey($courseId)->update(['teacher_id' => $replacement->id]);
+
+        $handled = app(ZoomHoldNameService::class)->handle([
+            'chat' => ['id' => 471824146, 'type' => 'private'],
+            'from' => ['id' => 471824146],
+            'text' => 'Название после смены',
+        ]);
+
+        $this->assertFalse($handled);
+        $this->assertSame(1, ZoomHold::count());
+        Http::assertNothingSent();
+    }
+
     public function test_teacher_role_still_sets_own_vacation(): void
     {
         [$teacher] = $this->world();
