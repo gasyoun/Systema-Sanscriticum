@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Schedule;
 use App\Models\ScheduleAccessGrant;
 use App\Services\Access\GuestSeatAdminGranter;
+use App\Support\RoleGate;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -105,6 +106,7 @@ class ScheduleAccessGrantsRelationManager extends RelationManager
                     ->label('Выдать гостевое место')
                     ->icon('heroicon-o-ticket')
                     ->color('info')
+                    ->visible(fn (): bool => RoleGate::canManageGuestSeats())
                     ->modalHeading('Гостевое место на живое занятие')
                     ->modalDescription('Откроет студенту вход в трансляцию одного занятия чужого курса. '
                         .'Причина обязательна — она попадёт в историю выдачи. Студенту ничего не отправляем: '
@@ -150,6 +152,8 @@ class ScheduleAccessGrantsRelationManager extends RelationManager
                             ->placeholder('Например: «куратор разрешил прийти на занятие чужой группы».'),
                     ])
                     ->action(function (array $data): void {
+                        abort_unless(RoleGate::canManageGuestSeats(), 403);
+
                         $student = $this->getOwnerRecord();
                         $schedule = Schedule::query()->find($data['schedule_id'] ?? null);
 
@@ -178,10 +182,12 @@ class ScheduleAccessGrantsRelationManager extends RelationManager
                     ->label('Отозвать')
                     ->icon('heroicon-o-lock-closed')
                     ->color('danger')
-                    ->visible(fn (ScheduleAccessGrant $r): bool => $r->isActive())
+                    ->visible(fn (ScheduleAccessGrant $r): bool => RoleGate::canManageGuestSeats() && $r->isActive())
                     ->requiresConfirmation()
                     ->modalDescription('Вход на это занятие будет закрыт. Студенту ничего не отправляем.')
                     ->action(function (ScheduleAccessGrant $r): void {
+                        abort_unless(RoleGate::canManageGuestSeats(), 403);
+
                         app(GuestSeatAdminGranter::class)->revoke($r, auth()->user());
                         Notification::make()->title('Гостевое место отозвано')->warning()->send();
                     }),
