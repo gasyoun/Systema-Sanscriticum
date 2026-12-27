@@ -369,11 +369,18 @@ trait StudentCourseContentConcerns
             abort(403, $membersOnly->message());
         }
 
-        if (! $lesson->isVisibleToGroupsOf($user)) {
+        // Плеер пускает персональный грант и клубное покрытие даже без группы
+        // потока. Завершение и заметка должны пускать того же студента.
+        $hasLessonGrant = LessonAccessGrant::userCanWatch($user, $lesson);
+        $club = app(ClubEntitlement::class);
+        $clubCovers = $club->coversCourse($user, $course);
+        $clubLesson = $club->coversLesson($user, $course, $lesson);
+
+        if (! $hasLessonGrant && ! $clubCovers && ! $clubLesson && ! $lesson->isVisibleToGroupsOf($user)) {
             abort(403, 'Этот урок относится к другой группе курса.');
         }
 
-        if ($lesson->is_free) {
+        if ($lesson->is_free || $hasLessonGrant || $clubLesson) {
             return;
         }
 
