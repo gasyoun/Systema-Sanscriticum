@@ -14,6 +14,8 @@ use App\Services\GrammarLab\ExercisePublisher;
 use App\Services\GrammarLab\ExerciseRollback;
 use App\Services\GrammarLab\GrammarMasteryProjector;
 use App\Services\GrammarLab\GrammarRecommender;
+use App\Services\Srs\AnswerMatcher;
+use App\Services\Srs\CardFace;
 use App\Services\Srs\Rating;
 use App\Services\Srs\ReviewService;
 use App\Support\GrammarLabSrsDeck;
@@ -294,6 +296,17 @@ class GrammarLabLearningLoopTest extends GrammarLabTestCase
             ->assertOk()
             ->assertSee('Какая ступень у kartum?')
             ->assertDontSee('Почему тип I нельзя');
+    }
+
+    public function test_grammar_lab_card_has_a_visible_prompt_and_typed_answer(): void
+    {
+        $this->importFixture();
+        $exercise = GrammarExercise::query()->where('exercise_id', 'ex:grammar-lab:ablaut-grades')->firstOrFail();
+        $card = GrammarLabSrsDeck::addExercise($this->entitledStudent(), $exercise);
+
+        $this->assertSame('Какая ступень у kartum?', CardFace::prompt($card));
+        $this->assertSame('guṇa', CardFace::answer($card));
+        $this->assertSame(AnswerMatcher::EXACT, (new AnswerMatcher)->match($card, 'guṇa'));
     }
 
     private function entitledStudent()

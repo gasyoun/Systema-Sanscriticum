@@ -93,12 +93,12 @@ final class CourseMaterialsDuplicateNamesTest extends TestCase
         $this->assertArchiveContents($bytes);
 
         $this->assertCount(1, $cacheKeys);
-        $this->assertStringStartsWith('course_materials:v5:', $cacheKeys[0]);
+        $this->assertStringStartsWith('course_materials:v6:', $cacheKeys[0]);
         $this->assertSame($bytes, $this->streamBytes($this->get($url)->assertOk()));
         $this->assertCount(1, $cacheKeys);
 
         // A pre-fix incomplete archive with the same scope must not be served.
-        $oldKey = str_replace('course_materials:v5:', 'course_materials:v4:', $cacheKeys[0]);
+        $oldKey = str_replace('course_materials:v6:', 'course_materials:v5:', $cacheKeys[0]);
         $oldPath = Storage::disk('local')->path('old-incomplete.zip');
         $oldZip = new ZipFile;
         $oldZip->addFromString('incomplete.txt', 'Incomplete fixture');

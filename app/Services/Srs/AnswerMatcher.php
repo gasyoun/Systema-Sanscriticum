@@ -63,7 +63,7 @@ final class AnswerMatcher
 
         // A terminal danda is sentence punctuation, like a full stop. Do not
         // strip internal verse boundaries or a standalone punctuation answer.
-        $s = preg_replace('/([\p{sc=Latin}\p{sc=Devanagari}]\p{M}*)\s*[।॥]+\s*$/u', '$1', $s) ?? $s;
+        $s = preg_replace('/([\p{sc=Latin}\p{sc=Devanagari}\p{N}]\p{M}*)\s*[।॥]+\s*$/u', '$1', $s) ?? $s;
 
         // ё → е (Russian typing).
         $s = str_replace('ё', 'е', $s);

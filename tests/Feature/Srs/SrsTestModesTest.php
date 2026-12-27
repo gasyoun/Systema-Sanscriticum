@@ -145,6 +145,45 @@ class SrsTestModesTest extends TestCase
         }
     }
 
+    public function test_distractor_sampler_hides_unicode_normalization_variants_of_wrong_answers(): void
+    {
+        $noteType = SrsNoteType::create([
+            'key' => 'nfc_distractor_fixture',
+            'name' => 'Unicode fixture',
+            'language' => 'sa',
+            'fields' => ['translation'],
+        ]);
+        $deck = SrsDeck::create([
+            'note_type_id' => $noteType->id,
+            'name' => 'Unicode deck',
+            'slug' => 'unicode-fixture',
+            'language' => 'sa',
+            'visibility' => 'system',
+        ]);
+        $correct = SrsCard::create([
+            'deck_id' => $deck->id,
+            'direction' => 'front_back',
+            'fields' => ['translation' => 'йога'],
+        ]);
+        SrsCard::create([
+            'deck_id' => $deck->id,
+            'direction' => 'front_back',
+            'fields' => ['translation' => "и\u{0306}ога"],
+        ]);
+        SrsCard::create([
+            'deck_id' => $deck->id,
+            'direction' => 'front_back',
+            'fields' => ['translation' => 'практика'],
+        ]);
+
+        $wrong = array_values(array_filter(
+            (new DistractorSampler)->choices($deck, $correct, 3),
+            static fn (array $choice): bool => ! $choice['correct'],
+        ));
+
+        $this->assertSame(['практика'], array_column($wrong, 'text'));
+    }
+
     public function test_answer_matcher_exact_soft_miss(): void
     {
         $deck = $this->makeDeckWithCards(1);
