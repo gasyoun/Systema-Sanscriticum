@@ -1,0 +1,224 @@
+{
+    "routes": {
+        "announcements": {
+            "route": "/admin/announcements",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 17,
+            "queries_at_10": 17,
+            "queries_at_100": 17,
+            "queries_max_at_1": 23,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "articles": {
+            "route": "/admin/articles",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 18,
+            "queries_at_10": 18,
+            "queries_at_100": 18,
+            "queries_max_at_1": 24,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "categories": {
+            "route": "/admin/categories",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 17,
+            "queries_at_10": 17,
+            "queries_at_100": 17,
+            "queries_max_at_1": 23,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "certificates": {
+            "route": "/admin/certificates",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 22,
+            "queries_at_10": 22,
+            "queries_at_100": 22,
+            "queries_max_at_1": 29,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "course_interest_requests": {
+            "route": "/admin/course-interest-requests",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 19,
+            "queries_at_10": 19,
+            "queries_at_100": 19,
+            "queries_max_at_1": 25,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "course_materials": {
+            "route": "/admin/course-materials",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 21,
+            "queries_at_10": 21,
+            "queries_at_100": 21,
+            "queries_max_at_1": 28,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "courses": {
+            "route": "/admin/courses",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 27,
+            "queries_at_10": 27,
+            "queries_at_100": 27,
+            "queries_max_at_1": 35,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "dictionary_words": {
+            "route": "/admin/dictionary-words",
+            "page_limit": 100,
+            "rows_at_100": 100,
+            "queries_at_1": 19,
+            "queries_at_10": 19,
+            "queries_at_100": 19,
+            "queries_max_at_1": 25,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "groups": {
+            "route": "/admin/groups",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 17,
+            "queries_at_10": 17,
+            "queries_at_100": 17,
+            "queries_max_at_1": 23,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "inbound_emails": {
+            "route": "/admin/inbound-emails",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 18,
+            "queries_at_10": 18,
+            "queries_at_100": 18,
+            "queries_max_at_1": 24,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "lessons": {
+            "route": "/admin/lessons",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 21,
+            "queries_at_10": 21,
+            "queries_at_100": 21,
+            "queries_max_at_1": 28,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "payment_audits": {
+            "route": "/admin/payment-audits",
+            "page_limit": 100,
+            "rows_at_100": 100,
+            "queries_at_1": 18,
+            "queries_at_10": 18,
+            "queries_at_100": 18,
+            "queries_max_at_1": 24,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "payments": {
+            "route": "/admin/payments",
+            "page_limit": 100,
+            "rows_at_100": 101,
+            "queries_at_1": 25,
+            "queries_at_10": 25,
+            "queries_at_100": 25,
+            "queries_max_at_1": 32,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "product_docs": {
+            "route": "/admin/product-docs",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 17,
+            "queries_at_10": 17,
+            "queries_at_100": 17,
+            "queries_max_at_1": 23,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "promo_codes": {
+            "route": "/admin/promo-codes",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 19,
+            "queries_at_10": 19,
+            "queries_at_100": 19,
+            "queries_max_at_1": 25,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "story_publications": {
+            "route": "/admin/telegram-business-story-publications",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 17,
+            "queries_at_10": 17,
+            "queries_at_100": 17,
+            "queries_max_at_1": 23,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "tariffs": {
+            "route": "/admin/tariffs",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 20,
+            "queries_at_10": 20,
+            "queries_at_100": 20,
+            "queries_max_at_1": 26,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "teachers": {
+            "route": "/admin/teachers",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 23,
+            "queries_at_10": 77,
+            "queries_at_100": 317,
+            "queries_max_at_1": 30,
+            "growth_max_1_to_10": 55,
+            "growth_max_10_to_100": 241
+        },
+        "testimonials": {
+            "route": "/admin/testimonials",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 17,
+            "queries_at_10": 17,
+            "queries_at_100": 17,
+            "queries_max_at_1": 23,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        },
+        "users": {
+            "route": "/admin/users",
+            "page_limit": 50,
+            "rows_at_100": 50,
+            "queries_at_1": 20,
+            "queries_at_10": 20,
+            "queries_at_100": 20,
+            "queries_max_at_1": 26,
+            "growth_max_1_to_10": 1,
+            "growth_max_10_to_100": 1
+        }
+    }
+}
