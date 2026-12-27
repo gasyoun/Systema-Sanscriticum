@@ -6,6 +6,7 @@ namespace App\Mail;
 
 use App\Mail\Concerns\Unsubscribable;
 use App\Models\Season;
+use App\Support\CanonicalUrl;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -49,7 +50,7 @@ class SeasonStartMail extends Mailable implements ShouldQueue
                 'startDate' => $this->startDate()->locale('ru')->translatedFormat('j F Y'),
                 'endDate' => $this->endDate()->locale('ru')->translatedFormat('j F Y'),
                 'rewards' => $this->rewards(),
-                'playUrl' => url('/lila/'),
+                'playUrl' => CanonicalUrl::to('/lila/'),
             ],
         );
     }

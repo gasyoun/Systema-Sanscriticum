@@ -15,6 +15,7 @@ use App\Services\CuratorNotifier;
 use App\Services\Payments\B2bGroupEntitlement;
 use App\Services\Reconciliation\RefundAccessPolicy;
 use App\Services\Reconciliation\RefundAccessViolation;
+use App\Support\CanonicalUrl;
 use App\Support\RoleGate;
 use App\Support\Roles;
 use Filament\Forms;
@@ -1052,7 +1053,7 @@ class PaymentResource extends Resource
                             $text = "🔄 <b>Бронь перенесена</b>\n\n"
                                 ."Ваша предоплата перенесена на курс <b>«{$to->title}»</b>. "
                                 .'Сумма зачтётся при оплате.'
-                                ."\n\n<a href='".url('/login')."'>Личный кабинет</a>";
+                                ."\n\n<a href='".CanonicalUrl::to('/login')."'>Личный кабинет</a>";
                             SendTelegramMessageJob::dispatch($record->user_id, $text);
                         }
 

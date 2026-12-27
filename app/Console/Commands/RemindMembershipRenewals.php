@@ -12,6 +12,7 @@ use App\Models\CourseAccessWindow;
 use App\Models\MembershipRenewalReminder;
 use App\Models\User;
 use App\Services\Membership\MembershipLabels;
+use App\Support\CanonicalUrl;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -329,7 +330,7 @@ final class RemindMembershipRenewals extends Command
         $slug = (string) config('membership.club.course_slug', 'club');
         $course = Course::query()->where('slug', $slug)->first(['slug']);
 
-        return $course !== null ? route('student.course', $course->slug) : url('/login');
+        return $course !== null ? CanonicalUrl::route('student.course', $course->slug) : CanonicalUrl::to('/login');
     }
 
     /**

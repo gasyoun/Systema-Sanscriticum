@@ -10,6 +10,7 @@ use App\Models\LessonAccessGrant;
 use App\Models\Payment;
 use App\Models\PaymentPromise;
 use App\Models\User;
+use App\Support\CanonicalUrl;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -254,7 +255,7 @@ class ConditionalAccessGranter
         }
 
         $title = (string) ($lesson->title ?? 'урок');
-        $url = url('/login');
+        $url = CanonicalUrl::to('/login');
 
         $text = "🔓 <b>Открыт доступ к уроку</b>\n\n";
         $text .= "Намасте! Вам открыт разовый доступ к уроку <b>«{$title}»</b>.\n\n";
@@ -322,7 +323,7 @@ class ConditionalAccessGranter
         $courseName = $promise->course->title ?? 'курс';
         $scope = $mode === self::MODE_FULL ? 'полный курс' : $this->humanizeBlocks($blockNumbers);
         $deadline = $promise->promised_at?->format('d.m.Y');
-        $url = url('/login');
+        $url = CanonicalUrl::to('/login');
 
         $text = "📅 <b>Доступ открыт по договорённости</b>\n\n";
         $text .= "Намасте! Открыт {$scope} курса <b>«{$courseName}»</b> ";
@@ -339,7 +340,7 @@ class ConditionalAccessGranter
         }
 
         $courseName = $promise->course->title ?? 'курс';
-        $url = url('/login');
+        $url = CanonicalUrl::to('/login');
 
         $text = "🔒 <b>Доступ временно закрыт</b>\n\n";
         $text .= "Доступ к курсу <b>«{$courseName}»</b> приостановлен. ";

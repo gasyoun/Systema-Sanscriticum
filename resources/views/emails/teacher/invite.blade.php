@@ -25,7 +25,7 @@
             @if ($password)
                 <p style="margin: 8px 0; font-size: 16px;"><strong>Пароль:</strong> <span style="color: #d35400;">{{ $password }}</span></p>
             @else
-                <p style="margin: 8px 0; font-size: 15px; color: #7f8c8d;">Войдите тем паролем, который вы уже используете на сайте. Забыли его — воспользуйтесь ссылкой <a href="{{ route('password.request') }}" style="color: #d35400;">«Восстановить пароль»</a>.</p>
+                <p style="margin: 8px 0; font-size: 15px; color: #7f8c8d;">Войдите тем паролем, который вы уже используете на сайте. Забыли его — воспользуйтесь ссылкой <a href="{{ \App\Support\CanonicalUrl::route('password.request') }}" style="color: #d35400;">«Восстановить пароль»</a>.</p>
             @endif
         </div>
 

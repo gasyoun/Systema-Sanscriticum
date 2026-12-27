@@ -6,6 +6,7 @@ namespace App\Support;
 
 use DateInterval;
 use DateTimeInterface;
+use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\URL;
 
 /**
@@ -53,12 +54,17 @@ final class CanonicalUrl
         }
 
         $urls = app('url');
+        $previousRoot = null;
+        if ($urls instanceof UrlGenerator) {
+            $forcedRoot = (new \ReflectionProperty($urls, 'forcedRoot'))->getValue($urls);
+            $previousRoot = is_string($forcedRoot) ? $forcedRoot : null;
+        }
         $urls->forceRootUrl($root);
 
         try {
             return $callback();
         } finally {
-            $urls->forceRootUrl(null);
+            $urls->forceRootUrl($previousRoot);
         }
     }
 }

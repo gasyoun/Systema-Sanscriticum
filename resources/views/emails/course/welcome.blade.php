@@ -31,7 +31,7 @@
         @endif
 
         <div style="text-align: center; margin-top: 32px; margin-bottom: 30px;">
-            <a href="{{ url('/login') }}" style="background-color: #d35400; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">В личный кабинет</a>
+            <a href="{{ \App\Support\CanonicalUrl::to('/login') }}" style="background-color: #d35400; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">В личный кабинет</a>
         </div>
 
         @if(config('surveys.enabled'))
@@ -40,7 +40,7 @@
                     Первый шаг — две минуты на пару вопросов о вас. Это поможет куратору подобрать вам группу и темп занятий.
                 </p>
                 <div style="text-align: center;">
-                    <a href="{{ url('/anketa/onboarding') }}" style="color: #8a3324; font-weight: bold; text-decoration: underline;">Пройти короткую анкету</a>
+                    <a href="{{ \App\Support\CanonicalUrl::to('/anketa/onboarding') }}" style="color: #8a3324; font-weight: bold; text-decoration: underline;">Пройти короткую анкету</a>
                 </div>
             </div>
         @endif

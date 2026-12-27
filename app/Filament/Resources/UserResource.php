@@ -1738,7 +1738,7 @@ class UserResource extends Resource
 
                                 $emailText = "Намасте, {$record->greetingName()}!\n\n"
                                     ."Ваш доступ к личному кабинету обучающей платформы открыт.\n\n"
-                                    .'Ссылка для входа: '.url('/login')."\n"
+                                    .'Ссылка для входа: '.CanonicalUrl::to('/login')."\n"
                                     ."Ваш логин (email): {$email}\n"
                                     ."Ваш пароль: {$newPassword}\n\n"
                                     ."С уважением,\nКоманда Общества ревнителей санскрита.";

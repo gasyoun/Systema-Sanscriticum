@@ -55,7 +55,7 @@ final class MessagePlaceholders
             '{name}' => $user->greetingName(),
             '{course}' => $course?->title ?? '',
             '{block}' => (string) ($blockNumber ?? ''),
-            '{pay_link}' => $slug ? route('student.course', $slug) : url('/login'),
+            '{pay_link}' => $slug ? CanonicalUrl::route('student.course', $slug) : CanonicalUrl::to('/login'),
             '{email}' => $email,
             '{paid_until}' => $paidUntilLabel ?? '',
             '{deadline}' => $deadlineLabel ?? '',

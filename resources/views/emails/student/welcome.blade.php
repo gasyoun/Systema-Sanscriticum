@@ -27,7 +27,7 @@
         <p style="font-style: italic; color: #7f8c8d; font-size: 15px; text-align: center;">Рекомендуем сменить пароль в настройках профиля после первого входа.</p>
 
         <div style="text-align: center; margin-top: 40px; margin-bottom: 30px;">
-            <a href="{{ url('/login') }}" style="background-color: #d35400; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">В личный кабинет</a>
+            <a href="{{ \App\Support\CanonicalUrl::to('/login') }}" style="background-color: #d35400; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">В личный кабинет</a>
         </div>
 
         <hr style="border: none; border-top: 1px solid #f0e6d2; margin: 40px 0;">

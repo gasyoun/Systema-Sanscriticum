@@ -24,6 +24,7 @@ use App\Services\DisciplineScoreService;
 use App\Services\InstallmentPlanCreator;
 use App\Services\PromiseFulfillment;
 use App\Services\Telegram\ZapisiChatMemberService;
+use App\Support\CanonicalUrl;
 use App\Support\RoleGate;
 use App\Support\Roles;
 use Carbon\CarbonInterface;
@@ -1293,7 +1294,7 @@ class Debtors extends Page implements HasTable
                 'to_vk' => ! empty($r->vk_id),
                 'to_email' => ! empty($r->email),
                 'subject' => 'Напоминание об оплате — {course}',
-                'text' => "Намасте, {name}!\n\nБлок №{block} курса «{course}» уже идёт, а оплата ещё не поступила. Чтобы не потерять доступ к материалам, оформите блок.\n\nОплатить курс: {pay_link}\nЛичный кабинет: ".url('/login'),
+                'text' => "Намасте, {name}!\n\nБлок №{block} курса «{course}» уже идёт, а оплата ещё не поступила. Чтобы не потерять доступ к материалам, оформите блок.\n\nОплатить курс: {pay_link}\nЛичный кабинет: ".CanonicalUrl::to('/login'),
             ])
             ->form([
                 Forms\Components\Textarea::make('text')
@@ -1673,7 +1674,7 @@ class Debtors extends Page implements HasTable
                     ->label('Текст напоминания')
                     ->rows(8)
                     ->required()
-                    ->default("Намасте, {name}!\n\nНапоминаем: блок №{block} курса «{course}» уже идёт, а оплата ещё не поступила. Чтобы не потерять доступ к материалам, оформите блок.\n\nОплатить курс: {pay_link}\nЛичный кабинет: ".url('/login')),
+                    ->default("Намасте, {name}!\n\nНапоминаем: блок №{block} курса «{course}» уже идёт, а оплата ещё не поступила. Чтобы не потерять доступ к материалам, оформите блок.\n\nОплатить курс: {pay_link}\nЛичный кабинет: ".CanonicalUrl::to('/login')),
                 Forms\Components\TextInput::make('subject')
                     ->label('Тема письма')
                     ->default('Напоминание об оплате — {course}')
@@ -1723,7 +1724,7 @@ class Debtors extends Page implements HasTable
                         '{name}' => $record->greetingName(),
                         '{course}' => $courseTitles[$record->course_id] ?? '',
                         '{block}' => (string) $record->ref_block_number,
-                        '{pay_link}' => $slug ? route('shop.course.show', $slug) : url('/login'),
+                        '{pay_link}' => $slug ? CanonicalUrl::route('shop.course.show', $slug) : CanonicalUrl::to('/login'),
                     ];
                     $rendered = strtr($template, $replacements);
 

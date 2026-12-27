@@ -1,5 +1,5 @@
 @php
-    $loginUrl = url('/login');
+    $loginUrl = \App\Support\CanonicalUrl::to('/login');
 @endphp
 <!doctype html>
 <html lang="ru">

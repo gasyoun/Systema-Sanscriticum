@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Mail\GiftCertificateIssuedMail;
 use App\Mail\NewsletterMagnetsMail;
 use App\Mail\PasswordResetMail;
@@ -14,10 +15,14 @@ use App\Models\Payment;
 use App\Models\Tariff;
 use App\Models\User;
 use App\Support\CanonicalUrl;
+use App\Support\Roles;
 use App\Support\Unsubscribe;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class PasswordResetHostGateTest extends TestCase
@@ -145,5 +150,56 @@ class PasswordResetHostGateTest extends TestCase
         $this->assertSame($configuredHost, parse_url($unsubscribe, PHP_URL_HOST));
 
         $this->get($unsubscribe)->assertOk();
+
+        $tampered = $unsubscribe.'x';
+        $this->get($tampered)->assertForbidden();
+    }
+
+    public function test_canonical_origin_keeps_https_port_and_subpath_and_restores_a_previous_root(): void
+    {
+        config(['app.url' => 'https://school.example:8443/campus']);
+        URL::forceScheme('https');
+
+        $this->withServerVariables([
+            'HTTP_HOST' => 'evil.example',
+            'SERVER_NAME' => 'evil.example',
+        ])->get('http://evil.example/login')->assertOk();
+
+        URL::forceRootUrl('https://previous.example');
+
+        $link = CanonicalUrl::to('/login');
+        $this->assertSame('https://school.example:8443/campus/login', $link);
+        $this->assertSame('previous.example', parse_url(route('login'), PHP_URL_HOST));
+
+        URL::forceRootUrl(null);
+    }
+
+    public function test_bulk_access_mail_keeps_the_configured_login_host(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true, 'role' => Roles::ADMIN]);
+        $student = User::factory()->create([
+            'email' => 'bulk-host@example.com',
+            'role' => null,
+            'is_admin' => false,
+        ]);
+
+        $this->withServerVariables([
+            'HTTP_HOST' => 'evil.example',
+            'SERVER_NAME' => 'evil.example',
+        ])->get('http://evil.example/login')->assertOk();
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs($admin);
+
+        Livewire::test(ListUsers::class)
+            ->callTableBulkAction('send_bulk_access', [$student]);
+
+        $messages = Mail::getSymfonyTransport()->messages();
+        $this->assertCount(1, $messages);
+        $body = $messages[0]->getOriginalMessage()->getBody()->toString();
+        $configuredHost = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
+
+        $this->assertStringContainsString($configuredHost, $body);
+        $this->assertStringNotContainsString('evil.example', $body);
     }
 }

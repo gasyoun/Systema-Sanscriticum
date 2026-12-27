@@ -15,7 +15,7 @@
 
 Если деньги уже ушли, а доступа нет — не платите повторно: [напишите нам в Telegram](https://t.me/rusamskrtam).
 
-@component('mail::button', ['url' => route('invoice.print', $payment)])
+@component('mail::button', ['url' => \App\Support\CanonicalUrl::route('invoice.print', $payment)])
 Открыть счет
 @endcomponent
 

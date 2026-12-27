@@ -8,6 +8,7 @@ use App\Mail\AccessRevokedMail;
 use App\Models\Course;
 use App\Models\User;
 use App\Services\Messaging\MaxDeliveryChannel;
+use App\Support\CanonicalUrl;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -28,7 +29,7 @@ class RevocationNotifier
     public function notify(User $student, Course $course, ?string $reasonNote = null): array
     {
         $courseTitle = (string) ($course->title ?? 'курс');
-        $loginUrl = url('/login');
+        $loginUrl = CanonicalUrl::to('/login');
 
         $messengerText = $this->buildPlainText($courseTitle, $loginUrl, $reasonNote);
 

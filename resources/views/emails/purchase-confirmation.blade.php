@@ -39,7 +39,7 @@
         </div>
 
         <div style="text-align: center; margin: 32px 0;">
-            <a href="{{ url('/login') }}" style="background-color: #d35400; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">В личный кабинет</a>
+            <a href="{{ \App\Support\CanonicalUrl::to('/login') }}" style="background-color: #d35400; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">В личный кабинет</a>
         </div>
 
         <p style="font-size: 16px;">С чего начать: первый урок уже ждет в кабинете. Завтра пришлем короткое письмо с первым шагом — а начать можно и сегодня.</p>

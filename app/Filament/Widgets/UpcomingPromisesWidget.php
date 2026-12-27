@@ -9,6 +9,7 @@ use App\Jobs\SendTelegramMessageJob;
 use App\Models\PaymentPromise;
 use App\Models\PromiseEvent;
 use App\Services\CuratorNotifier;
+use App\Support\CanonicalUrl;
 use App\Support\RoleGate;
 use App\Support\Roles;
 use Filament\Notifications\Notification;
@@ -183,7 +184,7 @@ class UpcomingPromisesWidget extends BaseWidget
     private static function nudgeText(PaymentPromise $promise): string
     {
         $courseName = $promise->course->title ?? 'курс';
-        $url = url('/login');
+        $url = CanonicalUrl::to('/login');
         $amount = $promise->amount !== null
             ? number_format((float) $promise->amount, 0, '.', ' ').' ₽'
             : 'договорённая сумма';

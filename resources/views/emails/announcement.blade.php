@@ -48,7 +48,7 @@
                         <td style="background-color: #f9fafb; padding: 20px; text-align: center; border-top: 1px solid #eeeeee;">
                             <p style="color: #999999; font-size: 13px; margin: 0;">
                                 Вы получили это письмо, потому что учитесь в Обществе ревнителей санскрита.<br>
-                                Чтобы прочитать сообщение в кабинете, <a href="{{ route('student.messages') }}" style="color: #E85C24;">нажмите здесь</a>.
+                                Чтобы прочитать сообщение в кабинете, <a href="{{ \App\Support\CanonicalUrl::route('student.messages') }}" style="color: #E85C24;">нажмите здесь</a>.
                             </p>
                         </td>
                     </tr>

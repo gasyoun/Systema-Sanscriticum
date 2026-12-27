@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\User;
+use App\Support\CanonicalUrl;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -34,7 +35,7 @@ class TeacherInviteMail extends Mailable implements ShouldQueue
     {
         $this->user = $user;
         $this->password = $password;
-        $this->panelUrl = url('/admin');
+        $this->panelUrl = CanonicalUrl::to('/admin');
         $this->onQueue('mailing');
     }
 

@@ -14,7 +14,7 @@
         <p style="font-size: 17px;">Вчера вы оплатили курс <strong>«{{ $course->title ?? 'санскрита' }}»</strong> — самое подходящее время сделать первый шаг. Он маленький: откройте первый урок в личном кабинете. Не обязательно проходить его целиком — десяти минут достаточно, чтобы началось.</p>
 
         <div style="text-align: center; margin: 32px 0;">
-            <a href="{{ url('/login') }}" style="background-color: #d35400; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">Открыть первый урок</a>
+            <a href="{{ \App\Support\CanonicalUrl::to('/login') }}" style="background-color: #d35400; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">Открыть первый урок</a>
         </div>
 
         @if(!empty($course?->chat_url))
