@@ -61,6 +61,16 @@ final class ClubShelfQuizGateTest extends MembershipTestCase
         $this->assertSame(0, $other->attempts()->count());
         $this->assertSame(0, $final->attempts()->count());
         $this->assertSame(0, $own->attempts()->count());
+
+        $this->actingAs($user->fresh())
+            ->post(route('student.course.quiz.submit', [$this->shelfCourse->slug, 1]), [
+                'answers' => [$own->questions()->firstOrFail()->id => 0],
+            ])
+            ->assertOk()
+            ->assertSee('Свой этап');
+
+        $this->assertSame(1, $own->attempts()->count());
+        $this->assertTrue((bool) $own->attempts()->firstOrFail()->passed);
     }
 
     public function test_half_shelf_key_opens_that_block_quiz_only(): void
@@ -80,6 +90,16 @@ final class ClubShelfQuizGateTest extends MembershipTestCase
             ->get(route('student.course.quiz', [$this->shelfCourse->slug, 1]))
             ->assertNotFound()
             ->assertDontSee('Чужой этап');
+
+        $own = $this->shelfCourse->quizzes()->where('block_number', 2)->firstOrFail();
+        $this->actingAs($user->fresh())
+            ->post(route('student.course.quiz.submit', [$this->shelfCourse->slug, 2]), [
+                'answers' => [$own->questions()->firstOrFail()->id => 0],
+            ])
+            ->assertOk()
+            ->assertSee('Свой этап');
+
+        $this->assertSame(1, $own->attempts()->count());
     }
 
     public function test_full_shelf_key_still_opens_another_block_quiz(): void
@@ -160,6 +180,32 @@ final class ClubShelfQuizGateTest extends MembershipTestCase
             ->get(route('student.course.quiz', [$this->shelfCourse->slug, 2]))
             ->assertOk()
             ->assertSee('Итог без блоков');
+
+        $grammar = Course::factory()->create(['is_active' => true, 'title' => 'Грамматика полного финала']);
+        $trial = Course::factory()->create(['is_active' => true, 'title' => 'Пробный курс полного финала']);
+        config()->set('mini_courses.grammar_course_id', $grammar->id);
+        config()->set('mini_courses.trial_course_id', $trial->id);
+        $trialGroup = Group::create(['name' => 'Пробная группа полного финала']);
+        $trial->groups()->attach($trialGroup->id);
+        Schedule::create([
+            'title' => 'Пробное занятие полного финала',
+            'course_id' => $trial->id,
+            'group_id' => $trialGroup->id,
+            'start' => now()->addDay(),
+            'end' => now()->addDay()->addHours(2),
+        ]);
+
+        $quiz = $this->shelfCourse->quizzes()->where('block_number', 2)->firstOrFail();
+        $this->actingAs($user->fresh())
+            ->post(route('student.course.quiz.submit', [$this->shelfCourse->slug, 2]), [
+                'answers' => [$quiz->questions()->firstOrFail()->id => 0],
+            ])
+            ->assertOk()
+            ->assertSee('Итог без блоков');
+
+        $this->assertSame(1, $quiz->attempts()->count());
+        $this->assertTrue(PromoCode::query()->where('code', 'PREP50-'.$user->id)->exists());
+        $this->assertTrue($user->fresh()->groups()->whereKey($trialGroup->id)->exists());
     }
 
     public function test_course_group_member_still_opens_another_block_quiz(): void

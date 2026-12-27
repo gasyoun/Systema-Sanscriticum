@@ -164,7 +164,8 @@ immediately with no data migration and no stale `payments` row to clean up.
   open another block's quiz or the final quiz. The final is any quiz numbered above
   the course's last block. When the course has no blocks, quiz 2 is already final,
   so a partial shelf key does not open it and cannot award the final promo or the
-  trial-group place. A `full` shelf key still opens that final.
+  trial-group place. A `full` shelf key still opens that final, and a passing
+  submit still awards the promo and the trial-group place.
 - Membership grants **no homework review**: `HomeworkController` is untouched on
   purpose, and that omission is the enforcement of "no curator time".
 - Shelf composition (`club_included` + `club_access_key`) is set by
