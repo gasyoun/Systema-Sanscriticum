@@ -13,6 +13,7 @@ use App\Models\Schedule;
 use App\Models\SupportAnswerSuggestion;
 use App\Models\Tariff;
 use App\Models\User;
+use App\Services\Access\LessonGate;
 use App\Services\AccessDiagnosticsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -564,6 +565,7 @@ class SupportAnswerFactResolver
         /** @var Collection<int, Schedule> $touched */
         $touched = Schedule::query()
             ->withTrashed()
+            ->visibleInStudentCabinet()
             ->whereIn('group_id', $groupIds)
             ->whereNotNull('start')
             ->where('start', '>=', now())
@@ -806,6 +808,7 @@ class SupportAnswerFactResolver
         }
 
         return Schedule::query()
+            ->visibleInStudentCabinet()
             ->whereIn('group_id', $groupIds)
             ->whereNotNull('start')
             ->where('start', '>=', now())
@@ -822,6 +825,7 @@ class SupportAnswerFactResolver
         }
 
         return Schedule::query()
+            ->visibleInStudentCabinet()
             ->whereIn('group_id', $groupIds)
             ->whereNotNull('start')
             ->where('start', '>=', now())
@@ -832,13 +836,17 @@ class SupportAnswerFactResolver
 
     private function latestRecordedLesson(User $user): ?Lesson
     {
+        $gate = app(LessonGate::class);
+
         return Lesson::query()
             ->forUserGroups($user)
             ->where('is_published', true)
             ->withVideo()
+            ->with('course')
             ->orderByDesc('lesson_date')
             ->orderByDesc('sort_order')
-            ->first();
+            ->get()
+            ->first(fn (Lesson $lesson): bool => $gate->canWatch($user, $lesson));
     }
 
     private function formatWhen(Schedule $class): string
