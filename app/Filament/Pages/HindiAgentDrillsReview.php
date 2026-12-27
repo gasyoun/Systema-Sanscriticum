@@ -40,7 +40,6 @@ class HindiAgentDrillsReview extends Page
 
         return RoleGate::seesTeacherSurfaces($user)
             || (bool) $user->is_lecture_editor
-            || $user->teacher_id !== null
             || $user->isTeacher();
     }
 
