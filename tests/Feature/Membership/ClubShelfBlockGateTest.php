@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Membership;
 
 use App\Models\Lesson;
+use App\Models\PranaTransaction;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 
 /**
@@ -44,9 +46,24 @@ final class ClubShelfBlockGateTest extends MembershipTestCase
             ->get(route('student.recording.gate', [$this->shelfCourse->slug, $second->id, 'youtube']))
             ->assertNotFound();
 
+        Storage::fake('local');
+        Storage::fake('public');
+        $ownTranscript = 'transcripts/shelf-block-1.json';
+        $closedTranscript = 'transcripts/shelf-block-2.json';
+        Storage::disk('local')->put($ownTranscript, '{"text":"стенограмма своего блока"}');
+        Storage::disk('local')->put($closedTranscript, '{"text":"стенограмма чужого блока"}');
+        $this->shelfLesson->forceFill(['transcript_file' => $ownTranscript])->save();
+        $second->forceFill(['transcript_file' => $closedTranscript])->save();
+
+        $ownTranscriptResponse = $this->actingAs($user)
+            ->get(route('student.lesson.transcript', [$this->shelfCourse->slug, $this->shelfLesson->id]));
+        $ownTranscriptResponse->assertOk();
+        $this->assertStringContainsString('стенограмма своего блока', $ownTranscriptResponse->streamedContent());
+
         $this->actingAs($user)
             ->get(route('student.lesson.transcript', [$this->shelfCourse->slug, $second->id]))
-            ->assertNotFound();
+            ->assertNotFound()
+            ->assertDontSee('стенограмма чужого блока', false);
 
         Sanctum::actingAs($user);
         $lessons = collect($this->getJson('/api/v1/courses/'.$this->shelfCourse->slug.'/lessons')->assertOk()->json('lessons'))
@@ -54,6 +71,46 @@ final class ClubShelfBlockGateTest extends MembershipTestCase
 
         $this->assertFalse((bool) $lessons[$this->shelfLesson->id]['locked']);
         $this->assertTrue((bool) $lessons[$second->id]['locked']);
+    }
+
+    public function test_block_scope_cannot_complete_or_note_the_next_lesson(): void
+    {
+        $user = User::factory()->create();
+        $this->payClub($user);
+        $user = $user->fresh();
+        $this->shelfCourse->forceFill(['club_access_key' => 'block_1'])->save();
+        $second = $this->lessonInBlock(2, 'Урок второго блока полки', 'blockTwoNote');
+
+        $this->actingAs($user)
+            ->post(route('student.lesson.complete', [$this->shelfCourse->slug, $this->shelfLesson->id]))
+            ->assertRedirect();
+
+        $this->actingAs($user)
+            ->post(route('student.lesson.note', [$this->shelfCourse->slug, $this->shelfLesson->id]), [
+                'notes' => 'заметка своего блока',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($user)
+            ->post(route('student.lesson.complete', [$this->shelfCourse->slug, $second->id]))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->post(route('student.lesson.note', [$this->shelfCourse->slug, $second->id]), [
+                'notes' => 'заметка чужого блока',
+            ])
+            ->assertForbidden();
+
+        $this->assertTrue($user->fresh()->completedLessons()->where('lesson_id', $this->shelfLesson->id)->exists());
+        $this->assertFalse($user->fresh()->lessonProgress()->where('lesson_id', $second->id)->exists());
+        $this->assertSame(1, PranaTransaction::query()
+            ->where('user_id', $user->id)
+            ->where('reason', 'lesson_complete')
+            ->count());
+        $this->assertSame(
+            'заметка своего блока',
+            $user->fresh()->lessonProgress()->where('lesson_id', $this->shelfLesson->id)->first()?->pivot->notes,
+        );
     }
 
     public function test_full_shelf_key_still_opens_the_next_block(): void

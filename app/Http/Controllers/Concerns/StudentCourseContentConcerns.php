@@ -371,8 +371,10 @@ trait StudentCourseContentConcerns
             abort(403, $membersOnly->message());
         }
 
-        // Плеер пускает персональный грант и клубное покрытие даже без группы
-        // потока. Завершение и заметка должны пускать того же студента.
+        // Плеер пускает персональный грант и видимость полки даже без группы
+        // потока. Содержимое, завершение и заметка идут по ключу полки, а не
+        // по одной видимости: coversLesson при выключенном streams-only совпадает
+        // с coversCourse и открыл бы чужой блок.
         $hasLessonGrant = LessonAccessGrant::userCanWatch($user, $lesson);
         $club = app(ClubEntitlement::class);
         $clubCovers = $club->coversCourse($user, $course);
@@ -382,7 +384,7 @@ trait StudentCourseContentConcerns
             abort(403, 'Этот урок относится к другой группе курса.');
         }
 
-        if ($lesson->is_free || $hasLessonGrant || $clubLesson) {
+        if ($lesson->is_free || $hasLessonGrant || $club->unlocksLesson($user, $course, $lesson)) {
             return;
         }
 
