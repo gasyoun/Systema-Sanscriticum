@@ -106,7 +106,9 @@ class MaterialsController extends Controller
                     'title' => $lesson->title,
                     'subtitle' => $lesson->course?->title,
                     'excerpt' => null,
-                    'cover' => VideoEmbed::poster($lesson->youtube_url ?: $lesson->video_url ?: $lesson->rutube_url),
+                    'cover' => VideoEmbed::poster($lesson->youtube_url)
+                        ?? VideoEmbed::poster($lesson->video_url)
+                        ?? VideoEmbed::poster($lesson->rutube_url),
                     'meta' => self::formatDuration($lesson->duration_seconds),
                     'url' => self::externalWatchUrl($watchUrl),
                     'external' => true,
@@ -147,6 +149,7 @@ class MaterialsController extends Controller
     {
         return Course::query()
             ->where('is_visible', true)
+            ->where('is_active', true)
             ->whereHas('previewLesson')
             ->with('previewLesson:id,course_id,title,duration_seconds,lesson_date')
             ->orderByDesc('id')

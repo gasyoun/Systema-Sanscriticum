@@ -7,6 +7,7 @@ namespace Tests\Feature\Srs;
 use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
+use App\Models\SrsReviewLog;
 use App\Models\SrsReviewState;
 use App\Models\User;
 use App\Services\Srs\Fsrs;
@@ -15,6 +16,7 @@ use App\Services\Srs\ReviewService;
 use App\Services\Srs\State;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class ReviewServiceTest extends TestCase
@@ -75,6 +77,28 @@ class ReviewServiceTest extends TestCase
         ]);
         $this->assertSame(1, $state->reps);
         $this->assertGreaterThan($now->getTimestamp(), $state->due->getTimestamp());
+    }
+
+    public function test_cancelled_history_write_rolls_back_state_change(): void
+    {
+        $user = User::factory()->create();
+        $card = $this->makeDeck(1)->cards()->sole();
+        $event = 'eloquent.creating: '.SrsReviewLog::class;
+        Event::listen($event, static fn (): bool => false);
+
+        $error = null;
+        try {
+            $this->service()->grade($user, $card, Rating::Good);
+        } catch (\RuntimeException $caught) {
+            $error = $caught;
+        } finally {
+            Event::forget($event);
+        }
+
+        $this->assertInstanceOf(\RuntimeException::class, $error);
+        $this->assertSame('SRS review history write was cancelled.', $error->getMessage());
+        $this->assertDatabaseCount('srs_review_states', 0);
+        $this->assertDatabaseCount('srs_review_logs', 0);
     }
 
     public function test_new_per_day_limit_caps_queue(): void

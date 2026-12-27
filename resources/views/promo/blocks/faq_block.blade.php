@@ -33,7 +33,7 @@
                      :class="activeFaq === {{ $index }} ? 'shadow-2xl shadow-orange-900/5 border-orange-100' : 'shadow-sm hover:shadow-md'">
 
                     {{-- Кнопка-заголовок --}}
-                    <button type="button"
+                    <button type="button" disabled x-bind:disabled="false"
                             @click="activeFaq === {{ $index }} ? activeFaq = null : activeFaq = {{ $index }}"
                             class="w-full flex items-center justify-between p-6 md:p-8 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-700 group transition-colors"
                             :class="activeFaq === {{ $index }} ? 'bg-orange-50/30' : ''"
@@ -69,7 +69,6 @@
                     {{-- Ответ --}}
                     <div x-show="activeFaq === {{ $index }}"
                          x-collapse
-                         x-cloak
                          id="{{ $faqIdPrefix }}{{ $index }}">
                         <div class="px-6 md:px-8 pb-8 pt-2">
                             <div class="text-gray-600 text-base md:text-lg leading-relaxed

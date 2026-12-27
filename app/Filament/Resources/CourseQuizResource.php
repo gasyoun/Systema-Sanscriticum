@@ -87,7 +87,19 @@ class CourseQuizResource extends Resource
         return $form->schema([
             Forms\Components\Select::make('course_id')
                 ->label('Курс')
-                ->relationship('course', 'title')
+                ->relationship(
+                    name: 'course',
+                    titleAttribute: 'title',
+                    modifyQueryUsing: function (Builder $query): void {
+                        $user = auth()->user();
+                        if ($user && $user->isTeacher()) {
+                            $query->forTeacher($user->teacher_id);
+                        }
+                    },
+                )
+                // Список курсов сужен, но POST может передать чужой course_id
+                // и перенести квиз на курс, который преподаватель не ведёт.
+                ->rule(fn () => Course::teacherCourseValidationRule())
                 ->searchable()
                 ->preload()
                 ->required()
@@ -143,6 +155,7 @@ class CourseQuizResource extends Resource
                         ->label('Варианты (по одному на строку)')
                         ->required()
                         ->rows(4)
+                        ->live(onBlur: true)
                         ->formatStateUsing(fn ($state): string => is_array($state) ? implode("\n", $state) : (string) $state)
                         ->dehydrateStateUsing(fn ($state): array => CourseQuizResource::parseLines((string) $state))
                         ->columnSpanFull(),
@@ -150,6 +163,8 @@ class CourseQuizResource extends Resource
                     Forms\Components\Select::make('correct_option')
                         ->label('Правильный вариант')
                         ->required()
+                        ->in(fn (Forms\Get $get): array => array_keys(CourseQuizResource::parseLines((string) ($get('options') ?? ''))))
+                        ->validationMessages(['in' => 'Выберите правильный ответ из текущего списка вариантов.'])
                         ->options(function (Forms\Get $get): array {
                             $lines = CourseQuizResource::parseLines((string) ($get('options') ?? ''));
 

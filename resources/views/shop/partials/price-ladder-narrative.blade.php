@@ -14,7 +14,7 @@
         // shop/show.blade.php, адаптированный под многоформатную страницу
         // (страница не про один курс, поэтому Course-нода здесь неуместна).
         $ladderOffers = array_values(array_filter([
-            $ladder['minRecordedPrice'] ? [
+            $ladder['minRecordedPrice'] !== null ? [
                 '@type' => 'AggregateOffer',
                 'name' => 'Курс санскрита в записи',
                 'lowPrice' => number_format((float) $ladder['minRecordedPrice'], 2, '.', ''),
@@ -22,7 +22,7 @@
                 'availability' => 'https://schema.org/InStock',
                 'url' => $ladder['catalogUrl'].'/format/recorded',
             ] : null,
-            $ladder['minLiveBlockPrice'] ? [
+            $ladder['minLiveBlockPrice'] !== null ? [
                 '@type' => 'AggregateOffer',
                 'name' => 'Живой курс санскрита — оплата по блокам',
                 'lowPrice' => number_format((float) $ladder['minLiveBlockPrice'], 2, '.', ''),
@@ -30,7 +30,7 @@
                 'availability' => 'https://schema.org/InStock',
                 'url' => $ladder['catalogUrl'].'/format/live',
             ] : null,
-            $ladder['minLiveFullPrice'] ? [
+            $ladder['minLiveFullPrice'] !== null ? [
                 '@type' => 'AggregateOffer',
                 'name' => 'Живой курс санскрита целиком',
                 'lowPrice' => number_format((float) $ladder['minLiveFullPrice'], 2, '.', ''),
@@ -86,7 +86,7 @@
             <div class="md:w-64 shrink-0 mb-4 md:mb-0">
                 <span class="text-[10px] font-black uppercase tracking-widest text-indigo-400">В записи</span>
                 <h3 class="text-xl font-bold text-white mt-1">Курс в своем темпе</h3>
-                @if ($ladder['minRecordedPrice'])
+                @if ($ladder['minRecordedPrice'] !== null)
                     <div class="text-sm font-bold text-white mt-2">от {{ number_format($ladder['minRecordedPrice'], 0, '.', ' ') }} ₽ за курс</div>
                 @endif
             </div>
@@ -109,7 +109,7 @@
             <div class="md:w-64 shrink-0 mb-4 md:mb-0 relative">
                 <span class="text-[10px] font-black uppercase tracking-widest text-brand">Живой курс</span>
                 <h3 class="text-xl font-bold text-white mt-1">С преподавателем</h3>
-                @if ($ladder['minLiveBlockPrice'])
+                @if ($ladder['minLiveBlockPrice'] !== null)
                     <div class="text-sm font-bold text-white mt-2">от {{ number_format($ladder['minLiveBlockPrice'], 0, '.', ' ') }} ₽ за блок</div>
                 @endif
             </div>
@@ -120,7 +120,7 @@
                     курс сразу не нужно: курс разбит на блоки, вы оплачиваете ближайший
                     и решаете о продолжении после него.
                 </p>
-                @if ($ladder['minLiveFullPrice'])
+                @if ($ladder['minLiveFullPrice'] !== null)
                     <p class="text-sm text-slate-400 leading-relaxed mb-4">
                         Если удобнее одна оплата вместо нескольких, живой курс можно взять
                         целиком — от {{ number_format($ladder['minLiveFullPrice'], 0, '.', ' ') }} ₽:

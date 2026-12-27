@@ -66,6 +66,14 @@ class ExportLearnerErrorCorpus extends Command
         }
 
         $rows = (new LearnerErrorCorpusExtractor)->extract($records);
+        $min = (int) $this->option('min-rows');
+        if (count($rows) < $min) {
+            $this->info(sprintf('rows=%d sources=%d min=%d (output not written)', count($rows), count($records), $min));
+            $this->error("Fail-closed: fewer than {$min} occurrences.");
+
+            return self::FAILURE;
+        }
+
         $csv = (new LearnerErrorCorpusExtractor)->toCsv($rows);
         $output = (string) ($this->option('output') ?: 'storage/app/learner_errors_2026-10.csv');
         $dir = dirname($output);
@@ -78,13 +86,7 @@ class ExportLearnerErrorCorpus extends Command
             return self::FAILURE;
         }
 
-        $min = (int) $this->option('min-rows');
         $this->info(sprintf('rows=%d sources=%d output=%s min=%d', count($rows), count($records), $output, $min));
-        if (count($rows) < $min) {
-            $this->error("Fail-closed: fewer than {$min} occurrences.");
-
-            return self::FAILURE;
-        }
 
         return self::SUCCESS;
     }

@@ -68,46 +68,92 @@ class SrsDeckResource extends Resource
 
     public static function canEdit($record): bool
     {
-        return self::canAuthor() && self::teacherMayMutate($record);
+        return self::canAuthor() && self::authorMayAccessDeck($record);
     }
 
     public static function canDelete($record): bool
     {
-        return self::canAuthor() && self::teacherMayMutate($record);
-    }
-
-    /**
-     * A teacher may edit a catalog deck, their own deck, or a lesson deck of a
-     * course they teach. Another user's deck and another course's lesson deck
-     * stay closed.
-     */
-    public static function teacherMayMutate(mixed $record): bool
-    {
-        $user = auth()->user();
-        if (! $user?->isTeacher()) {
-            return true;
-        }
-
-        if (! $record instanceof SrsDeck) {
-            return true;
-        }
-
-        if ($record->user_id !== null && (int) $record->user_id !== (int) $user->id) {
-            return false;
-        }
-
-        if ($record->lesson_id === null) {
-            return true;
-        }
-
-        $course = $record->lesson?->course ?? Lesson::query()->find($record->lesson_id)?->course;
-
-        return $course instanceof Course && $course->isTaughtBy($user->teacher_id);
+        return self::canEdit($record);
     }
 
     public static function canDeleteAny(): bool
     {
         return self::canAuthor();
+    }
+
+    /**
+     * Преподаватель правит каталог system/public и флешкарты своих уроков.
+     * Личная колода студента (visibility=private и свой user_id) в этот список
+     * не входит: кабинет отдаёт её только владельцу.
+     */
+    public static function constrainAuthoringQuery(Builder $query): Builder
+    {
+        $user = auth()->user();
+        if ($user === null || $user->isAdminLike() || (bool) $user->is_admin) {
+            return $query;
+        }
+
+        if (! $user->isTeacher()) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $teacherId = $user->teacher_id;
+
+        return $query->where(function (Builder $scope) use ($user, $teacherId): void {
+            $scope->whereIn('visibility', ['system', 'public'])
+                ->orWhere('user_id', $user->id)
+                ->orWhere(function (Builder $unowned) use ($teacherId): void {
+                    $unowned->where('visibility', 'private')
+                        ->whereNull('user_id')
+                        ->where(function (Builder $lessonScope) use ($teacherId): void {
+                            $lessonScope->whereNull('lesson_id')
+                                ->orWhereHas(
+                                    'lesson.course',
+                                    fn (Builder $course) => $course->forTeacher($teacherId),
+                                );
+                        });
+                });
+        });
+    }
+
+    public static function authorMayAccessDeck(mixed $record): bool
+    {
+        if (! $record instanceof SrsDeck) {
+            return $record === null;
+        }
+
+        $user = auth()->user();
+        if ($user === null) {
+            return false;
+        }
+        if ($user->isAdminLike() || (bool) $user->is_admin) {
+            return true;
+        }
+        if (! $user->isTeacher()) {
+            return false;
+        }
+
+        if (in_array($record->visibility, ['system', 'public'], true)) {
+            return true;
+        }
+        if ((int) $record->user_id === (int) $user->id) {
+            return true;
+        }
+        if ($record->visibility !== 'private' || $record->user_id !== null) {
+            return false;
+        }
+        if ($record->lesson_id === null) {
+            return true;
+        }
+
+        $record->loadMissing('lesson.course');
+
+        return $record->lesson?->course?->isTaughtBy($user->teacher_id) === true;
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return self::constrainAuthoringQuery(parent::getEloquentQuery());
     }
 
     public static function form(Form $form): Form
@@ -119,7 +165,7 @@ class SrsDeckResource extends Resource
                     ->required()
                     ->maxLength(255)
                     ->live(onBlur: true)
-                    ->afterStateUpdated(function (Forms\Set $set, ?string $state, ?string $old, Forms\Get $get, string $operation): void {
+                    ->afterStateUpdated(function (Forms\Set $set, ?string $state, ?string $old, Get $get, string $operation): void {
                         // Renaming an existing deck must not change its shared URL.
                         if ($operation !== 'create') {
                             return;
@@ -189,10 +235,35 @@ class SrsDeckResource extends Resource
 
                 Forms\Components\Select::make('user_id')
                     ->label('Владелец')
-                    ->relationship('owner', 'name')
+                    ->relationship(
+                        name: 'owner',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: function (Builder $query): void {
+                            $user = auth()->user();
+                            // Преподаватель не выбирает чужого владельца: иначе
+                            // в списке оказываются имена студентов.
+                            if ($user?->isTeacher() && ! $user->isAdminLike()) {
+                                $query->whereKey($user->id);
+                            }
+                        },
+                    )
                     ->searchable()
                     ->preload()
                     ->nullable()
+                    // Relationship-Select проверяет только exists. Учитель иначе
+                    // сохраняет приватную колоду на чужого студента.
+                    ->rule(fn () => function (string $attribute, $value, \Closure $fail): void {
+                        if ($value === null || $value === '') {
+                            return;
+                        }
+
+                        $user = auth()->user();
+                        if ($user?->isTeacher()
+                            && ! $user->isAdminLike()
+                            && (int) $value !== (int) $user->id) {
+                            $fail('Владельцем колоды можно указать только себя.');
+                        }
+                    })
                     ->helperText('NULL = системная колода без личного владельца.'),
 
                 Forms\Components\Textarea::make('description')

@@ -53,7 +53,7 @@
       font-size: .95rem;
       line-height: 1.45;
     }
-    button {
+    button, .retry-link {
       appearance: none;
       border: 0;
       border-radius: .75rem;
@@ -65,7 +65,8 @@
       cursor: pointer;
       width: 100%;
     }
-    button:active { transform: scale(.98); }
+    .retry-link:not([hidden]) { display: block; text-decoration: none; }
+    button:active, .retry-link:active { transform: scale(.98); }
     .hint {
       margin-top: .85rem;
       font-size: .75rem;
@@ -78,8 +79,15 @@
     <div class="mark" aria-hidden="true">!</div>
     <h1>Нет подключения</h1>
     <p role="status" aria-live="polite">Кабинет ОРС LMS сейчас недоступен без сети. Проверьте интернет и попробуйте снова.</p>
-    <button type="button" onclick="location.reload()">Обновить</button>
+    <a class="retry-link" id="retry-link" href="">Обновить</a>
+    <button id="retry-button" type="button" hidden>Обновить</button>
     <p class="hint">Сохранённые на устройстве материалы не кэшируются этим экраном — только оболочка.</p>
   </main>
+  <script>
+    const retryButton = document.getElementById('retry-button');
+    retryButton.addEventListener('click', () => location.reload());
+    document.getElementById('retry-link').hidden = true;
+    retryButton.hidden = false;
+  </script>
 </body>
 </html>

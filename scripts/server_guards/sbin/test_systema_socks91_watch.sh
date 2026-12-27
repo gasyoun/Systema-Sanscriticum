@@ -96,6 +96,27 @@ rc=$(SOCKS91_STALE_MIN=1 FAKE_ALERT_RC=1 run_watch $((NOW + 10800)))
 [ "$rc" = 1 ] && pass "отказ канала → exit 1" || fail "отказ канала: ожидался exit 1, получен $rc"
 grep -q "ДОСТАВКА НЕ УДАЛАСЬ" "$BRIEF/socks91_watch_latest.md" && pass "отказ канала отражён в брифе" || fail "отказ канала не отражён в брифе"
 
+# 7. Окружение юнита без HOME (systemd-oneshot) — пейдж всё равно доставлен (ZR55).
+cat > "$TMP/fake_alert_home_check" <<'EOF'
+#!/bin/bash
+if [ -z "${HOME:-}" ]; then
+  printf 'HOME-UNSET\n' >> "${FAKE_ALERT_LOG:?}"
+  exit 1
+fi
+printf 'HOME=%s\n' "$HOME" >> "${FAKE_ALERT_LOG:?}"
+exit 0
+EOF
+chmod +x "$TMP/fake_alert_home_check"
+rm -f "$STATE/socks91_watch.last_page" "$BRIEF/socks91_watch_latest.md"
+mark_age $((NOW + 14400 - 3600))
+rc=$(SOCKS91_MARKER="$MARK" SOCKS91_STATE_DIR="$STATE" BRIEF_DIR="$BRIEF" \
+  SOCKS91_ALERT_BIN="$TMP/fake_alert_home_check" SOCKS91_NOW=$((NOW + 14400)) \
+  SOCKS91_STALE_MIN=1 LANE_LIB="$TMP/нет-такого-lane-lib.sh" \
+  FAKE_ALERT_LOG="$ALERT_LOG" \
+  env -u HOME bash "$HERE/systema-socks91-watch.sh" >/dev/null 2>&1; echo $?)
+[ "$rc" = 2 ] && pass "HOME-less юнит: exit 2 (страница ушла)" || fail "HOME-less: ожидался exit 2, получен $rc"
+grep -q '^HOME=' "$ALERT_LOG" && pass "пейдж получил HOME из fallback" || fail "пейдж остался без HOME"
+
 printf '\n'
 if [ "$FAILED" = 0 ]; then echo "SELFTEST PASS"; exit 0; fi
 echo "SELFTEST FAIL ($FAILED)"; exit 1

@@ -58,6 +58,8 @@ final class MiniCourseProgress
             ->whereIn('id', $userIds)
             ->get()
             ->map(function (User $u) use ($enrolled): object {
+                $enrolledAt = $enrolled->get($u->id);
+
                 return (object) [
                     'user' => $u,
                     'user_id' => $u->id,
@@ -65,7 +67,7 @@ final class MiniCourseProgress
                     'email' => $u->email,
                     'signup_source' => $u->signup_source,
                     'registered_at' => $u->created_at,
-                    'enrolled_at' => Carbon::parse($enrolled->get($u->id)),
+                    'enrolled_at' => $enrolledAt !== null ? Carbon::parse($enrolledAt) : null,
                 ];
             })
             ->keyBy('user_id');
@@ -188,7 +190,7 @@ final class MiniCourseProgress
             'title' => $l->title,
             'block' => (int) $l->block_number,
             'completed' => $done->has($l->id),
-            'date' => $done->has($l->id)
+            'date' => $done->get($l->id) !== null
                 ? Carbon::parse($done->get($l->id))->timezone(config('app.timezone'))->format('d.m.y')
                 : null,
         ])->all();

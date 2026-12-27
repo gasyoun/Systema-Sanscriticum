@@ -54,6 +54,42 @@ final class ArticleSearchNavigationTest extends TestCase
             ->assertSee('По вашему запросу ничего не найдено');
     }
 
+    public function test_guest_search_with_url_punctuation_keeps_the_category_and_second_page(): void
+    {
+        $this->assertGuest();
+        $category = ArticleCategory::create(['name' => 'Йога', 'slug' => 'yoga']);
+        $other = ArticleCategory::create(['name' => 'Философия', 'slug' => 'philosophy']);
+
+        foreach (['санскрит?', 'санскрит #1'] as $index => $search) {
+            for ($i = 1; $i <= 10; $i++) {
+                $this->publish('punctuation-'.$index.'-note-'.$i, 'Разбор: '.$search.', заметка '.$i, $category, $i);
+            }
+            $this->publish('other-punctuation-'.$index, 'Чужая рубрика: '.$search, $other, 1);
+        }
+        $this->publish('without-punctuation', 'санскрит без пунктуации', $category, 3);
+
+        foreach (['санскрит?', 'санскрит #1'] as $search) {
+            $res = $this->get('/s?category=yoga&q='.rawurlencode($search).'&page=2')
+                ->assertOk()
+                ->assertSeeText('Разбор: '.$search.', заметка 10')
+                ->assertDontSeeText('Разбор: '.$search.', заметка 9')
+                ->assertDontSeeText('Чужая рубрика:')
+                ->assertDontSeeText('санскрит без пунктуации')
+                ->assertSee('value="'.$search.'"', false)
+                ->assertSee('name="robots" content="noindex, follow"', false)
+                ->assertSee('<link rel="canonical" href="'.url('/s/rubrika/yoga').'">', false);
+
+            $articles = $res->viewData('articles');
+            $this->assertSame(10, $articles->total());
+            $this->assertSame(2, $articles->currentPage());
+            $params = [];
+            parse_str((string) parse_url($articles->url(1), PHP_URL_QUERY), $params);
+            $this->assertSame('yoga', $params['category'] ?? null);
+            $this->assertSame($search, $params['q'] ?? null);
+            $this->assertSame('1', $params['page'] ?? null);
+        }
+    }
+
     public function test_ordinary_search_still_redirects_to_the_existing_pretty_url(): void
     {
         $this->assertGuest();

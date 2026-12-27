@@ -11,6 +11,11 @@ use App\Models\PaymentPromise;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -102,6 +107,52 @@ class CourseCardNextLessonTest extends TestCase
             ->assertOk()
             ->assertSee('Урок 2')
             ->assertSee(route('student.lesson', [$course->slug, $lessons[1]->id]), false);
+    }
+
+    public function test_both_dashboard_links_skip_unpublished_lessons_and_open_the_next_visible_one(): void
+    {
+        Http::preventStrayRequests();
+        Mail::fake();
+        Notification::fake();
+        Queue::fake();
+        config(['features.cabinet_hybrid' => false]);
+
+        [$student, $course, $lessons] = $this->enrolledStudentWithLessons(5);
+        $lessons->each(fn (Lesson $lesson) => $lesson->update(['is_free' => true]));
+        $this->complete($student, $lessons[0]);
+        $lessons[1]->update(['is_published' => false, 'title' => 'Черновик урока']);
+        $otherGroup = Group::create(['name' => 'Другой поток']);
+        $course->groups()->attach($otherGroup);
+        $lessons[2]->update(['group_id' => $otherGroup->id]);
+
+        $dashboard = $this->actingAs($student)->get(route('student.dashboard'))->assertOk();
+        $draftUrl = route('student.lesson', [$course->slug, $lessons[1]->id]);
+        $nextUrl = route('student.lesson', [$course->slug, $lessons[3]->id]);
+        $this->get($draftUrl)->assertNotFound();
+
+        $crawler = new Crawler($dashboard->getContent());
+        foreach (['continue-card', 'course-row'] as $surface) {
+            $link = $crawler->filter('a[data-track-event="cabinet.continue.click"][data-track-surface="'.$surface.'"][data-track-kind="lesson"]');
+            $this->assertCount(1, $link, $surface);
+            $this->get($link->attr('href'))->assertOk();
+            $this->assertSame($nextUrl, $link->attr('href'), $surface);
+        }
+        $this->assertStringNotContainsString('Черновик урока', $dashboard->getContent());
+
+        $this->post(route('student.lesson.complete', [$course->slug, $lessons[3]->id]))->assertRedirect();
+        $dashboard = $this->actingAs($student->fresh())->get(route('student.dashboard'))->assertOk();
+        $link = (new Crawler($dashboard->getContent()))->filter('a[data-track-surface="continue-card"][data-track-kind="lesson"]');
+        $this->assertCount(1, $link);
+        $this->assertSame(route('student.lesson', [$course->slug, $lessons[4]->id]), $link->attr('href'));
+
+        $this->post(route('student.lesson.complete', [$course->slug, $lessons[4]->id]))->assertRedirect();
+        $dashboard = $this->actingAs($student->fresh())->get(route('student.dashboard'))->assertOk()
+            ->assertSee('Все доступные уроки пройдены');
+        $crawler = new Crawler($dashboard->getContent());
+        $courseLink = $crawler->filter('a[data-track-surface="course-row"][data-track-kind="course"]');
+        $this->assertCount(1, $courseLink);
+        $this->assertSame(route('student.course', $course->slug), $courseLink->attr('href'));
+        $this->assertCount(0, $crawler->filter('a[data-track-event="cabinet.continue.click"][data-track-kind="lesson"]'));
     }
 
     /** @test */

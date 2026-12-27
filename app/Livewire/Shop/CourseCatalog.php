@@ -200,14 +200,9 @@ class CourseCatalog extends Component
             || $this->level !== '';
     }
 
-    /**
-     * Адрес в браузере всегда пересобирается канонически из текущего состояния
-     * (App\Support\ShopCatalogUrl::FACET_ORDER), а не накапливается по клику —
-     * так на одно состояние фильтров всегда один URL, независимо от порядка
-     * кликов. replaceState (не pushState) — один тап «назад» уводит с
-     * каталога целиком, а не откручивает фильтры по одному.
-     */
-    private function syncBrowserUrl(): void
+    /** @return array<string, string> */
+    #[Computed]
+    public function formatPaths(): array
     {
         $categorySlugs = $this->categoryIds === []
             ? []
@@ -217,15 +212,40 @@ class CourseCatalog extends Component
             ? null
             : optional(Teacher::find($this->teacherId))->name;
 
-        $path = ShopCatalogUrl::build(
-            categorySlugs: $categorySlugs,
-            format: $this->format,
-            level: $this->level,
-            teacherName: $teacherName,
-            search: $this->search,
-        );
+        $paths = [];
+        foreach (array_unique(['', ...Course::FORMATS, $this->format]) as $format) {
+            $paths[$format] = ShopCatalogUrl::build(
+                categorySlugs: $categorySlugs,
+                format: $format,
+                level: $this->level,
+                teacherName: $teacherName,
+                search: $this->search,
+            );
+        }
 
-        $this->js('history.replaceState(history.state, "", '.json_encode($path).')');
+        return $paths;
+    }
+
+    /** @return array<string, string> */
+    #[Computed]
+    public function formatLinks(): array
+    {
+        return array_map(
+            fn (string $path): string => url(implode('/', array_map('rawurlencode', explode('/', $path)))),
+            $this->formatPaths,
+        );
+    }
+
+    /**
+     * Адрес в браузере всегда пересобирается канонически из текущего состояния
+     * (App\Support\ShopCatalogUrl::FACET_ORDER), а не накапливается по клику —
+     * так на одно состояние фильтров всегда один URL, независимо от порядка
+     * кликов. replaceState (не pushState) — один тап «назад» уводит с
+     * каталога целиком, а не откручивает фильтры по одному.
+     */
+    private function syncBrowserUrl(): void
+    {
+        $this->js('history.replaceState(history.state, "", '.json_encode($this->formatPaths[$this->format]).')');
     }
 
     public function render(): View

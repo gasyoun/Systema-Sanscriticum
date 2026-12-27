@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Pages\CourseDesignAssets;
 
 use App\Services\Design\CourseDesignAssetService;
+use App\Support\RoleGate;
+use App\Support\Roles;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -14,6 +16,11 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
  */
 class CourseDesignStatsWidget extends StatsOverviewWidget
 {
+    public static function canView(): bool
+    {
+        return RoleGate::any(Roles::ADMIN, Roles::MANAGER);
+    }
+
     protected static ?string $pollingInterval = null;
 
     /**

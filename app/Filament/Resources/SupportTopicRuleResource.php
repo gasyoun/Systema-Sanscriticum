@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Clusters\TelegramSupport;
 use App\Filament\Resources\SupportTopicRuleResource\Pages;
 use App\Models\SupportTopicRule;
+use App\Support\RoleGate;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -27,7 +28,7 @@ class SupportTopicRuleResource extends Resource
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->isTeacher() !== true;
+        return RoleGate::supportStaff();
     }
 
     public static function form(Form $form): Form

@@ -1,0 +1,16 @@
+# Ставится в /etc/logrotate.d/ на .92. Папка своя: штатное правило mariadb берёт
+# /var/log/mysql/*.log и хранит полгода, а в этом журнале есть личные данные.
+/var/log/mariadb-slow/slow.log {
+    daily
+    maxsize 100M
+    rotate 14
+    maxage 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    create 0640 mysql mysql
+    postrotate
+        /usr/bin/mariadb-admin --local flush-slow-log
+    endscript
+}

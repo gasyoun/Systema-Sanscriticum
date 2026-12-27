@@ -6,10 +6,12 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\CourseBlock;
+use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\Teacher;
 use App\Services\MonthlyScheduleDigest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class MonthlyScheduleDigestTest extends TestCase
@@ -68,5 +70,50 @@ class MonthlyScheduleDigestTest extends TestCase
             ->create(['number' => 1]);
 
         $this->assertSame([], $this->digest()->courses());
+    }
+
+    public function test_monthly_digest_includes_group_only_slots_without_double_counting_direct_matches(): void
+    {
+        $this->travelTo(Carbon::parse('2031-02-01 09:00:00', 'Europe/Moscow'));
+        $make = function (string $title, bool $visible = true): Course {
+            $course = Course::factory()->create(['title' => $title, 'is_active' => true, 'is_visible' => $visible]);
+            CourseBlock::factory()->for($course)->withDates(now()->startOfMonth(), now()->endOfMonth())->create(['number' => 1]);
+
+            return $course;
+        };
+        $a = $make('Fixture A');
+        $b = $make('Fixture B');
+        $direct = $make('Fixture C');
+        $hidden = $make('Fixture Hidden', false);
+        $group = Group::create(['name' => 'Fixture shared group']);
+        $group->courses()->attach([$a->id, $b->id]);
+        $hiddenGroup = Group::create(['name' => 'Fixture hidden group']);
+        $hiddenGroup->courses()->attach($hidden->id);
+
+        foreach ([
+            [null, $group->id, '2031-02-04 14:30:00'],
+            [$a->id, $group->id, '2031-02-04 14:30:00'],
+            [$a->id, null, '2031-02-06 15:00:00'],
+            [$direct->id, null, '2031-02-07 18:45:00'],
+            [null, $hiddenGroup->id, '2031-02-08 17:00:00'],
+            [null, $group->id, '2031-03-01 09:00:00'],
+        ] as [$courseId, $groupId, $start]) {
+            Schedule::create(['title' => 'Синтетическое занятие', 'course_id' => $courseId, 'group_id' => $groupId, 'start' => $start]);
+        }
+
+        $courses = collect($this->digest()->courses())->keyBy('title');
+        $this->assertSame(['Fixture A', 'Fixture B', 'Fixture C'], $courses->keys()->all());
+        $aSlots = (string) $courses['Fixture A']['schedule'];
+        $bSlots = (string) $courses['Fixture B']['schedule'];
+        $cSlots = (string) $courses['Fixture C']['schedule'];
+        $this->assertSame(1, substr_count($aSlots, '14:30'));
+        $this->assertStringContainsString('15:00', $aSlots);
+        $this->assertSame(1, substr_count($bSlots, '14:30'));
+        $this->assertStringNotContainsString('15:00', $bSlots);
+        $this->assertStringContainsString('18:45', $cSlots);
+        $this->assertStringNotContainsString('14:30', $cSlots);
+        $allSlots = $aSlots.' '.$bSlots.' '.$cSlots;
+        $this->assertStringNotContainsString('17:00', $allSlots);
+        $this->assertStringNotContainsString('09:00', $allSlots);
     }
 }

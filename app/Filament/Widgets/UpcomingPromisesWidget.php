@@ -27,6 +27,21 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class UpcomingPromisesWidget extends BaseWidget
 {
+    // Тот же круг, что у страницы «Должники»: обещания оплаты — не для
+    // преподавателя, бухгалтера и студента. Без canView виджет монтируется
+    // прямым Livewire-запросом, даже когда дашборд преподавателя редиректит.
+    public static function canView(): bool
+    {
+        return RoleGate::any(Roles::ADMIN, Roles::MANAGER);
+    }
+
+    public function mount(): void
+    {
+        // Filament проверяет canView на hydrate, не на первом mount.
+        // Прямой Livewire-запрос иначе рисует таблицу до этой проверки.
+        abort_unless(static::canView(), 403);
+    }
+
     protected static ?int $sort = 2;
 
     protected int|string|array $columnSpan = 'full';
@@ -102,6 +117,8 @@ class UpcomingPromisesWidget extends BaseWidget
             ->modalDescription('Отправит студентам напоминание в Telegram и запишет событие в журнал.')
             ->visible(fn (): bool => RoleGate::any(Roles::ADMIN, Roles::MANAGER))
             ->action(function (Collection $records): void {
+                abort_unless(RoleGate::any(Roles::ADMIN, Roles::MANAGER), 403);
+
                 $sent = 0;
                 $skipped = 0;
                 foreach ($records as $promise) {
@@ -140,6 +157,8 @@ class UpcomingPromisesWidget extends BaseWidget
             ->modalDescription('Обещание будет закрыто как отменённое, долг списан. Действие фиксируется в журнале.')
             ->visible(fn (): bool => RoleGate::any(Roles::ADMIN, Roles::MANAGER))
             ->action(function (Collection $records): void {
+                abort_unless(RoleGate::any(Roles::ADMIN, Roles::MANAGER), 403);
+
                 $waived = 0;
                 foreach ($records as $promise) {
                     /** @var PaymentPromise $promise */

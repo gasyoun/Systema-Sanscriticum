@@ -11,6 +11,9 @@ use App\Models\User;
 use App\Services\Materials\TranscriptArchiver;
 use App\Support\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PhpZip\ZipFile;
@@ -63,6 +66,64 @@ class TranscriptArchiveTest extends TestCase
         );
 
         @unlink($path);
+    }
+
+    public function test_archive_extracts_both_transcripts_with_long_valid_lesson_titles(): void
+    {
+        Bus::fake();
+        Http::preventStrayRequests();
+        Mail::fake();
+        $course = $this->course('Синтетический курс', 'fixture-long-export');
+        $stem = 'Причастия прошедшего и настоящего времени, согласование существительных и прилагательных, распределение падежных окончаний, сравнительный разбор сложных предложений и самостоятельное чтение с последующим обсуждением перевода и грамматических конструкций';
+        $firstTitle = $stem.' А';
+        $secondTitle = $stem.' Б';
+        $this->assertSame(255, mb_strlen($firstTitle));
+        $this->assertSame(255, mb_strlen($secondTitle));
+        $this->assertGreaterThan(255, strlen(Str::slug($firstTitle)));
+
+        $first = $this->lesson($course, $firstTitle, 'transcripts/long-fixture-1.json', 'local', 7);
+        $second = $this->lesson($course, $secondTitle, 'transcripts/long-fixture-2.json', 'local', 8);
+        $firstBytes = '{"text":"Первое учебное предложение."}';
+        $secondBytes = '{"text":"Второе учебное предложение."}';
+        $disk = Storage::disk('local');
+        $disk->put($first->transcript_file, $firstBytes);
+        $disk->put($second->transcript_file, $secondBytes);
+
+        $archive = app(TranscriptArchiver::class)->build($course);
+        $zip = (new ZipFile)->openFile($archive);
+        $disk->makeDirectory('extracted-long-transcripts');
+        $destination = $disk->path('extracted-long-transcripts');
+        try {
+            $entries = array_keys($zip->getEntries());
+            $this->assertCount(3, $entries);
+            $manifest = $zip->getEntryContents('Содержание.txt');
+
+            // A ZIP may hold names longer than the filesystem can create.
+            // Make sure this is a genuinely extractable archive, not just
+            // that its entries can be listed or read directly from the ZIP.
+            $zip->extractTo($destination);
+
+            foreach ([
+                [$first, 7, $firstBytes],
+                [$second, 8, $secondBytes],
+            ] as [$lesson, $order, $bytes]) {
+                $filename = $lesson->transcriptDownloadName();
+                $entry = 'fixture-long-export/'.$filename;
+                $this->assertContains($entry, $entries);
+                $this->assertLessThanOrEqual(255, strlen($filename));
+                $this->assertStringStartsWith(sprintf('%03d-', $order), $filename);
+                $this->assertStringEndsWith('-'.$lesson->id.'.json', $filename);
+                $this->assertSame($bytes, $zip->getEntryContents($entry));
+                $this->assertSame($bytes, file_get_contents($destination.'/'.$entry));
+                $this->assertStringContainsString($filename, $manifest);
+                $this->assertStringContainsString($lesson->title, $manifest);
+            }
+            $this->assertNotSame($first->transcriptDownloadName(), $second->transcriptDownloadName());
+        } finally {
+            $zip->close();
+            $disk->deleteDirectory('extracted-long-transcripts');
+            @unlink($archive);
+        }
     }
 
     public function test_archive_can_be_limited_to_one_course_and_reports_lost_files(): void

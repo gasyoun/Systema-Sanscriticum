@@ -187,6 +187,16 @@ class GrammarLabController extends Controller
         $exercise = $this->publishedExercise($topic);
         abort_if($exercise === null, 404);
 
+        // A form can outlive a publication update. Do not grade an old answer
+        // against the newer exercise. Clients without a snapshot keep the
+        // existing contract; the practice form always submits both fields.
+        if ($request->hasAny(['exercise_id', 'content_hash'])
+            && ($request->input('exercise_id') !== $exercise->exercise_id
+                || $request->input('content_hash') !== $exercise->content_hash)) {
+            return redirect()->route('student.grammar-lab.practice', $topic->slug)
+                ->withErrors(['answer' => 'Упражнение обновилось. Выберите ответ в новой версии.']);
+        }
+
         $given = trim((string) $request->input('answer', ''));
         if ($given === '') {
             return back()->withErrors(['answer' => 'Введите ответ']);

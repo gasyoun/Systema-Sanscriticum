@@ -12,7 +12,11 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\GrammarLab\GrammarLabPilot;
 use App\Support\GrammarLabAccess;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class GrammarLabPilotTest extends GrammarLabTestCase
 {
@@ -114,6 +118,50 @@ class GrammarLabPilotTest extends GrammarLabTestCase
         $this->assertSame(1, $report['quiz_accuracy']['denominator']);
         $this->assertArrayHasKey('search_miss', $report['confusion']['coded']);
         $this->assertStringNotContainsString($user->email, json_encode($report));
+    }
+
+    #[DataProvider('returnUseDates')]
+    public function test_return_use_counts_distinct_utc_dates(string $first, string $second, array $utcDates, int $expected): void
+    {
+        Http::preventStrayRequests();
+        Notification::fake();
+        $this->travelTo(Carbon::parse($first, 'Europe/Moscow'));
+        $this->enablePilot();
+        $this->importFixture();
+        $user = $this->eligibleStudent();
+        $this->actingAs($user)->post('/dvaram/grammar-lab/pilot', [
+            'prior_exposure' => 'kochergina',
+            'consent' => '1',
+        ])->assertRedirect(route('student.grammar-lab.index'));
+
+        foreach ([$first, $second] as $at) {
+            $this->travelTo(Carbon::parse($at, 'Europe/Moscow'));
+            $this->actingAs($user)->get('/dvaram/grammar-lab/t/ablaut-grades/compare')->assertOk();
+        }
+        $events = GrammarLabPilotEvent::query()->where('event_type', GrammarLabPilot::EVENT_TASK)->orderBy('id')->get();
+        $this->assertCount(2, $events);
+        $this->assertSame($utcDates, $events->map(fn (GrammarLabPilotEvent $event) => $event->created_at->copy()->utc()->toDateString())->all());
+        $storedEvents = $events->map(fn (GrammarLabPilotEvent $event) => $event->getAttributes())->all();
+
+        $this->assertSame(0, Artisan::call('grammar-lab:pilot-report'));
+        $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertFalse($report['pilot_authorized']);
+        $this->assertSame([
+            'numerator' => $expected,
+            'denominator' => 1,
+            'missing' => 1 - $expected,
+        ], $report['return_use']);
+        $this->assertSame($storedEvents, GrammarLabPilotEvent::query()->orderBy('id')->get()->map(fn (GrammarLabPilotEvent $event) => $event->getAttributes())->all());
+    }
+
+    public static function returnUseDates(): array
+    {
+        return [
+            'Moscow midnight, same UTC date' => ['2026-12-24 23:59:00', '2026-12-25 00:01:00', ['2026-12-24', '2026-12-24'], 0],
+            'UTC midnight, same Moscow date' => ['2026-12-24 02:59:00', '2026-12-24 03:01:00', ['2026-12-23', '2026-12-24'], 1],
+            'ordinary same day' => ['2026-12-24 10:00:00', '2026-12-24 12:00:00', ['2026-12-24', '2026-12-24'], 0],
+            'ordinary next day' => ['2026-12-24 10:00:00', '2026-12-25 10:00:00', ['2026-12-24', '2026-12-25'], 1],
+        ];
     }
 
     public function test_report_command_has_no_email(): void

@@ -304,6 +304,8 @@ window.lessonAi = function (config) {
                 this.flash = 'Конспект длиннее 5000 знаков — в заметки не помещается. Скопируйте его.';
                 return;
             }
+            // Не теряем исходный текст при повторном нажатии с тем же конспектом.
+            if (el.value === text) return;
             this.notesBefore = el.value;
             this.writeNotes(text);
             this.flash = 'Заметки заменены конспектом.';

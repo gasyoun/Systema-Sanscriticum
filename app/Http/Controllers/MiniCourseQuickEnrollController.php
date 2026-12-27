@@ -94,7 +94,7 @@ class MiniCourseQuickEnrollController extends Controller
         app(ReferralService::class)->attachReferrer($user, $request->input('ref') ?: session('ref'));
         app(AttributionService::class)->applyToNewUser($user);
 
-        Auth::login($user, remember: true);
+        Auth::login($user, remember: $user->allowsRememberLogin());
         $request->session()->regenerate();
 
         return $this->enrollAndEnter($user, $course);
@@ -109,7 +109,7 @@ class MiniCourseQuickEnrollController extends Controller
         abort_if($link === null, 404);
         abort_unless($link->consume(), 404);
 
-        Auth::login($link->user, remember: true);
+        Auth::login($link->user, remember: $link->user->allowsRememberLogin());
 
         return $this->enrollAndEnter($link->user, $course);
     }

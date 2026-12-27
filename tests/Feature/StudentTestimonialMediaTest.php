@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Testimonial;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Testing\File;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -75,6 +76,60 @@ class StudentTestimonialMediaTest extends TestCase
         Storage::disk('public')->assertExists([$t->avatar_path, $t->video_path]);
         $this->assertFalse($t->is_visible);
         $this->assertTrue($t->isPending());
+    }
+
+    public function test_failed_video_write_does_not_discard_attachment_silently_or_leave_avatar(): void
+    {
+        $video = new class('clip.mp4', tmpfile()) extends File
+        {
+            public function store($path = '', $options = [])
+            {
+                return false;
+            }
+        };
+        $this->submit([
+            'avatar' => UploadedFile::fake()->image('me.jpg'),
+            'video' => $video->size(1024)->mimeType('video/mp4'),
+        ])->assertSessionHasErrors('video');
+
+        $this->assertSame(0, Testimonial::count());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        Http::assertNothingSent();
+    }
+
+    public function test_pending_created_during_upload_prevents_a_second_submission(): void
+    {
+        $student = User::factory()->create();
+        $video = new class('clip.mp4', tmpfile()) extends File
+        {
+            public function store($path = '', $options = [])
+            {
+                $stored = parent::store($path, $options);
+                Testimonial::forceCreate([
+                    'user_id' => auth()->id(),
+                    'author_name' => 'Анна',
+                    'body' => 'Первый отзыв уже отправлен на модерацию.',
+                    'moderation_status' => Testimonial::STATUS_PENDING,
+                    'is_visible' => false,
+                ]);
+
+                return $stored;
+            }
+        };
+        $this->actingAs($student)->post(route('student.testimonial.store'), $this->payload([
+            'video' => $video->size(1024)->mimeType('video/mp4'),
+        ]))->assertRedirect(route('student.testimonial.create'));
+
+        $this->assertSame(1, Testimonial::pending()->count());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        Http::assertNothingSent();
+    }
+
+    public function test_validate_text_after_removing_markup(): void
+    {
+        $this->submit(['author_name' => '<b></b>', 'body' => str_repeat('<b></b>', 6)])
+            ->assertSessionHasErrors(['author_name', 'body']);
+        $this->assertSame(0, Testimonial::count());
     }
 
     public function test_mov_from_iphone_is_accepted(): void

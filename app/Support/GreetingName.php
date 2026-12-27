@@ -116,14 +116,20 @@ final class GreetingName
         $s = preg_split('/\s[-–—]\s/u', $s)[0];
         $s = preg_replace('/\S+@\S+/u', ' ', $s) ?? '';
 
-        preg_match_all('/\p{L}+(?:-\p{L}+)*/u', $s, $m);
+        // Сочетательные знаки остаются при буквах, но сами не образуют слово.
+        preg_match_all('/\p{L}[\p{L}\p{M}]*(?:-\p{L}[\p{L}\p{M}]*)*/u', $s, $m);
 
-        return array_values(array_filter($m[0], fn (string $w) => mb_strlen($w) > 1 || count($m[0]) === 1));
+        // Диакритика не превращает однобуквенный инициал в полное имя.
+        return array_values(array_filter($m[0], fn (string $w) => preg_match('/\p{L}.*\p{L}/u', $w) === 1 || count($m[0]) === 1));
     }
 
     private static function key(string $word): string
     {
-        return str_replace('ё', 'е', mb_strtolower($word));
+        $lower = str_replace('ё', 'е', mb_strtolower($word));
+
+        // Русское ударение не меняет словарное имя или окончание отчества.
+        // В самом слове знак остаётся; убираем только при сравнении.
+        return preg_replace('/(?<=[а-я])\x{0301}/u', '', $lower) ?? $lower;
     }
 
     private static function capitalize(string $word): string

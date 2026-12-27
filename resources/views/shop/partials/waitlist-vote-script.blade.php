@@ -24,6 +24,7 @@
         return;
     }
     window.__waitlistVoteBound = true;
+    var pendingSlugs = new Set();
 
     function token(form) {
         var input = form.querySelector('input[name="_token"]');
@@ -85,9 +86,10 @@
     function submit(form) {
         var region = form.closest('[data-waitlist-region]');
         var slug = region ? region.getAttribute('data-waitlist-slug') : '';
-        if (!slug) {
+        if (!slug || pendingSlugs.has(slug)) {
             return Promise.resolve();
         }
+        pendingSlugs.add(slug);
 
         var button = form.querySelector('button[type="submit"]');
         if (button) {
@@ -143,6 +145,7 @@
             // Сеть упала: состояние на странице не трогаем — форма остаётся
             // рабочей, повторный клик безопасен (голос идемпотентный).
         }).then(function () {
+            pendingSlugs.delete(slug);
             if (button && button.isConnected) {
                 button.disabled = false;
             }

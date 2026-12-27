@@ -44,61 +44,12 @@ final class TeacherWeeklyPayoutCalendarService
         $payoutsBefore = TeacherPayout::query()->count();
         $paymentsBefore = Payment::query()->count();
 
-        $teachers = Teacher::query()->orderBy('id')->get();
-        $summaries = $this->salary->summaryForAll();
-        $lastPayout = $this->lastPayoutByTeacher();
-        $lastRaskhod = $this->lastRaskhodByTeacher();
-        $block4 = $this->block4EndsByTeacher($year, $teachers);
-
         $weekBuckets = [];
-        $weeksInYear = Carbon::create($year, 12, 28)->isoWeek;
-
-        foreach ($teachers as $teacher) {
-            $tid = (int) $teacher->id;
-            $payoutAt = $lastPayout[$tid] ?? null;
-            $raskhodAt = $lastRaskhod[$tid] ?? null;
-            $lastCash = $this->maxDate($payoutAt, $raskhodAt);
-            $source = $this->lastSource($payoutAt, $raskhodAt);
-            $preliminary = $source === 'raskhod';
-
-            $currency = $teacher->payout_currency ?: 'RUB';
-            $lane = strtoupper((string) $currency) === 'EUR' ? 'EUR' : 'RUB';
-            $balance = (float) ($summaries[$tid]['balance'] ?? 0);
-
-            $rowBase = [
-                'teacher_id' => $tid,
-                'name' => (string) $teacher->name,
-                'lane' => $lane,
-                'payout_currency' => $teacher->payout_currency,
-                'balance' => $balance,
-                'last_teacher_payouts_at' => $payoutAt?->toDateString(),
-                'last_raskhod_at' => $raskhodAt?->toDateString(),
-                'last_cash_source' => $source,
-                'preliminary' => $preliminary,
-            ];
-
-            if ($lastCash !== null) {
-                for ($m = 1; $m <= 18; $m++) {
-                    $due = $lastCash->copy()->addMonthsNoOverflow($m)->startOfDay();
-                    if ((int) $due->isoWeekYear !== $year) {
-                        if ($due->year > $year) {
-                            break;
-                        }
-
-                        continue;
-                    }
-                    $this->pushDue($weekBuckets, $due, $rowBase, self::TRIGGER_ANNIVERSARY);
-                }
-            }
-
-            foreach ($block4[$tid] ?? [] as $end) {
-                if ((int) $end->isoWeekYear !== $year) {
-                    continue;
-                }
-                $this->pushDue($weekBuckets, $end, $rowBase, self::TRIGGER_BLOCK4);
-            }
+        foreach ($this->dueEvents($year, $year) as [$date, $row, $trigger]) {
+            $this->pushDue($weekBuckets, $date, $row, $trigger);
         }
 
+        $weeksInYear = Carbon::create($year, 12, 28)->isoWeek;
         $tochka = $this->tochka->snapshot();
         $weeks = [];
         for ($w = 1; $w <= $weeksInYear; $w++) {
@@ -145,6 +96,75 @@ final class TeacherWeeklyPayoutCalendarService
             'paypal_note' => 'PayPal has no balance API in this app — open the bank.',
             'money_tables_moved' => $moved,
         ];
+    }
+
+    /**
+     * Filter actual dates before the weekly display combines equal teacher/trigger rows.
+     *
+     * @return iterable<array{teacher_id:int, lane:string, balance:float}>
+     */
+    public function dueTeachersBetween(Carbon $from, Carbon $through): iterable
+    {
+        $from = $from->copy()->startOfDay();
+        $through = $through->copy()->endOfDay();
+
+        foreach ($this->dueEvents((int) $from->isoWeekYear, (int) $through->isoWeekYear) as [$date, $row]) {
+            if ($date->gte($from) && $date->lte($through)) {
+                yield ['teacher_id' => $row['teacher_id'], 'lane' => $row['lane'], 'balance' => $row['balance']];
+            }
+        }
+    }
+
+    /** @return iterable<array{Carbon, array<string,mixed>, string}> */
+    private function dueEvents(int $firstYear, int $lastYear): iterable
+    {
+        $teachers = Teacher::query()->orderBy('id')->get();
+        $summaries = $this->salary->summaryForAll();
+        $lastPayout = $this->lastPayoutByTeacher();
+        $lastRaskhod = $this->lastRaskhodByTeacher();
+        $block4 = $this->block4EndsByTeacher($firstYear, $lastYear, $teachers);
+
+        foreach ($teachers as $teacher) {
+            $tid = (int) $teacher->id;
+            $payoutAt = $lastPayout[$tid] ?? null;
+            $raskhodAt = $lastRaskhod[$tid] ?? null;
+            $lastCash = $this->maxDate($payoutAt, $raskhodAt);
+            $source = $this->lastSource($payoutAt, $raskhodAt);
+            $preliminary = $source === 'raskhod';
+
+            $currency = $teacher->payout_currency ?: 'RUB';
+            $lane = strtoupper((string) $currency) === 'EUR' ? 'EUR' : 'RUB';
+            $balance = (float) ($summaries[$tid]['balance'] ?? 0);
+
+            $rowBase = [
+                'teacher_id' => $tid,
+                'name' => (string) $teacher->name,
+                'lane' => $lane,
+                'payout_currency' => $teacher->payout_currency,
+                'balance' => $balance,
+                'last_teacher_payouts_at' => $payoutAt?->toDateString(),
+                'last_raskhod_at' => $raskhodAt?->toDateString(),
+                'last_cash_source' => $source,
+                'preliminary' => $preliminary,
+            ];
+
+            if ($lastCash !== null) {
+                for ($m = 1; $m <= 18; $m++) {
+                    $due = $lastCash->copy()->addMonthsNoOverflow($m)->startOfDay();
+                    $dueYear = (int) $due->isoWeekYear;
+                    if ($dueYear > $lastYear) {
+                        break;
+                    }
+                    if ($dueYear >= $firstYear) {
+                        yield [$due, $rowBase, self::TRIGGER_ANNIVERSARY];
+                    }
+                }
+            }
+
+            foreach ($block4[$tid] ?? [] as $end) {
+                yield [$end, $rowBase, self::TRIGGER_BLOCK4];
+            }
+        }
     }
 
     /**
@@ -217,7 +237,7 @@ final class TeacherWeeklyPayoutCalendarService
      * @param  Collection<int, Teacher>  $teachers
      * @return array<int, list<Carbon>>
      */
-    private function block4EndsByTeacher(int $year, $teachers): array
+    private function block4EndsByTeacher(int $firstYear, int $lastYear, $teachers): array
     {
         $byCourse = [];
         foreach ($teachers as $t) {
@@ -236,7 +256,8 @@ final class TeacherWeeklyPayoutCalendarService
         $out = [];
         foreach ($blocks as $b) {
             $end = Carbon::parse($b->ends_at)->startOfDay();
-            if ((int) $end->isoWeekYear !== $year && $end->year !== $year) {
+            $dueYear = (int) $end->isoWeekYear;
+            if ($dueYear < $firstYear || $dueYear > $lastYear) {
                 continue;
             }
             foreach ($byCourse[(int) $b->course_id] ?? [] as $tid) {

@@ -29,11 +29,12 @@ class AnnounceVacationResume extends Command
         $dryRun = (bool) $this->option('dry-run');
         $force = (bool) $this->option('force');
         $today = today();
+        $groupSelector = $this->option('group');
 
         $groups = Group::query()
             ->where('status', '!=', 'archived')
-            ->when($this->option('group') !== null, fn ($q) => $q->where(
-                fn ($w) => $w->where('id', $this->option('group'))->orWhere('slug', $this->option('group')),
+            ->when($groupSelector !== null, fn ($q) => $q->where(
+                fn ($w) => $w->where('id', $groupSelector)->orWhere('slug', $groupSelector),
             ))
             ->orderBy('id')
             ->get();
@@ -94,7 +95,7 @@ class AnnounceVacationResume extends Command
             $this->line('== dry-run: отправок не было ==');
         }
 
-        $alerts = $service->attendanceAlerts($dryRun);
+        $alerts = $service->attendanceAlerts($dryRun, $groupSelector === null ? null : $groups->modelKeys());
         if ($alerts > 0) {
             $this->info($dryRun
                 ? "[dry-run] явка-алертов ушло бы: {$alerts}"

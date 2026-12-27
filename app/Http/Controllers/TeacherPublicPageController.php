@@ -7,6 +7,7 @@ use App\Models\CourseWaitlistItem;
 use App\Models\Teacher;
 use App\Models\WaitlistVote;
 use App\Services\Membership\PrivateArchiveEligibility;
+use App\Support\CourseCadence;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 
@@ -54,6 +55,10 @@ class TeacherPublicPageController extends Controller
             ->orderBy('title')
             ->get();
 
+        $cadenceByCourse = CourseCadence::forMany(
+            $courses->whereIn('format', ['live', 'enrolling'])->whereNull('recording_of_course_id')->values()
+        );
+
         // Ждун на странице преподавателя: курс без тарифов здесь тоже не должен
         // быть тупиком «Набор закрыт». Тот же скоуп, что в каталоге и на
         // /online/zhdun (is_listed, без closed/scheduled); флаг OFF — пустые
@@ -82,6 +87,6 @@ class TeacherPublicPageController extends Controller
             }
         }
 
-        return view('teachers.show', compact('teacher', 'courses', 'waitlistByCourse', 'votedWaitlistIds'));
+        return view('teachers.show', compact('teacher', 'courses', 'cadenceByCourse', 'waitlistByCourse', 'votedWaitlistIds'));
     }
 }

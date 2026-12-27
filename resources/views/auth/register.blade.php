@@ -91,7 +91,7 @@
                     <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 pl-1" for="signup_source">
                         Откуда вы о нас узнали? <span class="font-normal normal-case tracking-normal">(необязательно)</span>
                     </label>
-                    @include('partials.signup-source-select')
+                    @include('partials.signup-source-select', ['selectId' => 'signup_source'])
                 </div>
 
                 <x-consent.pd :offer="true" />

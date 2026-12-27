@@ -114,6 +114,29 @@ class CalendarFeedTest extends TestCase
         $this->assertStringContainsString("DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102", $response->getContent());
     }
 
+    public function test_course_block_with_a_stale_end_is_a_one_day_event(): void
+    {
+        [$user, $group] = $this->studentInGroup();
+        $course = Course::factory()->create();
+        $group->courses()->attach($course->id);
+
+        foreach (['2031-01-31', '2030-12-31'] as $index => $staleDate) {
+            CourseBlock::factory()->for($course)->create([
+                'number' => $index + 1,
+                'starts_at' => Carbon::parse('2031-02-01 14:00:00', 'Europe/Moscow'),
+                'ends_at' => Carbon::parse($staleDate.' 23:59:00', 'Europe/Moscow'),
+            ]);
+        }
+
+        $calendar = Reader::read(app(IcsFeedBuilder::class)->build($user));
+        $events = $calendar->select('VEVENT');
+        $this->assertCount(2, $events);
+        foreach ($events as $event) {
+            $this->assertSame('20310201', (string) $event->DTSTART);
+            $this->assertSame('20310202', (string) $event->DTEND);
+        }
+    }
+
     public function test_calendar_reader_preserves_a_folded_lesson_url_in_both_fields(): void
     {
         [$user, $group] = $this->studentInGroup();

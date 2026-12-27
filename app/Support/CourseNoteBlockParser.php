@@ -23,7 +23,7 @@ final class CourseNoteBlockParser
     private const BLOCK = '(?:блок\w*|бл\.?)';
 
     /** Маркеры входа (слева от числа). */
-    private const ENTRY_WORDS = ['вход', 'вошёл', 'вошел', 'пришёл', 'пришел', 'присоедин', 'начал', 'старт', 'с '];
+    private const ENTRY_WORDS = ['вход', 'вошёл', 'вошел', 'пришёл', 'пришел', 'присоедин', 'начал', 'старт'];
 
     /** Маркеры выхода (слева от числа). */
     private const EXIT_WORDS = ['выход', 'вышел', 'ушёл', 'ушел', 'покинул', 'отчислен', 'выпуск', 'после', 'до ', 'перед '];
@@ -101,6 +101,15 @@ final class CourseNoteBlockParser
         $ctx = substr($lower, $start, $pos - $start);
 
         $entryAt = self::nearestMarker($ctx, self::ENTRY_WORDS);
+        // «с » — самостоятельный предлог, не окончание слова «курс».
+        // Проверяем границу на полном префиксе: байтовое окно может начаться
+        // посреди слова или кодовой точки UTF-8. Само окно и порядок сохраняем.
+        if (preg_match_all('/(?<![\p{L}\p{M}\p{N}_])с /u', substr($lower, 0, $pos), $matches, PREG_OFFSET_CAPTURE)) {
+            $at = $matches[0][count($matches[0]) - 1][1] - $start;
+            if ($at >= 0 && ($entryAt === null || $at > $entryAt)) {
+                $entryAt = $at;
+            }
+        }
         $exitAt = self::nearestMarker($ctx, self::EXIT_WORDS);
 
         if ($entryAt === null && $exitAt === null) {

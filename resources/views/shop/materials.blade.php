@@ -25,7 +25,7 @@
 
         {{-- ФИЛЬТР ПО ТИПУ (клиентский, Alpine — контента немного) --}}
         @if($cards->isNotEmpty())
-            <div class="flex flex-wrap justify-center gap-2 mb-10" data-analytics="materials-filter">
+            <div x-cloak class="flex flex-wrap justify-center gap-2 mb-10" data-analytics="materials-filter">
                 @foreach([
                     'all' => ['label' => 'Все', 'count' => $cards->count()],
                     'text' => ['label' => 'Тексты', 'count' => $counts['text']],

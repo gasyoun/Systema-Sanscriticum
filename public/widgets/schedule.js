@@ -243,6 +243,21 @@
     // Делегирование на #sw-schedule: render() перерисовывает innerHTML,
     // а обработчик выживает и обслуживает кнопки «Записаться» всех строк.
     if (root && BOOK_URL) {
+        root.addEventListener("input", function (event) {
+            var input = event.target;
+            if (!input || typeof input.matches !== "function" || !input.matches(".sw-email-input")) {
+                return;
+            }
+            var wrap = input.closest(".sw-book");
+            if (!wrap) { return; }
+            var token = wrap.getAttribute("data-token");
+            if (!token) { return; }
+            var state = bookStates[token];
+            if (state && (state.status === "pending" || state.status === "done")) { return; }
+            // Preserve only the in-page draft when filters redraw the rows.
+            bookStates[token] = { status: "draft", email: String(input.value || "") };
+        });
+
         root.addEventListener("click", function (event) {
             var target = event.target;
             var btn = target && target.closest ? target.closest(".sw-book .sw-btn") : null;

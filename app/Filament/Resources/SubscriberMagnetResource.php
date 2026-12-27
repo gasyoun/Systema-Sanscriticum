@@ -55,7 +55,8 @@ class SubscriberMagnetResource extends Resource
                 ->label('Описание')->rows(2)->columnSpanFull(),
             Forms\Components\FileUpload::make('file_path')
                 ->label('Файл (PDF/материал)')
-                ->disk('public')
+                ->disk('local')
+                ->visibility('private')
                 ->directory('subscriber-magnets')
                 // H1345: поле было без maxSize и без acceptedFileTypes — то есть
                 // принимало файл любого размера и любого типа (включая

@@ -5,8 +5,14 @@ namespace Tests\Feature;
 use App\Livewire\StudentDictionary;
 use App\Models\Dictionary;
 use App\Models\DictionaryWord;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
+use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
 
 /**
@@ -80,6 +86,31 @@ class StudentDictionarySearchTest extends TestCase
             $dictionary->set('search', $term)
                 ->assertViewHas('words', fn ($words) => collect($words->items())->pluck('iast')->all() === [$iast]);
         }
+    }
+
+    public function test_cyrillic_only_search_results_expose_their_exact_headwords_for_copy(): void
+    {
+        Http::preventStrayRequests();
+        Queue::fake();
+        Mail::fake();
+        Notification::fake();
+        $first = $this->word(['devanagari' => null, 'iast' => null, 'cyrillic' => 'дикша', 'translation' => 'Учебное значение А']);
+        $second = $this->word(['devanagari' => null, 'iast' => null, 'cyrillic' => 'дикшита', 'translation' => 'Учебное значение Б']);
+        $other = $this->word(['cyrillic' => 'дхарма', 'translation' => 'Другое слово']);
+
+        $dictionary = Livewire::actingAs(User::factory()->create())->test(StudentDictionary::class)
+            ->set('search', 'дикш')
+            ->assertViewHas('words', fn ($words) => collect($words->items())->pluck('id')->sort()->values()->all() === [$first->id, $second->id]);
+        $dom = new Crawler($dictionary->html());
+        foreach ([$first, $second] as $word) {
+            $row = $dom->filter('#data-'.$word->id);
+            $this->assertCount(1, $row);
+            $raw = $row->filter('.d-raw-cyrillic');
+            $this->assertCount(1, $raw);
+            $this->assertSame($word->cyrillic, $raw->text());
+            $this->assertStringContainsString('дикш', $row->filter('.d-cyrillic')->text());
+        }
+        $this->assertCount(0, $dom->filter('#data-'.$other->id));
     }
 
     public function test_empty_search_returns_all_words(): void

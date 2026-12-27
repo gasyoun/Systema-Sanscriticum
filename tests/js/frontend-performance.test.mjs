@@ -88,12 +88,38 @@ test('repeated render errors preserve the fallback and reuse the initialized eng
     assert.equal(node.innerHTML, '<svg/>');
 });
 
+test('stalled Mermaid loading restores retry and ignores a late completion', async () => {
+    const { near, node, scripts, calls, retryButton, expireTimers, pendingTimers } = mindmap();
+    near(true);
+    const completeOldRequest = scripts[0].onload;
+    expireTimers();
+    await tick();
+
+    const retry = retryButton();
+    assert.ok(retry, 'the stalled request makes a retry available');
+    assert.equal(scripts[0].removed, true);
+    assert.equal(node.innerHTML, 'mindmap\n  root');
+    assert.equal(scripts.length, 1, 'a timeout never starts an automatic refetch');
+
+    retry.click();
+    assert.equal(scripts.length, 2);
+    completeOldRequest();
+    assert.equal(calls.initialize, 0, 'the timed-out request cannot initialize the engine');
+    scripts[1].onload();
+    await tick();
+    assert.equal(node.innerHTML, '<svg/>');
+    assert.equal(calls.render, 1);
+    assert.equal(pendingTimers(), 0, 'a successful request cancels its timeout');
+});
+
 function mindmap({ initialize, render } = {}) {
     let observe;
     let active = true;
     const calls = { initialize: 0, render: 0 };
     const scripts = [];
     const elements = [];
+    const timers = new Map();
+    let nextTimer = 0;
     let content = 'mindmap\n  root';
     const node = {
         dataset: { mermaidSrc: '/vendor/mermaid/mermaid.min.js' },
@@ -127,6 +153,13 @@ function mindmap({ initialize, render } = {}) {
             },
         },
         IntersectionObserver: Observer,
+        setTimeout(callback, delay) {
+            assert.equal(delay, 30_000);
+            const id = ++nextTimer;
+            timers.set(id, callback);
+            return id;
+        },
+        clearTimeout(id) { timers.delete(id); },
         document: {
             head: { append: script => scripts.push(script) },
             querySelector: () => node,
@@ -148,6 +181,13 @@ function mindmap({ initialize, render } = {}) {
         scripts,
         calls,
         retryButton: () => elements.find(element => element.tag === 'button'),
+        expireTimers() {
+            for (const [id, callback] of [...timers]) {
+                timers.delete(id);
+                callback();
+            }
+        },
+        pendingTimers: () => timers.size,
     };
 }
 

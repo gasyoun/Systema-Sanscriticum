@@ -170,6 +170,7 @@ const D = __DATA__;
 const AB = "__AUDIO_BASE__";
 const listEl = document.getElementById('list');
 const moreBtn = document.getElementById('more');
+const allBtn = document.getElementById('all');
 const qEl = document.getElementById('q');
 const onlyEl = document.getElementById('only');
 const countEl = document.getElementById('count');
@@ -213,12 +214,31 @@ function rowHTML(s){
       <div class="body"><div class="deva">${deva.replaceAll('/','<br>')}</div>
       <div class="iast">${iast}</div>
       <div class="meta">${page||''}${de?' · '+de.slice(0,110)+'…':''}</div></div></div>
-    ${o?`<button class="rowbtn" onclick="toggle(this)">наше ▸</button>${ours}`:`<div class="ours"><div class="panel" style="color:var(--mut)">наших материалов нет</div></div>`}
+    ${o?`<button class="rowbtn" aria-expanded="false" onclick="toggle(this)">наше ▸</button>${ours}`:`<div class="ours"><div class="panel" style="color:var(--mut)">наших материалов нет</div></div>`}
   </div>`;
 }
-function toggle(btn){ btn.closest('.row').classList.toggle('open');
-  btn.closest('.row').querySelectorAll('audio[data-src]').forEach(a=>{ if(!a.src) a.src=a.dataset.src; });
-  btn.textContent = btn.closest('.row').classList.contains('open') ? 'наше ▴' : 'наше ▸'; }
+function setExpanded(btn, open){
+  const row = btn.closest('.row');
+  row.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? 'наше ▴' : 'наше ▸';
+  if (open) row.querySelectorAll('audio[data-src]').forEach(a=>{ if(!a.src) a.src=a.dataset.src; });
+}
+function disclosureButtons(){
+  return Array.from(listEl.querySelectorAll('.rowbtn'));
+}
+function allExpanded(buttons){
+  return buttons.length > 0 && buttons.every(btn => btn.getAttribute('aria-expanded') === 'true');
+}
+function updateBulkDisclosure(){
+  const buttons = disclosureButtons();
+  allBtn.disabled = buttons.length === 0;
+  allBtn.textContent = allExpanded(buttons) ? 'свернуть все (на странице)' : 'раскрыть все (на странице)';
+}
+function toggle(btn){
+  setExpanded(btn, btn.getAttribute('aria-expanded') !== 'true');
+  updateBulkDisclosure();
+}
 function render(reset){
   if (reset){ listEl.innerHTML=''; shown=0; }
   const rows = filtered();
@@ -229,15 +249,16 @@ function render(reset){
   shown += chunk.length;
   countEl.textContent = `показано ${shown} из ${rows.length}`;
   moreBtn.style.display = shown < rows.length ? 'block' : 'none';
+  updateBulkDisclosure();
 }
 qEl.addEventListener('input', ()=>render(true));
 onlyEl.addEventListener('change', ()=>render(true));
 moreBtn.addEventListener('click', ()=>render(false));
-document.getElementById('all').addEventListener('click', ()=>{
-  const open = document.querySelectorAll('.row.open').length > 0;
-  document.querySelectorAll('.row').forEach(r=>{ r.classList.remove('open');
-    r.querySelectorAll('audio[data-src]').forEach(a=>{ if(!a.src) a.src=a.dataset.src; }); });
-  if (!open){ document.querySelectorAll('.row').forEach(r=>r.classList.add('open')); }
+allBtn.addEventListener('click', ()=>{
+  const buttons = disclosureButtons();
+  const open = !allExpanded(buttons);
+  buttons.forEach(btn=>setExpanded(btn, open));
+  updateBulkDisclosure();
 });
 render(true);
 
