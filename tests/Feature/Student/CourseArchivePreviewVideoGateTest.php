@@ -100,6 +100,53 @@ class CourseArchivePreviewVideoGateTest extends TestCase
         $this->assertStringContainsString('archFree001', $this->videoLinks($hiddenStudent, $hidden));
     }
 
+    public function test_warm_archive_drops_a_preview_url_after_the_course_is_hidden(): void
+    {
+        $course = Course::factory()->create([
+            'title' => 'Видимый курс',
+            'is_active' => true,
+            'is_visible' => true,
+            'slug' => 'archive-warm-preview',
+        ]);
+        $group = Group::create(['name' => 'Тёплый поток']);
+        $course->groups()->attach($group->id);
+        $student = $this->enrolledStudent($course, $group);
+        $preview = Lesson::factory()->create([
+            'course_id' => $course->id,
+            'group_id' => $group->id,
+            'title' => 'Пример до скрытия',
+            'is_published' => true,
+            'is_free' => false,
+            'is_preview' => true,
+            'block_number' => 1,
+            'youtube_url' => 'https://youtu.be/warmPrev001',
+        ]);
+        Lesson::factory()->create([
+            'course_id' => $course->id,
+            'group_id' => $group->id,
+            'title' => 'Обычный урок',
+            'is_published' => true,
+            'is_free' => false,
+            'is_preview' => false,
+            'block_number' => 1,
+            'youtube_url' => 'https://youtu.be/warmPaid001',
+        ]);
+
+        $this->assertStringContainsString('warmPrev001', $this->videoLinks($student, $course));
+
+        $course->update(['is_visible' => false]);
+        $this->actingAs($student)
+            ->get('/c/'.$course->slug.'/u/'.$preview->id.'/video/youtube')
+            ->assertNotFound();
+
+        $links = $this->videoLinks($student, $course);
+        $this->assertStringNotContainsString('warmPrev001', $links);
+        $this->assertStringContainsString('warmPaid001', $links);
+
+        $course->update(['is_visible' => true]);
+        $this->assertStringContainsString('warmPrev001', $this->videoLinks($student, $course));
+    }
+
     public function test_archive_built_before_the_preview_gate_is_not_served(): void
     {
         [$course, $student] = $this->hiddenCourseWithPreview();

@@ -52,12 +52,20 @@ class CourseMaterialsArchiver
         });
         $privatePaths = $this->authorizedPrivateMaterialPaths($course, $user, $lessons);
 
-        // Cache scope includes watchable lesson ids: public leftovers and video
-        // links now follow the same group gate as private attachments.
+        // Cache scope includes watchable lesson ids and the recording set the
+        // gate would open now. Hiding a course can close a preview recording
+        // without changing watchable lessons, and a warm ZIP must not keep
+        // serving that URL.
+        $recordingLessonIds = $lessons
+            ->filter(fn (Lesson $lesson): bool => $this->recordingLinkAllowed($user, $course, $lesson))
+            ->pluck('id')
+            ->values()
+            ->all();
         $scope = hash('sha256', serialize([
             $this->normalizeTariffs($unlockedTariffs),
             $privatePaths,
             $lessons->pluck('id')->all(),
+            $recordingLessonIds,
         ]));
         // Never serve a pre-fence cached ZIP; ordinary contents are rebuilt unchanged.
         // v7 drops archives that still listed a hidden preview recording URL.
