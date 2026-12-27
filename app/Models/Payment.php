@@ -1529,6 +1529,14 @@ class Payment extends Model
             return;
         }
 
+        // Нулевая sibling-строка только открывает блок. Она не покупка и бронь
+        // не зачитывает, в том числе у уже созданных строк с пустым маркером.
+        if (is_string($this->transaction_id)
+            && str_starts_with($this->transaction_id, BlockAccessMaterializer::GRANT_PREFIX)
+        ) {
+            return;
+        }
+
         $deposits = self::query()
             ->where('user_id', $this->user_id)
             ->where('course_id', $this->course_id)

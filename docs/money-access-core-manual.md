@@ -123,7 +123,10 @@ created via `withoutEvents`). Siblings:
 - are invisible to finance (the `access_grant_#` prefix is excluded from sheet-sync;
   `amount=0` + no deposit credit excludes them from every credit/loyalty query);
 - are idempotent (already-owned keys are skipped) and are **deleted** when the
-  primary payment is reversed (`removeSiblingsOf`, wired into the reversal hook §3.3).
+  primary payment is reversed (`removeSiblingsOf`, wired into the reversal hook §3.3);
+- do not consume a course deposit. New siblings stamp `deposit_credit_applied = 0`,
+  and `consumeDepositsForCourse()` ignores an `access_grant_#` row even when an
+  older sibling still has a null marker.
 
 `full`-key payments and conditional grants are skipped entirely (conditional access
 creates its own per-block rows in `ConditionalAccessGranter`).

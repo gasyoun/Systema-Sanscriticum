@@ -82,6 +82,9 @@ class BlockAccessMaterializer
                     'end_block' => $n,
                     'is_conditional' => false,
                     'transaction_id' => self::GRANT_PREFIX.$payment->id,
+                    // Нулевая строка бронь не зачитывает. Маркер 0, чтобы
+                    // пустой маркер не выглядел как легаси-покупка.
+                    'deposit_credit_applied' => 0,
                     // H1645: withoutEvents create-as-paid — fireOnPaid не сработает.
                     'first_paid_at' => now(),
                 ]));
