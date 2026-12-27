@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\Log;
  * Рuling MG 06-09 («what teacher can do, managers and admin can do as well»):
  * права определяются РОЛЬЮ панельного User, а не отдельным whitelist'ом.
  *  - super_admin / admin / manager — любые группы (managesAll);
- *  - teacher — только свои группы (User.teacher_id → курсы → Group::ledBy);
+ *  - teacher — только свои группы (роль teacher и User.teacher_id → курсы → Group::ledBy);
+ *    одна карточка преподавателя без этой роли своих групп не открывает;
  *  - неопознанный отправитель — отказ беззвучно, только лог.
  *
  * Путь резолва: users.telegram_id (быстрый), затем social_accounts
@@ -44,7 +45,9 @@ final class TelegramCommandAcl
         return [
             'user' => $user,
             'role' => (string) $user->role,
-            'teacher' => $user->teacher_id !== null ? Teacher::find($user->teacher_id) : null,
+            'teacher' => $user->isTeacher() && $user->teacher_id !== null
+                ? Teacher::find($user->teacher_id)
+                : null,
         ];
     }
 

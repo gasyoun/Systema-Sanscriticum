@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\ZoomHold;
 use App\Services\VideoLinkNormalizer;
 use App\Services\ZoomLessonStore;
+use App\Support\Roles;
 use App\Support\TranscriptParser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -132,6 +133,7 @@ class LessonController extends Controller
 
         if ($course !== null && $course->teacher_id !== null) {
             $telegramId = User::query()
+                ->where('role', Roles::TEACHER)
                 ->where('teacher_id', $course->teacher_id)
                 ->whereNotNull('telegram_id')
                 ->value('telegram_id');
