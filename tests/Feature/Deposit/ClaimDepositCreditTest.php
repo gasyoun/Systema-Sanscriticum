@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\Tariff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -52,7 +53,7 @@ class ClaimDepositCreditTest extends TestCase
 
         $this->assertSame('paid', $claim->status);
         $this->assertSame(4800.0, (float) $claim->amount);
-        $this->assertSame(0.0, (float) $claim->deposit_credit_applied);
+        $this->assertExplicitZeroDepositMarker($claim);
         $this->assertDepositUntouched($deposit, $tariff, $user);
         $this->assertTrue($user->fresh()->groups()->where('groups.id', $course->groups()->first()->id)->exists());
     }
@@ -91,12 +92,54 @@ class ClaimDepositCreditTest extends TestCase
 
         $invoice = Payment::query()->where('provider', Payment::PROVIDER_INVOICE)->latest('id')->firstOrFail();
         $this->assertSame('pending', $invoice->status);
-        $this->assertSame(0.0, (float) $invoice->deposit_credit_applied);
+        $this->assertExplicitZeroDepositMarker($invoice);
 
         $invoice->update(['status' => 'paid']);
 
         $this->assertDepositUntouched($deposit, $tariff, $user);
         $this->assertTrue($user->fresh()->courses()->where('courses.id', $course->id)->exists());
+    }
+
+    /** @test */
+    public function later_checkout_consumes_the_deposit_saved_by_a_paid_claim(): void
+    {
+        Http::fake([
+            'enter.tochka.com/*' => Http::response([
+                'Data' => [
+                    'paymentLink' => 'https://pay.tochka.com/redirect/abc',
+                    'paymentLinkId' => 'tochka_tx_claim_deposit',
+                ],
+            ], 200),
+        ]);
+
+        [$user, $course, $tariff, $deposit] = $this->studentWithDeposit();
+
+        $this->actingAs($user)->post(route('paypal.claim.store', $tariff), [
+            'foreign_amount' => 40,
+            'paypal_payer' => 'payer@example.com',
+            'paid_on' => '2026-08-22',
+            'foreign_currency' => 'EUR',
+            'paypal_txn' => 'TX-DEP-LATER',
+        ])->assertRedirect(route('paypal.claim.show', $tariff));
+
+        $this->assertDepositUntouched($deposit, $tariff, $user);
+
+        $next = Tariff::factory()->for($course)->block(3)->create(['price' => 5000, 'is_active' => true]);
+
+        $this->actingAs($user)
+            ->post(route('payment.create'), ['oferta_accepted' => '1', 'pd_consent' => '1', 'tariff_id' => $next->id])
+            ->assertRedirect('https://pay.tochka.com/redirect/abc');
+
+        $order = Payment::query()->where('user_id', $user->id)->where('tariff', 'block_3')->firstOrFail();
+        $this->assertSame('pending', $order->status);
+        $this->assertSame(3000.0, (float) $order->amount);
+        $this->assertSame('2000.00', $order->fresh()->deposit_credit_applied);
+
+        $order->update(['status' => 'paid']);
+
+        $deposit->refresh();
+        $this->assertSame(2000.0, (float) $deposit->consumed_amount);
+        $this->assertSame(0.0, $next->prepaidCreditForUser($user->fresh()));
     }
 
     /** @test */
@@ -146,5 +189,13 @@ class ClaimDepositCreditTest extends TestCase
         $this->assertNull($deposit->deposit_consumed_at);
         $this->assertNull($deposit->consumed_amount);
         $this->assertSame(2000.0, $tariff->prepaidCreditForUser($user->fresh()));
+    }
+
+    private function assertExplicitZeroDepositMarker(Payment $payment): void
+    {
+        $fresh = Payment::query()->findOrFail($payment->id);
+
+        $this->assertNotNull($fresh->deposit_credit_applied);
+        $this->assertSame('0.00', $fresh->deposit_credit_applied);
     }
 }
