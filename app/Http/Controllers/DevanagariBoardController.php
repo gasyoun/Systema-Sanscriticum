@@ -123,10 +123,14 @@ class DevanagariBoardController extends Controller
                 return false;
             }
 
-            return Lesson::query()
+            $inCourseGroup = Lesson::query()
                 ->where('lessons.id', $lesson->id)
                 ->whereHas('course.groups', fn ($q) => $q->whereIn('groups.id', $groupIds))
                 ->exists();
+
+            // Общая группа курса не открывает урок другого потока: страница
+            // курса этот урок не показывает, доска тоже не должна.
+            return $inCourseGroup && $lesson->isVisibleToGroupsOf($user);
         }
 
         return false;
