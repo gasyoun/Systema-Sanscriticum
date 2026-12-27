@@ -977,6 +977,12 @@ class Payment extends Model
             $payment->setAttribute('first_paid_at', $timestamp);
         }
 
+        // Нулевая sibling-строка создаётся без событий. Повторный вход в
+        // «оплачено» не должен запускать покупку: письма, прану и сверку обещаний.
+        if ($payment->isAccessGrant()) {
+            return;
+        }
+
         // Системный расход / возврат и выплата ЗП преподавателю — только
         // бухгалтерская строка. Никакого доступа, писем, праны, Telegram.
         if ($payment->isExpense() || $payment->isSalaryPayout()) {
@@ -1523,6 +1529,12 @@ class Payment extends Model
      * гасят всё целиком, как раньше. updateQuietly — чтобы не перезапустить
      * booted-хуки и не зациклить обсёрвер.
      */
+    public function isAccessGrant(): bool
+    {
+        return is_string($this->transaction_id)
+            && str_starts_with($this->transaction_id, BlockAccessMaterializer::GRANT_PREFIX);
+    }
+
     public function consumeDepositsForCourse(): void
     {
         if (! $this->course_id) {
@@ -1531,9 +1543,7 @@ class Payment extends Model
 
         // Нулевая sibling-строка только открывает блок. Она не покупка и бронь
         // не зачитывает, в том числе у уже созданных строк с пустым маркером.
-        if (is_string($this->transaction_id)
-            && str_starts_with($this->transaction_id, BlockAccessMaterializer::GRANT_PREFIX)
-        ) {
+        if ($this->isAccessGrant()) {
             return;
         }
 
@@ -1591,6 +1601,12 @@ class Payment extends Model
      */
     private function restoreDepositsAfterReversal(): void
     {
+        // Sibling не списывал бронь, поэтому его откат не возвращает чужой зачёт.
+        // Положительный маркер на такой строке — ошибка записи, не покупка.
+        if ($this->isAccessGrant()) {
+            return;
+        }
+
         if (! $this->user_id || ! $this->course_id || $this->deposit_credit_applied === null) {
             return;
         }

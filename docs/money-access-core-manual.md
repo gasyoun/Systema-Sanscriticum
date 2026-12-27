@@ -126,7 +126,9 @@ created via `withoutEvents`). Siblings:
   primary payment is reversed (`removeSiblingsOf`, wired into the reversal hook §3.3);
 - do not consume a course deposit. New siblings stamp `deposit_credit_applied = 0`,
   and `consumeDepositsForCourse()` ignores an `access_grant_#` row even when an
-  older sibling still has a null marker.
+  older sibling still has a null marker. Canceling a sibling does not restore
+  deposit credit, including a malformed positive marker. Returning a sibling to
+  paid does not send a purchase confirmation or run the rest of the paid lifecycle.
 
 `full`-key payments and conditional grants are skipped entirely (conditional access
 creates its own per-block rows in `ConditionalAccessGranter`).
