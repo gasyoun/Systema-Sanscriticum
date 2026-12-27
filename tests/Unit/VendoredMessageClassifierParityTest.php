@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Services\Support\MicShadowClassifier;
 use Illuminate\Support\Facades\File;
 use MessageClassifier\Classifier;
 use MessageClassifier\Loader;
@@ -34,8 +35,15 @@ class VendoredMessageClassifierParityTest extends TestCase
         $vectors = $doc['vectors'] ?? [];
         $this->assertGreaterThanOrEqual(60, count($vectors), 'golden vector pack looks truncated');
 
-        require_once $packageRoot.'/php/MessageClassifier/Loader.php';
-        require_once $packageRoot.'/php/MessageClassifier/Classifier.php';
+        // require_once помнит путь, а не имя класса. Теневой тест копирует
+        // Loader.php в другой каталог и грузит его первым: повторный require
+        // исходного файла тогда объявляет MessageClassifier\Loader второй раз.
+        if (! class_exists(Loader::class, false)) {
+            require_once $packageRoot.'/php/MessageClassifier/Loader.php';
+        }
+        if (! class_exists(Classifier::class, false)) {
+            require_once $packageRoot.'/php/MessageClassifier/Classifier.php';
+        }
 
         $loader = new Loader($packageRoot);
         $classifier = new Classifier($loader);
@@ -65,6 +73,32 @@ class VendoredMessageClassifierParityTest extends TestCase
         }
 
         $this->assertSame([], $failures, "vendored engine diverges from golden vectors:\n".implode("\n", $failures));
+    }
+
+    public function test_golden_vectors_survive_a_loader_already_required_from_a_copied_path(): void
+    {
+        if (! class_exists(Yaml::class)) {
+            $this->markTestSkipped('symfony/yaml not installed (no-dev environment) — covered by CI');
+        }
+
+        $source = base_path('tools/message-intent-classifier');
+        $root = storage_path('framework/testing/mic-parity-order-'.getmypid());
+
+        try {
+            File::ensureDirectoryExists($root.'/rules/v1');
+            File::ensureDirectoryExists($root.'/php/MessageClassifier');
+            File::copy($source.'/php/MessageClassifier/Loader.php', $root.'/php/MessageClassifier/Loader.php');
+            foreach (File::glob($source.'/rules/v1/*.json') as $json) {
+                File::copy($json, $root.'/rules/v1/'.basename($json));
+            }
+
+            MicShadowClassifier::fromPackageRoot($root);
+            $this->assertTrue(class_exists(Loader::class, false));
+
+            $this->test_vendored_php_engine_passes_golden_vectors();
+        } finally {
+            File::deleteDirectory($root);
+        }
     }
 
     #[RequiresPhpunit('11')]
