@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Course;
+use App\Models\Lesson;
+use App\Models\LessonAccessGrant;
 use App\Models\User;
+use App\Services\Access\GuestSeatRecordings;
 use App\Services\Access\LessonGate;
 use App\Services\Membership\BuhlerPupilSupplements;
+use App\Services\Membership\PrivateArchiveEligibility;
+use App\Services\Membership\RecordingAccessPolicy;
 use App\Support\PublicDiskPath;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -55,8 +60,8 @@ class CourseMaterialsArchiver
             $lessons->pluck('id')->all(),
         ]));
         // Never serve a pre-fence cached ZIP; ordinary contents are rebuilt unchanged.
-        // Bump the format version for collision-safe material entry names.
-        $cacheKey = sprintf('course_materials:v5:%d:%s', $course->id, $scope);
+        // v6 drops archives that still listed a hidden preview recording URL.
+        $cacheKey = sprintf('course_materials:v6:%d:%s', $course->id, $scope);
 
         $cachedPath = Cache::get($cacheKey);
 
@@ -66,7 +71,7 @@ class CourseMaterialsArchiver
         }
 
         // Иначе собираем заново
-        $archivePath = $this->buildArchive($course, $lessons, $unlockedTariffs, $privatePaths);
+        $archivePath = $this->buildArchive($course, $user, $lessons, $unlockedTariffs, $privatePaths);
 
         Cache::put($cacheKey, $archivePath, now()->addMinutes(self::CACHE_TTL_MINUTES));
 
@@ -133,7 +138,7 @@ class CourseMaterialsArchiver
      *
      * @param  array<int, array<string, true>>  $privatePaths
      */
-    private function buildArchive(Course $course, Collection $accessibleLessons, array $unlockedTariffs, array $privatePaths): string
+    private function buildArchive(Course $course, User $user, Collection $accessibleLessons, array $unlockedTariffs, array $privatePaths): string
     {
         \Log::info('[Archiver] Старт сборки', [
             'course_id' => $course->id,
@@ -210,8 +215,12 @@ class CourseMaterialsArchiver
                 }
             }
 
-            // --- НОВОЕ: добавляем текстовый файл со ссылками на видео ---
-            $videoLinksContent = $this->buildVideoLinksFile($course, $accessibleLessons);
+            // The lesson page can open while the recording gate still refuses
+            // the embed. The archive must not hand out that raw provider URL.
+            $videoLessons = $accessibleLessons->filter(
+                fn (Lesson $lesson): bool => $this->recordingLinkAllowed($user, $course, $lesson)
+            );
+            $videoLinksContent = $this->buildVideoLinksFile($course, $videoLessons);
             $hasVideoLinks = $videoLinksContent !== null;
 
             if ($hasVideoLinks) {
@@ -246,6 +255,45 @@ class CourseMaterialsArchiver
         ]);
 
         return $archivePath;
+    }
+
+    /**
+     * Same refusals as RecordingGateController before it redirects to the embed.
+     * A hidden non-free preview is the live case: the player returns 404 while
+     * the paid student can still open the lesson page and download this archive.
+     */
+    private function recordingLinkAllowed(User $user, Course $course, Lesson $lesson): bool
+    {
+        if (! $user->isAdminLike()) {
+            if (! $course->is_active) {
+                return false;
+            }
+
+            if ($lesson->is_preview && ! $lesson->is_free && ! $course->is_visible) {
+                return false;
+            }
+        }
+
+        $closedPrivateOffer = (bool) config('features.membership_private_archives', false)
+            && in_array($course->slug, PrivateArchiveEligibility::privateOfferSlugs(), true);
+        $public = ((bool) $lesson->is_free || (bool) $lesson->is_preview)
+            && (! $closedPrivateOffer || $user->isAdminLike());
+
+        if ($public) {
+            return true;
+        }
+
+        $hasRecordingGrant = LessonAccessGrant::userCanWatch($user, $lesson)
+            || app(GuestSeatRecordings::class)->allows($user, $lesson);
+
+        return app(RecordingAccessPolicy::class)->decide(
+            $user,
+            $course,
+            $lesson,
+            $hasRecordingGrant,
+            'course_materials_archive',
+            false,
+        )->allowed;
     }
 
     /**
