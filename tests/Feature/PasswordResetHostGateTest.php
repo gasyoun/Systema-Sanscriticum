@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Jobs\SendMessengerAlerts;
 use App\Jobs\SendTelegramMessageJob;
 use App\Mail\CertificateIssuedMail;
 use App\Mail\GiftCertificateIssuedMail;
@@ -12,6 +13,7 @@ use App\Mail\NewsletterMagnetsMail;
 use App\Mail\PasswordResetMail;
 use App\Models\Certificate;
 use App\Models\Course;
+use App\Models\CourseAccessWindow;
 use App\Models\GiftCertificate;
 use App\Models\Group;
 use App\Models\Lesson;
@@ -167,7 +169,6 @@ class PasswordResetHostGateTest extends TestCase
     public function test_canonical_origin_keeps_https_port_and_subpath_and_restores_a_previous_root(): void
     {
         config(['app.url' => 'https://school.example:8443/campus']);
-        URL::forceScheme('https');
 
         $this->withServerVariables([
             'HTTP_HOST' => 'evil.example',
@@ -179,8 +180,37 @@ class PasswordResetHostGateTest extends TestCase
         $link = CanonicalUrl::to('/login');
         $this->assertSame('https://school.example:8443/campus/login', $link);
         $this->assertSame('previous.example', parse_url(route('login'), PHP_URL_HOST));
+        $this->assertSame('http', parse_url(route('login'), PHP_URL_SCHEME));
 
         URL::forceRootUrl(null);
+    }
+
+    public function test_access_window_renewal_link_keeps_the_configured_host(): void
+    {
+        Queue::fake();
+        Mail::fake();
+        config()->set('features.membership_renewal_reminders', true);
+        config()->set('access_window.enabled_course_ids', [327]);
+
+        $this->withServerVariables([
+            'HTTP_HOST' => 'evil.example',
+            'SERVER_NAME' => 'evil.example',
+        ])->get('http://evil.example/login')->assertOk();
+
+        $student = User::factory()->create([
+            'telegram_id' => 424242,
+            'email' => 'window-host@example.com',
+        ]);
+        $course = Course::factory()->create(['id' => 327, 'slug' => 'window-host-course']);
+        CourseAccessWindow::setUntil($student->id, $course->id, now()->addDays(2), 'host gate');
+
+        $this->artisan('membership:renewal-reminders', ['--send' => true])->assertSuccessful();
+
+        $configuredHost = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
+        Queue::assertPushed(SendMessengerAlerts::class, function (SendMessengerAlerts $job) use ($configuredHost): bool {
+            return str_contains((string) $job->text, $configuredHost)
+                && ! str_contains((string) $job->text, 'evil.example');
+        });
     }
 
     public function test_bulk_access_mail_keeps_the_configured_login_host(): void

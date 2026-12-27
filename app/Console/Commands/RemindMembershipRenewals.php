@@ -254,7 +254,7 @@ final class RemindMembershipRenewals extends Command
                 'user' => $user,
                 'ends_at' => $window->ends_at,
                 'tier' => (string) $course->title,
-                'pay_link' => route('student.course', $course->slug),
+                'pay_link' => CanonicalUrl::route('student.course', $course->slug),
                 // Грейса у окон нет: после ends_at реальные ключи закрыты.
                 'grace_stage_allowed' => false,
             ];

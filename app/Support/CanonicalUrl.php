@@ -55,16 +55,25 @@ final class CanonicalUrl
 
         $urls = app('url');
         $previousRoot = null;
+        $previousScheme = null;
         if ($urls instanceof UrlGenerator) {
             $forcedRoot = (new \ReflectionProperty($urls, 'forcedRoot'))->getValue($urls);
             $previousRoot = is_string($forcedRoot) ? $forcedRoot : null;
+            $forcedScheme = (new \ReflectionProperty($urls, 'forceScheme'))->getValue($urls);
+            $previousScheme = is_string($forcedScheme) ? $forcedScheme : null;
         }
         $urls->forceRootUrl($root);
+        $scheme = parse_url($root, PHP_URL_SCHEME);
+        if (is_string($scheme) && $scheme !== '') {
+            // formatRoot берёт схему из запроса, а не из forced root.
+            $urls->forceScheme($scheme);
+        }
 
         try {
             return $callback();
         } finally {
             $urls->forceRootUrl($previousRoot);
+            $urls->forceScheme(is_string($previousScheme) ? preg_replace('~://$~', '', $previousScheme) : null);
         }
     }
 }
