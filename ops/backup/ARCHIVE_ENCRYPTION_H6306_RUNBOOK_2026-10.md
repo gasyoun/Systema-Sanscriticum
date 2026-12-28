@@ -42,10 +42,50 @@ assertion): отказ без пароля / с пустым паролем / о
 - Старые открытые группы на Диске доживают до retention-чистки
   (`keep_parts_days`, по умолчанию 16) и удаляются ЦЕЛИКОМ штатно.
   **Не удалять и не перезаливать руками** (контракт H6306).
-- Восстановление из зашифрованной группы: скачать части, склеить
-  `cat *.part-*-of-*.zip > backup.zip`, распаковать с паролем
-  (`unzip -P <пароль>` или 7-Zip/Zipeg; AES-256 поддерживается
-  современными распаковщиками).
+
+## Восстановление ZIP из частей (WebDAV, не Restic)
+
+Скачайте части **одного** архива в пустой каталог на машине восстановления.
+Не меняйте имена. Не склеивайте файлы по алфавиту: после `part-10` может
+идти `part-100`, а не `part-11`. Нужны все номера от 1 до N ровно по одному.
+
+В этом каталоге выполните команду (Bash, Python 3.8+). Она проверит имена и
+размеры до сборки, прочитает части по номерам и не перезапишет готовый ZIP.
+Понадобится свободное место еще на один архив.
+
+```bash
+python3 - <<'PY'
+from pathlib import Path
+import re
+import shutil
+
+files = list(Path('.').glob('*.zip'))
+pattern = r'([0-9]{4}(?:-[0-9]{2}){5})\.part-[0-9]+-of-([0-9]+)\.zip'
+match = re.fullmatch(pattern, files[0].name) if files else None
+if not match or len(files) < 2 or int(match[2]) != len(files):
+    raise SystemExit('Нет полного набора частей одного архива')
+stem, n = match[1], len(files)
+parts = [Path(f'{stem}.part-{i:02d}-of-{n:02d}.zip') for i in range(1, n + 1)]
+if set(files) != set(parts) or any(p.is_symlink() or not p.is_file() for p in parts):
+    raise SystemExit('Проверьте дату архива, номера частей и тип файлов')
+sizes = [p.stat().st_size for p in parts]
+if any(s != sizes[0] for s in sizes[:-1]) or not 0 < sizes[-1] <= sizes[0]:
+    raise SystemExit('Не совпадают размеры частей')
+with Path(f'{stem}.zip').open('xb') as out:
+    for part in parts:
+        with part.open('rb') as src:
+            shutil.copyfileobj(src, out)
+    if out.tell() != sum(sizes):
+        raise SystemExit('Размер архива не совпал с суммой размеров частей')
+print(f'{stem}.zip: {n} частей, {sum(sizes)} байт')
+PY
+```
+
+Проверьте собранный ZIP командой **«Тестировать» в 7-Zip**. Введите пароль
+в окне программы, не в командной строке. Если есть SHA-256 исходного ZIP,
+сверьте его с результатом сборки. При любой ошибке не используйте результат:
+проверьте исходные части и повторите сборку в новом каталоге. Распаковывайте
+только проверенный архив и только в отдельный каталог.
 
 ## Откат (rollback)
 
