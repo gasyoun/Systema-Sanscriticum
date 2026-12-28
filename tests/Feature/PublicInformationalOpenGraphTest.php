@@ -59,7 +59,7 @@ class PublicInformationalOpenGraphTest extends TestCase
 
         $this->assertSame($url, $head['ogUrl']);
         $this->assertSame($url, $head['canonical']);
-        $this->assertSame(asset('images/logo.png'), $head['ogImage']);
+        $this->assertSame(asset('images/og-main-preview.jpg'), $head['ogImage']);
 
         return $head;
     }
@@ -89,7 +89,7 @@ class PublicInformationalOpenGraphTest extends TestCase
         }
     }
 
-    public function test_article_layout_keeps_explicit_overrides_and_generic_open_graph_defaults(): void
+    public function test_article_layout_keeps_explicit_overrides_and_uses_page_metadata_by_default(): void
     {
         $this->prepareGuest();
         Route::middleware('web')->get('/synthetic-public/explicit-og', static fn () => Blade::render(<<<'BLADE'
@@ -120,8 +120,8 @@ BLADE
         $this->assertSame('article', $explicit['ogType']);
 
         $generic = $this->readHead('/synthetic-public/default-og');
-        $this->assertSame('Статьи — Общество ревнителей санскрита', $generic['ogTitle']);
-        $this->assertSame('Статьи о санскрите.', $generic['ogDescription']);
+        $this->assertSame('Синтетический заголовок', $generic['ogTitle']);
+        $this->assertSame('Синтетическое описание', $generic['ogDescription']);
         $this->assertSame('website', $generic['ogType']);
         $this->assertSame($explicit['title'], $generic['title']);
         $this->assertSame($explicit['description'], $generic['description']);

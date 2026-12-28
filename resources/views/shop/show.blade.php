@@ -50,6 +50,7 @@
     }
 @endphp
 @section('meta_description', $courseMetaDescription)
+@section('og_image', \App\Support\ShareImage::course($course) ?? '')
 
 @php
     // Ритм курса, выведенный из `schedules` (App\Support\CourseCadence).
