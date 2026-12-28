@@ -225,6 +225,9 @@ final class PaypalClaimController extends Controller
                 'tariff' => $tariff->accessKey(),
                 'start_block' => $startBlock,
                 'end_block' => $endBlock,
+                // Заявка пишет номинал тарифа и бронь не зачитывает. 0, не null:
+                // пустой маркер гасит депозит целиком как легаси-чекаут.
+                'deposit_credit_applied' => 0.0,
                 // trusted → сразу paid: fireOnPaid на created открывает доступ,
                 // письма, прану и проводит сумму по учёту без ручного шага.
                 'status' => $trusted ? 'paid' : 'pending',
@@ -419,6 +422,8 @@ final class PaypalClaimController extends Controller
                         'tariff' => $block->accessKey(),
                         'start_block' => $startBlock,
                         'end_block' => $endBlock,
+                        // Заявка бронь не зачитывает: 0, иначе paid сожжёт депозит.
+                        'deposit_credit_applied' => 0.0,
                         // trusted → сразу paid: fireOnPaid на created открывает
                         // доступ по каждому блоку штатным Payment::booted().
                         'status' => $trusted ? 'paid' : 'pending',
@@ -699,6 +704,7 @@ final class PaypalClaimController extends Controller
                 'tariff' => $tariff->accessKey(),
                 'start_block' => null,
                 'end_block' => null,
+                'deposit_credit_applied' => 0.0,
                 'status' => 'pending',
                 'provider' => Payment::PROVIDER_PAYPAL,
                 'proof_path' => $proofPath,
@@ -838,6 +844,7 @@ final class PaypalClaimController extends Controller
                     'tariff' => $tariff->accessKey(),
                     'start_block' => null,
                     'end_block' => null,
+                    'deposit_credit_applied' => 0.0,
                     'status' => 'pending',
                     'provider' => Payment::PROVIDER_PAYPAL,
                     'proof_path' => $proofPath,

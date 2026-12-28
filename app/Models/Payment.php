@@ -1520,12 +1520,22 @@ class Payment extends Model
      * целиком, излишек молча сгорал).
      *
      * Легаси-платежи без deposit_credit_applied (null — созданы до колонки)
-     * гасят всё целиком, как раньше. updateQuietly — чтобы не перезапустить
-     * booted-хуки и не зациклить обсёрвер.
+     * гасят всё целиком, как раньше. Заявка с ручной сверкой предоплату в цену
+     * не зачитывает: пустой маркер у неё депозит не трогает. updateQuietly —
+     * чтобы не перезапустить booted-хуки и не зациклить обсёрвер.
      */
     public function consumeDepositsForCourse(): void
     {
         if (! $this->course_id) {
+            return;
+        }
+
+        // PayPal, счёт, SEPA и переводы пишут номинал тарифа и бронь не
+        // вычитают. До маркера 0 такие строки попадали в легаси-ветку и
+        // сжигали весь незачтённый депозит.
+        if ($this->deposit_credit_applied === null
+            && in_array((string) $this->provider, self::MANUAL_CLAIM_PROVIDERS, true)
+        ) {
             return;
         }
 
