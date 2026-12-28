@@ -7,6 +7,7 @@ namespace App\Mail;
 use App\Models\GiftCertificate;
 use App\Models\User;
 use App\Services\GiftCertificateService;
+use App\Support\CanonicalUrl;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -49,8 +50,8 @@ class GiftCertificateIssuedMail extends Mailable implements ShouldQueue
                 'buyer' => $this->buyer,
                 'certificate' => $this->certificate,
                 'code' => $this->activationCode,
-                'activateUrl' => route('gift.activate'),
-                'verifyUrl' => route('gift.verify', ['number' => $this->certificate->number]),
+                'activateUrl' => CanonicalUrl::route('gift.activate'),
+                'verifyUrl' => CanonicalUrl::route('gift.verify', ['number' => $this->certificate->number]),
             ],
         );
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mail;
 
 use App\Models\Certificate;
+use App\Support\CanonicalUrl;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -45,7 +46,7 @@ class CertificateIssuedMail extends Mailable implements ShouldQueue
             view: 'emails.certificate-issued',
             with: [
                 'certificate' => $this->certificate,
-                'dashboardUrl' => route('student.dashboard'),
+                'dashboardUrl' => CanonicalUrl::route('student.dashboard'),
             ],
         );
     }

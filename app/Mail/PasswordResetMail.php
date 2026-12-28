@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\User;
+use App\Support\CanonicalUrl;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -24,7 +25,7 @@ class PasswordResetMail extends Mailable implements ShouldQueue
     {
         $this->user = $user;
         $this->token = $token;
-        $this->resetUrl = route('password.reset', [
+        $this->resetUrl = CanonicalUrl::route('password.reset', [
             'token' => $token,
             'email' => $user->email,
         ]);

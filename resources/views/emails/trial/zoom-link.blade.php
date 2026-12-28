@@ -40,7 +40,7 @@
             <p style="font-size: 13px; color: #95a5a6; text-align: center; word-break: break-all;">Если кнопка не работает, скопируйте ссылку: {{ $zoomLink }}</p>
         @elseif($isRecording)
             <div style="text-align: center; margin: 32px 0;">
-                <a href="{{ url('/login') }}" style="background-color: #38BDF8; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">Смотреть запись в кабинете</a>
+                <a href="{{ \App\Support\CanonicalUrl::to('/login') }}" style="background-color: #38BDF8; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">Смотреть запись в кабинете</a>
             </div>
         @else
             <p style="font-size: 16px; text-align: center; color: #8a3324;">Ссылку на подключение мы пришлем дополнительно — она появится в вашем личном кабинете.</p>
@@ -53,7 +53,7 @@
         @endunless
 
         <div style="text-align: center; margin-top: 24px;">
-            <a href="{{ url('/login') }}" style="color: #0c6ea3; font-size: 14px;">Перейти в личный кабинет →</a>
+            <a href="{{ \App\Support\CanonicalUrl::to('/login') }}" style="color: #0c6ea3; font-size: 14px;">Перейти в личный кабинет →</a>
         </div>
 
         <hr style="border: none; border-top: 1px solid #f0e6d2; margin: 36px 0;">

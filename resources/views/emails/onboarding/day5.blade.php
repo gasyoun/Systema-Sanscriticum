@@ -16,7 +16,7 @@
         <p style="font-size: 17px;">Если еще не начали — это обычное дело: начало откладывается чаще всего. Первый урок по-прежнему ждет в кабинете, и десяти минут хватит, чтобы сдвинуться с места.</p>
 
         <div style="text-align: center; margin: 32px 0;">
-            <a href="{{ url('/login') }}" style="background-color: #d35400; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">В личный кабинет</a>
+            <a href="{{ \App\Support\CanonicalUrl::to('/login') }}" style="background-color: #d35400; color: #ffffff; padding: 14px 35px; text-decoration: none; border-radius: 30px; font-weight: bold; font-size: 15px; display: inline-block; text-transform: uppercase; letter-spacing: 1px;">В личный кабинет</a>
         </div>
 
         <p style="font-size: 16px;">А если начать мешает что-то конкретное — не открывается урок, непонятно, куда нажать, не находится время — напишите нам, поможем разобраться и подскажем, с чего начать именно вам.</p>

@@ -9,9 +9,9 @@ use App\Models\Lead;
 use App\Models\MagicLinkToken;
 use App\Models\SubscriberMagnet;
 use App\Models\User;
+use App\Support\CanonicalUrl;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 /**
@@ -41,7 +41,7 @@ class NewsletterSubscriptionService
         // Одноразовая magic-ссылка на вход в кабинет — click = подтверждение подписки
         // (double-opt-in одним письмом; согласие уже дано явным чекбоксом).
         $plaintext = MagicLinkToken::issueFor($user, 'newsletter');
-        $magicUrl = URL::route('newsletter.magic', ['token' => $plaintext]);
+        $magicUrl = CanonicalUrl::route('newsletter.magic', ['token' => $plaintext]);
 
         Mail::to($user->email)->queue(new NewsletterMagnetsMail(
             userName: $user->greetingName(''),

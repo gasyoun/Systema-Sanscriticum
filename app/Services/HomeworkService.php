@@ -10,6 +10,7 @@ use App\Models\HomeworkFile;
 use App\Models\HomeworkSubmission;
 use App\Models\Lesson;
 use App\Models\User;
+use App\Support\CanonicalUrl;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -549,9 +550,9 @@ class HomeworkService
         $lessonTitle = $submission->lesson?->title;
         $where = $lessonTitle ? " «{$lessonTitle}»" : '';
 
-        $lessonUrl = url('/login');
+        $lessonUrl = CanonicalUrl::to('/login');
         if ($submission->course && $submission->lesson) {
-            $lessonUrl = route('student.lesson', [$submission->course->slug, $submission->lesson_id]);
+            $lessonUrl = CanonicalUrl::route('student.lesson', [$submission->course->slug, $submission->lesson_id]);
         }
 
         $text = $accepted
@@ -640,9 +641,9 @@ class HomeworkService
             return;
         }
 
-        $lessonUrl = url('/login');
+        $lessonUrl = CanonicalUrl::to('/login');
         if ($submission->course && $submission->lesson) {
-            $lessonUrl = route('student.lesson', [$submission->course->slug, $submission->lesson_id]);
+            $lessonUrl = CanonicalUrl::route('student.lesson', [$submission->course->slug, $submission->lesson_id]);
         }
 
         Mail::to($email)->send(new HomeworkReviewedMail($submission, $review, $lessonUrl));

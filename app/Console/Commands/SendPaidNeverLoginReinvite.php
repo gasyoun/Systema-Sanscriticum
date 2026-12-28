@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Access\LoginLinkNotifier;
 use App\Services\Access\StudentUnblockService;
+use App\Support\CanonicalUrl;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -194,7 +195,7 @@ class SendPaidNeverLoginReinvite extends Command
     {
         $token = MagicLinkToken::issueFor($user, StudentUnblockService::MAGIC_PURPOSE, self::LINK_TTL_HOURS * 60);
 
-        return url('/login-link/'.$token);
+        return CanonicalUrl::to('/login-link/'.$token);
     }
 
     private function sendEmail(User $user, string $link): bool

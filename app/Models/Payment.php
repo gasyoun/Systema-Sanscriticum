@@ -22,6 +22,7 @@ use App\Services\Prana\PranaService;
 use App\Services\PromiseAutoFulfiller;
 use App\Services\Reconciliation\RefundAccessPolicy;
 use App\Support\BeginnerPilotOffer;
+use App\Support\CanonicalUrl;
 use App\Support\TelegramTransport;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -1158,7 +1159,7 @@ class Payment extends Model
         // Telegram — через очередь, чтобы не держать row-lock webhook'а
         // во время синхронного HTTP-вызова к api.telegram.org.
         $courseName = $this->course->title ?? 'Обучающий материал';
-        $url = url('/login');
+        $url = CanonicalUrl::to('/login');
 
         if ($this->is_conditional) {
             $scope = $this->tariff === 'full'
@@ -1233,7 +1234,7 @@ class Payment extends Model
         }
 
         $courseName = $this->course->title ?? 'курс';
-        $url = url('/login');
+        $url = CanonicalUrl::to('/login');
 
         $text = "📌 <b>Бронь курса принята</b>\n\n";
         $text .= "Намасте! Мы получили предоплату за курс <b>«{$courseName}»</b>. ";
@@ -1322,7 +1323,7 @@ class Payment extends Model
         }
 
         $courseName = $this->course->title ?? 'курс';
-        $url = url('/login');
+        $url = CanonicalUrl::to('/login');
 
         $text = "🎟 <b>Пробное занятие оплачено</b>\n\n";
         if ($isRecording) {
@@ -2229,7 +2230,7 @@ class Payment extends Model
         }
 
         $title = $this->course->title;
-        $url = url('/login');
+        $url = CanonicalUrl::to('/login');
 
         ScheduledReminder::create([
             'user_id' => $student->id,

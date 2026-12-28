@@ -36,7 +36,7 @@
         @endif
 
         <div style="text-align: center; margin-top: 24px;">
-            <a href="{{ url('/login') }}" style="color: #b45309; font-size: 14px;">Перейти в личный кабинет →</a>
+            <a href="{{ \App\Support\CanonicalUrl::to('/login') }}" style="color: #b45309; font-size: 14px;">Перейти в личный кабинет →</a>
         </div>
 
         <hr style="border: none; border-top: 1px solid #f0e6d2; margin: 36px 0;">

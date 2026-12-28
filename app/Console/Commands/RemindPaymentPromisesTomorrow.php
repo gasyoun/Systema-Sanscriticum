@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Jobs\SendTelegramMessageJob;
 use App\Models\MarketingSetting;
 use App\Models\PaymentPromise;
+use App\Support\CanonicalUrl;
 use Illuminate\Console\Command;
 
 class RemindPaymentPromisesTomorrow extends Command
@@ -44,7 +45,7 @@ class RemindPaymentPromisesTomorrow extends Command
             }
 
             $courseName = $promise->course->title ?? 'курс';
-            $url = url('/login');
+            $url = CanonicalUrl::to('/login');
             $amount = $promise->amount !== null
                 ? number_format((float) $promise->amount, 0, '.', ' ').' ₽'
                 : 'договоренная сумма';
