@@ -16,4 +16,19 @@ class EditPayment extends EditRecord
             Actions\DeleteAction::make(),
         ];
     }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $record = $this->getRecord();
+        if ((int) ($data['course_id'] ?? 0) !== (int) $record->course_id) {
+            $record->course_id = (int) $data['course_id'];
+            $record->guardDepositCourseMove();
+        }
+
+        return $data;
+    }
 }
