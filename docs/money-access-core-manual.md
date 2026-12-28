@@ -316,7 +316,11 @@ course. Only the amount actually needed is applied and recorded in
 from the deposit rows FIFO (partial consumption stamps `consumed_amount`, the
 remainder survives for the next purchase — H071 #10). While an unconsumed deposit
 exists, a **second pending order on the same course is refused** (H071 #2: the same
-deposit must not credit two open orders at once).
+deposit must not credit two open orders at once). `import:academy` records the
+file amount and does not apply prepaid credit: new rows stamp
+`deposit_credit_applied = 0`, so a later return to a paid status does not consume
+the deposit. A repeated run skips a matching row and does not rewrite an older
+row that still has a null marker.
 
 ### 4.4 Promo code (step 4)
 
