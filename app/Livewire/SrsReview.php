@@ -331,7 +331,12 @@ class SrsReview extends Component
             return;
         }
 
-        $result = app(AnswerMatcher::class)->match($card, $this->typedAnswer);
+        $matcher = app(AnswerMatcher::class);
+        if (! $matcher->canGrade($card)) {
+            return;
+        }
+
+        $result = $matcher->match($card, $this->typedAnswer);
         $this->typingFeedback = $result;
 
         $rating = match ($result) {
@@ -552,10 +557,19 @@ class SrsReview extends Component
             }
             $prompts = array_count_values(array_column($candidates, 'prompt'));
             $answers = array_count_values(array_column($candidates, 'answer'));
-            // Start with the most repeated labels and reserve a partner for each later copy.
-            $frequency = static fn (array $item): int => max($prompts[$item['prompt']], $answers[$item['answer']]);
-            usort($candidates, static fn ($a, $b) => $frequency($b) <=> $frequency($a));
-            $laterRounds = $frequency($candidates[0]) - 1;
+            // Reserve a partner for each later copy of the most repeated label.
+            $laterRounds = max(max($prompts), max($answers)) - 1;
+            if ($laterRounds > 0) {
+                // On ties prefer a card that also clears a repeat in the other column.
+                // Otherwise A-X and B-Y can strand A-Z and B-Z together.
+                $priority = static function (array $item) use ($prompts, $answers): array {
+                    $p = $prompts[$item['prompt']];
+                    $a = $answers[$item['answer']];
+
+                    return [max($p, $a), min($p, $a)];
+                };
+                usort($candidates, static fn ($a, $b) => $priority($b) <=> $priority($a));
+            }
             $limit = min(4, max(2, $available - 2 * $laterRounds));
             foreach ($candidates as ['id' => $id, 'prompt' => $prompt, 'answer' => $answer]) {
                 // Keep indistinguishable buttons for a later round, not a random guess.
@@ -691,6 +705,7 @@ class SrsReview extends Component
             'guestLimitReached' => false,
             'tagline' => $this->tagline($deck),
             'isGuest' => false,
+            'canType' => $this->mode === 'typing' && $card !== null && app(AnswerMatcher::class)->canGrade($card),
             'promptText' => $card ? CardFace::prompt($card) : '',
             'answerText' => $card ? CardFace::answer($card) : '',
             'contextHtml' => $card ? RecallContext::html($card->fields ?? []) : '',

@@ -55,9 +55,10 @@ final class ProbeBuhlerLessonRender extends Command
             return self::FAILURE;
         }
 
+        $expectedTitles = array_column(BuhlerLessonPages::pages(), 'title');
         $query = Lesson::query()
             ->where('course_id', $course->id)
-            ->whereIn('title', array_column(BuhlerLessonPages::pages(), 'title'));
+            ->whereIn('title', $expectedTitles);
         if ($onlyLesson !== null) {
             $query->where('id', $onlyLesson);
         }
@@ -65,6 +66,20 @@ final class ProbeBuhlerLessonRender extends Command
         $lessons = $query->orderBy('block_number')->get();
         if ($lessons->isEmpty()) {
             $this->error('no Bühler lesson rows found');
+
+            return self::FAILURE;
+        }
+
+        // The seeder identifies each lesson by course and title. Compare the
+        // entire list so a duplicate cannot mask a missing title.
+        $actualTitles = $lessons->pluck('title')->all();
+        sort($actualTitles, SORT_STRING);
+        sort($expectedTitles, SORT_STRING);
+        $matches = $onlyLesson === null
+            ? $actualTitles === $expectedTitles
+            : count($actualTitles) === 1 && in_array($actualTitles[0], $expectedTitles, true);
+        if (! $matches) {
+            $this->error('Bühler lesson selection mismatch');
 
             return self::FAILURE;
         }

@@ -610,6 +610,33 @@ class SrsTestModesTest extends TestCase
         }
     }
 
+    public function test_pairs_finish_two_rounds_with_repeated_prompts_and_a_shared_answer(): void
+    {
+        $cards = $this->makeDeckWithCards(4)->cards()->orderBy('id')->get();
+        $faces = [['sura', 'Господь'], ['sura', 'бог'], ['deva', 'божество'], ['deva', 'бог']];
+        foreach ($faces as $i => [$iast, $translation]) {
+            $cards[$i]->update(['fields' => compact('iast', 'translation')]);
+        }
+
+        $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        foreach ([2, 4] as $graded) {
+            $left = $round->get('pairLeft');
+            $right = $round->get('pairRight');
+            $this->assertEqualsCanonicalizing(['sura', 'deva'], array_column($left, 'text'));
+            $this->assertSame(1, collect($right)->where('text', 'бог')->count());
+            $ids = array_column($left, 'id');
+            $this->assertEqualsCanonicalizing($ids, array_column($right, 'id'));
+            foreach ($ids as $id) {
+                $round->call('selectPairLeft', $id)->call('selectPairRight', $id);
+            }
+            $this->assertDatabaseCount('srs_review_logs', $graded);
+        }
+
+        $round->assertSee('На сегодня все!');
+        $this->assertEqualsCanonicalizing($cards->modelKeys(), DB::table('srs_review_logs')->pluck('card_id')->all());
+    }
+
     public function test_pairs_retry_clears_previous_error_without_grading(): void
     {
         $ids = $this->makeDeckWithCards(2)->cards()->orderBy('id')->pluck('id');
@@ -645,6 +672,51 @@ class SrsTestModesTest extends TestCase
             ->set('typedAnswer', 'бог')->call('submitTyping', $ids[0])->call('submitTyping', $ids[0]);
         $this->assertDatabaseCount('srs_review_logs', 1);
         $review->assertViewHas('card', fn ($card) => $card?->id === $ids[1]);
+    }
+
+    public function test_typing_offers_classic_without_grading_when_the_translation_is_missing(): void
+    {
+        $card = $this->makeDeckWithCards(1)->cards()->sole();
+        $card->update(['fields' => ['devanagari' => 'देव', 'iast' => 'deva', 'translation' => '']]);
+
+        foreach (['front_back', 'back_front'] as $direction) {
+            $card->update(['direction' => $direction]);
+            Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'typing'])
+                ->test(SrsReview::class, ['slug' => 'test-deck'])
+                ->assertSee('Перейти в классику')->assertDontSeeHtml('id="srs-typed"')
+                ->set('typedAnswer', 'deva')->call('submitTyping', $card->id)
+                ->call('setMode', 'classic')->assertRedirect(url('/dvaram/koloda/test-deck'));
+        }
+
+        $this->assertDatabaseCount('srs_review_logs', 0);
+    }
+
+    public function test_reverse_typing_asks_for_the_script_instead_of_showing_it(): void
+    {
+        $card = $this->makeDeckWithCards(1)->cards()->sole();
+        $card->update(['direction' => 'back_front', 'fields' => [
+            ...$card->fields, 'cyrillic' => 'дева', 'alt_answers' => ['devaḥ'], 'sentence' => 'deva atra',
+        ]]);
+
+        foreach ([
+            'देव' => Rating::Good,
+            'deva' => Rating::Good,
+            'дева' => Rating::Good,
+            'devaḥ' => Rating::Good,
+            'бог' => Rating::Again,
+        ] as $typed => $rating) {
+            $user = User::factory()->create();
+            Livewire::actingAs($user)->withQueryParams(['mode' => 'typing'])
+                ->test(SrsReview::class, ['slug' => 'test-deck'])
+                ->assertSeeText('бог')->assertDontSeeText('देव')->assertDontSeeText('deva')
+                ->set('typedAnswer', $typed)->call('submitTyping', $card->id);
+
+            $this->assertDatabaseHas('srs_review_logs', [
+                'user_id' => $user->id,
+                'card_id' => $card->id,
+                'rating' => $rating->value,
+            ]);
+        }
     }
 
     public function test_typing_hint_does_not_promise_automatic_transliteration(): void
