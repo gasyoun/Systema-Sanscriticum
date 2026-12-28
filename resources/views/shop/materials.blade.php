@@ -72,6 +72,7 @@
                            class="relative block aspect-video bg-gradient-to-br from-slate-800 to-[#0A0D14] overflow-hidden">
                             @if($card['cover'])
                                 <img src="{{ $card['cover'] }}"
+                                     onerror="this.onerror=null;this.src='/images/og-main-preview.jpg'"
                                      alt="{{ $card['title'] }}"
                                      loading="lazy"
                                      class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-700">
