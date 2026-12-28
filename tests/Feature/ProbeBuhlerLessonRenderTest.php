@@ -83,7 +83,7 @@ final class ProbeBuhlerLessonRenderTest extends TestCase
         $course = $this->seedCourse();
         $this->seed(BuhlerLessonPagesSeeder::class);
         $lessons = Lesson::where('course_id', $course->id)->orderBy('block_number')->get();
-        $lesson = $lessons->firstOrFail();
+        $this->assertCount(count(BuhlerLessonPages::pages()), $lessons);
         $student = $this->pay(
             $course,
             (int) $lessons->min('block_number'),
@@ -101,7 +101,9 @@ final class ProbeBuhlerLessonRenderTest extends TestCase
         $text = $output->fetch();
 
         $this->assertSame(0, $exitCode, $text);
-        $this->assertStringContainsString('lesson='.$lesson->id, $text);
+        foreach ($lessons as $lesson) {
+            $this->assertStringContainsString('lesson='.$lesson->id.' status=200', $text);
+        }
         $this->assertStringContainsString('status=200', $text);
         $this->assertStringContainsString('missing=-', $text);
         $this->assertStringNotContainsString($student->name, $text);
@@ -110,6 +112,45 @@ final class ProbeBuhlerLessonRenderTest extends TestCase
         // The probe dispatches a real request; none of its writes may survive.
         $this->assertEquals($before, $student->fresh()->last_activity_at);
         $this->assertSame($viewsBefore, DB::table('lesson_views')->count());
+    }
+
+    /** @test */
+    public function a_missing_page_fails_the_batch_but_the_remaining_page_can_be_probed_explicitly(): void
+    {
+        $course = $this->seedCourse();
+        $this->seed(BuhlerLessonPagesSeeder::class);
+        $lessons = Lesson::where('course_id', $course->id)->orderBy('block_number')->get();
+        $student = $this->pay($course, (int) $lessons->min('block_number'), (int) $lessons->max('block_number'));
+        $this->makeMember($student);
+        $remaining = $lessons->firstOrFail();
+        $missing = $lessons->last();
+        $missing->delete();
+
+        $this->artisan('buhler:probe-lesson', ['user_id' => $student->id])
+            ->expectsOutputToContain('Bühler lesson selection mismatch')
+            ->assertFailed();
+
+        $this->artisan('buhler:probe-lesson', ['user_id' => $student->id, '--lesson' => $missing->id])
+            ->assertFailed();
+
+        $this->artisan('buhler:probe-lesson', ['user_id' => $student->id, '--lesson' => $remaining->id])
+            ->expectsOutputToContain('lesson='.$remaining->id.' status=200')
+            ->assertSuccessful();
+    }
+
+    /** @test */
+    public function a_duplicate_title_cannot_replace_a_missing_page_in_the_batch(): void
+    {
+        $course = $this->seedCourse();
+        $this->seed(BuhlerLessonPagesSeeder::class);
+        $lessons = Lesson::where('course_id', $course->id)->orderBy('block_number')->get();
+        $student = $this->pay($course, (int) $lessons->min('block_number'), (int) $lessons->max('block_number'));
+        $this->makeMember($student);
+        $lessons->last()->update(['title' => $lessons->firstOrFail()->title]);
+
+        $this->artisan('buhler:probe-lesson', ['user_id' => $student->id])
+            ->expectsOutputToContain('Bühler lesson selection mismatch')
+            ->assertFailed();
     }
 
     /** @test */
