@@ -44,6 +44,31 @@ class AnswerMatcherTest extends TestCase
         $this->assertSame(AnswerMatcher::EXACT, $matcher->match(new SrsCard(['fields' => $fields]), $typed));
     }
 
+    #[DataProvider('typedScripts')]
+    public function test_copying_a_prompt_is_not_a_reading_or_a_near_miss(array $fields, string $typed, string $grade): void
+    {
+        $card = new SrsCard(['fields' => $fields]);
+
+        $this->assertSame($grade, (new AnswerMatcher)->match($card, $typed));
+    }
+
+    public static function typedScripts(): array
+    {
+        $word = ['devanagari' => 'देव', 'iast' => 'deva', 'cyrillic' => 'дева', 'translation' => 'бог'];
+
+        return [
+            'visible secondary IAST' => [$word, '( DEVA )', AnswerMatcher::MISS],
+            'visible Cyrillic' => [['cyrillic' => 'дева', 'translation' => 'бог'], 'дева', AnswerMatcher::MISS],
+            'hidden reading' => [$word, 'Дева', AnswerMatcher::EXACT],
+            'duplicate reading' => [['iast' => '0', 'cyrillic' => '(0)', 'translation' => 'ноль'], '0', AnswerMatcher::MISS],
+            'prompt near answer' => [['iast' => 'rama', 'meaning' => 'rāma'], 'Rama', AnswerMatcher::MISS],
+            'ordinary typo' => [$word, 'бох', AnswerMatcher::SOFT],
+            'same primary' => [['cyrillic' => 'рама', 'translation' => 'Рама'], 'рама', AnswerMatcher::EXACT],
+            'explicit alternative' => [$word + ['alt_answers' => ['deva']], 'DEVA', AnswerMatcher::EXACT],
+            'only alternatives' => [['front' => 'ноль', 'alts' => 'zero|0'], '0', AnswerMatcher::EXACT],
+        ];
+    }
+
     public function test_legacy_alternatives_still_split_on_delimiters(): void
     {
         $card = new SrsCard(['fields' => ['translation' => 'царь', 'alts' => 'правитель; монарх|государь, владыка']]);
