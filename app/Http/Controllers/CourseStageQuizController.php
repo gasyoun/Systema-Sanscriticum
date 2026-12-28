@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\CourseQuiz;
 use App\Models\CourseQuizAttempt;
+use App\Models\Lesson;
 use App\Services\Membership\ClubEntitlement;
 use App\Support\CourseFinalRewards;
 use App\Support\CourseStageQuiz;
@@ -83,7 +84,7 @@ class CourseStageQuizController extends Controller
      */
     private function rewardsFor(Course $course, CourseQuiz $quiz, $user, bool $passed): ?array
     {
-        $isFinal = $quiz->block_number > (int) $course->blocks->max('number') && $quiz->block_number > 1;
+        $isFinal = $this->isFinalQuiz($course, $quiz);
 
         if (! $isFinal || ! $passed) {
             return null;
@@ -114,11 +115,17 @@ class CourseStageQuizController extends Controller
         $course = Course::resolveBySlugOrFail($slug);
         abort_unless($course->is_active, 404);
 
-        $clubCovers = app(ClubEntitlement::class)->coversCourse($user, $course);
-        abort_unless(
-            $clubCovers || $course->groups()->whereIn('groups.id', $user->groups->pluck('id'))->exists(),
-            404,
-        );
+        $club = app(ClubEntitlement::class);
+        $clubCovers = $club->coversCourse($user, $course);
+        $inCourseGroup = $course->groups()->whereIn('groups.id', $user->groups->pluck('id'))->exists();
+        abort_unless($clubCovers || $inCourseGroup, 404);
+
+        // Видимость полки не открывает чужой этап. Клубный ключ block_N
+        // пускает квиз только этого блока; финал и соседний блок остаются
+        // за обычным платным доступом. Участник группы курса идёт прежним путём.
+        if ($clubCovers && ! $inCourseGroup) {
+            abort_unless($this->clubKeyOpensQuizBlock($club->extraTariffKeys($user, $course), $block), 404);
+        }
 
         /** @var CourseQuiz|null $quiz */
         $quiz = $course->quizzes()
@@ -127,6 +134,41 @@ class CourseStageQuizController extends Controller
             ->first();
         abort_if($quiz === null, 404);
 
+        // Финал определяется номером квиза выше последнего блока курса.
+        // Если блоки не заведены, квиз 2 уже считается итоговым, а ключ
+        // полки block_2 этот номер открывает. Частичный ключ финал не
+        // открывает: иначе зачёт выдаёт промокод и записывает в пробную группу.
+        if ($clubCovers && ! $inCourseGroup && $this->isFinalQuiz($course, $quiz)) {
+            abort_unless(in_array('full', $club->extraTariffKeys($user, $course), true), 404);
+        }
+
         return [$course, $quiz];
+    }
+
+    private function isFinalQuiz(Course $course, CourseQuiz $quiz): bool
+    {
+        return $quiz->block_number > (int) $course->blocks->max('number') && $quiz->block_number > 1;
+    }
+
+    /**
+     * Квиз этапа открыт, если ключ полки открывает сам блок или его половину.
+     * `block_2_h1` не должен запирать квиз блока 2 и не открывает соседний блок.
+     *
+     * @param  list<string>  $keys
+     */
+    private function clubKeyOpensQuizBlock(array $keys, int $block): bool
+    {
+        foreach ([null, 1, 2] as $half) {
+            $stage = new Lesson([
+                'block_number' => $block,
+                'block_half' => $half,
+                'is_preview' => false,
+            ]);
+            if ($stage->isUnlockedBy($keys)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
