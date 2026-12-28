@@ -318,6 +318,16 @@ remainder survives for the next purchase — H071 #10). While an unconsumed depo
 exists, a **second pending order on the same course is refused** (H071 #2: the same
 deposit must not credit two open orders at once).
 
+A debt promise with an explicit amount, a «погасить всё» whose plan amounts are
+set, and a curator promise fulfilment charge the agreed amount and do not
+subtract the deposit, so they stamp `deposit_credit_applied = 0` and leave the
+prepaid remainder. An empty promise amount, or a plan whose amounts are empty,
+charges `debt_amount`, which has already subtracted the course deposit once, and
+stamps that credit. The fallback multi-block debt bundle does the same. Under
+the user lock the order is refused if that prepaid remainder changed after the
+quote. A payment created before the marker existed (`null`) still consumes the
+whole deposit.
+
 ### 4.4 Promo code (step 4)
 
 Validity = active + calendar + capacity + course match + once-per-user (paid

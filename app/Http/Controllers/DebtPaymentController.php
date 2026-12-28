@@ -8,10 +8,10 @@ use App\Models\Course;
 use App\Models\Payment;
 use App\Models\PaymentPromise;
 use App\Models\PromoCode;
-use App\Models\Tariff;
 use App\Models\User;
 use App\Services\Checkout\BuhlerBlockClubGate;
 use App\Services\CuratorNotifier;
+use App\Services\DebtorsReport;
 use App\Services\DebtPaymentResolver;
 use App\Services\Payments\TochkaPaymentService;
 use App\Services\Prana\PranaService;
@@ -71,6 +71,11 @@ class DebtPaymentController extends Controller
         $amount = $promise->amount !== null
             ? (float) $promise->amount
             : ($debt?->debt_amount !== null ? (float) $debt->debt_amount : 0.0);
+        // Явная сумма обещания бронь не вычитает. Запасная сумма долга уже
+        // вычла предоплату один раз — её и записываем, иначе оплата сожжёт бронь.
+        $depositCreditApplied = ($promise->amount === null && $amount > 0)
+            ? app(DebtorsReport::class)->depositCreditFor($user->id, (int) $promise->course_id)
+            : 0.0;
 
         // Сколько блоков открыть = сколько взносов покрывает эта сумма (тем же
         // greedy-счётчиком, что закроет обещания на вебхуке).
@@ -89,6 +94,7 @@ class DebtPaymentController extends Controller
             closesFinalPromise: $this->coversFinalPromise($promise, $covered),
             pranaRequested: (int) $request->input('prana_amount', 0),
             keyAndBlocksOverride: $keyAndBlocks,
+            depositCreditApplied: $depositCreditApplied,
         );
     }
 
@@ -131,6 +137,9 @@ class DebtPaymentController extends Controller
 
         $lead = $unmet->first();
         $covered = $this->fulfiller->coveredPromises($lead, $amount);
+        $depositCreditApplied = ($planRemaining <= 0 && $amount > 0)
+            ? app(DebtorsReport::class)->depositCreditFor($user->id, (int) $course->id)
+            : 0.0;
 
         return $this->startCheckout(
             user: $user,
@@ -140,6 +149,7 @@ class DebtPaymentController extends Controller
             blocksToOpen: max(1, $covered->count()),
             closesFinalPromise: $this->coversFinalPromise($lead, $covered),
             pranaRequested: (int) $request->input('prana_amount', 0),
+            depositCreditApplied: $depositCreditApplied,
         );
     }
 
@@ -162,25 +172,11 @@ class DebtPaymentController extends Controller
             return $this->backToDebts('error', 'Бандл применим к долгу из нескольких блоков.');
         }
 
-        // Цена бандла = сумма итоговых цен тарифов оплачиваемых блоков (лояльность
-        // применяется, как в обычном чекауте). Блоки без тарифа не бандлятся.
-        $amount = 0.0;
-        $unpriced = [];
-        foreach ($blocks as $n) {
-            $tariff = Tariff::query()
-                ->with('course')
-                ->where('course_id', $course->id)
-                ->where('is_active', true)
-                ->where('type', 'block')
-                ->where('block_number', $n)
-                ->whereNull('block_half')
-                ->first();
-            if ($tariff === null) {
-                $unpriced[] = $n;
-
-                continue;
-            }
-
+        // Цена бандла: скидка и докупка по каждому блоку, предоплата курса один раз.
+        // Сумма calculateFinalPriceForUser вычитала бы ту же бронь из каждого блока.
+        $quote = app(DebtPaymentResolver::class)->bundleQuote($user, (int) $course->id, $blocks);
+        $unpriced = $quote['unpriced'];
+        foreach ($quote['tariffs'] as $tariff) {
             // 17-12-2026: гейт Бюлера (блок 13+ — только после «Шикши»/«Ария»)
             // стоит на GET-чекауте и payment.create, а этот фолбэк шёл мимо —
             // многоблочный долг 12+13 уходил одним платежом.
@@ -188,13 +184,13 @@ class DebtPaymentController extends Controller
             if ($refusal !== null) {
                 return $this->backToDebts('error', $refusal);
             }
-
-            $amount += (float) $tariff->calculateFinalPriceForUser($user);
         }
 
         if (! empty($unpriced)) {
             return $this->backToDebts('error', 'Не для всех блоков есть тариф — оформите оплату через куратора.');
         }
+
+        $amount = $quote['amount'];
 
         // Диапазон = ровно debt_block_numbers (плоский долг до reference-блока).
         // Нельзя closesFinalPromise=true / unpaidBlockNumbers: unpaid без потолка
@@ -212,6 +208,7 @@ class DebtPaymentController extends Controller
             closesFinalPromise: false,
             pranaRequested: (int) $request->input('prana_amount', 0),
             keyAndBlocksOverride: ['block_'.$start, $start, $end],
+            depositCreditApplied: $quote['deposit_credit_applied'],
         );
     }
 
@@ -397,6 +394,7 @@ class DebtPaymentController extends Controller
         bool $closesFinalPromise,
         int $pranaRequested = 0,
         ?array $keyAndBlocksOverride = null,
+        float $depositCreditApplied = 0.0,
     ): RedirectResponse {
         if ($amount <= 0) {
             return $this->backToDebts('error', 'Не удалось определить сумму к оплате. Обратитесь к куратору.');
@@ -437,7 +435,7 @@ class DebtPaymentController extends Controller
         // Прана: студент может списать СВОЮ прану против суммы (лояльность/промокод
         // не применяем — цена фиксирована куратором). Максимум считаем на сервере,
         // клиенту не верим (зеркалит PaymentController::createPayment).
-        $result = DB::transaction(function () use ($user, $courseId, $amount, $tariffKey, $startBlock, $endBlock, $leadPromiseId, $pranaRequested) {
+        $result = DB::transaction(function () use ($user, $courseId, $amount, $tariffKey, $startBlock, $endBlock, $leadPromiseId, $pranaRequested, $depositCreditApplied) {
             // bughunt 04-10-2026 M1: the anti-duplicate check above runs BEFORE
             // this transaction, so two parallel requests (double click / retry)
             // both pass it. Serialize on the user row and re-check inside the
@@ -454,6 +452,31 @@ class DebtPaymentController extends Controller
 
             if ($existsUnderLock) {
                 return null;
+            }
+
+            // Пока бронь не списана, второй pending на курс снова зачтёт ту же сумму (H071 #2).
+            if ($depositCreditApplied > 0
+                && Payment::query()->hasOtherPendingOrderForCourse($user->id, $courseId)->exists()) {
+                return null;
+            }
+
+            // Сумма и маркер посчитаны до лока. Остаток считаем по уже
+            // залоченным строкам: отдельный SUM может увидеть старый снимок
+            // или закэшированное значение отчёта.
+            if ($depositCreditApplied > 0) {
+                $lockedDeposits = Payment::query()
+                    ->where('user_id', $user->id)
+                    ->where('course_id', $courseId)
+                    ->unconsumedDeposits()
+                    ->lockForUpdate()
+                    ->get();
+
+                $currentCredit = (float) $lockedDeposits->sum(
+                    fn (Payment $deposit): float => (float) $deposit->amount - (float) ($deposit->consumed_amount ?? 0)
+                );
+                if (abs($currentCredit - $depositCreditApplied) > 0.009) {
+                    return 'stale';
+                }
             }
 
             $finalAmount = $amount;
@@ -485,6 +508,7 @@ class DebtPaymentController extends Controller
                 'is_conditional' => false,
                 'is_self_service' => true,
                 'linked_promise_id' => $leadPromiseId,
+                'deposit_credit_applied' => $depositCreditApplied,
             ]);
 
             if ($pranaToSpend > 0) {
@@ -502,6 +526,10 @@ class DebtPaymentController extends Controller
 
         if ($result === null) {
             return $this->backToDebts('error', 'У вас уже есть незавершённый заказ по этому курсу. Завершите оплату или подождите несколько минут, прежде чем начинать новый.');
+        }
+
+        if ($result === 'stale') {
+            return $this->backToDebts('error', 'Сумма предоплаты изменилась. Обновите страницу и оплатите снова.');
         }
 
         [$payment, $finalAmount] = $result;
