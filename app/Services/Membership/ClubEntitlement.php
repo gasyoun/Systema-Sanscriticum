@@ -328,6 +328,28 @@ final class ClubEntitlement
     }
 
     /**
+     * Клуб открывает содержимое урока, а не только видимость курса.
+     *
+     * При выключенном streams-only это ключ полки (`club_access_key`): блок 1
+     * открывает только уроки этого блока. `coversLesson()` при том же флаге
+     * совпадает с `coversCourse()` и остаётся гейтом видимости.
+     * При включённом streams-only содержимое открывает только запись потока
+     * клуба; уроки полки по-прежнему открывает ключ в общем наборе тарифов.
+     */
+    public function unlocksLesson(?User $user, ?Course $course, ?Lesson $lesson): bool
+    {
+        if (! $lesson instanceof Lesson || ! $course instanceof Course) {
+            return false;
+        }
+
+        if ($this->streamsOnlyEnabled()) {
+            return $this->coversLesson($user, $course, $lesson);
+        }
+
+        return $lesson->isUnlockedBy($this->extraTariffKeys($user, $course));
+    }
+
+    /**
      * Ключ доступа, который клуб даёт для этого курса. `full` — весь курс;
      * `block_N` / `block_N_hH` — только соответствующий блок
      * (Lesson::unlockingKeys). Пусто в колонке = `full`, прежнее поведение.

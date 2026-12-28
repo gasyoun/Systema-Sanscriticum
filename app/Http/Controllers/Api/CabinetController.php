@@ -97,7 +97,7 @@ class CabinetController extends Controller
             $unlocked = $lesson->is_free
                 || in_array($lesson->id, $grantedLessonIds, true)
                 || $lesson->isUnlockedBy($unlockedTariffs)
-                || $club->coversLesson($user, $course, $lesson);
+                || $club->unlocksLesson($user, $course, $lesson);
 
             $recording = $recordings->decide(
                 $user,

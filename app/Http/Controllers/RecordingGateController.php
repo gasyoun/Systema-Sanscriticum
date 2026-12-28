@@ -111,7 +111,7 @@ class RecordingGateController extends Controller
             $unlocked = StaffArchiveAccess::lessonKeys($user)
                 ?? StudentController::getUserUnlockedTariffs($user->id, $course->slug);
 
-            if (! $hasRecordingGrant && ! $clubLesson && ! $lesson->isUnlockedBy($unlocked)) {
+            if (! $hasRecordingGrant && ! $club->unlocksLesson($user, $course, $lesson) && ! $lesson->isUnlockedBy($unlocked)) {
                 abort(404);
             }
 
