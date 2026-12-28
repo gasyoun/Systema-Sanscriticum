@@ -1,5 +1,11 @@
 # Временный audit-ignore OpenSpout, чтобы пропустить required-CI к гейту Бюлера
 
+**28.12.2026 — исключение снято.** В [обновлённой рекомендации](https://github.com/openspout/openspout/security/advisories/GHSA-84qc-g7hh-cwgg)
+указан патч и для ветки 4.x. Обновили OpenSpout с 4.32.0 до 4.33.1 без смены
+PHP 8.3 и Filament 3. `composer audit --locked` проходит без исключений.
+
+## Исходное решение от 23.12.2026
+
 23.12.2026 `composer audit --locked` стал красным на новой advisory
 `PKSA-fzw3-cjhk-3239` / GHSA-84qc-g7hh-cwgg (openspout/openspout, high, DoS на
 чтении ODS/XLSX). Исправлена только ветка 5.16.1+, она требует PHP 8.4; проект
