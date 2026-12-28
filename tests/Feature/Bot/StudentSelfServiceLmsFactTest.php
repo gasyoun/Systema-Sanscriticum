@@ -7,6 +7,7 @@ namespace Tests\Feature\Bot;
 use App\Models\Course;
 use App\Models\Group;
 use App\Models\Lesson;
+use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\User;
 use App\Services\Bot\StudentSelfService;
@@ -39,7 +40,8 @@ class StudentSelfServiceLmsFactTest extends TestCase
         $reply = app(StudentSelfService::class)->lmsFactReply($user, 'Будет ссылка на занятие?');
 
         $this->assertNotNull($reply);
-        $this->assertStringContainsString('https://zoom.us/j/99', $reply);
+        $this->assertStringContainsString('/class/', $reply);
+        $this->assertStringNotContainsString('https://zoom.us/j/99', $reply);
     }
 
     public function test_ors_schedule_link_phrase_is_schedule_not_zoom(): void
@@ -63,10 +65,22 @@ class StudentSelfServiceLmsFactTest extends TestCase
     {
         [$user, $group] = $this->enrolledStudent();
         $course = Course::factory()->create();
+        $course->groups()->attach($group->id);
+        Payment::withoutEvents(fn () => Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'amount' => 4800,
+            'status' => 'paid',
+            'is_conditional' => false,
+            'start_block' => 1,
+            'end_block' => 1,
+            'tariff' => 'full',
+        ]));
         Lesson::create([
             'title' => 'Урок 1',
             'is_published' => true,
-            'youtube_url' => 'https://youtu.be/ors05',
+            'is_free' => false,
+            'youtube_url' => 'https://youtu.be/ors05abc123',
             'course_id' => $course->id,
             'group_id' => $group->id,
             'lesson_date' => now()->subDay(),
@@ -76,7 +90,8 @@ class StudentSelfServiceLmsFactTest extends TestCase
         $reply = app(StudentSelfService::class)->lmsFactReply($user, 'Первое занятие пропустила, к сожалению');
 
         $this->assertNotNull($reply);
-        $this->assertStringContainsString('https://youtu.be/ors05', $reply);
+        $this->assertStringContainsString('/video/youtube', $reply);
+        $this->assertStringNotContainsString('https://youtu.be/ors05abc123', $reply);
     }
 
     public function test_payment_phrase_is_not_intercepted(): void

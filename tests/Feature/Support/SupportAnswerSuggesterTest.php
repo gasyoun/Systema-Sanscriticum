@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\MarketingSetting;
+use App\Models\Payment;
 use App\Models\Schedule;
 use App\Models\SupportAnswerSuggestion;
 use App\Models\TelegramSupportAccount;
@@ -167,7 +168,8 @@ class SupportAnswerSuggesterTest extends TestCase
         $this->assertSame(1, $result['created']);
         $suggestion = SupportAnswerSuggestion::first();
         $this->assertSame(SupportAnswerSuggestion::CATEGORY_ZOOM, $suggestion->category);
-        $this->assertStringContainsString('https://zoom.us/j/12345', $suggestion->draft_text);
+        $this->assertStringContainsString('/class/', $suggestion->draft_text);
+        $this->assertStringNotContainsString('https://zoom.us/j/12345', $suggestion->draft_text);
         $this->assertSame('zoom', $suggestion->facts['type']);
     }
 
@@ -191,10 +193,22 @@ class SupportAnswerSuggesterTest extends TestCase
         $this->enableFeature();
         [$user, $group] = $this->studentInGroup();
         $course = Course::factory()->create();
+        $course->groups()->attach($group->id);
+        Payment::withoutEvents(fn () => Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'amount' => 4800,
+            'status' => 'paid',
+            'is_conditional' => false,
+            'start_block' => 1,
+            'end_block' => 1,
+            'tariff' => 'full',
+        ]));
         Lesson::create([
             'title' => 'Урок 3',
             'is_published' => true,
-            'youtube_url' => 'https://youtu.be/abc123',
+            'is_free' => false,
+            'youtube_url' => 'https://youtu.be/abc12345678',
             'course_id' => $course->id,
             'group_id' => $group->id,
             'lesson_date' => now()->subDay(),
@@ -207,7 +221,8 @@ class SupportAnswerSuggesterTest extends TestCase
         $this->assertSame(1, $result['created']);
         $suggestion = SupportAnswerSuggestion::first();
         $this->assertSame(SupportAnswerSuggestion::CATEGORY_RECORDING, $suggestion->category);
-        $this->assertStringContainsString('https://youtu.be/abc123', $suggestion->draft_text);
+        $this->assertStringContainsString('/video/youtube', $suggestion->draft_text);
+        $this->assertStringNotContainsString('https://youtu.be/abc12345678', $suggestion->draft_text);
     }
 
     public function test_category_without_facts_creates_no_suggestion(): void

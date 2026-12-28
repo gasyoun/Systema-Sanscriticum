@@ -7,6 +7,7 @@ namespace Tests\Feature\Support;
 use App\Models\Course;
 use App\Models\Group;
 use App\Models\Lesson;
+use App\Models\Payment;
 use App\Models\SupportAiReplyEvent;
 use App\Models\TelegramSupportAccount;
 use App\Models\TelegramSupportChat;
@@ -80,7 +81,8 @@ class SupportDmRecordingIntentFenceTest extends TestCase
 
         $outgoing = TelegramSupportMessage::query()->where('direction', 'outgoing')->first();
         $this->assertNotNull($outgoing);
-        $this->assertStringContainsString('https://youtu.be/fence-check', (string) $outgoing->text);
+        $this->assertStringContainsString('/video/youtube', (string) $outgoing->text);
+        $this->assertStringNotContainsString('youtu.be/fence-check', (string) $outgoing->text);
 
         $sent = SupportAiReplyEvent::query()->where('event_type', SupportDmAutoReply::EVENT_SENT)->first();
         $this->assertSame('recording', $sent->meta['fact_type']);
@@ -167,6 +169,16 @@ class SupportDmRecordingIntentFenceTest extends TestCase
 
         $student = User::factory()->create();
         $student->groups()->attach($group->id);
+        Payment::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'amount' => 4800,
+            'status' => 'paid',
+            'is_conditional' => false,
+            'start_block' => 1,
+            'end_block' => 1,
+            'tariff' => 'full',
+        ]);
 
         Lesson::factory()->create([
             'course_id' => $course->id,

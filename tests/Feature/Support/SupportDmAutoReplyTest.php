@@ -92,7 +92,8 @@ class SupportDmAutoReplyTest extends TestCase
         $this->assertSame('sent', $outgoing->ai_state);
         $this->assertTrue($outgoing->raw_payload['pending_delivery']);
         $this->assertSame(SupportDmAutoReply::VIA, $outgoing->raw_payload['via']);
-        $this->assertStringContainsString('https://zoom.example/j/42', (string) $outgoing->text);
+        $this->assertStringContainsString('/class/', (string) $outgoing->text);
+        $this->assertStringNotContainsString('https://zoom.example/j/42', (string) $outgoing->text);
 
         $this->assertSame(1, SupportAiReplyEvent::query()->where('event_type', SupportDmAutoReply::EVENT_SENT)->count());
         Http::assertNothingSent();
