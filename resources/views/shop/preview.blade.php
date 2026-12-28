@@ -1,5 +1,7 @@
 @extends('layouts.shop')
 @section('title', 'Пробный урок · ' . $course->title)
+@section('meta_description', 'Посмотрите бесплатный урок «'.$lesson->title.'» из курса «'.$course->title.'».')
+@section('og_image', \App\Support\ShareImage::course($course) ?? '')
 
 @section('content')
 @php

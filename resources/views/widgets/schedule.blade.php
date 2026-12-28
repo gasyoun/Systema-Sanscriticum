@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>Расписание занятий</title>
+    @include('partials.share-card', ['shareTitle' => 'Расписание занятий', 'shareDescription' => 'Ближайшие занятия Общества ревнителей санскрита.'])
     {{-- H1427, wave 1b: голый встраиваемый виджет. Никакого @vite/layout сайта — --}}
     {{-- страница остается zero-dependency, стили инлайн, скрипт — обычный vanilla JS. --}}
     <style>

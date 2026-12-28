@@ -247,6 +247,7 @@
                                     <div class="relative aspect-video bg-gray-800 overflow-hidden">
                                         @if($card['poster'])
                                             <img src="{{ $card['poster'] }}"
+                                                 onerror="this.onerror=null;this.src='/images/og-main-preview.jpg'"
                                                  alt="{{ $card['title'] }}"
                                                  loading="lazy"
                                                  class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out">

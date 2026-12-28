@@ -9,6 +9,10 @@
     <title>{{ \App\Support\SeoTitle::render($__env->yieldContent('title', 'Магазин курсов')) }}</title>
     {{-- SEO-META-1: fallback description for every shop page; child views override via @section('meta_description') --}}
     <meta name="description" content="{{ \Illuminate\Support\Str::limit(trim(strip_tags($__env->yieldContent('meta_description', 'Общество ревнителей санскрита: курсы санскрита и хинди, преподаватели, статьи и материалы.'))), 160) }}">
+    {{-- This layout also serves personal links, receipts and staff reports. --}}
+    @unless(request()->route()?->hasParameter('token') || request()->routeIs('*.claim.*', 'payment.*', 'checkout.*', 'gift.verify', 'survey.funnel', 'certificate.verify'))
+        @include('partials.share-card')
+    @endunless
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=2">
     {{-- H6211 Low-1: PNG 512 + apple-touch + публичный манифест (иконка в мобильной выдаче) --}}
     <link rel="icon" type="image/png" sizes="512x512" href="{{ asset('images/icon-512.png') }}">

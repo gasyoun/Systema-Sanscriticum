@@ -25,21 +25,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/icon-180.png') }}">
     <link rel="manifest" href="{{ asset('manifest-site.webmanifest') }}">
 
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="{{ $siteName }}">
-    <meta property="og:locale" content="ru_RU">
-    <meta property="og:url" content="{{ $canonical }}">
-    <meta property="og:title" content="{{ $seoTitle }}">
-    <meta property="og:description" content="{{ $description }}">
-    <meta property="og:image" content="{{ $ogImage }}">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="{{ $siteName }}">
-
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $seoTitle }}">
-    <meta name="twitter:description" content="{{ $description }}">
-    <meta name="twitter:image" content="{{ $ogImage }}">
+    @include('partials.share-card', ['shareTitle' => $seoTitle, 'shareDescription' => $description, 'shareImage' => $ogImage])
 
     {{-- ═══════════════ SEO: Organization + WebSite (schema.org / JSON-LD) ═══════════════
          Ставится на главной — стабильные @id, на которые ссылаются Course/Article/Breadcrumb

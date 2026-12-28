@@ -29,6 +29,7 @@
 @endphp
 
 @section('meta_description', $metaDescription)
+@section('og_image', $teacher->photo_path ? Storage::url($teacher->photo_path) : '')
 
 @push('head')
     <link rel="canonical" href="{{ $pageUrl }}">

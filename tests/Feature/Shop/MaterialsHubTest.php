@@ -125,6 +125,7 @@ class MaterialsHubTest extends TestCase
         $this->assertCount(1, $card);
         $this->assertSame('https://www.youtube.com/watch?v=dQw4w9WgXcQ', $card->filter('a[target="_blank"]')->first()->attr('href'));
         $this->assertSame('/video-thumb/dQw4w9WgXcQ.jpg', $card->filter('img')->attr('src'));
+        $this->assertStringContainsString('og-main-preview.jpg', $card->filter('img')->attr('onerror') ?? '');
     }
 
     #[DataProvider('publicVideoLinks')]

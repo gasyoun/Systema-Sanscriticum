@@ -1,6 +1,8 @@
 @extends('layouts.shop')
 
 @section('title', 'Материалы — статьи, беседы и открытые уроки о санскрите')
+@section('meta_description', 'Смотрите открытые уроки и беседы с преподавателями, читайте статьи о санскрите. Все материалы доступны бесплатно и без регистрации.')
+@section('og_image', asset('images/og-materials.jpg'))
 
 @section('content')
 <div class="min-h-screen bg-[#0A0D14] text-white py-16 lg:py-24 relative overflow-hidden font-sans">
@@ -72,6 +74,7 @@
                            class="relative block aspect-video bg-gradient-to-br from-slate-800 to-[#0A0D14] overflow-hidden">
                             @if($card['cover'])
                                 <img src="{{ $card['cover'] }}"
+                                     onerror="this.onerror=null;this.src='/images/og-main-preview.jpg'"
                                      alt="{{ $card['title'] }}"
                                      loading="lazy"
                                      class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-700">

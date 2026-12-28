@@ -8,6 +8,7 @@
 @extends('layouts.shop')
 
 @section('title', 'Расписание занятий')
+@section('meta_description', 'Когда проходят занятия по санскриту и хинди: курсы, преподаватели и ближайшие встречи групп.')
 
 @section('content')
 @php
