@@ -110,7 +110,9 @@ class IcsFeedBuilder
     /** Группы, где пользователь преподаёт (основной или со-препод) — H6347. */
     private function taughtGroupIds(User $user): Collection
     {
-        if ($user->teacher_id === null) {
+        // Карточка преподавателя сама по себе не даёт роль. Без роли
+        // «преподаватель» фид не должен подмешивать чужие группы и Zoom.
+        if (! $user->isTeacher() || $user->teacher_id === null) {
             return collect();
         }
 
