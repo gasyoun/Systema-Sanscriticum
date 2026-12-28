@@ -328,6 +328,10 @@ final class PaymentImportService
                     'transaction_id' => $blocksCount > 1
                         ? "{$note} (мульти-блок {$startBlock}-{$endBlock})"
                         : $note,
+                    // Сумма из файла бронь не зачитывает. Нулевой маркер не даёт
+                    // повторному входу в «оплачено» списать депозит: null у
+                    // легаси-строки гасит весь незачтённый депозит курса.
+                    'deposit_credit_applied' => 0,
                     'created_at' => $date->copy(),
                     'updated_at' => $date->copy(),
                 ];
@@ -342,6 +346,10 @@ final class PaymentImportService
                 'start_block' => null,
                 'end_block' => null,
                 'transaction_id' => $note,
+                // Сумма из файла бронь не зачитывает. Нулевой маркер не даёт
+                // повторному входу в «оплачено» списать депозит: null у
+                // легаси-строки гасит весь незачтённый депозит курса.
+                'deposit_credit_applied' => 0,
                 'created_at' => $date->copy(),
                 'updated_at' => $date->copy(),
             ];
