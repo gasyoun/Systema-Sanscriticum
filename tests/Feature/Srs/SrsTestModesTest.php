@@ -610,6 +610,33 @@ class SrsTestModesTest extends TestCase
         }
     }
 
+    public function test_pairs_finish_two_rounds_with_repeated_prompts_and_a_shared_answer(): void
+    {
+        $cards = $this->makeDeckWithCards(4)->cards()->orderBy('id')->get();
+        $faces = [['sura', 'Господь'], ['sura', 'бог'], ['deva', 'божество'], ['deva', 'бог']];
+        foreach ($faces as $i => [$iast, $translation]) {
+            $cards[$i]->update(['fields' => compact('iast', 'translation')]);
+        }
+
+        $round = Livewire::actingAs(User::factory()->create())->withQueryParams(['mode' => 'pairs'])
+            ->test(SrsReview::class, ['slug' => 'test-deck']);
+        foreach ([2, 4] as $graded) {
+            $left = $round->get('pairLeft');
+            $right = $round->get('pairRight');
+            $this->assertEqualsCanonicalizing(['sura', 'deva'], array_column($left, 'text'));
+            $this->assertSame(1, collect($right)->where('text', 'бог')->count());
+            $ids = array_column($left, 'id');
+            $this->assertEqualsCanonicalizing($ids, array_column($right, 'id'));
+            foreach ($ids as $id) {
+                $round->call('selectPairLeft', $id)->call('selectPairRight', $id);
+            }
+            $this->assertDatabaseCount('srs_review_logs', $graded);
+        }
+
+        $round->assertSee('На сегодня все!');
+        $this->assertEqualsCanonicalizing($cards->modelKeys(), DB::table('srs_review_logs')->pluck('card_id')->all());
+    }
+
     public function test_pairs_retry_clears_previous_error_without_grading(): void
     {
         $ids = $this->makeDeckWithCards(2)->cards()->orderBy('id')->pluck('id');
