@@ -184,7 +184,7 @@ final class CourseArchivePathScopeTest extends TestCase
             ->assertOk();
 
         $this->assertCount(1, $cacheKeys);
-        $this->assertStringStartsWith('course_materials:v6:', $cacheKeys[0]);
+        $this->assertStringStartsWith('course_materials:v7:', $cacheKeys[0]);
 
         $stalePath = Storage::disk('local')->path('stale-alias.zip');
         $stale = new ZipFile;
@@ -193,7 +193,7 @@ final class CourseArchivePathScopeTest extends TestCase
         $stale->saveAsFile($stalePath);
         $stale->close();
 
-        $oldKey = str_replace('course_materials:v6:', 'course_materials:v5:', $cacheKeys[0]);
+        $oldKey = str_replace('course_materials:v7:', 'course_materials:v6:', $cacheKeys[0]);
         Cache::put($oldKey, $stalePath, now()->addHour());
         Cache::forget($cacheKeys[0]);
 
