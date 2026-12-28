@@ -106,10 +106,7 @@
         "sort-packages": true,
         "platform-check": false,
         "audit": {
-            "block-insecure": true,
-            "ignore": [
-                "PKSA-fzw3-cjhk-3239"
-            ]
+            "block-insecure": true
         },
         "platform": {
             "php": "8.3.0",
