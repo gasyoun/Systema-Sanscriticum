@@ -8,6 +8,7 @@
         $description = 'Рекомендуйте наши курсы и получайте вознаграждение за каждого приведенного клиента. Все условия и цифры — сразу при регистрации.';
     @endphp
     <title>{{ $pageTitle }}</title>
+    @include('partials.share-card', ['shareTitle' => $pageTitle, 'shareDescription' => $description])
     <meta name="description" content="{{ $description }}">
     <meta name="robots" content="noindex, nofollow">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=2">

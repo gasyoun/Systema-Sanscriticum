@@ -1,6 +1,7 @@
 @extends('layouts.shop')
 
 @section('title', 'Онлайн-группы грамматики санскрита с М. Ю. Гасунсом')
+@section('meta_description', 'Изучение санскрита с нуля: письмо деванагари и грамматика по учебнику В. А. Кочергиной. Расписание и запись в группу.')
 
 @section('content')
 <div class="max-w-3xl mx-auto px-4 py-12">

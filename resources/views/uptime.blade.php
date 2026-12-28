@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,follow">
     <title>Сайт жив? — samskrte.ru</title>
+    @include('partials.share-card', ['shareTitle' => 'Работает ли samskrte.ru?', 'shareDescription' => 'Как проверить доступ к сайту и куда обратиться, если кабинет не открывается.'])
     <style>
         :root { color-scheme: light; }
         * { box-sizing: border-box; }

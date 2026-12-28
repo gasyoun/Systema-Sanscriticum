@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Вход в кабинет | ОРС LMS</title>
+    @include('partials.share-card', ['shareTitle' => 'Вход в личный кабинет', 'shareDescription' => 'Здесь вы найдете свои курсы, записи занятий, расписание и домашние задания.'])
     @include('partials.tailwind-cdn')
     @vite('resources/css/fonts.css')
     <style>

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Восстановление пароля | ОРС LMS</title>
+    @include('partials.share-card', ['shareTitle' => 'Восстановление пароля', 'shareDescription' => 'Как вернуть доступ к личному кабинету по электронной почте.'])
     @include('partials.tailwind-cdn')
     @vite('resources/css/fonts.css')
 </head>

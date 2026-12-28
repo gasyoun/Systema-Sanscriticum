@@ -1,6 +1,7 @@
 @extends('layouts.shop')
 
 @section('title', 'Активация подарочного сертификата')
+@section('meta_description', 'Как использовать подарочный сертификат для обучения в Обществе ревнителей санскрита.')
 
 @section('content')
 <div class="container mx-auto px-4 py-12 md:py-20 flex justify-center">
