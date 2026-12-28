@@ -19,6 +19,15 @@ final class AnswerMatcher
 
     public const MISS = 'miss';
 
+    public function canGrade(SrsCard $card): bool
+    {
+        if ($card->direction === 'back_front' && CardFace::answer($card) === '') {
+            return false;
+        }
+
+        return $this->answers($card) !== [];
+    }
+
     /**
      * @return self::EXACT|self::SOFT|self::MISS
      */
@@ -29,21 +38,48 @@ final class AnswerMatcher
             return self::MISS;
         }
 
-        $best = self::MISS;
-        foreach (CardFace::acceptableAnswers($card) as $candidate) {
-            $candNorm = $this->normalize($candidate);
-            if ($candNorm === '') {
-                continue;
-            }
-            if ($typedNorm === $candNorm) {
-                return self::EXACT;
-            }
-            if ($this->isSoftMatch($typedNorm, $candNorm)) {
-                $best = self::SOFT;
+        $answers = $this->answers($card);
+        if (in_array($typedNorm, $answers, true)) {
+            return self::EXACT;
+        }
+
+        // An explicitly accepted spelling wins, but copying the question
+        // isn't a typo, even when it differs from the answer by one letter.
+        if ($this->isPrompt($card, $typedNorm)) {
+            return self::MISS;
+        }
+
+        foreach ($answers as $answer) {
+            if ($this->isSoftMatch($typedNorm, $answer)) {
+                return self::SOFT;
             }
         }
 
-        return $best;
+        return self::MISS;
+    }
+
+    private function isPrompt(SrsCard $card, string $normalized): bool
+    {
+        if ($card->direction === 'back_front') {
+            return $normalized === $this->normalize(CardFace::answer($card));
+        }
+
+        // The review face shows IAST alongside Devanagari when both exist.
+        return $normalized === $this->normalize(CardFace::prompt($card))
+            || $normalized === $this->normalize((string) ($card->fields['iast'] ?? ''));
+    }
+
+    /** @return list<string> */
+    private function answers(SrsCard $card): array
+    {
+        $answers = array_map($this->normalize(...), CardFace::acceptableAnswers($card));
+        // Keep a hidden reading, not a second copy of either visible spelling.
+        $reading = $this->normalize((string) ($card->fields['cyrillic'] ?? ''));
+        if ($card->direction !== 'back_front' && $reading !== '' && ! $this->isPrompt($card, $reading)) {
+            $answers[] = $reading;
+        }
+
+        return array_values(array_filter($answers, static fn (string $answer): bool => $answer !== ''));
     }
 
     public function normalize(string $s): string

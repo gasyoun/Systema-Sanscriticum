@@ -331,7 +331,12 @@ class SrsReview extends Component
             return;
         }
 
-        $result = app(AnswerMatcher::class)->match($card, $this->typedAnswer);
+        $matcher = app(AnswerMatcher::class);
+        if (! $matcher->canGrade($card)) {
+            return;
+        }
+
+        $result = $matcher->match($card, $this->typedAnswer);
         $this->typingFeedback = $result;
 
         $rating = match ($result) {
@@ -700,6 +705,7 @@ class SrsReview extends Component
             'guestLimitReached' => false,
             'tagline' => $this->tagline($deck),
             'isGuest' => false,
+            'canType' => $this->mode === 'typing' && $card !== null && app(AnswerMatcher::class)->canGrade($card),
             'promptText' => $card ? CardFace::prompt($card) : '',
             'answerText' => $card ? CardFace::answer($card) : '',
             'contextHtml' => $card ? RecallContext::html($card->fields ?? []) : '',

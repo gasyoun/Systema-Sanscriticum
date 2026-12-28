@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Srs;
 
+use App\Livewire\SrsReview;
 use App\Models\SrsCard;
 use App\Models\SrsDeck;
+use App\Models\User;
+use App\Services\Srs\Rating;
 use Database\Seeders\SrsLigatureFrequencyDeckSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -62,6 +66,30 @@ class SrsLigatureDeckTest extends TestCase
 
         // У каждой карточки ответ непустой (MC-варианты и typing работают на нём).
         $deck->cards()->get()->each(fn (SrsCard $c) => $this->assertNotSame('', trim((string) $c->fields['meaning'])));
+    }
+
+    #[Test]
+    public function typing_requires_the_reading_instead_of_the_displayed_ligature(): void
+    {
+        config(['srs.enabled' => true]);
+        $deck = $this->seedLigatureDeck();
+        $card = $deck->cards()->orderBy('id')->firstOrFail();
+
+        foreach (['pr' => Rating::Good, 'प्र' => Rating::Again] as $typed => $rating) {
+            $user = User::factory()->create();
+            Livewire::actingAs($user)
+                ->withQueryParams(['mode' => 'typing'])
+                ->test(SrsReview::class, ['slug' => $deck->slug])
+                ->assertSee('प्र')
+                ->set('typedAnswer', $typed)
+                ->call('submitTyping', $card->id);
+
+            $this->assertDatabaseHas('srs_review_logs', [
+                'user_id' => $user->id,
+                'card_id' => $card->id,
+                'rating' => $rating->value,
+            ]);
+        }
     }
 
     #[Test]

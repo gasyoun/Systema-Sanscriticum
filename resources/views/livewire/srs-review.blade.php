@@ -190,10 +190,13 @@
             <div class="p-10 sm:p-14 text-center bg-gray-50/60">
                 @php
                     $f = $card->fields ?? [];
+                    $reverseTyping = $mode === 'typing' && $card->direction === 'back_front';
                     $audioUrl = $this->mediaUrl($f['audio'] ?? null);
                     $imageUrl = $this->mediaUrl($f['image'] ?? null);
                 @endphp
-                @if(filled($f['devanagari'] ?? null))
+                @if($reverseTyping && $answerText !== '')
+                    <div class="text-4xl font-bold text-gray-900 mb-2">{{ $answerText }}</div>
+                @elseif(filled($f['devanagari'] ?? null))
                     <div class="text-6xl sm:text-7xl font-bold text-[#E3122C] font-sanskrit mb-2">{{ $f['devanagari'] }}</div>
                     @if(filled($f['iast'] ?? null))
                         <div class="text-xl font-semibold text-gray-600 mt-1">{{ $f['iast'] }}</div>
@@ -206,13 +209,13 @@
 
                 {{-- H8792 — recall context: the ORIGINAL sentence with the target marked,
                      so a returning learner recognises where the word was met. --}}
-                @if(!empty($contextHtml))
+                @if(! $reverseTyping && !empty($contextHtml))
                     <div class="mx-auto mt-3 max-w-2xl text-lg leading-relaxed text-gray-600" data-recall-context>
                         {!! $contextHtml !!}
                     </div>
                 @endif
 
-                @if($audioUrl)
+                @if(! $reverseTyping && $audioUrl)
                     <div class="mt-6 flex justify-center">
                         <audio controls preload="metadata" class="w-full max-w-md"
                                src="{{ $audioUrl }}"
@@ -249,7 +252,13 @@
             @endif
 
             {{-- Typing --}}
-            @if($mode === 'typing')
+            @if($mode === 'typing' && empty($canType))
+                <div class="px-6 sm:px-10 py-6 border-t border-gray-100">
+                    <p role="status" class="text-center text-gray-600 text-sm">Эту карточку нельзя проверить в режиме «Ввод».</p>
+                    <button type="button" wire:click="setMode('classic')"
+                            class="w-full py-3 text-brand font-bold">Перейти в классику</button>
+                </div>
+            @elseif($mode === 'typing')
                 <div class="px-6 sm:px-10 py-6 border-t border-gray-100">
                     <label for="srs-typed" class="block text-sm font-bold text-gray-700 mb-2 text-center">Введите ответ</label>
                     <form wire:submit.prevent="submitTyping({{ $card->id }})" class="space-y-3">

@@ -44,7 +44,7 @@ final class CardFace
     }
 
     /**
-     * All acceptable typing answers: primary answer + alt_answers (comma/semicolon/pipe).
+     * The requested side of the card and any explicit typing alternatives.
      *
      * @return list<string>
      */
@@ -52,7 +52,8 @@ final class CardFace
     {
         $fields = $card->fields ?? [];
         $out = [];
-        $primary = self::answer($card);
+        $reverse = $card->direction === 'back_front';
+        $primary = $reverse ? self::prompt($card) : self::answer($card);
         if ($primary !== '') {
             $out[] = $primary;
         }
@@ -66,11 +67,12 @@ final class CardFace
             }
         }
 
-        // Also accept reverse-script prompts as typed answers when they exist.
-        foreach (['devanagari', 'iast', 'cyrillic'] as $key) {
-            $v = trim((string) ($fields[$key] ?? ''));
-            if ($v !== '') {
-                $out[] = $v;
+        if ($reverse) {
+            foreach (['devanagari', 'iast', 'cyrillic'] as $key) {
+                $v = trim((string) ($fields[$key] ?? ''));
+                if ($v !== '') {
+                    $out[] = $v;
+                }
             }
         }
 
