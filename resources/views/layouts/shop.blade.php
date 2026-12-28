@@ -10,7 +10,7 @@
     {{-- SEO-META-1: fallback description for every shop page; child views override via @section('meta_description') --}}
     <meta name="description" content="{{ \Illuminate\Support\Str::limit(trim(strip_tags($__env->yieldContent('meta_description', 'Общество ревнителей санскрита: курсы санскрита и хинди, преподаватели, статьи и материалы.'))), 160) }}">
     {{-- This layout also serves personal links, receipts and staff reports. --}}
-    @unless(request()->route('token') || request()->routeIs('*.claim.*', 'payment.*', 'checkout.*', 'gift.verify', 'survey.funnel', 'certificate.verify'))
+    @unless(request()->route()?->hasParameter('token') || request()->routeIs('*.claim.*', 'payment.*', 'checkout.*', 'gift.verify', 'survey.funnel', 'certificate.verify'))
         @include('partials.share-card')
     @endunless
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=2">

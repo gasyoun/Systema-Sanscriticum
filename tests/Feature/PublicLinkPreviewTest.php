@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\CourseDesignAsset;
 use App\Models\Lesson;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\DomCrawler\Crawler;
 use Tests\TestCase;
@@ -18,6 +20,7 @@ final class PublicLinkPreviewTest extends TestCase
 
     public function test_guest_sees_complete_cards_in_the_initial_html_without_tracking_parameters(): void
     {
+        config(['partner.enabled' => true]);
         Http::preventStrayRequests();
         foreach (['/online/materialy', '/online', '/s', '/slovar', '/prepodavately', '/poisk', '/login', '/partners'] as $path) {
             $url = 'https://samskrte.ru'.$path;
@@ -47,6 +50,27 @@ final class PublicLinkPreviewTest extends TestCase
         }
     }
 
+    public function test_course_shares_its_own_artwork_and_falls_back_when_the_upload_is_missing(): void
+    {
+        $disk = Storage::fake('public');
+        $course = Course::factory()->create(['title' => 'Письмо & «Чтение»', 'slug' => 'synthetic-writing']);
+        $path = 'course-design/example.jpg';
+        CourseDesignAsset::create(['course_id' => $course->id, 'format' => '4:3', 'disk' => 'public', 'path' => $path]);
+        $url = 'https://samskrte.ru/k/'.$course->slug;
+        $this->get($url)->assertOk()->assertSee('property="og:image" content="https://samskrte.ru/images/og-main-preview.jpg"', false);
+
+        $disk->put($path, file_get_contents(public_path('images/og-materials.jpg')));
+        $page = new Crawler($this->get($url)->assertOk()->getContent());
+        $this->assertSame('https://samskrte.ru/storage/'.$path, $page->filter('head meta[property="og:image"]')->attr('content'));
+        $this->assertSame($course->title, $page->filter('head meta[property="og:title"]')->attr('content'));
+    }
+
+    public function test_personal_links_do_not_get_public_cards(): void
+    {
+        Route::middleware('web')->get('/synthetic-personal/{token}', fn () => view('layouts.shop'));
+        $this->get('/synthetic-personal/0')->assertOk()->assertDontSee('property="og:url"', false)->assertDontSee('twitter:card');
+    }
+
     public function test_open_lesson_can_cache_its_own_rutube_mirror_when_youtube_is_unreachable(): void
     {
         $disk = Storage::fake('public');
@@ -56,7 +80,9 @@ final class PublicLinkPreviewTest extends TestCase
         Http::preventStrayRequests();
         Http::fake([
             'img.youtube.com/*' => Http::failedConnection(),
-            "https://rutube.ru/api/video/$mirror/thumbnail/" => Http::response(['url' => $image]),
+            "https://rutube.ru/api/video/$mirror/thumbnail/" => Http::sequence()
+                ->push(['url' => 'https://pic.rtbcdn.ru.example.org/video/poster.jpg'])
+                ->push(['url' => $image]),
             $image => Http::response($bytes, 200, ['Content-Type' => 'image/jpeg']),
         ]);
         $lesson = Lesson::factory()->for(Course::factory())->create([
@@ -66,9 +92,11 @@ final class PublicLinkPreviewTest extends TestCase
         $url = '/video-thumb/abc12345678.jpg';
         $this->get($url)->assertNotFound();
         $lesson->update(['is_published' => true]);
+        $this->get($url)->assertNotFound();
+        $disk->assertMissing('video-thumbs/abc12345678.jpg');
         $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
         $this->assertSame($bytes, $disk->get('video-thumbs/abc12345678.jpg'));
         $this->get($url)->assertOk();
-        Http::assertSentCount(4);
+        Http::assertSentCount(6);
     }
 }

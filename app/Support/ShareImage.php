@@ -20,7 +20,8 @@ final class ShareImage
 
     public static function landing(?LandingPage $page): ?string
     {
-        $image = $page?->image_path ?: $page?->showcase_image;
+        // Only the editor's main image, never an arbitrary photo from a builder block.
+        $image = $page?->image_path;
         if (is_numeric($image)) {
             return Media::find($image)?->url;
         }

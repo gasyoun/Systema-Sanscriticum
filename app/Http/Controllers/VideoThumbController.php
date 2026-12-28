@@ -38,10 +38,10 @@ class VideoThumbController extends Controller
 
             $bytes = $res?->ok() && str_starts_with((string) $res->header('Content-Type'), 'image/jpeg')
                 ? $res->body() : '';
-            if ($res === null || $res->serverError() || $res->status() === 429) {
+            if ($res === null || $res->serverError() || in_array($res->status(), [403, 429], true)) {
                 $bytes = $this->mirrorPoster($id);
             }
-            abort_unless(filled($bytes), 404);
+            abort_unless(is_string($bytes) && $bytes !== '', 404);
             $disk->put($path, $bytes);
         }
 
