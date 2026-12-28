@@ -29,6 +29,11 @@ class AdminLoginLinkController extends Controller
             return UsedLoginLinkResponse::make();
         }
 
+        $link->loadMissing('user');
+        if ($link->user === null || ! StudentUnblockService::targetMayReceiveLink($link->user)) {
+            return UsedLoginLinkResponse::make();
+        }
+
         Auth::login($link->user, remember: $link->user->allowsRememberLogin());
 
         return redirect()->route('student.dashboard')

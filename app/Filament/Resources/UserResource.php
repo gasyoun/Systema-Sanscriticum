@@ -1364,7 +1364,8 @@ class UserResource extends Resource
                     ->icon('heroicon-o-lock-open')
                     ->color('success')
                     ->tooltip('Разблокировать (ссылка для входа)')
-                    ->visible(fn () => RoleGate::canIssueStudentLoginLink())
+                    ->visible(fn (User $record): bool => RoleGate::canIssueStudentLoginLink()
+                        && StudentUnblockService::targetMayReceiveLink($record))
                     ->form([
                         // Умолчание — ВЫКЛЮЧЕНО, см. тот же комментарий в
                         // AccessAttemptResource: отправка студенту включается

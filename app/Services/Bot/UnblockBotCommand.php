@@ -55,6 +55,10 @@ class UnblockBotCommand
             return "Студент с email {$email} не найден.";
         }
 
+        if (! StudentUnblockService::targetMayReceiveLink($student)) {
+            return 'Ссылка для входа выдаётся только ученику.';
+        }
+
         return $this->unblockAndFormat($admin, $student);
     }
 
@@ -64,6 +68,10 @@ class UnblockBotCommand
         $attempt = AccessAttempt::find($attemptId);
         if ($attempt === null || $attempt->user === null) {
             return 'Запись не найдена или к ней не привязан студент.';
+        }
+
+        if (! StudentUnblockService::targetMayReceiveLink($attempt->user)) {
+            return 'Ссылка для входа выдаётся только ученику.';
         }
 
         return $this->unblockAndFormat($admin, $attempt->user);
