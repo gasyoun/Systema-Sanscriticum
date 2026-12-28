@@ -3,6 +3,12 @@
 # Runs as root: it must read /root/.ssh config (sftp identity to the .91 repo)
 # and /root/.restic-pass via repo env. Listener is 127.0.0.1:9898 (backrest
 # default); vps92's userspace tailscaled forwards tailnet traffic to it.
+#
+# H9084 (synced 28-12-2026 to the unit the box runs): restic is the pinned
+# 0.20.0 binary at /usr/local/bin/restic (November restore-security fixes), and
+# the optional EnvironmentFile feeds the B2 server key to the daemon once the MG
+# act fills /root/.restic-b2.env (drop-in backrest.service.d/h9084-b2-env.conf
+# carries the same file as a required source).
 
 [Unit]
 Description=Backrest — web UI over restic (H6320)
@@ -13,7 +19,8 @@ Wants=network-online.target
 Type=simple
 User=root
 Environment=HOME=/root
-Environment=BACKREST_RESTIC_COMMAND=/usr/bin/restic
+Environment=BACKREST_RESTIC_COMMAND=/usr/local/bin/restic
+EnvironmentFile=-/root/.restic-b2.env
 ExecStart=/usr/local/bin/backrest
 Restart=on-failure
 RestartSec=10
