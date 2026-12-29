@@ -1,4 +1,5 @@
 <?php
+
 // Управляется из репозитория: scripts/server_guards/xdg/psysh-config.php →
 // /etc/xdg/psysh/config.php (scripts/server_guards/manifest.psv,
 // server_guards_apply.sh). На машине не править.
@@ -16,10 +17,10 @@ $psyshHome = getenv('XDG_CONFIG_HOME') ?: getenv('HOME') ?: '';
 $psyshRealHome = $psyshHome !== '' &&
     $psyshHome[0] === '/' &&
     $psyshHome !== '/' &&
-    strncmp($psyshHome . '/', '/var/www/', 9) !== 0;
+    strncmp($psyshHome.'/', '/var/www/', 9) !== 0;
 
 return $psyshRealHome ? [] : [
     'historyFile' => '/dev/null',
-    'configDir'   => '/var/tmp/psysh-nohome',
-    'dataDir'     => '/var/tmp/psysh-nohome',
+    'configDir' => '/var/tmp/psysh-nohome',
+    'dataDir' => '/var/tmp/psysh-nohome',
 ];
