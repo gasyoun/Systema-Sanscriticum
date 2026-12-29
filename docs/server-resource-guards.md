@@ -1196,6 +1196,18 @@ BACKUP+FAIL2BAN+AUTOUPDATE на .92 стояли и до этого; разбо�
 (H4570) стояла только в crontab на сервере — первый же `apply` её бы стёр.
 Внесена в шаблон `cron/root.crontab` (управляемые строки живут в репозитории).
 
+**История tinker вне веб-рута (H9441, 29-12-2026).** `php artisan tinker`,
+запущенный 17-12 от www-data с `HOME=/var/www/html`, создал в дереве
+`/var/www/html/.config/psysh/` (история + маркер update-check). Git-страж краснел
+на единственном «tamper suspect» каждый день с 18-12 по 29-12. Управляемый файл
+`xdg/psysh-config.php` → `/etc/xdg/psysh/config.php` (манифест, важность
+`warning`): при отсутствующем, не абсолютном или лежащем под `/var/www` home PsySH
+не пишет историю (`/dev/null`), а маркер кладёт в `/var/tmp/psysh-nohome`;
+настоящие home не затронуты. Сверка на .92 29-12: без файла тот же запуск
+пересоздаёт `.config/`, с файлом — нет. Файл положен в manifests вручную после
+merge (`server_guards_apply.sh --dry-run --diff`, затем apply): важность
+`warning` не блокирует `guards:verify`, авто-деплой его сам не доставит.
+
 ## 15. Владение в `storage/`: осознанные root-исключения (0A64, 15-09-2026)
 
 Перепись 15-09-2026 (`find storage -type f ! -user www-data`, остаток верификации
