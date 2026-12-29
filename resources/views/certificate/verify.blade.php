@@ -37,19 +37,14 @@
         }
     </style>
     @if($certificate)
-        <meta property="og:type" content="website">
-        <meta property="og:url" content="{{ url()->current() }}">
-        <meta property="og:title" content="{{ $certificate->isSpravka() ? 'Справка подтверждена' : 'Сертификат подтвержден' }}: {{ $certificate->displayStudentName() }}">
-        <meta property="og:description" content="{{ str_replace('|', ' · ', $certificate->displayCourseTitle()) }} — выдан {{ \Carbon\Carbon::parse($certificate->issued_at)->format('d.m.Y') }} · проверено Обществом ревнителей санскрита">
+        @include('partials.share-card', [
+            'shareTitle' => ($certificate->isSpravka() ? 'Справка подтверждена' : 'Сертификат подтвержден').': '.$certificate->displayStudentName(),
+            'shareDescription' => str_replace('|', ' · ', $certificate->displayCourseTitle()).' — выдан '.\Carbon\Carbon::parse($certificate->issued_at)->format('d.m.Y').' · проверено Обществом ревнителей санскрита',
+        ])
     @else
-        <meta property="og:type" content="website">
-        <meta property="og:url" content="{{ url()->current() }}">
-        <meta property="og:title" content="Сертификат не найден">
-        <meta property="og:description" content="Документ с таким номером не зарегистрирован — проверьте ссылку или QR-код.">
+        @include('partials.share-card', ['shareTitle' => 'Сертификат не найден',
+            'shareDescription' => 'Документ с таким номером не зарегистрирован — проверьте ссылку или QR-код.'])
     @endif
-    <meta property="og:image" content="{{ asset('images/og-main-preview.jpg') }}">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
 @endpush
 
 @section('content')

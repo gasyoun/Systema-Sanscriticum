@@ -1,6 +1,7 @@
 @extends('layouts.shop')
 
 @section('title', 'Лаборатория грамматики')
+@section('meta_description', 'Сравните, как Уитни и Зализняк описывают чередование корней и глагольную морфологию санскрита.')
 
 @section('content')
 <div class="max-w-3xl mx-auto px-4 py-12">

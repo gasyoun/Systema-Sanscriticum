@@ -1,6 +1,7 @@
 @extends('layouts.shop')
 
 @section('title', 'Попробовать санскрит с нуля — первый шаг')
+@section('meta_description', 'Посмотрите открытое занятие и попробуйте разобрать первые слова. Знать деванагари не нужно.')
 
 @section('content')
 <main class="max-w-3xl mx-auto px-4 py-10 sm:py-16 text-stone-800 bg-stone-50 rounded-2xl my-6">

@@ -4,6 +4,7 @@
 @extends('layouts.shop')
 
 @section('title', $courseTitle !== '' ? 'Интерес к курсу — '.$courseTitle : 'Интерес к курсу')
+@section('meta_description', 'Оставьте заявку, чтобы узнать о новом наборе на курс.')
 
 @section('content')
 <div class="w-full max-w-2xl mx-auto flex flex-col gap-8 font-nunito pb-20">

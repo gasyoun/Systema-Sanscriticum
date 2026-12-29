@@ -8,6 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ \App\Support\SeoTitle::render('Поиск: '.$q) }}</title>
+    @include('partials.share-card', ['shareTitle' => 'Поиск: '.$q, 'shareDescription' => 'Результаты поиска по курсам, преподавателям и статьям Общества ревнителей санскрита.'])
     <meta name="description" content="Результаты поиска «{{ $q }}» по курсам, преподавателям и статьям Общества ревнителей санскрита.">
     <meta name="robots" content="noindex, follow">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=2">

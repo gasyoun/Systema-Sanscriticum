@@ -1,6 +1,7 @@
 @extends('layouts.shop')
 
 @section('title', $page->title)
+@section('meta_description', 'Выберите курс и проголосуйте за открытие новой группы. Посмотрите, какие группы уже занимаются.')
 
 @section('content')
 <div class="min-h-screen bg-[#0A0D14] text-white py-16 lg:py-24 relative overflow-hidden font-sans">

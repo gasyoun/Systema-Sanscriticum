@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Listeners\Backup;
 
+use App\Support\Backup\DeferredYandexUpload;
 use App\Support\Backup\OffsiteArchiveEncryptionGate;
 use App\Support\Backup\SplitGroupMath;
 use Carbon\Exceptions\InvalidFormatException;
@@ -81,9 +82,9 @@ use Throwable;
  * curl-хендл — один Depth-1 PROPFIND; сабра в докатке остаются только
  * записи (PUT/удаление частей).
  *
- * Ретеншн: группы старше keep_parts_days удаляются целиком (spatie cleanup
- * off-site диск не обслуживает — его нет в destination.disks). Под групповую
- * маску попадают и легаси-обрезки с полными именами — тоже чистятся.
+ * По умолчанию после выгрузки удаляются группы старше keep_parts_days.
+ * При defer_upload слушатель только записывает заявку на local. Часовая
+ * докатка в этом режиме не удаляет файлы на WebDAV и не запускает ротацию.
  *
  * Восстановление: собрать одну полную группу по числовым индексам, не по
  * алфавиту (part-100 иначе предшествует part-11). Проверка и сборка:
@@ -171,6 +172,12 @@ class SplitUploadToYandex
         }
 
         try {
+            if (config('backup.backup.split_upload.defer_upload')) {
+                DeferredYandexUpload::record($event->backupName, $targetDiskName, $maxPartMb * 1024 * 1024);
+
+                return;
+            }
+
             $this->upload(
                 (string) config('backup.backup.name', ''),
                 Storage::disk('local'),
@@ -188,9 +195,7 @@ class SplitUploadToYandex
     }
 
     /**
-     * Докатка без нового архива: добирает незавершённые группы прошлых
-     * прогонов. Точка входа команды backup:resume-yandex-parts (расписание —
-     * ежедневно до backup:monitor, чтобы оборванная группа доплыла за сутки).
+     * Часовой systema-yandex-resume.timer: докатка и отложенный старт.
      */
     public function resumeOffsite(): void
     {
@@ -237,6 +242,7 @@ class SplitUploadToYandex
         $budgetSeconds = (int) config('backup.backup.split_upload.resume_budget_seconds', 0);
         $this->resumeDeadline = $budgetSeconds > 0 ? Carbon::now()->addSeconds($budgetSeconds) : null;
 
+        $lock = null;
         try {
             $source = BackupDestination::create('local', $name);
             if (! $source->isReachable()) {
@@ -245,26 +251,42 @@ class SplitUploadToYandex
                 return;
             }
 
-            $newest = $source->backups()->newest();
-            if ($newest === null || ! $newest->exists()) {
-                return;
+            $local = Storage::disk('local');
+            $partBytes = (int) config('backup.backup.split_upload.max_part_mb', 700) * 1024 * 1024;
+            $deferUpload = (bool) config('backup.backup.split_upload.defer_upload');
+            if ($deferUpload) {
+                $dir = trim($name, '/');
+                if ($dir === '' || ! is_dir($local->path($dir))) {
+                    return;
+                }
+                $lock = DeferredYandexUpload::lock($local, $dir);
+            } else {
+                $newest = $source->backups()->newest();
+                if ($newest === null || ! $newest->exists()) {
+                    return;
+                }
+                $dir = ltrim((string) pathinfo($newest->path(), PATHINFO_DIRNAME), '/');
             }
 
-            $dir = ltrim((string) pathinfo($newest->path(), PATHINFO_DIRNAME), '/');
             $this->resumePendingGroups(
-                Storage::disk('local'),
+                $local,
                 Storage::disk($targetDiskName),
                 $dir === '.' ? '' : $dir,
                 '',
-                (int) config('backup.backup.split_upload.max_part_mb', 700) * 1024 * 1024,
+                $partBytes,
                 $targetDiskName,
+                $deferUpload,
             );
         } catch (Throwable $e) {
+            $this->incompleteGroupsRemaining = null;
             Log::error('split-upload: докатка не удалась, local-копия в безопасности', [
                 'disk' => $targetDiskName,
                 'exception' => $e->getMessage(),
             ]);
         } finally {
+            if (is_resource($lock)) {
+                fclose($lock);
+            }
             // Громкая строка ИСХОДА, а не только «начал»: тихий DONE неотличим
             // от «упал до первой строки». remaining=0 — норма (молчание было бы
             // нормой и раньше); remaining>0 — честно кричит, что группа осталась
@@ -275,6 +297,8 @@ class SplitUploadToYandex
                 // цикла групп досрочно, поэтому «остаются неполными N» — это
                 // НИЖНЯЯ оценка, а не полный список.
                 Log::error("split-upload: докатка остановлена бюджетом прогона, не меньше {$remaining} групп(ы) остаются неполными — следующий часовой прогон продолжит с этого места");
+            } elseif ($this->incompleteGroupsRemaining === null) {
+                Log::warning('split-upload: докатка отложена, полнота групп не проверена', ['disk' => $targetDiskName]);
             } elseif ($remaining > 0) {
                 Log::error("split-upload: докатка завершена, но {$remaining} групп(а) остаются неполными — следующий запуск повторит попытку");
             } else {
@@ -420,7 +444,7 @@ class SplitUploadToYandex
     /**
      * @param  array{path: string, offset: int, length: int}  $part
      */
-    private function uploadPart(Filesystem $sourceDisk, Filesystem $target, string $sourcePath, array $part): void
+    private function uploadPart(Filesystem $sourceDisk, Filesystem $target, string $sourcePath, array $part, ?DeferredYandexUpload $archive = null): void
     {
         $in = $sourceDisk->readStream($sourcePath);
         if ($in === null) {
@@ -428,7 +452,9 @@ class SplitUploadToYandex
         }
 
         try {
-            fseek($in, $part['offset']);
+            if (fseek($in, $part['offset']) !== 0) {
+                throw new RuntimeException('Не удалось перейти к началу части');
+            }
             $chunk = fopen('php://temp', 'r+b');
             if ($chunk === false) {
                 throw new RuntimeException('split-upload: php://temp недоступен');
@@ -440,14 +466,23 @@ class SplitUploadToYandex
                 }
                 rewind($chunk);
 
-                $target->delete($part['path']);
+                // Check the open descriptor after reading, before any bytes leave local.
+                if ($archive !== null && ! $archive->matches($in)) {
+                    throw new RuntimeException('Локальный ZIP изменился во время докатки');
+                }
+                if ($archive === null) {
+                    $target->delete($part['path']);
+                }
                 // H3410: длительность + байты/сек ИМЕННО PUT'а (не всего
                 // uploadPart — чтение local и удаление старой части сюда не
                 // входят). Раньше единственным симптомом стагнации было
                 // отсутствие следующей строки лога через N минут; теперь сама
                 // строка называет число.
                 $putStartedAt = microtime(true);
-                $target->writeStream($part['path'], $chunk);
+                $written = $target->writeStream($part['path'], $chunk);
+                if ($archive !== null && ! $written) {
+                    throw new RuntimeException('Не удалось сохранить часть на внешнем диске');
+                }
                 $putSeconds = microtime(true) - $putStartedAt;
                 $bytesPerSec = $putSeconds > 0 ? (int) round($part['length'] / $putSeconds) : $part['length'];
                 Log::info("split-upload: PUT {$part['path']} завершён", [
@@ -524,10 +559,8 @@ class SplitUploadToYandex
      *
      * Группа докатывается только если (а) локальный архив ствола ещё жив,
      * (б) раскладка частей по ТЕКУЩЕМУ max_part_mb совпадает с удалённой
-     * группой по числу частей и размерам уже лежащих кусков. Иначе группа —
-     * мусор (обрыв при другом конфиге, архив убран cleanup'ом): её не трогаем,
-     * retention-чистка удалит как обычно. Так прогон 22–23-08 не превращается
-     * в источник ложных «успехов» и не переливает байты зря.
+     * группой по числу частей и размерам уже лежащих кусков. Иначе группу
+     * не трогаем. Старт с нуля разрешен только для заявки на проверенный ZIP.
      */
     private function resumePendingGroups(
         Filesystem $sourceDisk,
@@ -536,6 +569,7 @@ class SplitUploadToYandex
         string $currentStem,
         int $maxPartBytes,
         string $targetDiskName = '',
+        bool $deferUpload = false,
     ): void {
         if ($maxPartBytes < 1) {
             return;
@@ -551,7 +585,7 @@ class SplitUploadToYandex
         // ('1234567890') в int-ключ, отсюда int|string и strval() перед
         // строгим parseGroups().
         /** @var array<int|string, int|null> $listed */
-        $listed = $this->listOffsite($target, $dir, $targetDiskName);
+        $listed = $this->listOffsite($target, $dir, $targetDiskName, $deferUpload);
 
         if ($listed === null) {
             // Строку листинга уже выкрикнул listOffsite(): fresh-путь — со
@@ -568,29 +602,65 @@ class SplitUploadToYandex
         // SplitGroupMath::parseGroups() TypeError'ом — и докатка отложилась.
         $basenames = array_map('strval', array_keys($listed));
 
-        foreach (SplitGroupMath::parseGroups($basenames) as $stem => $group) {
-            if ($stem === $currentStem || SplitGroupMath::isComplete($group)) {
+        $groups = SplitGroupMath::parseGroups($basenames);
+        // Validate the local ZIP after the potentially slow remote listing.
+        $pending = $deferUpload ? DeferredYandexUpload::pending($sourceDisk, $dir, $targetDiskName, $maxPartBytes) : [];
+        $this->incompleteGroupsRemaining = 0;
+        foreach ($pending as $stem => $archive) {
+            $total = (int) ceil(($archive?->size() ?? 0) / $maxPartBytes);
+            $whole = array_key_exists($stem.'.zip', $listed);
+            if ($total === 0 || ($whole && $total !== 1) || ($total === 1 && isset($groups[$stem]))) {
+                unset($groups[$stem]);
+                $this->incompleteGroupsRemaining++;
+                Log::error("split-upload: заявка {$stem} не совпадает с архивом или раскладкой");
+
+                continue;
+            }
+            $groups[$stem] ??= ['total' => $total, 'indices' => $whole ? [1 => true] : []];
+        }
+
+        foreach ($groups as $stem => $group) {
+            $deferred = isset($pending[$stem]);
+            if ($stem === $currentStem || (! $deferred && SplitGroupMath::isComplete($group))) {
                 continue;
             }
 
             $localZipPath = $this->join($dir, $stem.'.zip');
+            if ($deferred) {
+                // Не снимаем заявку по одному PUT или по числу файлов: только
+                // полный последующий листинг и совпадение всех размеров.
+                $this->incompleteGroupsRemaining++;
+            }
             if (! $sourceDisk->exists($localZipPath)) {
                 continue;
             }
 
-            $size = (int) $sourceDisk->size($localZipPath);
+            // Existing partial groups need no receipt, but must also be encrypted in opt-in mode.
+            $archive = $pending[$stem] ?? null;
+            if ($deferUpload && ! $deferred) {
+                $archive = DeferredYandexUpload::inspect($sourceDisk->path($localZipPath));
+                if ($archive === null) {
+                    Log::error("split-upload: не подтверждено шифрование ZIP {$stem}");
+                    $this->incompleteGroupsRemaining++;
+
+                    continue;
+                }
+            }
+            $size = $archive?->size() ?? (int) $sourceDisk->size($localZipPath);
             if ($size < 1) {
                 continue;
             }
 
             $totalParts = (int) max(1, (int) ceil($size / $maxPartBytes));
             if ($totalParts !== $group['total']) {
-                Log::info("split-upload: группа {$stem} лежит в другой раскладке — ждёт retention-чистки");
+                Log::info("split-upload: группа {$stem} лежит в другой раскладке, пропускаю");
 
                 continue;
             }
 
-            $plan = $this->planParts($dir, $stem, $totalParts, $maxPartBytes, $size);
+            $plan = $deferred && $totalParts === 1
+                ? [['path' => $localZipPath, 'offset' => 0, 'length' => $size]]
+                : $this->planParts($dir, $stem, $totalParts, $maxPartBytes, $size);
 
             // Уже лежащие куски обязаны совпасть с раскладкой байт-в-байт по
             // размеру: иначе это мусор от другой конфигурации, не докатываем.
@@ -606,6 +676,11 @@ class SplitUploadToYandex
                     break;
                 }
 
+                if ($deferUpload && ! array_key_exists(basename($placed['path']), $listed)) {
+                    $consistent = false;
+
+                    break;
+                }
                 $remoteSize = $listed[basename($placed['path'])] ?? null;
                 if (! is_int($remoteSize) || $remoteSize < 1) {
                     $remoteSize = (int) $target->size($placed['path']);
@@ -619,15 +694,23 @@ class SplitUploadToYandex
             }
 
             if (! $consistent) {
-                Log::warning("split-upload: группа {$stem} не сходится с локальным архивом — ждёт retention-чистки");
+                Log::warning("split-upload: группа {$stem} не сходится с локальным архивом, пропускаю");
+
+                continue;
+            }
+
+            if ($deferred && SplitGroupMath::isComplete($group)) {
+                $archive->confirm($sourceDisk, $localZipPath, $targetDiskName, $maxPartBytes);
+                $this->incompleteGroupsRemaining--;
 
                 continue;
             }
 
             Log::info("split-upload: докатываю незавершённую группу {$stem}");
+            $waiting = $deferred ? DeferredYandexUpload::waiting($sourceDisk, $localZipPath) : [];
             $missing = [];
             for ($i = 1; $i <= $totalParts; $i++) {
-                if (! isset($group['indices'][$i])) {
+                if (! isset($group['indices'][$i]) && ! isset($waiting[$i])) {
                     $missing[] = $i;
                 }
             }
@@ -640,17 +723,20 @@ class SplitUploadToYandex
                 // доедет ровно до SIGTERM'а systemd — недокатанная часть плюс
                 // юнит в failed вместо честного «не успели, продолжим через час».
                 if (! $this->hasBudgetForPart()) {
-                    $deferred = count($queue) - $position;
-                    $stillMissing += $deferred;
+                    $postponed = count($queue) - $position;
+                    $stillMissing += $postponed;
                     $this->resumeBudgetExhausted = true;
-                    Log::warning("split-upload: бюджет прогона исчерпан на группе {$stem} — {$deferred} част(ей) отложены до следующего часового прогона");
+                    Log::warning("split-upload: бюджет прогона исчерпан на группе {$stem} — {$postponed} част(ей) отложены до следующего часового прогона");
 
                     break;
                 }
 
                 $part = $plan[$index - 1];
                 try {
-                    $this->uploadPart($sourceDisk, $target, $localZipPath, $part);
+                    $this->uploadPart($sourceDisk, $target, $localZipPath, $part, $archive);
+                    if ($deferred) {
+                        DeferredYandexUpload::sent($sourceDisk, $localZipPath, $waiting, $index);
+                    }
                 } catch (Throwable $e) {
                     $stillMissing++;
                     Log::error("split-upload: докатка части {$part['path']} не удалась", [
@@ -664,8 +750,12 @@ class SplitUploadToYandex
             // в catch и осталась недостающей. Именно по этой строке
             // resumeOffsite() считает remaining для громкой финальной сводки.
             if ($stillMissing > 0) {
-                $this->incompleteGroupsRemaining = ($this->incompleteGroupsRemaining ?? 0) + 1;
+                if (! $deferred) {
+                    $this->incompleteGroupsRemaining++;
+                }
                 Log::warning("split-upload: группа {$stem} осталась неполной — {$stillMissing} част(ей) не доехали, следующий прогон повторит попытку");
+            } elseif ($deferred) {
+                Log::info("split-upload: группа {$stem} ожидает подтверждения следующим листингом");
             } else {
                 Log::info("split-upload: группа {$stem} долита до полной");
             }
@@ -694,7 +784,7 @@ class SplitUploadToYandex
      *
      * @return array<int|string, int|null>|null
      */
-    private function listOffsite(Filesystem $target, string $dir, string $targetDiskName): ?array
+    private function listOffsite(Filesystem $target, string $dir, string $targetDiskName, bool $strict): ?array
     {
         if (! $this->freshListEnabled || $targetDiskName === '') {
             try {
@@ -761,11 +851,20 @@ class SplitUploadToYandex
         /** @var array<int|string, int> $map */
         $map = [];
         foreach (preg_split('/\r?\n/', trim($result->output())) ?: [] as $line) {
-            if ($line === '' || ! str_contains($line, "\t")) {
+            if ($line === '') {
                 continue;
             }
 
-            [$name, $size] = explode("\t", $line, 2);
+            [$name, $size] = array_pad(explode("\t", $line, 2), 2, null);
+            // A malformed listing must not look like permission to start from zero.
+            if ($strict && ($name === '' || $size === null || ! ctype_digit($size) || isset($map[$name]))) {
+                Log::warning('split-upload: непригодный ответ листинга, докатка отложена');
+
+                return null;
+            }
+            if ($size === null) {
+                continue;
+            }
             $map[$name] = (int) $size;
         }
 

@@ -8,6 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{{ $courseTitle !== '' ? 'Интерес к курсу — '.$courseTitle : 'Интерес к курсу' }}</title>
+    @include('partials.share-card', ['shareTitle' => $courseTitle ?: 'Интерес к курсу', 'shareDescription' => 'Оставьте заявку, чтобы узнать о новом наборе.'])
     <style>
         *, *::before, *::after { box-sizing: border-box; }
         body { margin: 0; padding: 16px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #1A1A1A; background: #ffffff; }

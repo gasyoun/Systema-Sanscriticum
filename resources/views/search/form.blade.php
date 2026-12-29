@@ -9,6 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ \App\Support\SeoTitle::render('Поиск по сайту') }}</title>
+    @include('partials.share-card', ['shareTitle' => 'Поиск по сайту', 'shareDescription' => 'Найдите курс, преподавателя или статью о санскрите и хинди.'])
     <meta name="description" content="Поиск по курсам санскрита и хинди, преподавателям и статьям Общества ревнителей санскрита.">
     <meta name="robots" content="noindex, follow">
     <link rel="canonical" href="{{ url('/poisk') }}">

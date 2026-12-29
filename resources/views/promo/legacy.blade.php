@@ -22,15 +22,8 @@
     <meta name="description" content="{{ $seoDescription }}">
     <link rel="canonical" href="{{ url()->current() }}">
 
-    <meta property="og:type" content="article">
-    <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:title" content="{{ $page->title }}">
-    <meta property="og:description" content="{{ $seoDescription }}">
-    @if($page->image_path)
-    <meta property="og:image" content="{{ url(Storage::url($page->image_path)) }}">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    @endif
+    @include('partials.share-card', ['shareTitle' => $page->title, 'shareDescription' => $seoDescription,
+        'shareType' => 'article', 'shareImage' => \App\Support\ShareImage::landing($page)])
     {{-- 152-ФЗ: шрифты и Font Awesome со своего сервера (resources/css/fonts.css). --}}
     @vite('resources/css/fonts.css')
 

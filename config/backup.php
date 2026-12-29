@@ -126,6 +126,8 @@ return [
             // (по образцу backup:verify-yandex-part); сабра в докатке остаются
             // только записи (PUT/удаление частей).
             'fresh_list' => (bool) env('BACKUP_FRESH_LIST_OFFSITE', true),
+            // Opt-in: hand the completed local ZIP to systema-yandex-resume.timer.
+            'defer_upload' => env('BACKUP_DEFER_YANDEX_UPLOAD', false) === true,
         ],
 
         'temporary_directory' => storage_path('app/backup-temp'),

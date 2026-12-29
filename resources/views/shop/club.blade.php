@@ -32,20 +32,14 @@
     $metaDescription = 'Подписка на личный кабинет Общества ревнителей санскрита: тренажёры и игры, напоминания о платежах и грамотные ответы ИИ на основе оцифрованных грамматик школы.';
 @endphp
 @section('meta_description', $metaDescription)
+@section('og_image', asset('images/og-membership-club.webp'))
 
 @push('head')
     {{-- OG-стиллы H3650 сохранены: клуб и базовый уровень. --}}
-    <meta property="og:title" content="Подписка на личный кабинет">
-    <meta property="og:image" content="{{ asset('images/og-membership-club.webp') }}?v=h3650">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Подписка на личный кабинет — архив записей и ИИ-ответы по грамматикам">
     <meta property="og:image" content="{{ asset('images/og-membership-basic.webp') }}?v=h3650">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="{{ $ladderV2 ? $labels['basic'] : 'Базовый' }} — улучшенный кабинет без архива видео">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="{{ asset('images/og-membership-club.webp') }}?v=h3650">
 @endpush
 
 @section('content')

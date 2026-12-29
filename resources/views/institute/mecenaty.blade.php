@@ -1,6 +1,7 @@
 @extends('layouts.shop')
 
 @section('title', 'Меценаты Института')
+@section('meta_description', 'Как поддержать словари, издания, исследования и открытые занятия Института исследования санскрита.')
 
 @section('content')
 <div class="max-w-3xl mx-auto px-4 py-12">

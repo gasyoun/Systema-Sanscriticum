@@ -4,6 +4,7 @@
 @extends('layouts.shop')
 
 @section('title', 'Группы грамматики — канва и набор')
+@section('meta_description', 'Посмотрите, на каком уроке учебника Кочергиной находится каждая группа, и подайте заявку на обучение или перевод.')
 
 @section('content')
 <div class="max-w-4xl mx-auto px-4 py-12">

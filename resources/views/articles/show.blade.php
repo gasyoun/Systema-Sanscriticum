@@ -2,11 +2,11 @@
 
 {{-- SEO: meta_title → заголовок страницы, fallback на title --}}
 @section('title', ($article->meta_title ?: $article->title) . ' — ОРС')
-@section('meta_description', $article->meta_description ?: $article->excerpt)
+@section('meta_description', $article->meta_description ?: $article->excerpt ?: $article->title)
 
 @section('og_type', 'article')
 @section('og_title', $article->title)
-@section('og_description', $article->excerpt)
+@section('og_description', $article->excerpt ?? '')
 @if($article->cover_url)
     @section('og_image', $article->cover_url)
 @endif

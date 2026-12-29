@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $book->title }} — Книжный клуб</title>
+    @include('partials.share-card', ['shareTitle' => $book->title, 'shareDescription' => 'Книжный клуб Общества ревнителей санскрита. Заказ и доставка книги.'])
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f5f4f0; color: #1f2937; line-height: 1.5; }

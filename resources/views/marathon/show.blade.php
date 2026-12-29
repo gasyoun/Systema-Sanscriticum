@@ -1,6 +1,7 @@
 @extends('layouts.shop')
 
 @section('title', 'Консультация по онлайн-курсам Общества ревнителей санскрита')
+@section('meta_description', 'Познакомьтесь с санскритом, определите свой уровень и задайте преподавателю вопросы о выборе курса.')
 
 @section('content')
 {{-- H1975 — shell: resolves the visual skin (a|b|c|d, default b via

@@ -14,14 +14,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/icon-180.png') }}">
     <link rel="manifest" href="{{ asset('manifest-site.webmanifest') }}">
 
-    {{-- Open Graph — переопределяется страницами --}}
-    <meta property="og:type" content="@yield('og_type', 'website')">
-    <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:title" content="@yield('og_title', 'Статьи — Общество ревнителей санскрита')">
-    <meta property="og:description" content="@yield('og_description', 'Статьи о санскрите.')">
-    <meta property="og:image" content="@yield('og_image', asset('images/logo.png'))">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
+    @include('partials.share-card')
 
     {{-- Канонический URL — страницы могут переопределить --}}
     <link rel="canonical" href="@yield('canonical', url()->current())">

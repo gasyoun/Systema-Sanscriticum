@@ -22,8 +22,9 @@ class HomepageAndCatalogMetaTest extends TestCase
         $this->assertStringContainsString('курсы санскрита с нуля', mb_strtolower($html));
         $this->assertStringContainsString('#org', $html);
         $this->assertStringContainsString('@samskrtamru', $html);
-        $this->assertStringContainsString('og:image:width', $html);
-        $this->assertStringContainsString('content="1200"', $html);
+        [$width, $height] = getimagesize(public_path('images/og-main-preview.jpg'));
+        $this->assertStringContainsString('property="og:image:width" content="'.$width.'"', $html);
+        $this->assertStringContainsString('property="og:image:height" content="'.$height.'"', $html);
         $this->assertStringContainsString('og-main-preview.jpg', $html);
         $this->assertStringNotContainsString('og-membership-club.webp', $html);
         $this->assertMatchesRegularExpression('/<h1[^>]*>.*курсы санскрита с нуля/su', mb_strtolower($html));

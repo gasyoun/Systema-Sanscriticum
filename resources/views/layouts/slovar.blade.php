@@ -18,15 +18,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/icon-180.png') }}">
     <link rel="manifest" href="{{ asset('manifest-site.webmanifest') }}">
 
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Общество ревнителей санскрита">
-    <meta property="og:locale" content="ru_RU">
-    <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:title" content="@yield('og_title', 'Словарь санскрита')">
-    <meta property="og:description" content="@yield('meta_description', 'Санскритско-русские словарные статьи.')">
-    <meta property="og:image" content="{{ asset('images/logo.png') }}">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
+    @include('partials.share-card')
 
     @vite('resources/css/fonts.css')
     @vite(['resources/css/app.css', 'resources/js/app.js'])

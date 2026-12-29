@@ -30,34 +30,8 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/icon-180.png') }}">
     <link rel="manifest" href="{{ asset('manifest-site.webmanifest') }}">
     
-    {{-- === SEO И OPEN GRAPH === --}}
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:title" content="{{ \App\Support\SeoTitle::plain($page?->title) }}">
-    <meta property="og:description" content="{{ $seoDescription }}">
-
-    @php
-        // OG-картинка берется СТРОГО из «Главного изображения» (поле image_path
-        // в legacy-настройках лендинга). Curator хранит ID медиафайла, а не путь,
-        // поэтому резолвим его через Media — как во всех блоках конструктора.
-        // Заглушка-фолбэк, если изображение не задано или запись удалена из медиатеки.
-        $ogImage = asset('images/logo.png');
-
-        if (!empty($page->image_path)) {
-            $mainImg = is_numeric($page->image_path)
-                ? \Awcodes\Curator\Models\Media::find($page->image_path)?->url
-                : url(Storage::url($page->image_path));
-
-            if (!empty($mainImg)) {
-                $ogImage = $mainImg;
-            }
-        }
-    @endphp
-
-    <meta property="og:image" content="{{ $ogImage }}">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    {{-- === КОНЕЦ SEO === --}}
+    @include('partials.share-card', ['shareTitle' => $page?->title, 'shareDescription' => $seoDescription,
+        'shareImage' => \App\Support\ShareImage::landing($page)])
 
     {{-- FONTS & STYLES --}}
     @vite('resources/css/fonts.css')

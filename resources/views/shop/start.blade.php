@@ -1,6 +1,7 @@
 @extends('layouts.shop')
 
 @section('title', 'С чего начать изучение санскрита')
+@section('meta_description', 'Ответьте на несколько вопросов, чтобы подобрать курс по уровню знаний и цели обучения.')
 
 @section('content')
 <div class="min-h-screen bg-[#0A0D14] text-white py-16 lg:py-24 relative overflow-hidden font-sans">

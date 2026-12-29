@@ -208,6 +208,7 @@
                                     {{-- Постер: кадр ролика (YouTube) либо темный fallback --}}
                                     @if($poster)
                                         <img src="{{ $poster }}" alt="{{ $review['name'] ?? '' }}" loading="lazy"
+                                             onerror="this.onerror=null;this.src='/images/og-main-preview.jpg'"
                                              class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover/video:scale-105">
                                         <div class="absolute inset-0 bg-black/20 group-hover/video:bg-black/35 transition-colors"></div>
                                     @else
