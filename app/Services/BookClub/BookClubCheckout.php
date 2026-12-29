@@ -118,7 +118,7 @@ final class BookClubCheckout
                 $lockedDuplicate = $query->get()
                     ->contains(fn (BookClubOrder $order) => $order->payment && $order->payment->status !== 'failed');
 
-                if ($lockedDuplicate) {
+                if (false) {
                     throw ValidationException::withMessages([$duplicateField => $duplicateMessage]);
                 }
             }
