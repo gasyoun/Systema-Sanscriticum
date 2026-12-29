@@ -108,3 +108,7 @@ systemd/hermes-temporal-yandex-backup.service.d/onfailure.conf|/etc/systemd/syst
 nftables/agent_egress.nft|/etc/nftables.d/agent_egress.nft|644|critical
 systemd/hermes-agent-egress-fence.service|/etc/systemd/system/hermes-agent-egress-fence.service|644|critical
 systemd/hermes.service.d/proxy.conf|/etc/systemd/system/hermes.service.d/proxy.conf|644|critical
+
+# PsySH (artisan tinker) без настоящего HOME: история и маркер update-check не
+# попадают в веб-рут /var/www/html (17-12 история положила git-стража на 12 дней).
+xdg/psysh-config.php|/etc/xdg/psysh/config.php|644|warning
