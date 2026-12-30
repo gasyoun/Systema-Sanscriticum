@@ -10,6 +10,7 @@ use App\Models\MarketingSetting;
 use App\Models\Schedule;
 use App\Models\ScheduleAttendanceNotice;
 use App\Models\User;
+use App\Models\WebinarAttendance;
 use App\Services\AttendanceNoticeService;
 use App\Services\Bot\StudentSelfService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -160,13 +161,24 @@ class AttendanceNoticeTest extends TestCase
         $group = Group::create(['name' => 'G']);
         $preWarned = User::factory()->create(['telegram_id' => 111, 'email' => 'w@example.test']);
         $silent = User::factory()->create(['telegram_id' => 222, 'email' => 's@example.test']);
-        $group->users()->attach([$preWarned->id, $silent->id]);
+        $present = User::factory()->create(['telegram_id' => 333, 'email' => 'p@example.test']);
+        $group->users()->attach([$preWarned->id, $silent->id, $present->id]);
 
         $schedule = Schedule::create([
             'title' => 'Прошлое',
             'group_id' => $group->id,
             'start' => now()->subHours(3)->subMinutes(30),
             'end' => now()->subHours(1)->subMinutes(30),
+        ]);
+
+        // This lesson really has a recognized participant; the two other
+        // roster members are absent, and only the non-prewarned one is notified.
+        WebinarAttendance::create([
+            'schedule_id' => $schedule->id,
+            'user_id' => $present->id,
+            'zoom_participant_uuid' => 'recognized-'.$schedule->id,
+            'joined_at' => $schedule->start,
+            'duration_seconds' => 3600,
         ]);
 
         ScheduleAttendanceNotice::create([
