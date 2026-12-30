@@ -308,14 +308,14 @@ class VacationResumeService
                 continue;
             }
 
-            $percent = (int) round($came / $expected * 100);
-            if ($percent >= self::ATTENDANCE_ALERT_THRESHOLD) {
+            // Сравнение долей без округления: ровно половина не является низкой явкой.
+            if ($came * 100 >= $expected * self::ATTENDANCE_ALERT_THRESHOLD) {
                 continue;
             }
 
-            $percentLabel = $percent === 0 ? '&lt;1%' : $percent.'%';
+            $percent = (int) round($came / $expected * 100);
             $text = '📉 <b>Низкая явка после каникул</b> · «'.e($group->name).'», '
-                .$first->start->format('d.m.Y').': '.$came.'/'.$expected.' ('.$percentLabel.').'
+                .$first->start->format('d.m.Y').': '.$came.'/'.$expected.'.'
                 .' Куратору: уточнить причину неявки.';
 
             if (! $dryRun) {
