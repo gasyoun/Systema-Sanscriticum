@@ -1,6 +1,9 @@
 # PLAN — VK/ORS content calendar from vk-ors archive (Systema, 2026 H2)
 
-_Created: 24-07-2026 · Last updated: 24-07-2026_
+> **2027–2031 · Редакционное дополнение от 30-12-2026.** Существующие назначения ОРС получают витрину #индомемы раз в 14 дней. Оригиналы «Страдающей Бхараты» планируются в отдельном сообществе VK, Telegram служит зеркалом. Её оригиналы не входят в месячный объём ОРС. Не назначать их существующим адресатам по умолчанию.
+
+
+_Created: 24-07-2026 · Last updated: 30-12-2026_
 
 Cover index for a layered `/ask` plan. Question answered: **from the
 IndologyScholars `vk-ors` archive (and adjacent Systema signals), what content
