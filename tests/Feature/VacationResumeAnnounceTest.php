@@ -151,13 +151,62 @@ class VacationResumeAnnounceTest extends TestCase
 
         $this->assertSame(1, $alerts);
         Queue::assertPushed(SendTelegramChatMessageJob::class, fn ($job): bool => $job->chatId === '-100curators'
-            && str_contains($job->text, '2/5 (40%)')
+            && str_contains($job->text, '2/5.')
+            && ! str_contains($job->text, '%')
             && str_contains($job->text, 'Куратору: уточнить причину неявки.')
             && ! str_contains($job->text, 'win-back'));
         Queue::assertNotPushed(SendMessengerAlerts::class);
 
         // Дедуп: второй прогон молчит.
         $this->assertSame(0, app(VacationResumeService::class)->attendanceAlerts());
+    }
+
+    public function test_attendance_alert_silent_when_one_of_two_attends(): void
+    {
+        $this->assertSingleAttendeeAlertForRoster(2, 0);
+    }
+
+    public function test_attendance_alert_shows_one_of_four_without_percentage(): void
+    {
+        $this->assertSingleAttendeeAlertForRoster(4, 1);
+    }
+
+    public function test_attendance_alert_shows_one_of_twenty_without_percentage(): void
+    {
+        $this->assertSingleAttendeeAlertForRoster(20, 1);
+    }
+
+    private function assertSingleAttendeeAlertForRoster(int $rosterSize, int $expectedAlerts): void
+    {
+        Carbon::setTestNow('2026-10-17 23:00:00');
+        $group = $this->seedGroup(pauseDays: 120, resumeDay: '2026-10-17', rosterSize: $rosterSize);
+        $todayRow = $group->schedules()->whereDate('start', '2026-10-17')->firstOrFail();
+        $user = $group->users()->firstOrFail();
+        $todayRow->attendances()->create([
+            'user_id' => $user->id,
+            'zoom_participant_uuid' => 'uuid-'.$user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'joined_at' => now(),
+            'duration_seconds' => 3600,
+        ]);
+
+        $summary = app(ClassAttendanceService::class)->forSchedule($todayRow)['summary'];
+        $this->assertSame($rosterSize, $summary['expected']);
+        $this->assertSame(1, $summary['present'] + $summary['clicked']);
+
+        config(['services.telegram.curators_chat_id' => '-100curators']);
+        $this->mock(TelegramAdminNotifier::class)->shouldReceive('notifyAdmins')->times($expectedAlerts)->andReturn([]);
+        $this->assertSame($expectedAlerts, app(VacationResumeService::class)->attendanceAlerts());
+        if ($expectedAlerts === 0) {
+            Queue::assertNotPushed(SendTelegramChatMessageJob::class);
+        } else {
+            Queue::assertPushed(SendTelegramChatMessageJob::class, 1);
+            Queue::assertPushed(SendTelegramChatMessageJob::class, fn ($job): bool => $job->chatId === '-100curators'
+                && str_contains($job->text, '1/'.$rosterSize.'.')
+                && ! str_contains($job->text, '%'));
+        }
+        Queue::assertNotPushed(SendMessengerAlerts::class);
     }
 
     public function test_attendance_alert_silent_without_attendees_after_pause(): void
