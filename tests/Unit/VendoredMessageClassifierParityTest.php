@@ -34,8 +34,20 @@ class VendoredMessageClassifierParityTest extends TestCase
         $vectors = $doc['vectors'] ?? [];
         $this->assertGreaterThanOrEqual(60, count($vectors), 'golden vector pack looks truncated');
 
-        require_once $packageRoot.'/php/MessageClassifier/Loader.php';
-        require_once $packageRoot.'/php/MessageClassifier/Classifier.php';
+        // Guarded requires (nightly gate 30-12-2026): if a paratest worker
+        // process ran MicShadowClassifyTest first, fromPackageRoot already
+        // declared these classes from a COPY of Loader.php under storage/
+        // (require_once dedupes by path, so the copy defeats it) — the bare
+        // require_once of the original here then fataled with "Cannot declare
+        // class MessageClassifier\Loader" (run 52652415406 part 6, and the
+        // #6482 split before it). The class body is byte-identical from either
+        // path, so reusing a loaded one preserves parity semantics.
+        if (! class_exists(Loader::class, false)) {
+            require_once $packageRoot.'/php/MessageClassifier/Loader.php';
+        }
+        if (! class_exists(Classifier::class, false)) {
+            require_once $packageRoot.'/php/MessageClassifier/Classifier.php';
+        }
 
         $loader = new Loader($packageRoot);
         $classifier = new Classifier($loader);
