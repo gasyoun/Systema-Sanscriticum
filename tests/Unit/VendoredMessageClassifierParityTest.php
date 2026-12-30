@@ -42,10 +42,10 @@ class VendoredMessageClassifierParityTest extends TestCase
         // class MessageClassifier\Loader" (run 52652415406 part 6, and the
         // #6482 split before it). The class body is byte-identical from either
         // path, so reusing a loaded one preserves parity semantics.
-        if (! class_exists(\MessageClassifier\Loader::class, false)) {
+        if (! class_exists(Loader::class, false)) {
             require_once $packageRoot.'/php/MessageClassifier/Loader.php';
         }
-        if (! class_exists(\MessageClassifier\Classifier::class, false)) {
+        if (! class_exists(Classifier::class, false)) {
             require_once $packageRoot.'/php/MessageClassifier/Classifier.php';
         }
 
