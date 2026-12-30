@@ -1,0 +1,4 @@
+# H9300: byte-exact round-trip fixtures (sha256 is pinned in the tests).
+# The TSV deliberately carries a UTF-8 BOM and one CRLF row — never normalise line endings here.
+cohort_100.tsv -text
+srs_cards_100.json -text
