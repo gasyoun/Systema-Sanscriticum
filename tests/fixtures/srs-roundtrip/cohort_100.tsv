@@ -1,0 +1,101 @@
+﻿pack	lemma_slp1	surface	gloss_ru	gloss_en	locus
+synth-1	lemma001	कर्म	дело, действие; вариант 1	gloss 1; see (IAST: karma)	1
+synth-2	lemma002	योग	практика; соединение	gloss 2; see (IAST: yoga)	2
+synth-3	lemma003	विद्या	знание, наука; вариант 3	gloss 3; see (IAST: vidyā)	3
+synth-4	lemma004	शान्ति	покой, мир	gloss 4; see (IAST: śānti)	4
+synth-0	lemma005	भक्ति	преданность; вариант 5	"gloss 5; see (IAST: bhakti), ""quoted"""	5
+synth-1	lemma006	ज्ञान	знание, мудрость	gloss 6; see (IAST: jñāna)	6
+synth-2	lemma007	काम	"желание, любовь; вариант 7	с табом 7"	gloss 7; see (IAST: kāma)	7
+synth-3	lemma008	मोक्ष	освобождение	gloss 8; see (IAST: mokṣa)	8
+synth-4	lemma009	आनन्द	блаженство, радость; вариант 9	gloss 9; see (IAST: ānanda)	9
+synth-0	lemma010	पानी	вода	"gloss 10; see (IAST: pānī), ""quoted"""	10
+synth-1	lemma011	सूर्य	солнце; вариант 11	gloss 11; see (IAST: sūrya) | alt 11	11
+synth-2	lemma012	गुरु	учитель	gloss 12; see (IAST: guru)	12
+synth-3	lemma013	देव	бог, божественный; вариант 13	gloss 13; see (IAST: deva)	13
+synth-4	lemma014	नदी	"река	с табом 14"	gloss 14; see (IAST: nadī)	14
+synth-0	lemma015	वन	лес; вариант 15	"gloss 15; see (IAST: vana), ""quoted"""	15
+synth-1	lemma016	धर्म	долг, закон	gloss 16; see (IAST: dharma)	16
+synth-2	lemma017	कर्म	дело, действие; вариант 17	gloss 17; see (IAST: karma)	17
+synth-3	lemma018	योग	практика; соединение	gloss 18; see (IAST: yoga)	18
+synth-4	lemma019	विद्या	знание, наука; вариант 19	gloss 19; see (IAST: vidyā)	19
+synth-0	lemma020	शान्ति	покой, мир	"gloss 20; see (IAST: śānti), ""quoted"""	20
+synth-1	lemma021	भक्ति	"преданность; вариант 21	с табом 21"	gloss 21; see (IAST: bhakti)	21
+synth-2	lemma022	ज्ञान	знание, мудрость	gloss 22; see (IAST: jñāna) | alt 22	22
+synth-3	lemma023	काम	желание, любовь; вариант 23	gloss 23; see (IAST: kāma)	23
+synth-4	lemma024	मोक्ष	освобождение	gloss 24; see (IAST: mokṣa)	24
+synth-0	lemma025	आनन्द	блаженство, радость; вариант 25	"gloss 25; see (IAST: ānanda), ""quoted"""	25
+synth-1	lemma026	पानी	вода	gloss 26; see (IAST: pānī)	26
+synth-2	lemma027	सूर्य	солнце; вариант 27	gloss 27; see (IAST: sūrya)	27
+synth-3	lemma028	गुरु	"учитель	с табом 28"	gloss 28; see (IAST: guru)	28
+synth-4	lemma029	देव	бог, божественный; вариант 29	gloss 29; see (IAST: deva)	29
+synth-0	lemma030	नदी	река	"gloss 30; see (IAST: nadī), ""quoted"""	30
+synth-1	lemma031	vanaam	лес; вариант 31	gloss 31; see (IAST: vana)	31
+synth-2	lemma032	dharmaam	долг, закон	gloss 32; see (IAST: dharma)	32
+synth-3	lemma033	karmaam	йога	gloss 33; see (IAST: karma) | alt 33	33
+synth-4	lemma034	yogaam	практика; соединение	gloss 34; see (IAST: yoga)	34
+synth-0	lemma035	vidyAam	"знание, наука; вариант 35	с табом 35"	"gloss 35; see (IAST: vidyā), ""quoted"""	35
+synth-1	lemma036	SAntiam	покой, мир	gloss 36; see (IAST: śānti)	36
+synth-2	lemma037	bhaktiam	преданность; вариант 37	gloss 37; see (IAST: bhakti)	37
+synth-3	lemma038	jNAnaam	знание, мудрость	gloss 38; see (IAST: jñāna)	38
+synth-4	lemma039	kAmaam	желание, любовь; вариант 39	gloss 39; see (IAST: kāma)	39
+synth-0	lemma040	mokSaam	освобождение	"gloss 40; see (IAST: mokṣa), ""quoted"""	40
+synth-1	lemma041	Anandaam	блаженство, радость; вариант 41	gloss 41; see (IAST: ānanda)	41
+synth-2	lemma042	pAnIam	"вода	с табом 42"	gloss 42; see (IAST: pānī)	42
+synth-3	lemma043	sUryaam	солнце; вариант 43	gloss 43; see (IAST: sūrya)	43
+synth-4	lemma044	guruam	учитель	gloss 44; see (IAST: guru) | alt 44	44
+synth-0	lemma045	devaam	бог, божественный; вариант 45	"gloss 45; see (IAST: deva), ""quoted"""	45
+synth-1	lemma046	nadIam	река	gloss 46; see (IAST: nadī)	46
+synth-2	lemma047	vanaam	лес; вариант 47	gloss 47; see (IAST: vana)	47
+synth-3	lemma048	dharmaam	долг, закон	gloss 48; see (IAST: dharma)	48
+synth-4	lemma049	karmaam	"дело, действие; вариант 49	с табом 49"	gloss 49; see (IAST: karma)	49
+synth-0	lemma050	yogaam	практика; соединение	"gloss 50; see (IAST: yoga), ""quoted"""	50
+synth-1	lemma051	vidyAam	знание, наука; вариант 51	gloss 51; see (IAST: vidyā)	51
+synth-2	lemma052	SAntiam	покой, мир	gloss 52; see (IAST: śānti)	52
+synth-3	lemma053	bhaktiam	преданность; вариант 53	gloss 53; see (IAST: bhakti)	53
+synth-4	lemma054	jNAnaam	знание, мудрость	gloss 54; see (IAST: jñāna)	54
+synth-0	lemma055	kAmaam	желание, любовь; вариант 55	"gloss 55; see (IAST: kāma), ""quoted"" | alt 55"	55
+synth-1	lemma056	मोक्ष	"освобождение	с табом 56"	gloss 56; see (IAST: mokṣa)	56
+synth-2	lemma057	आनन्द	блаженство, радость; вариант 57	gloss 57; see (IAST: ānanda)	57
+synth-3	lemma058	पानी	вода	gloss 58; see (IAST: pānī)	58
+synth-4	lemma059	सूर्य	солнце; вариант 59	gloss 59; see (IAST: sūrya)	59
+synth-0	lemma060	गुरु	учитель	"gloss 60; see (IAST: guru), ""quoted"""	60
+synth-1	lemma061	देव	бог, божественный; вариант 61	gloss 61; see (IAST: deva)	61
+synth-2	lemma062	नदी	река	gloss 62; see (IAST: nadī)	62
+synth-3	lemma063	वन	"лес; вариант 63	с табом 63"	gloss 63; see (IAST: vana)	63
+synth-4	lemma064	धर्म	долг, закон	gloss 64; see (IAST: dharma)	64
+synth-0	lemma065	कर्म	дело, действие; вариант 65	"gloss 65; see (IAST: karma), ""quoted"""	65
+synth-1	lemma066	योग	практика; соединение	gloss 66; see (IAST: yoga) | alt 66	66
+synth-2	lemma067	विद्या	знание, наука; вариант 67	gloss 67; see (IAST: vidyā)	67
+synth-3	lemma068	शान्ति	покой, мир	gloss 68; see (IAST: śānti)	68
+synth-4	lemma069	भक्ति	преданность; вариант 69	gloss 69; see (IAST: bhakti)	69
+synth-0	lemma070	ज्ञान	"знание, мудрость	с табом 70"	"gloss 70; see (IAST: jñāna), ""quoted"""	70
+synth-1	lemma001	ДУБЛИКАТ	дубликат-строка 1	DUPLICATE ROW	dup
+synth-2	lemma002	ДУБЛИКАТ	дубликат-строка 2	DUPLICATE ROW	dup
+synth-3	lemma003	ДУБЛИКАТ	дубликат-строка 3	DUPLICATE ROW	dup
+synth-4	lemma004	ДУБЛИКАТ	дубликат-строка 4	DUPLICATE ROW	dup
+synth-0	lemma005	ДУБЛИКАТ	дубликат-строка 5	DUPLICATE ROW	dup
+synth-1	lemma006	ДУБЛИКАТ	дубликат-строка 6	DUPLICATE ROW	dup
+synth-2	lemma007	ДУБЛИКАТ	дубликат-строка 7	DUPLICATE ROW	dup
+synth-3	lemma008	ДУБЛИКАТ	дубликат-строка 8	DUPLICATE ROW	dup
+synth-4	lemma009	ДУБЛИКАТ	дубликат-строка 9	DUPLICATE ROW	dup
+synth-0	lemma010	ДУБЛИКАТ	дубликат-строка 10	DUPLICATE ROW	dup
+a|b	c	pipa	коллизия 1	collision 1	81
+a	b|c	pipb	коллизия 2	collision 2	82
+x|y|z	w	picx	коллизия 3	collision 3	83
+x	y|z|w	picy	коллизия 4	collision 4	84
+p|q	r|s	pipq	коллизия 5	collision 5	85
+p	q|r|s	pipp	коллизия 6	collision 6	86
+ab	c	cat1	конкатенация 1	concat 1	87
+a	bc	cat2	конкатенация 2	concat 2	88
+de	f	cat3	конкатенация 3	concat 3	89
+d	ef	cat4	конкатенация 4	concat 4	90
+q	q1	«бык»	"сказал: ""иди"""	"""bull"""	91
+q	q2	"""наука"""	кавычки как данные	"""quoted data"""	92
+q	q3	"a	b"	таб внутри ячейки	tab in cell	93
+twin	nfc	ऩमस्कार	NFC-близнец	NFC twin	94
+twin	nfd	ऩमस्कार	NFD-близнец	NFD twin	95
+digits	deva	०१२	деванагари-цифры	Devanagari digits	96
+bom	inside	शा﻿стра	BOM внутри ячейки	BOM inside a cell	97
+long	cell	दीर्घ	длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, длинный глосс, финал	long cell, long cell, long cell, long cell, long cell, long cell, long cell, long cell, long cell, long cell, long cell, long cell, long cell, long cell, long cell, long cell, end	98
+eol	crlf	क	строка с CRLF	CRLF row	99
+eol	short	ख	короткая последняя строка
