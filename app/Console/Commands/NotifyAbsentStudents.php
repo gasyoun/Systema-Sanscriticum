@@ -76,6 +76,14 @@ class NotifyAbsentStudents extends Command
                 continue;
             }
 
+            // Прошедшее время в расписании не доказывает, что занятие состоялось.
+            // Нужен хотя бы один участник ростера, опознанный Zoom; одних кликов
+            // или отсутствия данных недостаточно. Не ставим дедуп до появления факта.
+            $report = $attendance->forSchedule($schedule);
+            if (($report['summary']['present'] ?? 0) < 1) {
+                continue;
+            }
+
             // H2317: кто заранее написал «не смогу» — не пингуем «скучали»:
             // предупреждение уже принято, запись все равно в кабинете.
             $preNotifiedAbsentIds = ScheduleAttendanceNotice::query()
@@ -84,7 +92,7 @@ class NotifyAbsentStudents extends Command
                 ->pluck('user_id')
                 ->all();
 
-            $absentees = $attendance->forSchedule($schedule)['roster']
+            $absentees = $report['roster']
                 ->where('status', 'absent')
                 ->reject(fn ($row) => in_array($row['user']->id, $preNotifiedAbsentIds, true))
                 ->map(fn ($row) => $row['user'])
