@@ -9,6 +9,7 @@ use App\Models\Group;
 use App\Models\MarketingSetting;
 use App\Models\Schedule;
 use App\Models\User;
+use App\Models\WebinarAttendance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
@@ -24,6 +25,8 @@ class AbsenceNotificationDueWindowTest extends TestCase
 
     private Group $group;
 
+    private User $present;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -35,11 +38,22 @@ class AbsenceNotificationDueWindowTest extends TestCase
         MarketingSetting::flushCached();
         $this->group = Group::create(['name' => 'Practice']);
         $this->group->users()->attach(User::factory()->create(['telegram_id' => 123, 'email' => 'student@example.test']));
+        $this->present = User::factory()->create(['telegram_id' => 124, 'email' => 'present@example.test']);
+        $this->group->users()->attach($this->present);
     }
 
     private function lesson(Carbon $start, ?Carbon $end): Schedule
     {
-        return Schedule::create(['title' => 'Practice', 'group_id' => $this->group->id, 'start' => $start, 'end' => $end]);
+        $lesson = Schedule::create(['title' => 'Practice', 'group_id' => $this->group->id, 'start' => $start, 'end' => $end]);
+        WebinarAttendance::create([
+            'schedule_id' => $lesson->id,
+            'user_id' => $this->present->id,
+            'zoom_participant_uuid' => 'present-'.$lesson->id,
+            'joined_at' => $start,
+            'duration_seconds' => 3600,
+        ]);
+
+        return $lesson;
     }
 
     public static function durations(): array
