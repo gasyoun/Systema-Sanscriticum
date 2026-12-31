@@ -180,7 +180,7 @@ class TeacherPayoutResource extends Resource
                     ->label('Период')
                     ->placeholder('—')
                     ->formatStateUsing(fn (?string $state): string => $state
-                        ? Carbon::createFromFormat('Y-m', $state)->translatedFormat('F Y')
+                        ? Carbon::parse($state.'-01')->translatedFormat('F Y')
                         : '—')
                     ->sortable(),
                 Tables\Columns\TextColumn::make('course.title')

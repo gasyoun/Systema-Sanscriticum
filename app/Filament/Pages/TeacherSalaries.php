@@ -1510,7 +1510,7 @@ class TeacherSalaries extends Page implements HasTable
 
                 return view('filament.teacher-salaries.breakdown', [
                     'teacher' => $teacher,
-                    'periodLabel' => Carbon::createFromFormat('Y-m', $period)->translatedFormat('F Y'),
+                    'periodLabel' => Carbon::parse($period.'-01')->translatedFormat('F Y'),
                     'breakdown' => $service->breakdownForTeacher($teacher, $start, $end),
                     'payments' => $service->paymentsForTeacher($teacher, $start, $end),
                 ]);
@@ -1744,7 +1744,9 @@ class TeacherSalaries extends Page implements HasTable
      */
     private function periodBounds(string $period): array
     {
-        $start = Carbon::createFromFormat('Y-m', $period)->startOfMonth();
+        // Всегда с днём 01: createFromFormat('Y-m') подставляет текущее число,
+        // и 31-е переполняет короткий месяц (ноябрь → декабрь).
+        $start = Carbon::parse($period.'-01')->startOfMonth();
 
         return [$start, $start->copy()->endOfMonth()];
     }

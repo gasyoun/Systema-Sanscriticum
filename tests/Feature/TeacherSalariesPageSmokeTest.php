@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Filament\Pages\TeacherSalaries;
+use App\Filament\Resources\TeacherPayoutResource\Pages\ListTeacherPayouts;
 use App\Mail\TeacherPayoutReportMail;
 use App\Models\Course;
 use App\Models\CourseBlock;
@@ -14,7 +15,9 @@ use App\Models\TeacherPayout;
 use App\Models\User;
 use App\Services\TeacherSalaryService;
 use App\Support\Roles;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -137,6 +140,104 @@ class TeacherSalariesPageSmokeTest extends TestCase
 
         // Период, прокидываемый в header-виджет, следует за фильтром таблицы.
         $this->assertSame('2026-03', $component->instance()->getWidgetData()['period']);
+    }
+
+    public function test_breakdown_uses_filtered_november_on_the_31st(): void
+    {
+        Carbon::setTestNow('2026-12-31 12:00:00');
+
+        try {
+            $accountant = User::factory()->create(['role' => Roles::ACCOUNTANT]);
+            $teacher = Teacher::create(['name' => 'Преподаватель Ноябрь']);
+            $course = Course::factory()->create([
+                'teacher_id' => $teacher->id,
+                'salary_type' => 'percent',
+                'salary_value' => 100,
+            ]);
+            CourseBlock::create([
+                'course_id' => $course->id,
+                'number' => 1,
+                'starts_at' => '2026-11-10',
+                'ends_at' => '2026-11-30',
+                'is_active' => true,
+            ]);
+            CourseBlock::create([
+                'course_id' => $course->id,
+                'number' => 2,
+                'starts_at' => '2026-12-10',
+                'ends_at' => '2026-12-31',
+                'is_active' => true,
+            ]);
+            $student = User::factory()->create();
+            Payment::withoutEvents(function () use ($course, $student): void {
+                Payment::create([
+                    'user_id' => $student->id,
+                    'course_id' => $course->id,
+                    'amount' => 1000,
+                    'tariff' => 'block_1',
+                    'start_block' => 1,
+                    'end_block' => 1,
+                    'status' => 'paid',
+                    'is_conditional' => false,
+                ]);
+                Payment::create([
+                    'user_id' => $student->id,
+                    'course_id' => $course->id,
+                    'amount' => 2000,
+                    'tariff' => 'block_2',
+                    'start_block' => 2,
+                    'end_block' => 2,
+                    'status' => 'paid',
+                    'is_conditional' => false,
+                ]);
+            });
+
+            $component = Livewire::actingAs($accountant)->test(TeacherSalaries::class);
+            $component->set('tableFilters.period.value', '2026-11');
+            $component->mountTableAction('breakdown', $teacher);
+
+            $action = $component->instance()->getMountedTableAction();
+            $this->assertNotNull($action);
+
+            $view = $action->getModalContent();
+            $this->assertNotNull($view);
+
+            $data = $view->getData();
+            $this->assertSame(
+                Carbon::parse('2026-11-01')->translatedFormat('F Y'),
+                $data['periodLabel'],
+            );
+            $this->assertEqualsWithDelta(1000.0, $data['breakdown']['total'], 0.01);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_payouts_resource_labels_november_on_the_31st(): void
+    {
+        Carbon::setTestNow('2026-12-31 12:00:00');
+
+        try {
+            $accountant = User::factory()->create(['role' => Roles::ACCOUNTANT]);
+            $teacher = Teacher::create(['name' => 'Преподаватель Выплат']);
+            $payout = $teacher->payouts()->create([
+                'amount' => 1000,
+                'paid_at' => '2026-12-31',
+                'period_month' => '2026-11',
+            ]);
+
+            Filament::setCurrentPanel(Filament::getPanel('admin'));
+            $this->actingAs($accountant);
+
+            Livewire::test(ListTeacherPayouts::class)
+                ->assertTableColumnFormattedStateSet(
+                    'period_month',
+                    Carbon::parse('2026-11-01')->translatedFormat('F Y'),
+                    $payout,
+                );
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_block_payout_calculator_records_payout(): void
