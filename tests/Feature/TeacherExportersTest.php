@@ -15,6 +15,7 @@ use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use ReflectionProperty;
 use Tests\TestCase;
 
@@ -40,7 +41,7 @@ class TeacherExportersTest extends TestCase
      *
      * @return array<int, mixed>
      */
-    private function exportRow(string $exporterClass, Model $record): array
+    private function exportRow(string $exporterClass, Model $record, array $options = []): array
     {
         $columnMap = [];
         foreach ($exporterClass::getColumns() as $column) {
@@ -48,7 +49,7 @@ class TeacherExportersTest extends TestCase
         }
 
         /** @var Exporter $exporter */
-        $exporter = new $exporterClass(new Export, $columnMap, []);
+        $exporter = new $exporterClass(new Export, $columnMap, $options);
 
         return $exporter($record);
     }
@@ -85,6 +86,33 @@ class TeacherExportersTest extends TestCase
         $this->assertSame('300.00', $row[5]);
         $this->assertSame('100.00', $row[6]); // аванс 50 не зачтён — не входит
         $this->assertSame('200.00', $row[7]);
+    }
+
+    /** @test */
+    public function salaries_export_uses_the_selected_period_not_the_current_month(): void
+    {
+        $this->travelTo(Carbon::create(2026, 6, 15, 12, 0, 0));
+        $teacher = Teacher::create(['name' => 'Препод']);
+        $course = Course::factory()->create([
+            'teacher_id' => $teacher->id, 'salary_type' => 'percent', 'salary_value' => 30,
+        ]);
+        $user = User::factory()->create();
+        $payment = Payment::withoutEvents(fn () => Payment::create([
+            'user_id' => $user->id, 'course_id' => $course->id, 'amount' => 1000,
+            'tariff' => 'full', 'status' => 'paid',
+        ]));
+        $payment->forceFill([
+            'created_at' => '2026-05-10 12:00:00',
+            'salary_recognition_month' => '2026-05',
+        ])->saveQuietly();
+
+        $may = $this->exportRow(TeacherSalariesExporter::class, $teacher, ['period' => '2026-05']);
+        $june = $this->exportRow(TeacherSalariesExporter::class, $teacher, ['period' => '2026-06']);
+        $default = $this->exportRow(TeacherSalariesExporter::class, $teacher);
+
+        $this->assertSame('300.00', $may[3]);
+        $this->assertSame('0.00', $june[3]);
+        $this->assertSame('0.00', $default[3]);
     }
 
     /** @test */

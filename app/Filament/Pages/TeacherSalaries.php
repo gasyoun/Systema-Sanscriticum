@@ -1484,6 +1484,7 @@ class TeacherSalaries extends Page implements HasTable
             ->headerActions([
                 Tables\Actions\ExportAction::make()
                     ->exporter(TeacherSalariesExporter::class)
+                    ->options(fn (): array => ['period' => $this->resolvePeriod()])
                     ->label('Экспорт')
                     ->visible(fn (): bool => RoleGate::accounting()),
             ])
