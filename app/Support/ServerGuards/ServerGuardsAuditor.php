@@ -1253,8 +1253,9 @@ final class ServerGuardsAuditor
                 continue;
             }
 
-            $ageDays = intdiv(max(0, time() - $row['newestAt']), 86400);
-            $fresh = $maxAgeDays <= 0 || $ageDays <= $maxAgeDays;
+            $ageSeconds = max(0, time() - $row['newestAt']);
+            $ageDays = intdiv($ageSeconds, 86400);
+            $fresh = $maxAgeDays <= 0 || $ageSeconds <= $maxAgeDays * 86400;
             if (! $fresh) {
                 $findings[] = new GuardFinding(
                     $severity,
