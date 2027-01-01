@@ -59,8 +59,8 @@ class ImportArticlesFromHtml extends Command
                 continue;
             }
 
-            // Удаляем исходник, если флаг --delete
-            if ($this->option('delete')) {
+            // Удаляем исходник, если флаг --delete и импорт действительно выполнен.
+            if ($this->option('delete') && $result !== 'skipped') {
                 if (@unlink($file)) {
                     $this->line('  <fg=gray>✓ Исходник удален</>');
                 } else {
