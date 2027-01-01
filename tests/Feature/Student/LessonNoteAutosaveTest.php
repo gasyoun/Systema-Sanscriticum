@@ -176,6 +176,7 @@ class LessonNoteAutosaveTest extends TestCase
         $this->assertStringContainsString('data-note-status', $html);
         $this->assertStringContainsString('data-note-retry', $html);
         $this->assertStringContainsString('lesson-note-autosave.js', $html);
+        $this->assertStringContainsString('window.CsrfTokenRefresh', $html);
         // Форма остаётся нативным POST-фолбеком.
         $this->assertStringContainsString('method="POST"', $html);
     }
