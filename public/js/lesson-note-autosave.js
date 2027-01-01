@@ -219,8 +219,32 @@
         var url = config.url;
         var csrf = config.csrf;
         var fetchFn = config.fetchFn || root.fetch.bind(root);
+        var doc = config.document || (root && root.document);
 
-        function send(text) {
+        function currentCsrf() {
+            var meta = doc && doc.querySelector ? doc.querySelector('meta[name="csrf-token"]') : null;
+            return (meta && meta.content) || csrf;
+        }
+
+        function refreshCsrf() {
+            var refresher = root.CsrfTokenRefresh;
+            if (!refresher || typeof refresher.fetchToken !== 'function') {
+                return Promise.resolve(null);
+            }
+            return Promise.resolve(refresher.fetchToken()).then(function (token) {
+                if (!token) {
+                    return null;
+                }
+                if (typeof refresher.applyToken === 'function') {
+                    refresher.applyToken(token);
+                }
+                return token;
+            }, function () {
+                return null;
+            });
+        }
+
+        function post(url, text, token) {
             var body = new URLSearchParams();
             body.set('notes', text);
             return fetchFn(url, {
@@ -229,7 +253,7 @@
                     'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
                     'Accept': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': csrf,
+                    'X-CSRF-TOKEN': token,
                 },
                 body: body.toString(),
                 credentials: 'same-origin',
@@ -241,6 +265,21 @@
                     return { ok: !!(data && data.saved === true), status: res.status };
                 }, function () {
                     return { ok: false, status: res.status };
+                });
+            });
+        }
+
+        function send(text) {
+            return post(url, text, currentCsrf()).then(function (res) {
+                if (!res || res.status !== 419) {
+                    return res;
+                }
+                return refreshCsrf().then(function (fresh) {
+                    if (!fresh) {
+                        return res;
+                    }
+                    csrf = fresh;
+                    return post(url, text, fresh);
                 });
             });
         }
