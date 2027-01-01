@@ -583,4 +583,49 @@ class HomeworkFlowTest extends TestCase
         );
         $this->assertNull(HomeworkSubmission::where('user_id', $student->id)->first());
     }
+
+    /** @test */
+    public function student_submits_a_draft_with_only_an_attachment_without_reuploading(): void
+    {
+        [$teacher] = $this->makeTeacher();
+        [$course, $lesson] = $this->makeLessonWithHomework($teacher);
+        $student = User::factory()->create();
+        $url = route('student.homework.store', [$course->slug, $lesson->id]);
+
+        $this->actingAs($student)->post($url, [
+            'action' => 'draft',
+            'files' => [UploadedFile::fake()->create('essay.pdf', 120, 'application/pdf')],
+        ])->assertSessionHasNoErrors()->assertRedirect();
+
+        $submission = HomeworkSubmission::where('user_id', $student->id)->where('lesson_id', $lesson->id)->firstOrFail();
+        $this->assertSame(HomeworkSubmission::STATUS_DRAFT, $submission->status);
+        $stored = HomeworkFile::whereHas('comment', fn ($query) => $query->where('submission_id', $submission->id))->sole();
+        Storage::disk('local')->assertExists($stored->path);
+
+        $this->actingAs($student)->post($url, ['action' => 'submit'])
+            ->assertSessionMissing('error')
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertSame(HomeworkSubmission::STATUS_SUBMITTED, $submission->fresh()->status);
+        $this->assertSame(1, HomeworkFile::whereHas('comment', fn ($query) => $query->where('submission_id', $submission->id))->count());
+        Storage::disk('local')->assertExists($stored->path);
+        Mail::assertQueued(HomeworkSubmittedMail::class);
+    }
+
+    /** @test */
+    public function submit_without_any_prior_student_content_is_still_rejected(): void
+    {
+        [$teacher] = $this->makeTeacher();
+        [$course, $lesson] = $this->makeLessonWithHomework($teacher);
+        $student = User::factory()->create();
+
+        $this->actingAs($student)->post(
+            route('student.homework.store', [$course->slug, $lesson->id]),
+            ['action' => 'submit'],
+        )->assertSessionHas('error');
+
+        $this->assertDatabaseCount('homework_submissions', 0);
+        Mail::assertNothingQueued();
+    }
 }

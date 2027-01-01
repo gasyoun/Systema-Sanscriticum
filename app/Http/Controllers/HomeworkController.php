@@ -101,7 +101,18 @@ class HomeworkController extends Controller
 
         $uploaded = $request->file('files', []);
 
-        if ($finalize && empty($validated['body']) && empty($uploaded)) {
+        $draftHasStoredContent = $existing?->status === HomeworkSubmission::STATUS_DRAFT
+            && $existing->comments()
+                ->where('author_role', HomeworkComment::ROLE_STUDENT)
+                ->where('type', HomeworkComment::TYPE_SUBMISSION)
+                ->where(function ($query) {
+                    $query->where(function ($body) {
+                        $body->whereNotNull('body')->where('body', '!=', '');
+                    })->orWhereHas('files');
+                })
+                ->exists();
+
+        if ($finalize && empty($validated['body']) && empty($uploaded) && ! $draftHasStoredContent) {
             return back()->with('error', 'Добавьте текст ответа или прикрепите файл перед отправкой.');
         }
 
