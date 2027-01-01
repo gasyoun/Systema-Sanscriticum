@@ -8,6 +8,7 @@ use App\Models\Dictionary;
 use App\Models\SrsCard;
 use App\Models\SrsDeck;
 use App\Models\SrsNoteType;
+use App\Services\Srs\CardFace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Tests\TestCase;
@@ -56,6 +57,18 @@ class ImportBuhlerParadigmsSrsDeckTest extends TestCase
         $this->assertSame('I., sg.', $card->fields['label']);
         $this->assertSame('bhānuḥ', $card->fields['lemma']);
         $this->assertSame('u-stem masc.', $card->fields['stem_class']);
+    }
+
+    public function test_imported_paradigm_cards_expose_prompt_and_form_answer(): void
+    {
+        Artisan::call('srs:import-buhler-paradigms', ['--path' => $this->fixturePath()]);
+
+        $deck = SrsDeck::where('slug', 'buhler-paradigm-drills')->firstOrFail();
+        $card = SrsCard::where('deck_id', $deck->id)->where('fields->form', 'bhānunā')->firstOrFail();
+
+        $this->assertSame('bhānuḥ I., sg.', CardFace::prompt($card));
+        $this->assertSame('bhānunā', CardFace::answer($card));
+        $this->assertContains('bhānunā', CardFace::acceptableAnswers($card));
     }
 
     public function test_duplicate_form_with_different_label_creates_two_cards(): void
