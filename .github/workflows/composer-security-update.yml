@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # 2.40.0
+      - uses: shivammathur/setup-php@139ba38ce618c2fcadb5d47ff23e501cff98ed19 # 2.40.0
         with:
           php-version: "8.3"
 
