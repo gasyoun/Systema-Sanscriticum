@@ -46,7 +46,19 @@ class DeployDriftInspector
      */
     public function lastFetchAt(): ?Carbon
     {
-        $path = $this->repoPath.'/.git/FETCH_HEAD';
+        $gitPath = $this->git(['rev-parse', '--git-path', 'FETCH_HEAD']);
+        if ($gitPath === null || trim($gitPath) === '') {
+            return null;
+        }
+        $path = trim($gitPath);
+        // В обычном клоне git отдаёт относительный путь от корня репозитория;
+        // в связанном worktree `.git` — файл, и git возвращает абсолютный путь
+        // в свой gitdir. Ручная склейка `repoPath/.git/...` там не работает.
+        if (! str_starts_with($path, '/')
+            && ! str_starts_with($path, '\\')
+            && preg_match('/^[A-Za-z]:[\\\\\/]/', $path) !== 1) {
+            $path = rtrim($this->repoPath, '/\\').DIRECTORY_SEPARATOR.$path;
+        }
         if (! is_file($path)) {
             return null;
         }
