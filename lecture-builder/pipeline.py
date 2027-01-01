@@ -151,21 +151,30 @@ def merge_meta(existing: dict, override: dict | None) -> dict:
     Видеоблок (вложенный объект) тоже мержим, а не перезаписываем.
     """
     base = default_meta()
+    existing = existing or {}
+    existing_video = existing.get('video')
+    video = dict(base['video'])
+    if isinstance(existing_video, dict):
+        video.update(existing_video)
     base.update(existing or {})
+    base['video'] = video
     if not override:
         return base
 
-    # Видео-вложенность — в override это может быть {video: {youtube, rutube}}
+    # Видео-вложенность — в override это может быть {video: {youtube, rutube}},
+    # а Laravel-клиент шлёт youtube/rutube плоскими ключами верхнего уровня.
     over_video = override.get('video') if isinstance(override.get('video'), dict) else None
     for k, v in override.items():
-        if v is None or k == 'video':
+        if v is None or k in ('video', 'youtube', 'rutube'):
             continue
         base[k] = v
-    if over_video:
-        base.setdefault('video', {})
-        for k, v in over_video.items():
-            if v:
-                base['video'][k] = v
+    video_overrides = dict(over_video or {})
+    for key in ('youtube', 'rutube'):
+        if override.get(key) is not None:
+            video_overrides[key] = override[key]
+    for k, v in video_overrides.items():
+        if v is not None:
+            base['video'][k] = v
     return base
 
 
