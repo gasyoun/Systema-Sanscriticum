@@ -9,6 +9,7 @@ use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\PaymentPromise;
 use App\Models\User;
+use App\Support\BuhlerLessonPages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
@@ -236,5 +237,44 @@ class CourseCardNextLessonTest extends TestCase
             ->assertSee('Пока нет доступных курсов')
             ->assertSee('Перейти в каталог')
             ->assertSee(route('shop.index'), false);
+    }
+
+    /** @test */
+    public function progress_percent_uses_only_lessons_visible_to_the_students_group(): void
+    {
+        [$student, $course, $lessons] = $this->enrolledStudentWithLessons();
+        $this->complete($student, $lessons[0]);
+        $lessons[1]->update(['group_id' => Group::create(['name' => 'Поток 2'])->id]);
+
+        $this->actingAs($student)->get(route('student.dashboard'))->assertOk()
+            ->assertSee('50%')
+            ->assertDontSee('33%');
+    }
+
+    /** @test */
+    public function next_lesson_skips_a_paid_buhler_page_without_membership(): void
+    {
+        $course = Course::factory()->create([
+            'title' => 'Грамматика Бюлера',
+            'slug' => BuhlerLessonPages::COURSE_SLUG,
+        ]);
+        $group = Group::create(['name' => 'Поток 1']);
+        $course->groups()->attach($group);
+        $restricted = Lesson::factory()->for($course)->create([
+            'title' => BuhlerLessonPages::pages()[0]['title'],
+            'sort_order' => 1,
+            'group_id' => null,
+        ]);
+        $regular = Lesson::factory()->for($course)->create([
+            'title' => 'Обычный урок',
+            'sort_order' => 2,
+            'group_id' => null,
+        ]);
+        $student = User::factory()->create();
+        $student->groups()->attach($group);
+
+        $this->actingAs($student)->get(route('student.dashboard'))->assertOk()
+            ->assertSee(route('student.lesson', [$course->slug, $regular->id]), false)
+            ->assertDontSee(route('student.lesson', [$course->slug, $restricted->id]), false);
     }
 }
