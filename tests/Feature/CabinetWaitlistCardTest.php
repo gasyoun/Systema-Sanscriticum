@@ -56,6 +56,8 @@ class CabinetWaitlistCardTest extends TestCase
         $resp->assertSee('Руководство по Бюлеру');
         $resp->assertSee('Голосовать');
         $resp->assertSee('Голосов:');
+        $resp->assertSee('data-waitlist-vote-url="'.route('shop.waitlist.vote').'"', false);
+        $resp->assertDontSee('/api/public/waitlist/vote');
 
         // Проголосовавший видит «Голос учтён», без кнопки.
         $item->votes()->create(['user_id' => $user->id]);

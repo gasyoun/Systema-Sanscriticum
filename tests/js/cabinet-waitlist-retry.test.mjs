@@ -11,6 +11,7 @@ for (const failure of ['server', 'network']) {
         const count = { textContent: 2 };
         const button = {
             disabled: false, textContent: 'Голосовать', outerHTML: '',
+            dataset: { waitlistVoteUrl: '/online/zhdun/vote' },
             closest: () => ({ querySelector: s => s === '[data-waitlist-count]' ? count : { value: 'weekday_evening' } }),
         };
         const requests = [];
@@ -33,7 +34,7 @@ for (const failure of ['server', 'network']) {
         assert.equal(count.textContent, 3);
         assert.match(button.outerHTML, /Голос учтен/);
         assert.equal(requests.length, 2);
-        assert.equal(requests[0].url, '/api/public/waitlist/vote');
+        assert.equal(requests[0].url, '/online/zhdun/vote');
         assert.equal(requests[0].options.body, requests[1].options.body);
         assert.deepEqual(JSON.parse(requests[1].options.body), { slug: 'fixture-course', slot_preference: 'weekday_evening' });
         assert.equal(requests[1].options.headers['X-CSRF-TOKEN'], 'synthetic');
