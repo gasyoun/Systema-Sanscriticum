@@ -8,6 +8,7 @@ use App\Filament\Pages\TeacherWeeklyPayoutCalendar;
 use App\Models\Course;
 use App\Models\CourseBlock;
 use App\Models\Payment;
+use App\Models\Tariff;
 use App\Models\Teacher;
 use App\Models\TeacherPayout;
 use App\Models\User;
@@ -120,6 +121,49 @@ class TeacherWeeklyPayoutCalendarTest extends TestCase
         $this->assertNotNull($due);
         $this->assertSame(TeacherWeeklyPayoutCalendarService::TRIGGER_BLOCK4, $due['trigger']);
         $this->assertSame('RUB', $due['lane']);
+    }
+
+    /** @test */
+    public function anniversary_and_block_end_in_one_week_are_one_due_row_with_one_balance(): void
+    {
+        $this->travelTo(Carbon::parse('2026-10-05 12:00:00'));
+        $this->fakeBank();
+        $teacher = Teacher::factory()->create(['name' => 'Fixture Week', 'payout_currency' => 'RUB']);
+        $account = User::factory()->create(['teacher_id' => $teacher->id]);
+        $course = Course::factory()->create(['teacher_id' => $teacher->id]);
+        $course->forceFill(['salary_type' => 'percent', 'salary_value' => 30])->saveQuietly();
+        CourseBlock::factory()->create([
+            'course_id' => $course->id,
+            'number' => 4,
+            'starts_at' => '2026-09-20',
+            'ends_at' => '2026-10-02 18:00:00',
+        ]);
+        Tariff::factory()->block(4)->create(['course_id' => $course->id, 'price' => 10000]);
+        $receipt = new Payment([
+            'user_id' => User::factory()->create()->id,
+            'course_id' => $course->id,
+            'amount' => 20000,
+            'tariff' => 'full',
+            'status' => 'paid',
+        ]);
+        $receipt->saveQuietly();
+        $lastCash = Payment::create([
+            'user_id' => $account->id,
+            'amount' => -100,
+            'tariff' => 'Расход',
+            'status' => 'paid',
+        ]);
+        $lastCash->forceFill(['created_at' => '2026-09-01 12:00:00'])->saveQuietly();
+
+        $grid = app(TeacherWeeklyPayoutCalendarService::class)->grid(2026);
+        $week = collect($grid['weeks'])->firstWhere('iso_week', Carbon::parse('2026-10-02')->isoWeek);
+        $due = collect($week['due'] ?? [])->where('teacher_id', $teacher->id)->values();
+
+        $this->assertCount(1, $due);
+        $this->assertContains(TeacherWeeklyPayoutCalendarService::TRIGGER_ANNIVERSARY, $due[0]['triggers']);
+        $this->assertContains(TeacherWeeklyPayoutCalendarService::TRIGGER_BLOCK4, $due[0]['triggers']);
+        $this->assertGreaterThan(0.0, (float) $due[0]['balance']);
+        $this->assertSame(round((float) $due[0]['balance'], 2), $week['rub_need']);
     }
 
     /** @test */
