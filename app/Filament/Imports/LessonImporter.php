@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Support\RoleGate;
 use Carbon\Carbon;
+use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\ImportColumn;
 use Filament\Actions\Imports\Importer;
 use Filament\Actions\Imports\Models\Import;
@@ -37,16 +38,25 @@ class LessonImporter extends Importer
             ImportColumn::make('lesson_date')
                 ->requiredMapping()
                 ->label('Дата урока')
-                // Простой и надежный парсер, который не крашит систему
-                ->castStateUsing(function ($state): ?string {
-                    if (empty($state)) {
-                        return now()->format('Y-m-d');
+                ->castStateUsing(function ($state): string {
+                    $value = trim((string) $state);
+                    if ($value === '') {
+                        throw new RowImportFailedException('Не указана дата урока.');
                     }
-                    try {
-                        return Carbon::parse($state)->format('Y-m-d');
-                    } catch (\Exception $e) {
-                        return now()->format('Y-m-d');
+
+                    foreach (['Y-m-d', 'Y-m-d H:i:s', 'd.m.Y', 'd/m/Y'] as $format) {
+                        try {
+                            $parsed = Carbon::createFromFormat('!'.$format, $value);
+                        } catch (\Throwable) {
+                            continue;
+                        }
+                        $errors = Carbon::getLastErrors();
+                        if ($parsed !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                            return $parsed->format('Y-m-d');
+                        }
                     }
+
+                    throw new RowImportFailedException('Некорректная дата урока: ожидается ГГГГ-ММ-ДД или ДД.ММ.ГГГГ.');
                 }),
 
             ImportColumn::make('topic')
