@@ -297,7 +297,7 @@ def build_sections(tokens, yt_off=0, rt_off=0, au_off=0):
             flush_speech()
             current_section['content'] = list(content)
             sections.append(current_section)
-        elif content:
+        elif content or pending_paras:
             # Параграфы до первого заголовка — помещаем в секцию-пролог
             flush_speech()
             sections.append({
