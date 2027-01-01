@@ -31,11 +31,22 @@ final class CardFace
         'gloss_en',
         // Grammar Lab exercise cards store their Russian prompt and answer here.
         'answer',
+        // Bühler paradigm cells imported from Memrise keep the inflected form
+        // separately from the lemma/label metadata (see ImportBuhlerParadigmsSrsDeck).
+        'form',
     ];
 
     public static function prompt(SrsCard $card): string
     {
-        return self::firstNonEmpty($card->fields ?? [], self::PROMPT_KEYS);
+        $fields = $card->fields ?? [];
+        $lemma = trim((string) ($fields['lemma'] ?? ''));
+        $label = trim((string) ($fields['label'] ?? ''));
+        $form = trim((string) ($fields['form'] ?? ''));
+        if ($lemma !== '' && $label !== '' && $form !== '') {
+            return $lemma.' '.$label;
+        }
+
+        return self::firstNonEmpty($fields, self::PROMPT_KEYS);
     }
 
     public static function answer(SrsCard $card): string
