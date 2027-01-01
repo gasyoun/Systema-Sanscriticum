@@ -28,16 +28,12 @@ class TochkaDebitsCsvParser implements BankStatementParser
         // BOM иногда досылает Excel при пересохранении.
         $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents) ?? $contents;
 
-        $lines = array_values(array_filter(
-            explode("\n", str_replace("\r\n", "\n", $contents)),
-            fn (string $line): bool => trim($line) !== '',
-        ));
-
-        if ($lines === []) {
+        $records = CsvRecords::parse($contents);
+        if ($records === []) {
             throw new UnparseableStatementException('Файл выписки Точки пуст.');
         }
 
-        $header = str_getcsv(array_shift($lines));
+        $header = array_shift($records);
         if ($header !== self::HEADER) {
             throw new UnparseableStatementException(
                 'Неизвестная шапка CSV Точки ['.implode(',', $header).'] — ожидалась ['.implode(',', self::HEADER).']. REFUSE.'
@@ -46,9 +42,7 @@ class TochkaDebitsCsvParser implements BankStatementParser
 
         $rows = [];
 
-        foreach ($lines as $i => $line) {
-            $cells = str_getcsv($line);
-
+        foreach ($records as $i => $cells) {
             if (count($cells) !== count(self::HEADER)) {
                 throw new UnparseableStatementException(
                     'Строка '.($i + 2).': полей '.count($cells).' вместо '.count(self::HEADER).'. REFUSE.'

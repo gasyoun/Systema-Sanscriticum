@@ -46,32 +46,31 @@ class SberBizCsvParser implements BankStatementParser
 
         $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents) ?? $contents;
 
-        $lines = array_values(array_filter(
-            explode("\n", str_replace("\r\n", "\n", $contents)),
-            fn (string $line): bool => trim($line) !== '',
-        ));
-
-        if ($lines === []) {
+        $firstLine = '';
+        foreach (preg_split('/\r\n|\n|\r/', $contents) ?: [] as $candidate) {
+            if (trim($candidate) !== '') {
+                $firstLine = $candidate;
+                break;
+            }
+        }
+        $delimiter = str_contains($firstLine, ';') ? ';' : (str_contains($firstLine, "\t") ? "\t" : ',');
+        $records = CsvRecords::parse($contents, $delimiter);
+        if ($records === []) {
             throw new UnparseableStatementException('Файл выписки Сбера пуст.');
         }
 
-        $delimiter = str_contains($lines[0], ';') ? ';' : (str_contains($lines[0], "\t") ? "\t" : ',');
-
-        $header = array_map(
-            fn (string $h): string => mb_strtolower(self::tidy($h)),
-            (array) str_getcsv(array_shift($lines), $delimiter),
-        );
+        $header = array_map(fn (string $h): string => mb_strtolower(self::tidy($h)), array_shift($records));
 
         $columns = $this->mapColumns($header);
 
         $rows = [];
         $stats = ['skipped_summary' => 0, 'skipped_credit' => 0];
 
-        foreach ($lines as $line) {
+        foreach ($records as $record) {
             // НЕ trim($c, "«»"): trim байтовый, съедает последний байт
             // кириллической буквы (0xBB из «л» = байт из «») → битый UTF-8
             // в деньгах. Мультибайтовая обрезка — только через /u-регэксп.
-            $cells = array_map(fn (string $c): string => self::tidy($c), (array) str_getcsv($line, $delimiter));
+            $cells = array_map(fn (string $c): string => self::tidy($c), $record);
 
             $value = fn (string $field): ?string => isset($columns[$field]) && $columns[$field] < count($cells)
                 ? $cells[$columns[$field]]
