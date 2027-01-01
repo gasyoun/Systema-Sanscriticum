@@ -33,6 +33,11 @@
                 background: #E85C24; color: #111622; font-size: .75rem; font-weight: 700; transition: all .2s ease; }
             .kg-cta:hover { background: #F47A3D; }
             .kg-asof { color: #94a3b8; font-size: .8rem; }
+            /* Заголовок карточки использует те же классы, что и /raspisanie:
+               без этих правил шапка группы не раскладывается во flex. */
+            .fs-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .75rem; }
+            .sch-main { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+            .sch-meta { color: #64748b; font-size: .875rem; align-self: center; margin-left: auto; }
         </style>
 
         <div class="space-y-6" id="kochergina-groups">
