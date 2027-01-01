@@ -22,6 +22,7 @@ if str(LECTURE_UI) not in sys.path:
 
 import makejson2  # type: ignore
 import build as build_mod  # type: ignore
+import build2  # type: ignore
 
 
 # ── PDF → JPG ────────────────────────────────────────────────────────────────
@@ -346,6 +347,12 @@ def render(
 
     with open(data_path, encoding='utf-8') as f:
         lecture = json.load(f)
+
+    # build.enrich() only numbers figures and builds section links; legacy
+    # dialog/text/interjection blocks and t_yt-only offsets are normalized by
+    # build2. Normalize before enrich so the template sees speech paragraphs.
+    for section in lecture.get('sections', []):
+        section['content'] = build2.normalize_blocks(section.get('content', []))
 
     lecture = build_mod.enrich(lecture)
     template = env.get_template(template_name)
