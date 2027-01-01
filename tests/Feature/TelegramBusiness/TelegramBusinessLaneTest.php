@@ -9,6 +9,7 @@ use App\Models\TelegramBusinessConnection;
 use App\Models\TelegramSupportAccount;
 use App\Models\TelegramSupportMessage;
 use App\Models\User;
+use App\Services\Support\PendingSupportReplyDrainer;
 use App\Services\TelegramBusiness\BusinessSupportReplyDrainer;
 use App\Services\TelegramBusiness\TelegramBusinessNormalizer;
 use App\Services\TelegramBusiness\TelegramBusinessStoryPublisher;
@@ -362,6 +363,29 @@ class TelegramBusinessLaneTest extends TestCase
 
         // Одна попытка — окно диагностируется сразу, попытки не горят.
         $this->assertSame(1, $sendMessageCalls, 'после окна бизнес-полоса больше не пытается');
+        $this->assertSame(0, (int) (($outgoing->raw_payload ?? [])['delivery_attempts'] ?? -1));
+
+        $sync = new class extends TelegramSupportSyncService
+        {
+            /** @var list<array{chat: int, text: string}> */
+            public array $sent = [];
+
+            public function __construct() {}
+
+            public function deliverMessage(int $chatId, string $text, ?int $replyToMsgId = null): array
+            {
+                $this->sent[] = ['chat' => $chatId, 'text' => $text];
+
+                return ['status' => 'ok', 'telegram_message_id' => 4243];
+            }
+        };
+
+        $stats = app(PendingSupportReplyDrainer::class)->drain($sync, $fallback->id);
+
+        $this->assertSame(1, $stats['delivered']);
+        $this->assertCount(1, $sync->sent);
+        $this->assertSame(4243, (int) $outgoing->fresh()->telegram_message_id);
+        $this->assertFalse((bool) (($outgoing->fresh()->raw_payload ?? [])['pending_delivery'] ?? true));
     }
 
     public function test_window_error_without_a_matching_session_stops_churn_and_reports(): void
