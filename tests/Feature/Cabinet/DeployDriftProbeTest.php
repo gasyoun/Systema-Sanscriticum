@@ -8,7 +8,9 @@ use App\Support\Deploy\DeployDriftInspector;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /**
@@ -223,5 +225,46 @@ class DeployDriftProbeTest extends TestCase
 
         $this->artisan('cabinet:probe', ['--dry' => true, '--no-alert' => true, '--fail-on-critical' => true])
             ->assertExitCode(0);
+    }
+
+    /** @param list<string> $args */
+    private function runGit(array $args): string
+    {
+        $process = new Process(array_merge(['git'], $args));
+        $process->mustRun();
+
+        return $process->getOutput();
+    }
+
+    public function test_last_fetch_time_is_read_from_a_linked_worktree(): void
+    {
+        $root = sys_get_temp_dir().DIRECTORY_SEPARATOR.'deploy-drift-'.bin2hex(random_bytes(6));
+        $base = $root.DIRECTORY_SEPARATOR.'base';
+        $linked = $root.DIRECTORY_SEPARATOR.'linked';
+        mkdir($base, 0777, true);
+
+        try {
+            $this->runGit(['init', $base]);
+            $this->runGit([
+                '-C', $base, '-c', 'user.name=Test', '-c', 'user.email=test@example.test',
+                '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-m', 'init',
+            ]);
+            $this->runGit(['-C', $base, 'worktree', 'add', '--detach', $linked]);
+            $gitDir = trim($this->runGit(['-C', $linked, 'rev-parse', '--absolute-git-dir']));
+            $this->assertFileExists($linked.DIRECTORY_SEPARATOR.'.git');
+            $this->assertTrue(is_file($linked.DIRECTORY_SEPARATOR.'.git'), '.git must be a file in a linked worktree');
+
+            $fetchHead = $gitDir.DIRECTORY_SEPARATOR.'FETCH_HEAD';
+            file_put_contents($fetchHead, "0000000000000000000000000000000000000000\t\tbranch 'main' of test\n");
+            $mtime = filemtime($fetchHead);
+            $this->assertIsInt($mtime);
+
+            $lastFetch = (new DeployDriftInspector($linked))->lastFetchAt();
+
+            $this->assertNotNull($lastFetch);
+            $this->assertSame($mtime, $lastFetch->getTimestamp());
+        } finally {
+            File::deleteDirectory($root);
+        }
     }
 }
