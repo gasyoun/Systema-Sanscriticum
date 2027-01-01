@@ -26,6 +26,7 @@
           guard-ом. Тот же эндпоинт student.lesson.note; без JS форма
           деградирует к прежнему ручному POST-сабмиту. --}}
     <script src="{{ asset('js/lesson-note-autosave.js') }}?v={{ filemtime(public_path('js/lesson-note-autosave.js')) }}" defer></script>
+    @include('partials.csrf-token-refresh')
     @if(app(\App\Services\Knowledge\LessonAiService::class)->enabledFor(auth()->user()))
         {{-- ИИ-помощник занятия: флаг features.lesson_ai ВКЛ — всем, ВЫКЛ — только суперадмину. --}}
         <script src="{{ asset('js/lesson-ai.js') }}?v={{ filemtime(public_path('js/lesson-ai.js')) }}" defer></script>
@@ -1009,4 +1010,3 @@
 </div>
 
 @endsection
-
