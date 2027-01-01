@@ -9,6 +9,7 @@ use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\Payment;
 use App\Models\User;
+use App\Support\BuhlerLessonPages;
 use App\Support\Roles;
 use App\Support\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -144,6 +145,53 @@ class MobileApiTest extends TestCase
             ->assertJsonPath('courses.0.lessons_total', 4)
             ->assertJsonPath('courses.0.lessons_completed', 2)
             ->assertJsonPath('courses.0.percent', 50);
+    }
+
+    /** @test */
+    public function course_progress_excludes_drafts_and_foreign_group_lessons(): void
+    {
+        [$user, $course] = $this->enrolledStudent();
+        $visible = Lesson::factory()->count(2)->for($course)->create(['group_id' => null, 'is_published' => true]);
+        Lesson::factory()->for($course)->create(['group_id' => null, 'is_published' => false]);
+        $foreignGroup = Group::create(['name' => 'Чужая группа']);
+        Lesson::factory()->for($course)->create(['group_id' => $foreignGroup->id, 'is_published' => true]);
+        $user->completedLessons()->attach($visible->modelKeys(), ['is_completed' => true]);
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/v1/courses')
+            ->assertOk()
+            ->assertJsonPath('courses.0.slug', 'sanskrit-101')
+            ->assertJsonPath('courses.0.lessons_total', 2)
+            ->assertJsonPath('courses.0.lessons_completed', 2)
+            ->assertJsonPath('courses.0.percent', 100);
+    }
+
+    /** @test */
+    public function course_progress_excludes_members_only_buhler_lessons_without_membership(): void
+    {
+        $course = Course::factory()->create([
+            'is_active' => true,
+            'slug' => BuhlerLessonPages::COURSE_SLUG,
+            'title' => 'Курс Бюлера',
+        ]);
+        $group = Group::create(['name' => 'Группа Бюлера']);
+        $course->groups()->attach($group->id);
+        $user = User::factory()->create();
+        $user->groups()->attach($group->id);
+        $regular = Lesson::factory()->for($course)->create(['title' => 'Обычный урок', 'group_id' => null, 'is_published' => true]);
+        $membersTitle = array_column(BuhlerLessonPages::pages(), 'title')[0];
+        Lesson::factory()->for($course)->create(['title' => $membersTitle, 'group_id' => null, 'is_published' => true]);
+        $user->completedLessons()->attach($regular->id, ['is_completed' => true]);
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/v1/courses')
+            ->assertOk()
+            ->assertJsonPath('courses.0.id', $course->id)
+            ->assertJsonPath('courses.0.lessons_total', 1)
+            ->assertJsonPath('courses.0.lessons_completed', 1)
+            ->assertJsonPath('courses.0.percent', 100);
     }
 
     /** @test */
