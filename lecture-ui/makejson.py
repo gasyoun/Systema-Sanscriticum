@@ -174,6 +174,18 @@ def build_sections(tokens, yt_off, rt_off, au_off):
     def flush():
         nonlocal raw_events
         if current_section is None:
+            if raw_events:
+                content, last_role[0], last_mode[0] = build_content(
+                    raw_events, last_role[0], last_mode[0]
+                )
+                if content:
+                    sections.append({
+                        'id': 's0',
+                        'level': 2,
+                        'title': '',
+                        'timecodes': {},
+                        'content': content,
+                    })
             raw_events = []
             return
         current_section['content'], last_role[0], last_mode[0] = build_content(
@@ -207,8 +219,7 @@ def build_sections(tokens, yt_off, rt_off, au_off):
                 )
 
         elif kind in ('mode', 'paragraph', 'figure'):
-            if current_section is not None:
-                raw_events.append(tok)
+            raw_events.append(tok)
 
     flush()
     return sections
