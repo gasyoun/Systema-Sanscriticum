@@ -119,4 +119,23 @@ class ImportWaitlistSheetTest extends TestCase
         $this->assertDatabaseHas('waitlist_entries', ['name' => 'Анна', 'telegram_username' => 'anna_i', 'intake_id' => $july->id]);
         $this->assertDatabaseHas('waitlist_entries', ['name' => 'Анна', 'telegram_username' => 'anna_i', 'intake_id' => $august->id]);
     }
+
+    public function test_impossible_calendar_dates_do_not_roll_over_and_valid_dates_parse(): void
+    {
+        $csv = $this->writeCsv(<<<'CSV'
+        Имя,Рассылка,Ответ
+        Анна,31.02.2026,2026-02-30
+        Пётр,05.02.2026,2026-02-04
+        CSV);
+
+        $this->artisan('waitlist:import', ['path' => $csv])->assertSuccessful();
+
+        $anna = WaitlistEntry::where('name', 'Анна')->firstOrFail();
+        $this->assertNull($anna->last_outreach_at, '31 февраля не должно превращаться в март.');
+        $this->assertNull($anna->last_reply_at, '30 февраля не должно превращаться в март.');
+
+        $peter = WaitlistEntry::where('name', 'Пётр')->firstOrFail();
+        $this->assertSame('2026-02-05', $peter->last_outreach_at?->toDateString());
+        $this->assertSame('2026-02-04', $peter->last_reply_at?->toDateString());
+    }
 }
