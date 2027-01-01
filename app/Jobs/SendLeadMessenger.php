@@ -14,8 +14,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -32,6 +34,8 @@ final class SendLeadMessenger implements ShouldQueue
 
     public int $backoff = 30;
 
+    public readonly string $deliveryId;
+
     /**
      * @param  list<string>  $channels  Имена каналов: telegram|vk|max|email.
      * @param  string|null  $subject  Тема письма — обязательна для канала email.
@@ -42,7 +46,9 @@ final class SendLeadMessenger implements ShouldQueue
         public readonly array $channels,
         public readonly ?int $authorId = null,
         public readonly ?string $subject = null,
+        ?string $deliveryId = null,
     ) {
+        $this->deliveryId = $deliveryId ?? (string) Str::uuid();
         $this->onQueue('webhooks');
     }
 
@@ -56,6 +62,10 @@ final class SendLeadMessenger implements ShouldQueue
         }
 
         foreach ($this->channels as $channelName) {
+            if ($this->alreadyDelivered($channelName)) {
+                continue;
+            }
+
             if ($channelName === 'email') {
                 $this->sendEmail($lead);
 
@@ -87,6 +97,7 @@ final class SendLeadMessenger implements ShouldQueue
                 'channel' => $channelName,
                 'body' => $this->text,
             ]);
+            $this->markDelivered($channelName);
 
             Log::info("SendLeadMessenger: sent to Lead #{$lead->id} via {$channelName}");
         }
@@ -112,8 +123,32 @@ final class SendLeadMessenger implements ShouldQueue
             'subject' => $subject,
             'body' => $this->text,
         ]);
+        $this->markDelivered('email');
 
         Log::info("SendLeadMessenger: sent to Lead #{$lead->id} via email");
+    }
+
+    private function alreadyDelivered(string $channel): bool
+    {
+        try {
+            return Cache::has($this->cacheKey($channel));
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function markDelivered(string $channel): void
+    {
+        try {
+            Cache::put($this->cacheKey($channel), true, now()->addDay());
+        } catch (Throwable) {
+            // A cache outage must not break an already delivered message.
+        }
+    }
+
+    private function cacheKey(string $channel): string
+    {
+        return 'lead-messenger:'.$this->deliveryId.':'.$channel;
     }
 
     public function failed(Throwable $e): void

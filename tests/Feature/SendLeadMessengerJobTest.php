@@ -118,4 +118,36 @@ class SendLeadMessengerJobTest extends TestCase
             ->handle(app(DeliveryChannelManager::class));
         Http::assertNothingSent();
     }
+
+    /** @test */
+    public function retry_does_not_resend_a_channel_that_already_succeeded(): void
+    {
+        Http::fake([
+            'api.vk.com/method/messages.send' => Http::response(['response' => 1], 200),
+            'botapi.max.ru/messages' => Http::sequence()
+                ->push(['error' => 'synthetic', 'message' => 'synthetic max failure'], 200)
+                ->push([], 200),
+        ]);
+        $lead = $this->makeLead(['vk_user_id' => 111, 'max_user_id' => '222']);
+        $job = new SendLeadMessenger($lead->id, 'Одинаковый текст', ['vk', 'max']);
+
+        try {
+            $job->handle(app(DeliveryChannelManager::class));
+            $this->fail('Первый запуск должен упасть на отказе Max.');
+        } catch (\RuntimeException) {
+            // Max упал после успешного VK — задача уходит на повтор.
+        }
+        $this->assertDatabaseCount('lead_notes', 1);
+
+        $job->handle(app(DeliveryChannelManager::class));
+
+        $vkRequests = collect(Http::recorded())->filter(fn ($pair) => str_contains($pair[0]->url(), '/method/messages.send'))->count();
+        $this->assertSame(1, $vkRequests);
+        $this->assertDatabaseCount('lead_notes', 2);
+        $this->assertSame(1, LeadNote::where('channel', 'vk')->count());
+        $this->assertSame(1, LeadNote::where('channel', 'max')->count());
+
+        (new SendLeadMessenger($lead->id, 'Одинаковый текст', ['vk']))->handle(app(DeliveryChannelManager::class));
+        $this->assertSame(2, collect(Http::recorded())->filter(fn ($pair) => str_contains($pair[0]->url(), '/method/messages.send'))->count());
+    }
 }
