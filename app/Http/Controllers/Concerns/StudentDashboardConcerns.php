@@ -30,6 +30,7 @@ use App\Services\DebtPaymentResolver;
 use App\Services\HindiProgrammePlaylist;
 use App\Services\Leaderboard\LeaderboardService;
 use App\Services\Learning\ExternalLearningProgressService;
+use App\Services\Membership\BuhlerMembersOnlyLessons;
 use App\Services\Membership\ClubEntitlement;
 use App\Services\Membership\ClubMembershipService;
 use App\Services\Membership\LadderV2;
@@ -891,6 +892,20 @@ trait StudentDashboardConcerns
                     ->orderBy('created_at');
             }])
             ->get();
+
+        // Прогресс и «следующий урок» должны считаться по той же выборке,
+        // которую студент видит на странице курса: опубликованные, его потока
+        // (кроме клубного доступа, открывающего запись целиком) и без платных
+        // бюлеровских страниц, недоступных без членства.
+        $club = app(ClubEntitlement::class);
+        $buhlerOnly = app(BuhlerMembersOnlyLessons::class);
+        foreach ($courses as $course) {
+            $visible = $course->lessons;
+            if (! $club->coversCourse($user, $course)) {
+                $visible = $visible->filter(fn (Lesson $lesson): bool => $lesson->isVisibleToGroupsOf($user));
+            }
+            $course->setRelation('lessons', $buhlerOnly->filter($visible, $user)->values());
+        }
 
         // «Следующий урок» для карточки курса: первый по порядку доступный студенту
         // (по группе) и ещё не пройденный урок. null = всё пройдено либо доступных нет.
