@@ -71,6 +71,7 @@
                                 @endif
                                 <button type="button"
                                         data-waitlist-vote="{{ $item->slug }}"
+                                        data-waitlist-vote-url="{{ route('shop.waitlist.vote') }}"
                                         class="text-xs font-bold text-white bg-brand hover:opacity-90 transition rounded-lg px-3 py-1.5"
                                         x-on:click="vote('{{ $item->slug }}', $el)">
                                     Голосовать
@@ -90,8 +91,9 @@
                     el.textContent = '…';
                     const row = el.closest('[data-waitlist-row]');
                     const pref = row?.querySelector('[data-waitlist-pref]')?.value || '';
+                    const url = el.dataset?.waitlistVoteUrl || '/online/zhdun/vote';
                     try {
-                        const resp = await fetch('/api/public/waitlist/vote', {
+                        const resp = await fetch(url, {
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
