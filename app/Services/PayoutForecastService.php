@@ -244,18 +244,24 @@ final class PayoutForecastService
                     continue;
                 }
                 $dates = [];
-                for ($m = 1; $m <= 12; $m++) {
-                    $first = Carbon::create($year, $m, 1)->startOfDay();
-                    if ($rcpt['tranches'] !== []) {
-                        foreach ($rcpt['tranches'] as $tranche) {
-                            $day = min((int) $tranche['day'], $first->daysInMonth);
-                            $dates[] = [$first->copy()->day($day), (float) $tranche['amount_rub']];
+                // Границы ISO-года не совпадают с календарными: 1 января 2027
+                // относится к 53-й неделе ISO-2026, а 29–31 декабря 2025 —
+                // к ISO-2026. Собираем соседние календарные годы и ниже
+                // отбираем даты по isoWeekYear, иначе крайние выплаты пропадают.
+                for ($calendarYear = $year - 1; $calendarYear <= $year + 1; $calendarYear++) {
+                    for ($m = 1; $m <= 12; $m++) {
+                        $first = Carbon::create($calendarYear, $m, 1)->startOfDay();
+                        if ($rcpt['tranches'] !== []) {
+                            foreach ($rcpt['tranches'] as $tranche) {
+                                $day = min((int) $tranche['day'], $first->daysInMonth);
+                                $dates[] = [$first->copy()->day($day), (float) $tranche['amount_rub']];
+                            }
+                        } elseif ($rcpt['pay_day'] !== null) {
+                            $day = min($rcpt['pay_day'], $first->daysInMonth);
+                            $dates[] = [$first->copy()->day($day), null];
+                        } else {
+                            $dates[] = [$first->copy()->day(min(15, $first->daysInMonth)), null];
                         }
-                    } elseif ($rcpt['pay_day'] !== null) {
-                        $day = min($rcpt['pay_day'], $first->daysInMonth);
-                        $dates[] = [$first->copy()->day($day), null];
-                    } else {
-                        $dates[] = [$first->copy()->day(min(15, $first->daysInMonth)), null];
                     }
                 }
                 foreach ($dates as [$on, $trancheRub]) {

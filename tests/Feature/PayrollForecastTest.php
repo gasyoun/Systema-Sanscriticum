@@ -13,6 +13,7 @@ use App\Services\PayoutForecastService;
 use App\Services\Payroll\PayrollRateCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
@@ -222,5 +223,47 @@ class PayrollForecastTest extends TestCase
         $manual = $svc->fxEur();
         $this->assertSame(86.85, $manual['rate']);
         $this->assertSame('finance_snapshots', explode(' @ ', $manual['source'])[0]);
+    }
+
+    /** @test */
+    public function staff_pay_day_one_dues_follow_iso_year_boundaries(): void
+    {
+        $this->travelTo(Carbon::parse('2026-06-01 12:00:00'));
+        Http::preventStrayRequests();
+        config([
+            'teacher_rates.recipients' => [],
+            'teacher_rates.staff' => [
+                'fixture_staff' => [
+                    'name' => 'Fixture Staff',
+                    'channel' => 'tochka_maria',
+                    'lane' => 'RUB',
+                    'monthly_rub' => 10000.0,
+                    'pay_day' => 1,
+                ],
+            ],
+            'teacher_rates.contractors' => [],
+            'services.tochka.token' => '',
+            'services.tochka.balance_cache_seconds' => 0,
+        ]);
+        $service = app(PayoutForecastService::class);
+        $dates = function (int $year) use ($service): array {
+            return collect($service->yearGrid($year)['weeks'])
+                ->flatMap(fn (array $week): array => collect($week['due'])->where('name', 'Fixture Staff')->all())
+                ->pluck('due_on')
+                ->sort()
+                ->values()
+                ->all();
+        };
+
+        $y2026 = $dates(2026);
+        $this->assertContains('2027-01-01', $y2026);
+        $this->assertCount(13, $y2026);
+        $this->assertSame('2026-01-01', $y2026[0]);
+        $this->assertSame('2027-01-01', $y2026[12]);
+
+        $y2027 = $dates(2027);
+        $this->assertContains('2028-01-01', $y2027);
+        $this->assertNotContains('2027-01-01', $y2027);
+        $this->assertCount(12, $y2027);
     }
 }
