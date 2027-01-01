@@ -148,6 +148,21 @@ class PublicScheduleKocherginaTest extends TestCase
             ->assertSee('/raspisanie/kochergina', false);
     }
 
+    public function test_groups_page_defines_its_header_layout_styles(): void
+    {
+        $this->kocherginaCourse(
+            title: 'Грамматика по Кочергиной 53',
+            slug: 'koch53-style',
+            groupSuffix: '53-style',
+            lessonTitles: ['Кочергина 3 (читка)'],
+        );
+
+        $this->get('/raspisanie/kochergina')->assertOk()
+            ->assertSee('.fs-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .75rem; }', false)
+            ->assertSee('.sch-main { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }', false)
+            ->assertSee('.sch-meta { color: #64748b; font-size: .875rem; align-self: center; margin-left: auto; }', false);
+    }
+
     public function test_live_group_cards_batch_only_dated_lessons(): void
     {
         $expected = [];
