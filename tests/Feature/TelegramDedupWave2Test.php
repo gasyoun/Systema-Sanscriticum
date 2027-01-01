@@ -12,12 +12,14 @@ use App\Models\MarketingSetting;
 use App\Models\User;
 use App\Services\HomeworkTelegramTagService;
 use App\Services\Messaging\TelegramDeliveryChannel;
+use App\Support\TelegramSendGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redis;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -71,6 +73,41 @@ class TelegramDedupWave2Test extends TestCase
 
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'botLEAD-TOKEN/sendMessage'));
+    }
+
+    public function test_delivery_channel_releases_the_claim_after_an_explicit_telegram_refusal(): void
+    {
+        $text = 'Статус заявки после явного отказа Telegram';
+        $claimed = false;
+        Redis::shouldReceive('set')->twice()->andReturnUsing(function () use (&$claimed): bool {
+            if ($claimed) {
+                return false;
+            }
+            $claimed = true;
+
+            return true;
+        });
+        Redis::shouldReceive('del')->once()->with(TelegramSendGuard::key('9001', $text))->andReturnUsing(function () use (&$claimed): int {
+            $claimed = false;
+
+            return 1;
+        });
+        Http::fake([
+            '*' => Http::sequence()
+                ->push(['ok' => false, 'description' => 'synthetic refusal'], 500)
+                ->push(['ok' => true, 'result' => ['message_id' => 1]], 200),
+        ]);
+        $channel = (new TelegramDeliveryChannel)->usingCredentials('LEAD-TOKEN', '@leadbot');
+
+        try {
+            $channel->sendMessage('9001', $text);
+            $this->fail('Первый вызов должен бросить исключение после явного отказа Telegram.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('Telegram sendMessage error', $exception->getMessage());
+        }
+
+        $channel->sendMessage('9001', $text);
+        Http::assertSentCount(2);
     }
 
     // --- HomeworkTelegramTagService::sendHtml: ответы на #ДЗ в чате группы ---
