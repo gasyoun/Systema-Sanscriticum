@@ -251,7 +251,10 @@ class ImportWaitlistSheet extends Command
         $query = WaitlistEntry::query();
 
         if ($username !== null) {
-            return $query->where('telegram_username', $username)->first();
+            return $query
+                ->where('telegram_username', $username)
+                ->where('intake_id', $intakeId)
+                ->first();
         }
 
         // Без username дедупим по имени в пределах одного набора.
