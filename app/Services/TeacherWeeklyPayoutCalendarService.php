@@ -175,7 +175,10 @@ final class TeacherWeeklyPayoutCalendarService
     {
         $w = (int) $on->isoWeek;
         $tid = (int) $rowBase['teacher_id'];
-        $key = $tid.'|'.$trigger;
+        // Один преподаватель — один остаток регистра в неделю: разные причины
+        // выплаты (годовщина и конец блока 4) не должны каждая повторять его
+        // в rub_need. Причины сохраняем списком, чтобы UI показал обе.
+        $key = (string) $tid;
         $weekBuckets[$w] ??= [];
         if (isset($weekBuckets[$w][$key])) {
             $weekBuckets[$w][$key]['triggers'][] = $trigger;
