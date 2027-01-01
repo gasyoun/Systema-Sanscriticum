@@ -110,6 +110,7 @@ final class TelegramDeliveryChannel implements DeliveryChannel
         ]);
 
         if (! $response->successful() || ! ($response->json('ok') ?? false)) {
+            TelegramSendGuard::release($userIdInChannel, $text);
             Log::error('Telegram sendMessage failed', [
                 'chat_id' => $userIdInChannel,
                 'response' => $response->json(),
