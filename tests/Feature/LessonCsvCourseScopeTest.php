@@ -12,6 +12,7 @@ use App\Models\Lesson;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Support\Roles;
+use Filament\Actions\Imports\Exceptions\RowImportFailedException;
 use Filament\Actions\Imports\Models\Import;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -200,5 +201,42 @@ final class LessonCsvCourseScopeTest extends TestCase
         $this->assertSame($course->id, (int) $lesson->fresh()->course_id);
         $this->assertSame('Уточнение', $lesson->fresh()->topic);
         $this->assertSame($lesson->id, Lesson::where('course_id', $course->id)->sole()->id);
+    }
+
+    public static function invalidLessonDates(): array
+    {
+        return [
+            'empty' => [''],
+            'whitespace' => ['   '],
+            'not a date' => ['not-a-date'],
+            'russian february overflow' => ['31.02.2026'],
+            'iso february overflow' => ['2026-02-30'],
+        ];
+    }
+
+    #[DataProvider('invalidLessonDates')]
+    public function test_invalid_or_empty_lesson_dates_fail_the_row_without_creating_a_lesson(string $date): void
+    {
+        Bus::fake();
+        Http::preventStrayRequests();
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'is_admin' => true]));
+        $course = Course::factory()->create(['title' => 'Синтетический курс дат']);
+        $columns = ['course', 'title', 'block_number', 'lesson_date'];
+        $importer = new LessonImporter(new Import, array_combine($columns, $columns), []);
+        $row = [
+            'course' => $course->title,
+            'title' => 'Урок с некорректной датой',
+            'block_number' => '1',
+            'lesson_date' => $date,
+        ];
+
+        try {
+            $importer($row);
+            $this->fail('Ожидался RowImportFailedException для даты «'.$date.'».');
+        } catch (RowImportFailedException) {
+            // Ожидаемый отказ строки: Filament запишет её в отчёт об ошибках импорта.
+        }
+
+        $this->assertDatabaseCount('lessons', 0);
     }
 }
