@@ -318,7 +318,7 @@ final class DateAwareCancelService
                 $year = $year < 100 ? 2000 + $year : $year;
                 $date = Carbon::create($year, $month, $day);
             } else {
-                $date = Carbon::create((int) date('Y'), $month, $day);
+                $date = Carbon::create(now()->year, $month, $day);
                 // Сегодня (даже 00:00) НЕ уезжает в следующий год — «отмена»
                 // сегодняшнего занятия легитимна. Уезжает только строго прошлое.
                 if ($date->toDateString() < now()->toDateString()) {

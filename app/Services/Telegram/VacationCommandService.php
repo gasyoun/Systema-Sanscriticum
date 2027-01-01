@@ -217,7 +217,7 @@ final class VacationCommandService
 
         $parsed = $year !== null && $year !== ''
             ? Carbon::createFromFormat('d.m.Y', sprintf('%02d.%02d.%04d', $day, $month, $this->normalizeYear((int) $year)))
-            : Carbon::create((int) date('Y'), $month, $day);
+            : Carbon::create(now()->year, $month, $day);
 
         if ($parsed === false || $parsed->day !== $day || $parsed->month !== $month) {
             // day/month-сравнение отсекает календарное переполнение

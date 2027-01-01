@@ -121,10 +121,10 @@ class SafeWithdrawalServiceTest extends TestCase
         // Операционный резерв: активные оттоки (персонал 60 000 + оверрайд 25 000 + opex override 30 000) × 1 мес.
         $this->assertSame(115000.0, $sw['op_reserve']['total']);
 
-        // Доступно = баланс − обязательства − УСН − НДФЛ − взносы(схема) − ИП − резерв.
+        // Доступно = баланс − обязательства − УСН − НДФЛ − взносы(схема) − ИП (фикс + 1%) − резерв.
         $expectedGeneral = 500000.0
             - ($sw['obligations']['teachers_rub'] + (60000.0 * 2 + 25000.0 * 2) + 60000.0)
-            - 12000.0 - 22100.0 - 51000.0 - $sw['taxes']['ip_fixed'] - 115000.0;
+            - 12000.0 - 22100.0 - 51000.0 - $sw['taxes']['ip_fixed'] - $sw['taxes']['ip_extra'] - 115000.0;
         $this->assertEqualsWithDelta($expectedGeneral, $sw['available_general'], 0.01);
         $this->assertGreaterThan($sw['available_general'], $sw['available_msp']); // МСП дешевле
 
