@@ -207,26 +207,42 @@ def _apply_structure(lecture: dict, items: list[dict], proposed: list[dict]) -> 
     first_section = lecture['sections'][0] if lecture.get('sections') else {'content': []}
     all_blocks = list(first_section.get('content', []))
 
-    # Карта para_global_idx → block_idx_in_all_blocks
-    para_block_map: dict[int, int] = {}
-    para_count = 0
-    for b_idx, block in enumerate(all_blocks):
-        if block.get('type') == 'speech':
-            for _ in block.get('paragraphs', []):
-                para_block_map[para_count] = b_idx
-                para_count += 1
+    total_paragraphs = len(items)
+    ranges: list[tuple[int, int]] = []
+    for i, sec in enumerate(proposed):
+        next_start = int(proposed[i + 1].get('start_para', total_paragraphs)) if i + 1 < len(proposed) else total_paragraphs
+        ranges.append((int(sec.get('start_para', 0)), next_start))
+
+    def section_for(last_para: int) -> int | None:
+        for idx, (start, end) in enumerate(ranges):
+            if start <= last_para < end:
+                return idx
+        return None
 
     new_sections: list[dict] = []
     for i, sec in enumerate(proposed):
-        start_para = int(sec.get('start_para', 0))
-        next_start = int(proposed[i + 1].get('start_para', len(items))) if i + 1 < len(proposed) else len(items)
+        start_para, end_para = ranges[i]
+        section_content: list[dict] = []
+        para_pos = 0
+        for block in all_blocks:
+            if block.get('type') != 'speech':
+                # Фигура относится к разделу предыдущего абзаца; ведущая
+                # фигура — к разделу, где начинается первый абзац.
+                target = section_for(para_pos - 1 if para_pos > 0 else 0)
+                if target == i:
+                    section_content.append(block)
+                continue
 
-        # Диапазон блоков для этой секции
-        start_block = para_block_map.get(start_para, 0)
-        end_block = para_block_map.get(next_start, len(all_blocks)) if next_start < len(items) else len(all_blocks)
-
-        # Подцепляем фигуры, находящиеся в этом диапазоне
-        section_content = all_blocks[start_block:end_block]
+            paragraphs = block.get('paragraphs', [])
+            selected = [
+                para for offset, para in enumerate(paragraphs)
+                if start_para <= para_pos + offset < end_para
+            ]
+            if selected:
+                chunk = {k: v for k, v in block.items() if k != 'paragraphs'}
+                chunk['paragraphs'] = selected
+                section_content.append(chunk)
+            para_pos += len(paragraphs)
 
         # Таймкод секции = таймкод первого абзаца
         t = items[start_para]['t'] if 0 <= start_para < len(items) else 0
