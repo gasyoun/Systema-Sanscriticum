@@ -15,6 +15,7 @@ use App\Models\Teacher;
 use App\Models\TeacherPayout;
 use App\Models\TeacherPayoutAttributionSuggestion;
 use App\Models\User;
+use App\Services\TeacherPayoutPoster;
 use App\Services\TeacherPayoutReconciliation;
 use App\Services\TeacherSettlementActPdf;
 use App\Support\Roles;
@@ -527,5 +528,26 @@ class TeacherPayoutTruthTest extends TestCase
         $pdf = $service->make(self::FAMILY);
         $this->assertNotNull($pdf);
         $this->assertStringStartsWith('%PDF', $pdf->output());
+    }
+
+    /** @test */
+    public function a_posted_payout_mirror_is_not_offered_again_as_a_pending_expense(): void
+    {
+        $payout = TeacherPayout::create([
+            'teacher_id' => $this->teacher->id,
+            'course_id' => $this->live1->id,
+            'amount' => 10000,
+            'paid_at' => '2026-12-20',
+        ]);
+        $mirror = Payment::withoutEvents(fn () => app(TeacherPayoutPoster::class)->post($payout));
+        $this->assertNotNull($mirror);
+        $this->assertSame(TeacherPayoutPoster::TARIFF, $mirror->tariff);
+
+        $salary = app(TeacherPayoutReconciliation::class)->forFamily(Course::inFamily(self::FAMILY)->get());
+
+        $this->assertSame(10000.0, $salary['paid_out']);
+        $this->assertSame([], $salary['pending_candidates']);
+        $this->assertSame(0.0, $salary['pending_total']);
+        $this->assertSame($salary['remainder'], $salary['remainder_if_all_confirmed']);
     }
 }
