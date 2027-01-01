@@ -234,6 +234,23 @@ final class KnownWords
     private function shapeExistsElsewhere(string $shape, int $deckId): bool
     {
         [$noteKey, $local] = array_pad(explode(':', $shape, 2), 2, '');
+        if (str_starts_with($local, 'f')) {
+            $front = substr($local, 1);
+
+            // JSON-доступ к fields различается между sqlite и MySQL, поэтому
+            // сравниваем нормализованный front в PHP, как и в filterQueue().
+            return SrsCard::query()
+                ->where('deck_id', '!=', $deckId)
+                ->whereNull('source_word_id')
+                ->whereHas('deck.noteType', fn ($q) => $q->where('key', $noteKey))
+                ->get(['fields'])
+                ->contains(function (SrsCard $card) use ($front): bool {
+                    $fields = (array) $card->fields;
+                    $candidate = mb_strtolower(trim((string) ($fields['front'] ?? '')));
+
+                    return $candidate !== '' && $candidate === $front;
+                });
+        }
         if (! str_starts_with($local, 's')) {
             return false;
         }
