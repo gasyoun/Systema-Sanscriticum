@@ -46,27 +46,20 @@ class PayPalCsvParser implements BankStatementParser
     {
         $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents) ?? $contents;
 
-        $lines = array_values(array_filter(
-            explode("\n", str_replace("\r\n", "\n", $contents)),
-            fn (string $line): bool => trim($line) !== '',
-        ));
-
-        if ($lines === []) {
+        $records = CsvRecords::parse($contents);
+        if ($records === []) {
             throw new UnparseableStatementException('Файл выписки PayPal пуст.');
         }
 
-        $header = array_map(
-            fn (string $h): string => mb_strtolower(trim($h, " \t\"")),
-            (array) str_getcsv(array_shift($lines)),
-        );
+        $header = array_map(fn (string $h): string => mb_strtolower(trim($h, " \t\"")), array_shift($records));
 
         $columns = $this->mapColumns($header);
 
         $rows = [];
         $stats = ['skipped_income' => 0, 'skipped_status' => 0, 'skipped_internal' => 0, 'ambiguous_dates' => 0];
 
-        foreach ($lines as $line) {
-            $cells = array_map(fn (string $c): string => trim($c, " \t\""), (array) str_getcsv($line));
+        foreach ($records as $record) {
+            $cells = array_map(fn (string $c): string => trim($c, " \t\""), $record);
 
             $value = fn (string $field): ?string => isset($columns[$field]) && $columns[$field] < count($cells)
                 ? $cells[$columns[$field]]
