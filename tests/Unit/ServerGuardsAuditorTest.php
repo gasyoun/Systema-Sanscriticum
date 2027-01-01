@@ -1026,6 +1026,21 @@ class ServerGuardsAuditorTest extends TestCase
         $this->assertStringNotContainsString('backup:run', $lines, 'restic не ходит через backup:run');
     }
 
+    public function test_backup_age_over_limit_by_part_of_a_day_is_not_fresh(): void
+    {
+        $maxDays = (int) $this->spec->get('BACKUP_MAX_AGE_DAYS');
+        $plausible = ((int) $this->spec->get('BACKUP_MIN_ARCHIVE_MB') + 1) * 1024 ** 2;
+        $sys = $this->healthy();
+        $sys->backupDestinations = [
+            ['disk' => 'local', 'reachable' => true, 'newestAt' => time(), 'newestBytes' => $plausible],
+            ['disk' => 'restic_sftp', 'reachable' => true, 'newestAt' => time() - ($maxDays * 86400 + 3600), 'newestBytes' => null],
+        ];
+
+        $lines = $this->lines($this->auditor($sys)->audit());
+
+        $this->assertStringContainsString('[critical] backup-fresh: нет свежего доказательства доставки restic', $lines);
+    }
+
     /**
      * Ровно замер 19-08-2026: два обрезка по 11.7 МиБ со свежей датой, и
      * backup:monitor называет назначение здоровым. Без порога размера эта
