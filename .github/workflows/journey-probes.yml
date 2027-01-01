@@ -14,8 +14,9 @@ name: Journey probes — samskrte.ru (external, hourly)
 #
 # ── Что пробуется (GET-only, никогда POST, никогда реальных заказов) ──────
 # tools/journey_probes/probe_journeys.py (vendored из Uprava, H4168):
-#   sale       — checkout-форма тест-SKU 5056 (цена 1₽, sandbox-курс 446,
-#                «[probe]»; rollback в Uprava GTD 0n: Tariff::find(5056)->delete())
+#   sale       — checkout-форма активного публичного тарифа 3456 (курс 266,
+#                GET-only); тест-SKU 5056 на архивном sandbox-курсе 446 закрыт
+#                CoursePurchaseGate и больше не является витриной продажи
 #   lead       — поверхность /register (прод-запись MG-gated → dash)
 #   suggester  — FAQ-страницы поддержки
 #   calendar   — карточки календаря (регрессия пустого/протухшего фида)
@@ -93,7 +94,7 @@ jobs:
           set -o pipefail
           python3 probe_journeys.py run \
             --base-url https://samskrte.ru \
-            --sale-slug 5056 \
+            --sale-slug 3456 \
             --jsonl /tmp/journey_results.jsonl \
             --heartbeat-jsonl /tmp/journey_hb.jsonl | tee /tmp/journey_out.txt
 
