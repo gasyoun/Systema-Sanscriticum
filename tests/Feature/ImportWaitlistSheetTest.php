@@ -101,4 +101,22 @@ class ImportWaitlistSheetTest extends TestCase
         $this->assertSame('mixed', $entry->telegram_username);
         $this->assertSame('continuing', $entry->level);
     }
+
+    public function test_same_username_in_two_intakes_keeps_both_applications(): void
+    {
+        $july = Intake::create(['label' => 'Июль 2026', 'target_year' => 2026, 'target_month' => 7]);
+        $august = Intake::create(['label' => 'Август 2026', 'target_year' => 2026, 'target_month' => 8]);
+        $csv = $this->writeCsv(<<<'CSV'
+        Имя,Никнейм в тукане,Набор
+        Анна,@anna_i,Июль 2026
+        Анна,@anna_i,Август 2026
+        CSV);
+
+        $this->artisan('waitlist:import', ['path' => $csv])->assertSuccessful();
+        $this->artisan('waitlist:import', ['path' => $csv])->assertSuccessful();
+
+        $this->assertSame(2, WaitlistEntry::count());
+        $this->assertDatabaseHas('waitlist_entries', ['name' => 'Анна', 'telegram_username' => 'anna_i', 'intake_id' => $july->id]);
+        $this->assertDatabaseHas('waitlist_entries', ['name' => 'Анна', 'telegram_username' => 'anna_i', 'intake_id' => $august->id]);
+    }
 }
