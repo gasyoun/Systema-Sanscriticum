@@ -1,0 +1,4823 @@
+[
+ {
+  "id": "S1",
+  "url": "/dvaram",
+  "role": "student",
+  "width": 320,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "39 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 39 stops"
+   },
+   "offscreen": {
+    "status": "FAIL",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 39 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: button; button \"Мои курсы\"; button \"Словари\"; button \"Мои оплаты\"; … +3"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "FAIL",
+    "detail": "Form field border contrast below 3:1: input \"Личная ссылка-приглашение\" 1.18:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 38 of 38 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "offscreen",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: button; button \"Мои курсы\"; button \"Словари\"; button \"Мои оплаты\"; … +3"
+   },
+   {
+    "check": "form-border",
+    "detail": "Form field border contrast below 3:1: input \"Личная ссылка-приглашение\" 1.18:1"
+   }
+  ],
+  "stops": [
+   "button",
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин курсов\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"Как пользоваться\"",
+   "a \"Проверить кабинет\"",
+   "button \"Сменить пароль\"",
+   "button \"Обзор кабинета\"",
+   "a \"Перейти: Привяжите Telegram или VK\"",
+   "a \"Перейти в каталог\"",
+   "button \"Подробнее\"",
+   "button \"Закрыть уведомление\"",
+   "button \"Изменить часовой пояс\"",
+   "button \"Мои курсы\"",
+   "button \"Словари\"",
+   "button \"Мои оплаты\"",
+   "button \"Прана\"",
+   "button \"Поддержка\"",
+   "input \"Личная ссылка-приглашение\"",
+   "button \"Скопировать\"",
+   "button \"Скопировать текст\"",
+   "button \"Пропустить\"",
+   "button \"Далее\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S1",
+  "url": "/dvaram",
+  "role": "student",
+  "width": 390,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "39 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 39 stops"
+   },
+   "offscreen": {
+    "status": "FAIL",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 39 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: button; button \"Мои курсы\"; button \"Словари\"; button \"Мои оплаты\"; … +3"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "FAIL",
+    "detail": "Form field border contrast below 3:1: input \"Личная ссылка-приглашение\" 1.18:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 38 of 38 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "offscreen",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: button; button \"Мои курсы\"; button \"Словари\"; button \"Мои оплаты\"; … +3"
+   },
+   {
+    "check": "form-border",
+    "detail": "Form field border contrast below 3:1: input \"Личная ссылка-приглашение\" 1.18:1"
+   }
+  ],
+  "stops": [
+   "button",
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин курсов\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"Как пользоваться\"",
+   "a \"Проверить кабинет\"",
+   "button \"Сменить пароль\"",
+   "button \"Обзор кабинета\"",
+   "a \"Перейти: Привяжите Telegram или VK\"",
+   "a \"Перейти в каталог\"",
+   "button \"Подробнее\"",
+   "button \"Закрыть уведомление\"",
+   "button \"Изменить часовой пояс\"",
+   "button \"Мои курсы\"",
+   "button \"Словари\"",
+   "button \"Мои оплаты\"",
+   "button \"Прана\"",
+   "button \"Поддержка\"",
+   "input \"Личная ссылка-приглашение\"",
+   "button \"Скопировать\"",
+   "button \"Скопировать текст\"",
+   "button \"Пропустить\"",
+   "button \"Далее\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S1",
+  "url": "/dvaram",
+  "role": "student",
+  "width": 390,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"ОРСLMS\" (https://audit.test/dvaram) after 2 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "PASS",
+    "detail": "button \"\" after 1 Tab presses; Enter → focus button \"\"; Space → focus button \"\" (no aria-expanded / aria-pressed to flip)"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "S1",
+  "url": "/dvaram",
+  "role": "student",
+  "width": 390,
+  "scenario": "escape",
+  "checks": {
+   "dialog «тур по кабинету»": {
+    "status": "N/A",
+    "detail": "The panel is already visible at 390px: the desktop layout shows it permanently (no closed panel to open)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "N/A",
+  "reason": "The panel is already visible at 390px: the desktop layout shows it permanently (no closed panel to open)"
+ },
+ {
+  "id": "S1",
+  "url": "/dvaram",
+  "role": "student",
+  "width": 1280,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "37 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 37 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 37 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 37 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: button \"Мои курсы\"; button \"Словари\"; button \"Мои оплаты\"; button \"Прана\"; … +2"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "FAIL",
+    "detail": "Form field border contrast below 3:1: input \"Личная ссылка-приглашение\" 1.18:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"ОРСLMS\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 36 of 36 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: button \"Мои курсы\"; button \"Словари\"; button \"Мои оплаты\"; button \"Прана\"; … +2"
+   },
+   {
+    "check": "form-border",
+    "detail": "Form field border contrast below 3:1: input \"Личная ссылка-приглашение\" 1.18:1"
+   }
+  ],
+  "stops": [
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"Как пользоваться\"",
+   "a \"Проверить кабинет\"",
+   "button \"Сменить пароль\"",
+   "button \"Обзор кабинета\"",
+   "a \"Перейти: Привяжите Telegram или VK\"",
+   "a \"Перейти в каталог\"",
+   "button \"Закрыть уведомление\"",
+   "button \"Изменить часовой пояс\"",
+   "button \"Мои курсы\"",
+   "button \"Словари\"",
+   "button \"Мои оплаты\"",
+   "button \"Прана\"",
+   "button \"Поддержка\"",
+   "input \"Личная ссылка-приглашение\"",
+   "button \"Скопировать\"",
+   "button \"Скопировать текст\"",
+   "button \"Пропустить\"",
+   "button \"Далее\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S1",
+  "url": "/dvaram",
+  "role": "student",
+  "width": 1280,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"ОРСLMS\" (https://audit.test/dvaram) after 1 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "PASS",
+    "detail": "button \"\" after 11 Tab presses; Enter submits the form (POST /logout, intercepted offline) — the in-place state is not applicable"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "S1",
+  "url": "/dvaram",
+  "role": "student",
+  "width": 1280,
+  "scenario": "escape",
+  "checks": {
+   "dialog «тур по кабинету»": {
+    "status": "N/A",
+    "detail": "The panel is already visible at 1280px: the desktop layout shows it permanently (no closed panel to open)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "N/A",
+  "reason": "The panel is already visible at 1280px: the desktop layout shows it permanently (no closed panel to open)"
+ },
+ {
+  "id": "S2",
+  "url": "/dvaram/help",
+  "role": "student",
+  "width": 320,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "61 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 61 stops"
+   },
+   "offscreen": {
+    "status": "FAIL",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 61 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: button"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 60 of 60 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "offscreen",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: button"
+   }
+  ],
+  "stops": [
+   "button",
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин курсов\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"В кабинет\"",
+   "a \"https://samskrte.ru/help/kabinet\"",
+   "a \"Войти в кабинет\"",
+   "a \"Открыть следующий урок\"",
+   "a \"Сдать домашнее задание\"",
+   "a \"Найти слово в словаре\"",
+   "a \"Оплатить долг или взнос по рассрочке\"",
+   "a \"Предупредить о задержке оплаты\"",
+   "a \"Записаться на будущий курс (список ожидания)\"",
+   "a \"Удобное и неудобное время\"",
+   "a \"Почему урок закрыт\"",
+   "a \"Позвать куратора\"",
+   "a \"Подпись в Zoom: что засчитается, а что нет\"",
+   "a \"samskrte.ru/login\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"куратору\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"samskrte.ru/telegram/connect\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"samskrte.ru/dvaram\"",
+   "a \"Почему урок закрыт\"",
+   "a \"https://samskrte.ru/faq/dz\"",
+   "a \"инструкцию по ДЗ\"",
+   "a \"Почему урок закрыт\"",
+   "a \"Позвать куратора\"",
+   "a \"@rusamskrtam\"",
+   "a \"institutsanskrita@ya.ru\"",
+   "a \"samskrte.ru/online\"",
+   "a \"samskrte.ru/online/zhdun\"",
+   "a \"/online/zhdun\"",
+   "a \"отдельная памятка\"",
+   "a \"Позвать куратора\"",
+   "a \"t.me/rusamskrtam\"",
+   "a \"Найти слово в словаре\"",
+   "a \"Оплатить долг или взнос по рассрочке\"",
+   "a \"Подробнее после входа\"",
+   "a \"https://samskrte.ru/lila/\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"https://samskrte.ru/faq/dz\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/voiti-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/otkryt-urok-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/sdat-dz-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/slovar-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/oplati-dolg-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/pochemu-zakryt-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/pozvat-kuratora-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-kursy-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-oplaty-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-dolgi-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-prana-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/koloda-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/lila-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/profil-1440.png"
+  ],
+  "pageErrors": []
+ },
+ {
+  "id": "S2",
+  "url": "/dvaram/help",
+  "role": "student",
+  "width": 390,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "61 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 61 stops"
+   },
+   "offscreen": {
+    "status": "FAIL",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 61 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: button"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 60 of 60 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "offscreen",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: button"
+   }
+  ],
+  "stops": [
+   "button",
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин курсов\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"В кабинет\"",
+   "a \"https://samskrte.ru/help/kabinet\"",
+   "a \"Войти в кабинет\"",
+   "a \"Открыть следующий урок\"",
+   "a \"Сдать домашнее задание\"",
+   "a \"Найти слово в словаре\"",
+   "a \"Оплатить долг или взнос по рассрочке\"",
+   "a \"Предупредить о задержке оплаты\"",
+   "a \"Записаться на будущий курс (список ожидания)\"",
+   "a \"Удобное и неудобное время\"",
+   "a \"Почему урок закрыт\"",
+   "a \"Позвать куратора\"",
+   "a \"Подпись в Zoom: что засчитается, а что нет\"",
+   "a \"samskrte.ru/login\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"куратору\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"samskrte.ru/telegram/connect\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"samskrte.ru/dvaram\"",
+   "a \"Почему урок закрыт\"",
+   "a \"https://samskrte.ru/faq/dz\"",
+   "a \"инструкцию по ДЗ\"",
+   "a \"Почему урок закрыт\"",
+   "a \"Позвать куратора\"",
+   "a \"@rusamskrtam\"",
+   "a \"institutsanskrita@ya.ru\"",
+   "a \"samskrte.ru/online\"",
+   "a \"samskrte.ru/online/zhdun\"",
+   "a \"/online/zhdun\"",
+   "a \"отдельная памятка\"",
+   "a \"Позвать куратора\"",
+   "a \"t.me/rusamskrtam\"",
+   "a \"Найти слово в словаре\"",
+   "a \"Оплатить долг или взнос по рассрочке\"",
+   "a \"Подробнее после входа\"",
+   "a \"https://samskrte.ru/lila/\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"https://samskrte.ru/faq/dz\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/voiti-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/otkryt-urok-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/sdat-dz-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/slovar-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/oplati-dolg-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/pochemu-zakryt-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/pozvat-kuratora-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-kursy-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-oplaty-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-dolgi-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-prana-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/koloda-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/lila-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/profil-1440.png"
+  ],
+  "pageErrors": []
+ },
+ {
+  "id": "S2",
+  "url": "/dvaram/help",
+  "role": "student",
+  "width": 390,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"ОРСLMS\" (https://audit.test/dvaram) after 2 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "S2",
+  "url": "/dvaram/help",
+  "role": "student",
+  "width": 390,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 1 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 1 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "S2",
+  "url": "/dvaram/help",
+  "role": "student",
+  "width": 1280,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "60 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 60 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 60 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 60 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 60 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"ОРСLMS\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 59 of 59 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [],
+  "stops": [
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"В кабинет\"",
+   "a \"https://samskrte.ru/help/kabinet\"",
+   "a \"Войти в кабинет\"",
+   "a \"Открыть следующий урок\"",
+   "a \"Сдать домашнее задание\"",
+   "a \"Найти слово в словаре\"",
+   "a \"Оплатить долг или взнос по рассрочке\"",
+   "a \"Предупредить о задержке оплаты\"",
+   "a \"Записаться на будущий курс (список ожидания)\"",
+   "a \"Удобное и неудобное время\"",
+   "a \"Почему урок закрыт\"",
+   "a \"Позвать куратора\"",
+   "a \"Подпись в Zoom: что засчитается, а что нет\"",
+   "a \"samskrte.ru/login\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"куратору\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"samskrte.ru/telegram/connect\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"samskrte.ru/dvaram\"",
+   "a \"Почему урок закрыт\"",
+   "a \"https://samskrte.ru/faq/dz\"",
+   "a \"инструкцию по ДЗ\"",
+   "a \"Почему урок закрыт\"",
+   "a \"Позвать куратора\"",
+   "a \"@rusamskrtam\"",
+   "a \"institutsanskrita@ya.ru\"",
+   "a \"samskrte.ru/online\"",
+   "a \"samskrte.ru/online/zhdun\"",
+   "a \"/online/zhdun\"",
+   "a \"отдельная памятка\"",
+   "a \"Позвать куратора\"",
+   "a \"t.me/rusamskrtam\"",
+   "a \"Найти слово в словаре\"",
+   "a \"Оплатить долг или взнос по рассрочке\"",
+   "a \"Подробнее после входа\"",
+   "a \"https://samskrte.ru/lila/\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"https://samskrte.ru/faq/dz\"",
+   "a \"@samskrtamru_bot\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "PASS",
+  "blocked": [
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/voiti-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/otkryt-urok-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/sdat-dz-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/slovar-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/oplati-dolg-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/pochemu-zakryt-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/pozvat-kuratora-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-kursy-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-oplaty-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-dolgi-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/tab-prana-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/koloda-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/lila-1440.png",
+   "external raw.githubusercontent.com/gasyoun/Systema-Sanscriticum/main/docs/screenshots/student-guide/profil-1440.png"
+  ],
+  "pageErrors": []
+ },
+ {
+  "id": "S2",
+  "url": "/dvaram/help",
+  "role": "student",
+  "width": 1280,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"ОРСLMS\" (https://audit.test/dvaram) after 1 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "S2",
+  "url": "/dvaram/help",
+  "role": "student",
+  "width": 1280,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 1 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 1 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "S3",
+  "url": "/dvaram/faq",
+  "role": "student",
+  "width": 320,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "105 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 105 stops"
+   },
+   "offscreen": {
+    "status": "FAIL",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 105 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: button"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "PASS",
+    "detail": "every bordered field is at least 3:1: input#faq-filter \"Поиск по вопросам\" 3.51:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 104 of 104 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "offscreen",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: button"
+   }
+  ],
+  "stops": [
+   "button",
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин курсов\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"В кабинет\"",
+   "input#faq-filter \"Поиск по вопросам\"",
+   "summary \"Оплата: блоки (поблочно vs целиком)\"",
+   "summary \"Записи уроков и пропуски\"",
+   "summary \"Как записаться (онбординг)\"",
+   "summary \"Материалы и учебники\"",
+   "summary \"Пробное / вводное занятие\"",
+   "summary \"Уровень и группы (placement)\"",
+   "summary \"Оплата из-за рубежа, валюта, чек\"",
+   "summary \"С чего начать (новичку)\"",
+   "summary \"Контакты: куда писать\"",
+   "summary \"Техподдержка\"",
+   "summary \"Возврат, пауза, перенос\"",
+   "summary \"Сертификат\"",
+   "summary \"Скидки и отзывы\"",
+   "summary \"Сложно ли? Справлюсь ли я?\"",
+   "summary \"Открытые и бесплатные лекции, архив записей\"",
+   "summary \"Часовой пояс, город, формат\"",
+   "summary \"Личный кабинет на сайте\"",
+   "summary \"Вебинары и стримы: они платные или бесплатные?\"",
+   "summary \"Домашние задания и проверка\"",
+   "summary \"Курс прошёл: повтор, следующий поток или запись\"",
+   "summary \"Отстал от группы — как догнать\"",
+   "summary \"Подключение / вход в чат курса\"",
+   "summary \"Курс уже начался — можно присоединиться?\"",
+   "summary \"Возраст: не поздно ли начать\"",
+   "summary \"Санскрит для практиков и преподавателей йоги\"",
+   "summary \"Что приготовить к занятию: тетрадь, ручка, распе\"",
+   "summary \"Деванагари: нужно ли уметь писать и печатать\"",
+   "summary \"Индивидуальные занятия\"",
+   "summary \"Подарить курс\"",
+   "summary \"Депозит учащегося и донат\"",
+   "summary \"Несколько курсов одновременно\"",
+   "summary \"Сколько времени занимает: нагрузка и домашние за\"",
+   "summary \"Медитация и созерцательная сторона\"",
+   "summary \"На каком языке преподавание (и для иностранцев)\"",
+   "summary \"Сколько длится обучение (продолжительность курсо\"",
+   "summary \"Смена группы (перевод в другую группу)\"",
+   "summary \"Зачем учить санскрит\"",
+   "summary \"Это религия? (светский, научный подход)\"",
+   "summary \"Размер группы (сколько человек)\"",
+   "summary \"Разговорный (устный) санскрит\"",
+   "summary \"Как стать преподавателем санскрита\"",
+   "summary \"Учусь из-за рубежа — как проходят занятия\"",
+   "summary \"Хочу прекратить занятия: что делать\"",
+   "summary \"Слогораздел в санскрите\"",
+   "summary \"Астрономия Древней Индии: наука о небе\"",
+   "summary \"Аюрведа в оригинале: зачем санскрит\"",
+   "summary \"Деванагари для джйотиши: читаем за 20 минут\"",
+   "summary \"Деванагари: как начать читать с нуля\"",
+   "summary \"Зачем учить санскрит сегодня\"",
+   "summary \"Имена богов: Шива, Вишну, Дурга — что значат эти\"",
+   "summary \"Искусство санскрита: письмо и поэзия\"",
+   "summary \"Йога-сутры Патанджали: 5 сутр, которые стоит зна\"",
+   "summary \"Каллиграфия деванагари как медитация\"",
+   "summary \"Кашмирский шиваизм: с чего начать\"",
+   "summary \"Кто преподает санскрит в ОРС\"",
+   "summary \"Мантры на санскрите: разбор по словам\"",
+   "summary \"Махабхарата и Рамаяна: санскрит великих эпосов\"",
+   "summary \"Миф или факт о санскрите?\"",
+   "summary \"Названия асан на санскрите: как они устроены\"",
+   "summary \"Новичкам: с чего начать с нуля\"",
+   "summary \"Понимает ли русский санскрит без перевода?\"",
+   "summary \"Прочитаете ли вы деванагари? Тест\"",
+   "summary \"Реально ли выучить санскрит? Опыт ИСАА МГУ\"",
+   "summary \"Санскрит в джйотише: ключевые термины\"",
+   "summary \"Санскрит в индийских сериалах: что говорят боги\"",
+   "summary \"Санскрит в любом возрасте: от 18 до 70+\"",
+   "summary \"Санскрит для йоги\"",
+   "summary \"Санскрит и деванагари — в чем разница?\"",
+   "summary \"Санскрит и индийская философия\"",
+   "summary \"Санскрит и мозг: что дает изучение\"",
+   "summary \"Санскрит и спокойствие ума\"",
+   "summary \"Санскрит — это сложно? 7 мифов\"",
+   "summary \"Санскрит, Панини и лингвистика\"",
+   "summary \"Санскритское караоке: рецитация без знания языка\"",
+   "summary \"Словарик новичка: санскрит, деванагари, мантра, \"",
+   "summary \"Трек: Джйотиш и ведическая астрология\"",
+   "summary \"Трек: Йога и мантры\"",
+   "summary \"Трек: Мифология и эпосы\"",
+   "summary \"Трек: Философия и тексты Индии\"",
+   "summary \"Что значат мантры? Тест\"",
+   "summary \"Что такое санскрит простыми словами\"",
+   "summary \"Лестница курсов — что изучать дальше\"",
+   "a \"Открыть поддержку\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S3",
+  "url": "/dvaram/faq",
+  "role": "student",
+  "width": 390,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "105 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 105 stops"
+   },
+   "offscreen": {
+    "status": "FAIL",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 105 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: button"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "PASS",
+    "detail": "every bordered field is at least 3:1: input#faq-filter \"Поиск по вопросам\" 3.51:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 104 of 104 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "offscreen",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: button"
+   }
+  ],
+  "stops": [
+   "button",
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин курсов\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"В кабинет\"",
+   "input#faq-filter \"Поиск по вопросам\"",
+   "summary \"Оплата: блоки (поблочно vs целиком)\"",
+   "summary \"Записи уроков и пропуски\"",
+   "summary \"Как записаться (онбординг)\"",
+   "summary \"Материалы и учебники\"",
+   "summary \"Пробное / вводное занятие\"",
+   "summary \"Уровень и группы (placement)\"",
+   "summary \"Оплата из-за рубежа, валюта, чек\"",
+   "summary \"С чего начать (новичку)\"",
+   "summary \"Контакты: куда писать\"",
+   "summary \"Техподдержка\"",
+   "summary \"Возврат, пауза, перенос\"",
+   "summary \"Сертификат\"",
+   "summary \"Скидки и отзывы\"",
+   "summary \"Сложно ли? Справлюсь ли я?\"",
+   "summary \"Открытые и бесплатные лекции, архив записей\"",
+   "summary \"Часовой пояс, город, формат\"",
+   "summary \"Личный кабинет на сайте\"",
+   "summary \"Вебинары и стримы: они платные или бесплатные?\"",
+   "summary \"Домашние задания и проверка\"",
+   "summary \"Курс прошёл: повтор, следующий поток или запись\"",
+   "summary \"Отстал от группы — как догнать\"",
+   "summary \"Подключение / вход в чат курса\"",
+   "summary \"Курс уже начался — можно присоединиться?\"",
+   "summary \"Возраст: не поздно ли начать\"",
+   "summary \"Санскрит для практиков и преподавателей йоги\"",
+   "summary \"Что приготовить к занятию: тетрадь, ручка, распе\"",
+   "summary \"Деванагари: нужно ли уметь писать и печатать\"",
+   "summary \"Индивидуальные занятия\"",
+   "summary \"Подарить курс\"",
+   "summary \"Депозит учащегося и донат\"",
+   "summary \"Несколько курсов одновременно\"",
+   "summary \"Сколько времени занимает: нагрузка и домашние за\"",
+   "summary \"Медитация и созерцательная сторона\"",
+   "summary \"На каком языке преподавание (и для иностранцев)\"",
+   "summary \"Сколько длится обучение (продолжительность курсо\"",
+   "summary \"Смена группы (перевод в другую группу)\"",
+   "summary \"Зачем учить санскрит\"",
+   "summary \"Это религия? (светский, научный подход)\"",
+   "summary \"Размер группы (сколько человек)\"",
+   "summary \"Разговорный (устный) санскрит\"",
+   "summary \"Как стать преподавателем санскрита\"",
+   "summary \"Учусь из-за рубежа — как проходят занятия\"",
+   "summary \"Хочу прекратить занятия: что делать\"",
+   "summary \"Слогораздел в санскрите\"",
+   "summary \"Астрономия Древней Индии: наука о небе\"",
+   "summary \"Аюрведа в оригинале: зачем санскрит\"",
+   "summary \"Деванагари для джйотиши: читаем за 20 минут\"",
+   "summary \"Деванагари: как начать читать с нуля\"",
+   "summary \"Зачем учить санскрит сегодня\"",
+   "summary \"Имена богов: Шива, Вишну, Дурга — что значат эти\"",
+   "summary \"Искусство санскрита: письмо и поэзия\"",
+   "summary \"Йога-сутры Патанджали: 5 сутр, которые стоит зна\"",
+   "summary \"Каллиграфия деванагари как медитация\"",
+   "summary \"Кашмирский шиваизм: с чего начать\"",
+   "summary \"Кто преподает санскрит в ОРС\"",
+   "summary \"Мантры на санскрите: разбор по словам\"",
+   "summary \"Махабхарата и Рамаяна: санскрит великих эпосов\"",
+   "summary \"Миф или факт о санскрите?\"",
+   "summary \"Названия асан на санскрите: как они устроены\"",
+   "summary \"Новичкам: с чего начать с нуля\"",
+   "summary \"Понимает ли русский санскрит без перевода?\"",
+   "summary \"Прочитаете ли вы деванагари? Тест\"",
+   "summary \"Реально ли выучить санскрит? Опыт ИСАА МГУ\"",
+   "summary \"Санскрит в джйотише: ключевые термины\"",
+   "summary \"Санскрит в индийских сериалах: что говорят боги\"",
+   "summary \"Санскрит в любом возрасте: от 18 до 70+\"",
+   "summary \"Санскрит для йоги\"",
+   "summary \"Санскрит и деванагари — в чем разница?\"",
+   "summary \"Санскрит и индийская философия\"",
+   "summary \"Санскрит и мозг: что дает изучение\"",
+   "summary \"Санскрит и спокойствие ума\"",
+   "summary \"Санскрит — это сложно? 7 мифов\"",
+   "summary \"Санскрит, Панини и лингвистика\"",
+   "summary \"Санскритское караоке: рецитация без знания языка\"",
+   "summary \"Словарик новичка: санскрит, деванагари, мантра, \"",
+   "summary \"Трек: Джйотиш и ведическая астрология\"",
+   "summary \"Трек: Йога и мантры\"",
+   "summary \"Трек: Мифология и эпосы\"",
+   "summary \"Трек: Философия и тексты Индии\"",
+   "summary \"Что значат мантры? Тест\"",
+   "summary \"Что такое санскрит простыми словами\"",
+   "summary \"Лестница курсов — что изучать дальше\"",
+   "a \"Открыть поддержку\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S3",
+  "url": "/dvaram/faq",
+  "role": "student",
+  "width": 390,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"ОРСLMS\" (https://audit.test/dvaram) after 2 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "S3",
+  "url": "/dvaram/faq",
+  "role": "student",
+  "width": 390,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 1 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 1 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "S3",
+  "url": "/dvaram/faq",
+  "role": "student",
+  "width": 1280,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "104 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 104 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 104 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 104 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 104 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "PASS",
+    "detail": "every bordered field is at least 3:1: input#faq-filter \"Поиск по вопросам\" 3.51:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"ОРСLMS\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 103 of 103 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [],
+  "stops": [
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"В кабинет\"",
+   "input#faq-filter \"Поиск по вопросам\"",
+   "summary \"Оплата: блоки (поблочно vs целиком)\"",
+   "summary \"Записи уроков и пропуски\"",
+   "summary \"Как записаться (онбординг)\"",
+   "summary \"Материалы и учебники\"",
+   "summary \"Пробное / вводное занятие\"",
+   "summary \"Уровень и группы (placement)\"",
+   "summary \"Оплата из-за рубежа, валюта, чек\"",
+   "summary \"С чего начать (новичку)\"",
+   "summary \"Контакты: куда писать\"",
+   "summary \"Техподдержка\"",
+   "summary \"Возврат, пауза, перенос\"",
+   "summary \"Сертификат\"",
+   "summary \"Скидки и отзывы\"",
+   "summary \"Сложно ли? Справлюсь ли я?\"",
+   "summary \"Открытые и бесплатные лекции, архив записей\"",
+   "summary \"Часовой пояс, город, формат\"",
+   "summary \"Личный кабинет на сайте\"",
+   "summary \"Вебинары и стримы: они платные или бесплатные?\"",
+   "summary \"Домашние задания и проверка\"",
+   "summary \"Курс прошёл: повтор, следующий поток или запись\"",
+   "summary \"Отстал от группы — как догнать\"",
+   "summary \"Подключение / вход в чат курса\"",
+   "summary \"Курс уже начался — можно присоединиться?\"",
+   "summary \"Возраст: не поздно ли начать\"",
+   "summary \"Санскрит для практиков и преподавателей йоги\"",
+   "summary \"Что приготовить к занятию: тетрадь, ручка, распе\"",
+   "summary \"Деванагари: нужно ли уметь писать и печатать\"",
+   "summary \"Индивидуальные занятия\"",
+   "summary \"Подарить курс\"",
+   "summary \"Депозит учащегося и донат\"",
+   "summary \"Несколько курсов одновременно\"",
+   "summary \"Сколько времени занимает: нагрузка и домашние за\"",
+   "summary \"Медитация и созерцательная сторона\"",
+   "summary \"На каком языке преподавание (и для иностранцев)\"",
+   "summary \"Сколько длится обучение (продолжительность курсо\"",
+   "summary \"Смена группы (перевод в другую группу)\"",
+   "summary \"Зачем учить санскрит\"",
+   "summary \"Это религия? (светский, научный подход)\"",
+   "summary \"Размер группы (сколько человек)\"",
+   "summary \"Разговорный (устный) санскрит\"",
+   "summary \"Как стать преподавателем санскрита\"",
+   "summary \"Учусь из-за рубежа — как проходят занятия\"",
+   "summary \"Хочу прекратить занятия: что делать\"",
+   "summary \"Слогораздел в санскрите\"",
+   "summary \"Астрономия Древней Индии: наука о небе\"",
+   "summary \"Аюрведа в оригинале: зачем санскрит\"",
+   "summary \"Деванагари для джйотиши: читаем за 20 минут\"",
+   "summary \"Деванагари: как начать читать с нуля\"",
+   "summary \"Зачем учить санскрит сегодня\"",
+   "summary \"Имена богов: Шива, Вишну, Дурга — что значат эти\"",
+   "summary \"Искусство санскрита: письмо и поэзия\"",
+   "summary \"Йога-сутры Патанджали: 5 сутр, которые стоит зна\"",
+   "summary \"Каллиграфия деванагари как медитация\"",
+   "summary \"Кашмирский шиваизм: с чего начать\"",
+   "summary \"Кто преподает санскрит в ОРС\"",
+   "summary \"Мантры на санскрите: разбор по словам\"",
+   "summary \"Махабхарата и Рамаяна: санскрит великих эпосов\"",
+   "summary \"Миф или факт о санскрите?\"",
+   "summary \"Названия асан на санскрите: как они устроены\"",
+   "summary \"Новичкам: с чего начать с нуля\"",
+   "summary \"Понимает ли русский санскрит без перевода?\"",
+   "summary \"Прочитаете ли вы деванагари? Тест\"",
+   "summary \"Реально ли выучить санскрит? Опыт ИСАА МГУ\"",
+   "summary \"Санскрит в джйотише: ключевые термины\"",
+   "summary \"Санскрит в индийских сериалах: что говорят боги\"",
+   "summary \"Санскрит в любом возрасте: от 18 до 70+\"",
+   "summary \"Санскрит для йоги\"",
+   "summary \"Санскрит и деванагари — в чем разница?\"",
+   "summary \"Санскрит и индийская философия\"",
+   "summary \"Санскрит и мозг: что дает изучение\"",
+   "summary \"Санскрит и спокойствие ума\"",
+   "summary \"Санскрит — это сложно? 7 мифов\"",
+   "summary \"Санскрит, Панини и лингвистика\"",
+   "summary \"Санскритское караоке: рецитация без знания языка\"",
+   "summary \"Словарик новичка: санскрит, деванагари, мантра, \"",
+   "summary \"Трек: Джйотиш и ведическая астрология\"",
+   "summary \"Трек: Йога и мантры\"",
+   "summary \"Трек: Мифология и эпосы\"",
+   "summary \"Трек: Философия и тексты Индии\"",
+   "summary \"Что значат мантры? Тест\"",
+   "summary \"Что такое санскрит простыми словами\"",
+   "summary \"Лестница курсов — что изучать дальше\"",
+   "a \"Открыть поддержку\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "PASS",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S3",
+  "url": "/dvaram/faq",
+  "role": "student",
+  "width": 1280,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"ОРСLMS\" (https://audit.test/dvaram) after 1 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "S3",
+  "url": "/dvaram/faq",
+  "role": "student",
+  "width": 1280,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 1 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 1 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "S4",
+  "url": "/messages",
+  "role": "student",
+  "width": 320,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "25 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 25 stops"
+   },
+   "offscreen": {
+    "status": "FAIL",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 25 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: button"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 24 of 24 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "offscreen",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: button"
+   }
+  ],
+  "stops": [
+   "button",
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин курсов\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "input \"Получать анонсы и новости на почту (h9302-synthe\"",
+   "input \"Получать анонсы в Telegram и VK\"",
+   "a \"согласие на рекламную рассылку\"",
+   "button \"Сохранить\"",
+   "summary \"Запросить удаление персональных данных\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S4",
+  "url": "/messages",
+  "role": "student",
+  "width": 390,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "25 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 25 stops"
+   },
+   "offscreen": {
+    "status": "FAIL",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 25 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: button"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 24 of 24 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "offscreen",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: button"
+   }
+  ],
+  "stops": [
+   "button",
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин курсов\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "input \"Получать анонсы и новости на почту (h9302-synthe\"",
+   "input \"Получать анонсы в Telegram и VK\"",
+   "a \"согласие на рекламную рассылку\"",
+   "button \"Сохранить\"",
+   "summary \"Запросить удаление персональных данных\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S4",
+  "url": "/messages",
+  "role": "student",
+  "width": 390,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"ОРСLMS\" (https://audit.test/dvaram) after 2 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "S4",
+  "url": "/messages",
+  "role": "student",
+  "width": 390,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 1 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 1 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "S4",
+  "url": "/messages",
+  "role": "student",
+  "width": 1280,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "24 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 24 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 24 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 24 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 24 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"ОРСLMS\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 23 of 23 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [],
+  "stops": [
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "input \"Получать анонсы и новости на почту (h9302-synthe\"",
+   "input \"Получать анонсы в Telegram и VK\"",
+   "a \"согласие на рекламную рассылку\"",
+   "button \"Сохранить\"",
+   "summary \"Запросить удаление персональных данных\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "PASS",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S4",
+  "url": "/messages",
+  "role": "student",
+  "width": 1280,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"ОРСLMS\" (https://audit.test/dvaram) after 1 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "S4",
+  "url": "/messages",
+  "role": "student",
+  "width": 1280,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 1 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 1 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "S5",
+  "url": "/dvaram/koloda",
+  "role": "student",
+  "width": 320,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "29 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 29 stops"
+   },
+   "offscreen": {
+    "status": "FAIL",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 29 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: button"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "PASS",
+    "detail": "every bordered field is at least 3:1: select \"Тема — любая — Словарь Корни Письмо Курс Граммат\" 3.51:1; select \"Размер — любая — Малая (до 100) Средняя (100–999\" 3.51:1; select \"Сложность — любая — Начальный Средний Продвинуты\" 3.51:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 28 of 28 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "offscreen",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: button"
+   }
+  ],
+  "stops": [
+   "button",
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин курсов\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика\"",
+   "a \"Санскрит\"",
+   "a \"Хинди\"",
+   "a \"Все\"",
+   "select \"Тема — любая — Словарь Корни Письмо Курс Граммат\"",
+   "select \"Размер — любая — Малая (до 100) Средняя (100–999\"",
+   "select \"Сложность — любая — Начальный Средний Продвинуты\"",
+   "button \"Применить\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S5",
+  "url": "/dvaram/koloda",
+  "role": "student",
+  "width": 390,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "29 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 29 stops"
+   },
+   "offscreen": {
+    "status": "FAIL",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 29 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: button"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "PASS",
+    "detail": "every bordered field is at least 3:1: select \"Тема — любая — Словарь Корни Письмо Курс Граммат\" 3.51:1; select \"Размер — любая — Малая (до 100) Средняя (100–999\" 3.51:1; select \"Сложность — любая — Начальный Средний Продвинуты\" 3.51:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 28 of 28 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "offscreen",
+    "detail": "Focus stops outside the viewport without a visible label: a \"ОРСLMS\"; a \"Кабинет\"; a \"Расписание\"; a \"Записи открытых уроков\"; … +7"
+   },
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: button"
+   }
+  ],
+  "stops": [
+   "button",
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин курсов\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика\"",
+   "a \"Санскрит\"",
+   "a \"Хинди\"",
+   "a \"Все\"",
+   "select \"Тема — любая — Словарь Корни Письмо Курс Граммат\"",
+   "select \"Размер — любая — Малая (до 100) Средняя (100–999\"",
+   "select \"Сложность — любая — Начальный Средний Продвинуты\"",
+   "button \"Применить\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S5",
+  "url": "/dvaram/koloda",
+  "role": "student",
+  "width": 390,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"ОРСLMS\" (https://audit.test/dvaram) after 2 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "S5",
+  "url": "/dvaram/koloda",
+  "role": "student",
+  "width": 390,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 1 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 1 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "S5",
+  "url": "/dvaram/koloda",
+  "role": "student",
+  "width": 1280,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "28 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 28 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 28 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 28 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 28 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "PASS",
+    "detail": "every bordered field is at least 3:1: select \"Тема — любая — Словарь Корни Письмо Курс Граммат\" 3.51:1; select \"Размер — любая — Малая (до 100) Средняя (100–999\" 3.51:1; select \"Сложность — любая — Начальный Средний Продвинуты\" 3.51:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"ОРСLMS\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 27 of 27 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [],
+  "stops": [
+   "a \"ОРСLMS\"",
+   "a \"Кабинет\"",
+   "a \"Расписание\"",
+   "a \"Записи открытых уроков\"",
+   "a \"Как пользоваться\"",
+   "a \"Вопросы и ответы\"",
+   "a \"Карточки\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика карточек\"",
+   "a \"Сообщения\"",
+   "button \"Выйти\"",
+   "button",
+   "a \"Ваш баланс праны\"",
+   "a \"Магазин\"",
+   "a \"Посмотреть тарифы →\"",
+   "button \"Закрыть сообщение\"",
+   "a \"Мои колоды\"",
+   "a \"Статистика\"",
+   "a \"Санскрит\"",
+   "a \"Хинди\"",
+   "a \"Все\"",
+   "select \"Тема — любая — Словарь Корни Письмо Курс Граммат\"",
+   "select \"Размер — любая — Малая (до 100) Средняя (100–999\"",
+   "select \"Сложность — любая — Начальный Средний Продвинуты\"",
+   "button \"Применить\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "PASS",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "S5",
+  "url": "/dvaram/koloda",
+  "role": "student",
+  "width": 1280,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"ОРСLMS\" (https://audit.test/dvaram) after 1 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "S5",
+  "url": "/dvaram/koloda",
+  "role": "student",
+  "width": 1280,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 1 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 1 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "P1",
+  "url": "/",
+  "role": "guest",
+  "width": 320,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "32 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 32 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 32 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 32 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 32 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "FAIL",
+    "detail": "Focus outline contrast below 3:1: a \"Посмотреть занятие и выбрать первый шаг →\" 1.07:1"
+   },
+   "form-border": {
+    "status": "FAIL",
+    "detail": "Form field border contrast below 3:1: input \"you@example.com\" 2.35:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\" | button#scw-toggle \"Открыть чат с поддержкой\"; actual button#scw-toggle \"Открыть чат с поддержкой\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 31 of 31 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "indicator-contrast",
+    "detail": "Focus outline contrast below 3:1: a \"Посмотреть занятие и выбрать первый шаг →\" 1.07:1"
+   },
+   {
+    "check": "form-border",
+    "detail": "Form field border contrast below 3:1: input \"you@example.com\" 2.35:1"
+   }
+  ],
+  "stops": [
+   "a",
+   "a \"Поиск по сайту\"",
+   "button \"Меню\"",
+   "a \"Посмотреть занятие и выбрать первый шаг →\"",
+   "a \"Уже знаете, что ищете? Все курсы\"",
+   "summary \"Все направления и курсы в записи\"",
+   "a \"С чего начать санскрит\"",
+   "a \"Учебники санскрита\"",
+   "a \"Что такое санскрит\"",
+   "a \"Набор новобранца\"",
+   "input \"you@example.com\"",
+   "button \"Подписаться\"",
+   "input \"Даю согласие на обработку персональных данных и \"",
+   "a \"согласие на обработку персональных данных\"",
+   "a \"политикой конфиденциальности\"",
+   "input \"Я согласен(на) получать письма и принимаю услови\"",
+   "a \"условия рассылки\"",
+   "a \"Следить за новостями в Telegram\"",
+   "a \"Политика конфиденциальности\"",
+   "a \"Политика конфиденциальности (PDF)\"",
+   "a \"Публичная оферта\"",
+   "a \"Согласие на обработку персональных данных\"",
+   "a \"Согласие на рекламную рассылку\"",
+   "a \"Согласие на использование фото- и видеоматериало\"",
+   "a \"Как пользоваться кабинетом\"",
+   "a \"Условия возврата\"",
+   "button \"Настройки cookie\"",
+   "a \"rusamskrtam@yandex.ru\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\"",
+   "button#scw-toggle \"Открыть чат с поддержкой\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "P1",
+  "url": "/",
+  "role": "guest",
+  "width": 390,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "32 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 32 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 32 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 32 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 32 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "FAIL",
+    "detail": "Focus outline contrast below 3:1: a \"Посмотреть занятие и выбрать первый шаг →\" 1.07:1"
+   },
+   "form-border": {
+    "status": "FAIL",
+    "detail": "Form field border contrast below 3:1: input \"you@example.com\" 2.35:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\" | button#scw-toggle \"Открыть чат с поддержкой\"; actual button#scw-toggle \"Открыть чат с поддержкой\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 31 of 31 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "indicator-contrast",
+    "detail": "Focus outline contrast below 3:1: a \"Посмотреть занятие и выбрать первый шаг →\" 1.07:1"
+   },
+   {
+    "check": "form-border",
+    "detail": "Form field border contrast below 3:1: input \"you@example.com\" 2.35:1"
+   }
+  ],
+  "stops": [
+   "a",
+   "a \"Поиск по сайту\"",
+   "button \"Меню\"",
+   "a \"Посмотреть занятие и выбрать первый шаг →\"",
+   "a \"Уже знаете, что ищете? Все курсы\"",
+   "summary \"Все направления и курсы в записи\"",
+   "a \"С чего начать санскрит\"",
+   "a \"Учебники санскрита\"",
+   "a \"Что такое санскрит\"",
+   "a \"Набор новобранца\"",
+   "input \"you@example.com\"",
+   "button \"Подписаться\"",
+   "input \"Даю согласие на обработку персональных данных и \"",
+   "a \"согласие на обработку персональных данных\"",
+   "a \"политикой конфиденциальности\"",
+   "input \"Я согласен(на) получать письма и принимаю услови\"",
+   "a \"условия рассылки\"",
+   "a \"Следить за новостями в Telegram\"",
+   "a \"Политика конфиденциальности\"",
+   "a \"Политика конфиденциальности (PDF)\"",
+   "a \"Публичная оферта\"",
+   "a \"Согласие на обработку персональных данных\"",
+   "a \"Согласие на рекламную рассылку\"",
+   "a \"Согласие на использование фото- и видеоматериало\"",
+   "a \"Как пользоваться кабинетом\"",
+   "a \"Условия возврата\"",
+   "button \"Настройки cookie\"",
+   "a \"rusamskrtam@yandex.ru\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\"",
+   "button#scw-toggle \"Открыть чат с поддержкой\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "P1",
+  "url": "/",
+  "role": "guest",
+  "width": 390,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"\" (/) after 1 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "PASS",
+    "detail": "button \"Меню\" after 3 Tab presses; Enter → focus button \"Меню\"; Space → focus button \"Меню\" (no aria-expanded / aria-pressed to flip)"
+   },
+   "field-typing": {
+    "status": "FAIL",
+    "detail": "Text field: the Tab order leaves the document before input:visible:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([readonly]):not([disabled]), textarea:visible:not([readonly]):not([disabled])"
+   }
+  },
+  "failures": [
+   {
+    "check": "field-typing",
+    "detail": "Text field: the Tab order leaves the document before input:visible:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]):not([readonly]):not([disabled]), textarea:visible:not([readonly]):not([disabled])"
+   }
+  ],
+  "stops": [],
+  "status": "FAIL"
+ },
+ {
+  "id": "P1",
+  "url": "/",
+  "role": "guest",
+  "width": 390,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 3 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 3 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "P1",
+  "url": "/",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "37 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 37 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 37 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 37 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: input \"Поиск по сайту\""
+   },
+   "indicator-contrast": {
+    "status": "FAIL",
+    "detail": "Focus outline contrast below 3:1: a \"Посмотреть занятие и выбрать первый шаг →\" 1.07:1"
+   },
+   "form-border": {
+    "status": "FAIL",
+    "detail": "Form field border contrast below 3:1: input \"you@example.com\" 2.35:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\" | button#scw-toggle \"Открыть чат с поддержкой\"; actual button#scw-toggle \"Открыть чат с поддержкой\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"Ревнители санскрита\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 36 of 36 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: input \"Поиск по сайту\""
+   },
+   {
+    "check": "indicator-contrast",
+    "detail": "Focus outline contrast below 3:1: a \"Посмотреть занятие и выбрать первый шаг →\" 1.07:1"
+   },
+   {
+    "check": "form-border",
+    "detail": "Form field border contrast below 3:1: input \"you@example.com\" 2.35:1"
+   }
+  ],
+  "stops": [
+   "a \"Ревнители санскрита\"",
+   "a \"Главная\"",
+   "a \"Все курсы\"",
+   "a \"Преподаватели\"",
+   "a \"Блог\"",
+   "a \"Лила\"",
+   "input \"Поиск по сайту\"",
+   "a \"Войти\"",
+   "a \"Посмотреть занятие и выбрать первый шаг →\"",
+   "a \"Уже знаете, что ищете? Все курсы\"",
+   "summary \"Все направления и курсы в записи\"",
+   "a \"С чего начать санскрит\"",
+   "a \"Учебники санскрита\"",
+   "a \"Что такое санскрит\"",
+   "a \"Набор новобранца\"",
+   "input \"you@example.com\"",
+   "button \"Подписаться\"",
+   "input \"Даю согласие на обработку персональных данных и \"",
+   "a \"согласие на обработку персональных данных\"",
+   "a \"политикой конфиденциальности\"",
+   "input \"Я согласен(на) получать письма и принимаю услови\"",
+   "a \"условия рассылки\"",
+   "a \"Следить за новостями в Telegram\"",
+   "a \"Политика конфиденциальности\"",
+   "a \"Политика конфиденциальности (PDF)\"",
+   "a \"Публичная оферта\"",
+   "a \"Согласие на обработку персональных данных\"",
+   "a \"Согласие на рекламную рассылку\"",
+   "a \"Согласие на использование фото- и видеоматериало\"",
+   "a \"Как пользоваться кабинетом\"",
+   "a \"Условия возврата\"",
+   "button \"Настройки cookie\"",
+   "a \"rusamskrtam@yandex.ru\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\"",
+   "button#scw-toggle \"Открыть чат с поддержкой\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "P1",
+  "url": "/",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"Ревнители санскрита\" (/) after 1 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "PASS",
+    "detail": "button \"Подписаться\" after 17 Tab presses; Enter → focus input \"email\"; Space → focus input \"email\" (no aria-expanded / aria-pressed to flip)"
+   },
+   "field-typing": {
+    "status": "PASS",
+    "detail": "Typing reaches input \"Поиск по сайту\" after 7 Tab presses; nothing is submitted"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "P1",
+  "url": "/",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 3 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 3 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "P2",
+  "url": "/login",
+  "role": "guest",
+  "width": 320,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "Focus on load: input#email \"EMAIL АДРЕС\""
+   },
+   "tab-order": {
+    "status": "FAIL",
+    "detail": "10 stops, the focus never leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 10 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 10 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 10 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 10 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "FAIL",
+    "detail": "Form field border contrast below 3:1: input#password \"ПАРОЛЬ\" 1.18:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "N/A",
+    "detail": "The Tab order does not reach the end of the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "tab-order",
+    "detail": "10 stops, the focus never leaves the document"
+   },
+   {
+    "check": "form-border",
+    "detail": "Form field border contrast below 3:1: input#password \"ПАРОЛЬ\" 1.18:1"
+   }
+  ],
+  "stops": [
+   "input#email \"EMAIL АДРЕС\"",
+   "input#password \"ПАРОЛЬ\"",
+   "input \"Запомнить меня\"",
+   "button \"ВОЙТИ В КАБИНЕТ\"",
+   "a \"Войдите по email заказа →\"",
+   "a \"проверьте email заказа\"",
+   "a \"Куратор\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "P2",
+  "url": "/login",
+  "role": "guest",
+  "width": 390,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "Focus on load: input#email \"EMAIL АДРЕС\""
+   },
+   "tab-order": {
+    "status": "FAIL",
+    "detail": "10 stops, the focus never leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 10 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 10 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 10 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 10 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "FAIL",
+    "detail": "Form field border contrast below 3:1: input#password \"ПАРОЛЬ\" 1.18:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "N/A",
+    "detail": "The Tab order does not reach the end of the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "tab-order",
+    "detail": "10 stops, the focus never leaves the document"
+   },
+   {
+    "check": "form-border",
+    "detail": "Form field border contrast below 3:1: input#password \"ПАРОЛЬ\" 1.18:1"
+   }
+  ],
+  "stops": [
+   "input#email \"EMAIL АДРЕС\"",
+   "input#password \"ПАРОЛЬ\"",
+   "input \"Запомнить меня\"",
+   "button \"ВОЙТИ В КАБИНЕТ\"",
+   "a \"Войдите по email заказа →\"",
+   "a \"проверьте email заказа\"",
+   "a \"Куратор\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "P2",
+  "url": "/login",
+  "role": "guest",
+  "width": 390,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"Войдите по email заказа →\" (https://audit.test/forgot-password) after 4 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "P2",
+  "url": "/login",
+  "role": "guest",
+  "width": 390,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 1 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 1 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "P2",
+  "url": "/login",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "Focus on load: input#email \"EMAIL АДРЕС\""
+   },
+   "tab-order": {
+    "status": "FAIL",
+    "detail": "10 stops, the focus never leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 10 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 10 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 10 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 10 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "FAIL",
+    "detail": "Form field border contrast below 3:1: input#password \"ПАРОЛЬ\" 1.18:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "N/A",
+    "detail": "The Tab order does not reach the end of the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "tab-order",
+    "detail": "10 stops, the focus never leaves the document"
+   },
+   {
+    "check": "form-border",
+    "detail": "Form field border contrast below 3:1: input#password \"ПАРОЛЬ\" 1.18:1"
+   }
+  ],
+  "stops": [
+   "input#email \"EMAIL АДРЕС\"",
+   "input#password \"ПАРОЛЬ\"",
+   "input \"Запомнить меня\"",
+   "button \"ВОЙТИ В КАБИНЕТ\"",
+   "a \"Войдите по email заказа →\"",
+   "a \"проверьте email заказа\"",
+   "a \"Куратор\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "P2",
+  "url": "/login",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"Войдите по email заказа →\" (https://audit.test/forgot-password) after 4 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "P2",
+  "url": "/login",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 1 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 1 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "P3",
+  "url": "/materialy",
+  "role": "guest",
+  "width": 320,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "25 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 25 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 25 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 25 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 25 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 24 of 24 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [],
+  "stops": [
+   "a",
+   "a \"Поиск по сайту\"",
+   "button \"Меню\"",
+   "a \"Главная\"",
+   "a \"Старт: алфавит и первая домашка → С первых занят\"",
+   "a \"Чтение сочетаний: лигатуры → Когда в текстах уро\"",
+   "a \"Первая шлока: «Макшика» → Когда вы готовы читать\"",
+   "a \"Словари и электронная работа → Перед самостоятел\"",
+   "a \"Грамматические таблицы → Когда пройдены темы зан\"",
+   "a \"Политика конфиденциальности\"",
+   "a \"Политика конфиденциальности (PDF)\"",
+   "a \"Публичная оферта\"",
+   "a \"Согласие на обработку персональных данных\"",
+   "a \"Согласие на рекламную рассылку\"",
+   "a \"Согласие на использование фото- и видеоматериало\"",
+   "a \"Как пользоваться кабинетом\"",
+   "a \"Условия возврата\"",
+   "button \"Настройки cookie\"",
+   "a \"Почему проверяет человек\"",
+   "a \"rusamskrtam@yandex.ru\"",
+   "a \"ВКонтакте\"",
+   "a \"Telegram\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "PASS",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "P3",
+  "url": "/materialy",
+  "role": "guest",
+  "width": 390,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "25 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 25 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 25 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 25 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 25 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 24 of 24 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [],
+  "stops": [
+   "a",
+   "a \"Поиск по сайту\"",
+   "button \"Меню\"",
+   "a \"Главная\"",
+   "a \"Старт: алфавит и первая домашка → С первых занят\"",
+   "a \"Чтение сочетаний: лигатуры → Когда в текстах уро\"",
+   "a \"Первая шлока: «Макшика» → Когда вы готовы читать\"",
+   "a \"Словари и электронная работа → Перед самостоятел\"",
+   "a \"Грамматические таблицы → Когда пройдены темы зан\"",
+   "a \"Политика конфиденциальности\"",
+   "a \"Политика конфиденциальности (PDF)\"",
+   "a \"Публичная оферта\"",
+   "a \"Согласие на обработку персональных данных\"",
+   "a \"Согласие на рекламную рассылку\"",
+   "a \"Согласие на использование фото- и видеоматериало\"",
+   "a \"Как пользоваться кабинетом\"",
+   "a \"Условия возврата\"",
+   "button \"Настройки cookie\"",
+   "a \"Почему проверяет человек\"",
+   "a \"rusamskrtam@yandex.ru\"",
+   "a \"ВКонтакте\"",
+   "a \"Telegram\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "PASS",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "P3",
+  "url": "/materialy",
+  "role": "guest",
+  "width": 390,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"\" (/) after 1 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "P3",
+  "url": "/materialy",
+  "role": "guest",
+  "width": 390,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 4 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 4 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "P3",
+  "url": "/materialy",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "30 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 30 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 30 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 30 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: input \"Поиск по сайту\""
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route: input \"Поиск по сайту\" (no border)"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"Ревнители санскрита БЛОГ\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 29 of 29 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: input \"Поиск по сайту\""
+   }
+  ],
+  "stops": [
+   "a \"Ревнители санскрита БЛОГ\"",
+   "a \"Главная\"",
+   "a \"Все курсы\"",
+   "a \"Преподаватели\"",
+   "a \"Блог\"",
+   "a \"Лила\"",
+   "input \"Поиск по сайту\"",
+   "a \"Войти\"",
+   "a \"Главная\"",
+   "a \"Старт: алфавит и первая домашка → С первых занят\"",
+   "a \"Чтение сочетаний: лигатуры → Когда в текстах уро\"",
+   "a \"Первая шлока: «Макшика» → Когда вы готовы читать\"",
+   "a \"Словари и электронная работа → Перед самостоятел\"",
+   "a \"Грамматические таблицы → Когда пройдены темы зан\"",
+   "a \"Политика конфиденциальности\"",
+   "a \"Политика конфиденциальности (PDF)\"",
+   "a \"Публичная оферта\"",
+   "a \"Согласие на обработку персональных данных\"",
+   "a \"Согласие на рекламную рассылку\"",
+   "a \"Согласие на использование фото- и видеоматериало\"",
+   "a \"Как пользоваться кабинетом\"",
+   "a \"Условия возврата\"",
+   "button \"Настройки cookie\"",
+   "a \"Почему проверяет человек\"",
+   "a \"rusamskrtam@yandex.ru\"",
+   "a \"ВКонтакте\"",
+   "a \"Telegram\"",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [],
+  "pageErrors": []
+ },
+ {
+  "id": "P3",
+  "url": "/materialy",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"Ревнители санскрита БЛОГ\" (/) after 1 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "P3",
+  "url": "/materialy",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 4 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 4 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "P4",
+  "url": "/h9302-promo-heroes",
+  "role": "guest",
+  "width": 320,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "21 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 21 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 21 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 21 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 21 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 20 of 20 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [],
+  "stops": [
+   "a",
+   "a \"Поиск по сайту\"",
+   "button \"Меню\"",
+   "button \"ХОЧУ НА КУРС\"",
+   "button \"ОТКРЫТЬ СИНТЕТИЧЕСКУЮ ФОРМУ\"",
+   "button \"ОТКРЫТЬ СИНТЕТИЧЕСКУЮ ФОРМУ\"",
+   "a \"Политика конфиденциальности\"",
+   "a \"Политика конфиденциальности (PDF)\"",
+   "a \"Публичная оферта\"",
+   "a \"Согласие на обработку персональных данных\"",
+   "a \"Согласие на рекламную рассылку\"",
+   "a \"Согласие на использование фото- и видеоматериало\"",
+   "a \"Как пользоваться кабинетом\"",
+   "a \"Условия возврата\"",
+   "button \"Настройки cookie\"",
+   "a \"rusamskrtam@yandex.ru\"",
+   "a",
+   "a",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "PASS",
+  "blocked": [
+   "external flagcdn.com/w20/ru.png"
+  ],
+  "pageErrors": []
+ },
+ {
+  "id": "P4",
+  "url": "/h9302-promo-heroes",
+  "role": "guest",
+  "width": 390,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "21 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 21 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 21 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 21 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 21 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 20 of 20 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [],
+  "stops": [
+   "a",
+   "a \"Поиск по сайту\"",
+   "button \"Меню\"",
+   "button \"ХОЧУ НА КУРС\"",
+   "button \"ОТКРЫТЬ СИНТЕТИЧЕСКУЮ ФОРМУ\"",
+   "button \"ОТКРЫТЬ СИНТЕТИЧЕСКУЮ ФОРМУ\"",
+   "a \"Политика конфиденциальности\"",
+   "a \"Политика конфиденциальности (PDF)\"",
+   "a \"Публичная оферта\"",
+   "a \"Согласие на обработку персональных данных\"",
+   "a \"Согласие на рекламную рассылку\"",
+   "a \"Согласие на использование фото- и видеоматериало\"",
+   "a \"Как пользоваться кабинетом\"",
+   "a \"Условия возврата\"",
+   "button \"Настройки cookie\"",
+   "a \"rusamskrtam@yandex.ru\"",
+   "a",
+   "a",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "PASS",
+  "blocked": [
+   "external flagcdn.com/w20/ru.png"
+  ],
+  "pageErrors": []
+ },
+ {
+  "id": "P4",
+  "url": "/h9302-promo-heroes",
+  "role": "guest",
+  "width": 390,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"\" (/) after 1 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "P4",
+  "url": "/h9302-promo-heroes",
+  "role": "guest",
+  "width": 390,
+  "scenario": "escape",
+  "checks": {
+   "dialog «закрытая мобильная панель»: focus enters": {
+    "status": "FAIL",
+    "detail": "Focus stays outside the open panel: button \"ХОЧУ НА КУРС\""
+   },
+   "dialog «закрытая мобильная панель»: Escape": {
+    "status": "FAIL",
+    "detail": "Escape does not close the panel"
+   },
+   "dialog «закрытая мобильная панель»: focus return": {
+    "status": "PASS",
+    "detail": "Focus returns to the trigger"
+   },
+   "dialog «закрытая мобильная форма»: focus enters": {
+    "status": "FAIL",
+    "detail": "Focus stays outside the open panel: button \"ОТКРЫТЬ СИНТЕТИЧЕСКУЮ ФОРМУ\""
+   },
+   "dialog «закрытая мобильная форма»: Escape": {
+    "status": "FAIL",
+    "detail": "Escape does not close the panel"
+   },
+   "dialog «закрытая мобильная форма»: focus return": {
+    "status": "PASS",
+    "detail": "Focus returns to the trigger"
+   }
+  },
+  "failures": [
+   {
+    "check": "dialog «закрытая мобильная панель»: focus enters",
+    "detail": "Focus stays outside the open panel: button \"ХОЧУ НА КУРС\""
+   },
+   {
+    "check": "dialog «закрытая мобильная панель»: Escape",
+    "detail": "Escape does not close the panel"
+   },
+   {
+    "check": "dialog «закрытая мобильная форма»: focus enters",
+    "detail": "Focus stays outside the open panel: button \"ОТКРЫТЬ СИНТЕТИЧЕСКУЮ ФОРМУ\""
+   },
+   {
+    "check": "dialog «закрытая мобильная форма»: Escape",
+    "detail": "Escape does not close the panel"
+   }
+  ],
+  "stops": [],
+  "status": "FAIL"
+ },
+ {
+  "id": "P4",
+  "url": "/h9302-promo-heroes",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "36 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 36 stops"
+   },
+   "offscreen": {
+    "status": "FAIL",
+    "detail": "Focus stops outside the viewport without a visible label: input \"Я даю согласие на получение рассылки\"; a \"публичной оферты\""
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 36 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "FAIL",
+    "detail": "No outline and no box-shadow on: input \"Поиск по сайту\""
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "FAIL",
+    "detail": "Form field border contrast below 3:1: input#hero-name-input \"Имя и фамилия\" 1.18:1; input \"+7 999 000-00-00\" 1.18:1; input \"mail@example.com\" 1.18:1; input \"@username или ссылка\" 1.18:1"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected button \"Принять аналитику\"; actual button \"Принять аналитику\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: a \"Ревнители санскрита\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 35 of 35 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [
+   {
+    "check": "offscreen",
+    "detail": "Focus stops outside the viewport without a visible label: input \"Я даю согласие на получение рассылки\"; a \"публичной оферты\""
+   },
+   {
+    "check": "indicator",
+    "detail": "No outline and no box-shadow on: input \"Поиск по сайту\""
+   },
+   {
+    "check": "form-border",
+    "detail": "Form field border contrast below 3:1: input#hero-name-input \"Имя и фамилия\" 1.18:1; input \"+7 999 000-00-00\" 1.18:1; input \"mail@example.com\" 1.18:1; input \"@username или ссылка\" 1.18:1"
+   }
+  ],
+  "stops": [
+   "a \"Ревнители санскрита\"",
+   "a \"Главная\"",
+   "a \"Все курсы\"",
+   "a \"Преподаватели\"",
+   "a \"Блог\"",
+   "a \"Лила\"",
+   "input \"Поиск по сайту\"",
+   "input \"Имя и фамилия\"",
+   "input \"Email\"",
+   "input \"952 562 23 87\"",
+   "input \"Telegram / VK / Instagram (необязательно)\"",
+   "input \"Я соглашаюсь на обработку персональных данных\"",
+   "input \"Я даю согласие на получение рассылки\"",
+   "a \"публичной оферты\"",
+   "button \"ОТКРЫТЬ СИНТЕТИЧЕСКУЮ ФОРМУ\"",
+   "input#hero-name-input \"Имя и фамилия\"",
+   "input \"+7 999 000-00-00\"",
+   "input \"mail@example.com\"",
+   "input \"@username или ссылка\"",
+   "input \"Я даю согласие на обработку моих персональных да\"",
+   "input \"Я даю согласие на получение рассылки\"",
+   "a \"Политика конфиденциальности\"",
+   "a \"Политика конфиденциальности (PDF)\"",
+   "a \"Публичная оферта\"",
+   "a \"Согласие на обработку персональных данных\"",
+   "a \"Согласие на рекламную рассылку\"",
+   "a \"Согласие на использование фото- и видеоматериало\"",
+   "a \"Как пользоваться кабинетом\"",
+   "a \"Условия возврата\"",
+   "button \"Настройки cookie\"",
+   "a \"rusamskrtam@yandex.ru\"",
+   "a",
+   "a",
+   "a \"политике конфиденциальности\"",
+   "button \"Только необходимые\"",
+   "button \"Принять аналитику\""
+  ],
+  "status": "FAIL",
+  "blocked": [
+   "external flagcdn.com/w20/ru.png"
+  ],
+  "pageErrors": []
+ },
+ {
+  "id": "P4",
+  "url": "/h9302-promo-heroes",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"Ревнители санскрита\" (/) after 1 Tab presses → the link target was followed"
+   },
+   "button-activation": {
+    "status": "N/A",
+    "detail": "No button on the route"
+   },
+   "field-typing": {
+    "status": "N/A",
+    "detail": "No text field on the route"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "P4",
+  "url": "/h9302-promo-heroes",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "escape",
+  "checks": {
+   "dialog «закрытая мобильная панель»": {
+    "status": "N/A",
+    "detail": "Trigger is not rendered at 1280px (mobile-only drawer or hidden control)"
+   },
+   "dialog «закрытая мобильная форма»": {
+    "status": "N/A",
+    "detail": "The panel is already visible at 1280px: the desktop layout shows it permanently (no closed panel to open)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "N/A",
+  "reason": "Trigger is not rendered at 1280px (mobile-only drawer or hidden control); The panel is already visible at 1280px: the desktop layout shows it permanently (no closed panel to open)"
+ },
+ {
+  "id": "P5",
+  "url": "/lectures/sakralnaia-geografiia-indii-1-040326/",
+  "role": "guest",
+  "width": 320,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "239 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 239 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 239 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 239 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 239 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected a \"Слайд 30. Детали ритуала тарпаны: большой палец,\"; actual a \"Слайд 30. Детали ритуала тарпаны: большой палец,\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button#go-top-btn \"↑↑\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 238 of 238 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [],
+  "stops": [
+   "button#go-top-btn \"В начало текста\"",
+   "button#toc-prev-btn \"Предыдущий раздел\"",
+   "button#toc-next-btn \"Следующий раздел\"",
+   "button#go-end-btn \"В конец текста\"",
+   "button#mode-toggle \"Переключить режим плеера\"",
+   "a \"YT\"",
+   "a \"RT\"",
+   "a \"Вступление и повтор прошлой лекции\"",
+   "a \"0:29\"",
+   "a \"Метафора тела как основа сакральной географии\"",
+   "a \"3:42\"",
+   "a \"Технические неполадки и запуск презентации\"",
+   "a \"5:03\"",
+   "a \"Обзор программной литературы курса\"",
+   "a \"11:05\"",
+   "a \"Книга Ирины Глушковой о паломничестве\"",
+   "a \"12:38\"",
+   "a \"Марк Дычковский: взгляд изнутри традиции\"",
+   "a \"14:49\"",
+   "a \"Диана Эк: сакральная география Индии\"",
+   "a \"28:04\"",
+   "a \"Понятие тиртхи: определение и образ\"",
+   "a \"32:52\"",
+   "a \"Два берега Варанаси как два мира\"",
+   "a \"34:07\"",
+   "a \"Тиртха как брод, алтарь и фокус\"",
+   "a \"36:34\"",
+   "a \"Паломничество и движение в Индии\"",
+   "a \"44:07\"",
+   "a \"Описание паломничества у Альберуни\"",
+   "a \"44:52\"",
+   "a \"Разнообразие тиртх и маршрутов\"",
+   "a \"46:45\"",
+   "a \"Кумбхамела и садху как переносные тиртхи\"",
+   "a \"48:26\"",
+   "a \"Обряды паломника и дхармашастры\"",
+   "a \"56:30\"",
+   "a \"История понятия тиртхи в текстах\"",
+   "a \"1:00:30\"",
+   "a \"От Вед до эпоса: эволюция понятия\"",
+   "a \"1:00:30\"",
+   "a \"Махабхарата: Араньякапарва о тиртхах\"",
+   "a \"1:01:46\"",
+   "a \"Нарада и экономика тиртх\"",
+   "a \"1:12:23\"",
+   "a \"Таблица заслуг от посещения тиртх\"",
+   "a \"1:16:00\"",
+   "a \"Тиртха Пушкара: мифология и описание\"",
+   "a \"1:19:48\"",
+   "a \"Миф о Брахме, Савитри и Гаятри\"",
+   "a \"1:22:20\"",
+   "a \"Храм Брахмы и гхаты Пушкары\"",
+   "a \"1:24:58\"",
+   "a \"Ритуал тарпаны: правила и символика\"",
+   "a \"1:29:33\"",
+   "a \"Интерактивная задача: ошибка на рисунке\"",
+   "a \"1:34:01\"",
+   "a \"Разбор ошибки: положение брахманского шнура\"",
+   "a \"1:36:53\"",
+   "a \"Символика правой и левой стороны в ритуале\"",
+   "a \"1:38:42\"",
+   "a \"Вопросы и обсуждение\"",
+   "a \"1:44:51\"",
+   "a \"Два берега Варанаси: замысел или случайность\"",
+   "a \"1:46:43\"",
+   "a \"Ашрамы жизни: кому они предназначены\"",
+   "a \"1:51:13\"",
+   "a \"Шудры, млечхи и ограничения в ритуалах\"",
+   "a \"1:55:14\"",
+   "a \"Этимология слова «млечха»\"",
+   "a \"1:58:30\"",
+   "a \"Завершение занятия\"",
+   "a \"1:59:57\"",
+   "a \"0:29\"",
+   "a \"0:29\"",
+   "a \"1:24\"",
+   "a \"3:42\"",
+   "a \"3:42\"",
+   "a \"5:03\"",
+   "a \"5:03\"",
+   "a \"5:12\"",
+   "a \"5:32\"",
+   "a \"5:56\"",
+   "a \"6:35\"",
+   "a \"7:51\"",
+   "a \"8:57\"",
+   "a \"9:35\"",
+   "a \"11:05\"",
+   "a \"11:05\"",
+   "a \"12:38\"",
+   "a \"12:38\"",
+   "a \"13:36\"",
+   "a \"14:49\"",
+   "a \"14:49\"",
+   "a \"15:36\"",
+   "a \"17:25\"",
+   "a \"20:04\"",
+   "a \"21:40\"",
+   "a \"22:32\"",
+   "a \"23:24\"",
+   "a \"25:41\"",
+   "a \"27:11\"",
+   "a \"28:04\"",
+   "a \"28:04\"",
+   "a \"28:46\"",
+   "a \"29:17\"",
+   "a \"30:58\"",
+   "a \"31:52\"",
+   "a \"32:52\"",
+   "a \"32:52\"",
+   "a \"34:07\"",
+   "a \"34:07\"",
+   "a \"35:00\"",
+   "a \"36:34\"",
+   "a \"36:34\"",
+   "a \"37:54\"",
+   "a \"39:41\"",
+   "a \"41:03\"",
+   "a \"44:07\"",
+   "a \"44:07\"",
+   "a \"44:52\"",
+   "a \"44:52\"",
+   "a \"45:50\"",
+   "a \"46:45\"",
+   "a \"46:45\"",
+   "a \"48:26\"",
+   "a \"48:26\"",
+   "a \"49:40\"",
+   "a \"50:44\"",
+   "a \"51:43\"",
+   "a \"53:11\"",
+   "a \"56:30\"",
+   "a \"56:30\"",
+   "a \"57:53\"",
+   "a \"59:09\"",
+   "a \"1:00:30\"",
+   "a \"1:00:30\"",
+   "a \"1:00:30\"",
+   "a \"1:01:46\"",
+   "a \"1:01:46\"",
+   "a \"1:03:17\"",
+   "a \"1:05:43\"",
+   "a \"1:06:43\"",
+   "a \"1:08:58\"",
+   "a \"1:12:23\"",
+   "a \"1:12:23\"",
+   "a \"1:13:12\"",
+   "a \"1:13:48\"",
+   "a \"1:14:51\"",
+   "a \"1:16:00\"",
+   "a \"1:16:00\"",
+   "a \"1:17:16\"",
+   "a \"1:18:33\"",
+   "a \"1:19:48\"",
+   "a \"1:19:48\"",
+   "a \"1:20:49\"",
+   "a \"1:22:20\"",
+   "a \"1:22:20\"",
+   "a \"1:24:58\"",
+   "a \"1:24:58\"",
+   "a \"1:26:31\"",
+   "a \"1:27:48\"",
+   "a \"1:29:33\"",
+   "a \"1:29:33\"",
+   "a \"1:31:00\"",
+   "a \"1:32:41\"",
+   "a \"1:34:01\"",
+   "a \"1:34:01\"",
+   "a \"1:34:34\"",
+   "a \"1:35:03\"",
+   "a \"1:35:20\"",
+   "a \"1:35:34\"",
+   "a \"1:35:58\"",
+   "a \"1:36:16\"",
+   "a \"1:36:44\"",
+   "a \"1:36:53\"",
+   "a \"1:36:53\"",
+   "a \"1:37:20\"",
+   "a \"1:37:43\"",
+   "a \"1:38:42\"",
+   "a \"1:38:42\"",
+   "a \"1:39:58\"",
+   "a \"1:40:44\"",
+   "a \"1:41:49\"",
+   "a \"1:43:14\"",
+   "a \"1:44:51\"",
+   "a \"1:44:51\"",
+   "a \"1:46:28\"",
+   "a \"1:46:43\"",
+   "a \"1:46:43\"",
+   "a \"1:46:56\"",
+   "a \"1:48:49\"",
+   "a \"1:50:00\"",
+   "a \"1:51:13\"",
+   "a \"1:51:13\"",
+   "a \"1:53:21\"",
+   "a \"1:55:14\"",
+   "a \"1:55:14\"",
+   "a \"1:56:21\"",
+   "a \"1:56:39\"",
+   "a \"1:58:30\"",
+   "a \"1:58:30\"",
+   "a \"1:58:47\"",
+   "a \"1:59:13\"",
+   "a \"1:59:39\"",
+   "a \"1:59:57\"",
+   "a \"1:59:57\"",
+   "a \"2:00:22\"",
+   "a \"2:00:36\"",
+   "a \"Слайд 1. Вводный слайд: краткое содержание преды\"",
+   "a \"Слайд 2. Метафора тела Индии, онтология тела как\"",
+   "a \"Слайд 3. Тиртха как образ фокусировки на божеств\"",
+   "a \"Слайд 4. Тиртхики — паломники, соединяющие тиртх\"",
+   "a \"Слайд 5. Книга Дианы Эк «Сакральная география Ин\"",
+   "a \"Слайд 6. Книга Марка Дычковского — британский са\"",
+   "a \"Слайд 7. Марк Дычковский: взгляд изнутри традици\"",
+   "a \"Слайд 8. Книга о храмовой культуре Южной Индии (\"",
+   "a \"Слайд 9. Десять глав книги Дианы Эк «Сакральная \"",
+   "a \"Слайд 10. Главы книги Дианы Эк: паломники Индии,\"",
+   "a \"Слайд 11. Варанаси (Каши): два берега реки Ганги\"",
+   "a \"Слайд 12. Тиртха как алтарь: тройственное строен\"",
+   "a \"Слайд 13. Ашрамы жизни: ванапрастха и саньяси — \"",
+   "a \"Слайд 14. Аль-Бируни о индийском паломничестве: \"",
+   "a \"Слайд 15. Многообразие паломничества в Индии: об\"",
+   "a \"Слайд 16. Кумбха Мела: массовое омовение (шахи с\"",
+   "a \"Слайд 17. Храм Каши Вишванатх в Варанаси и палом\"",
+   "a \"Слайд 18. Исторические периоды развития концепци\"",
+   "a \"Слайд 19. Пуранический период (4–11 вв. н.э.) и \"",
+   "a \"Слайд 20. Махабхарата, Арнья Парва: тиртхи и кон\"",
+   "a \"Слайд 21. Нарада — странник трёх миров, проводни\"",
+   "a \"Слайд 22. Нарада о тиртхах: мифологические обита\"",
+   "a \"Слайд 23. Таблица значимости тиртх и заслуг за и\"",
+   "a \"Слайд 24. Пушкара на карте Индии: священное озер\"",
+   "a \"Слайд 25. Миф о Пушкаре: Брахма роняет лотос, из\"",
+   "a \"Слайд 26. Храм Брахмы в Пушкаре: мурти четырёхли\"",
+   "a \"Слайд 27. Тарпана: обряд подношения воды предкам\"",
+   "a \"Слайд 28. Таблица правил проведения тарпаны: вар\"",
+   "a \"Слайд 29. Рисунок с ошибкой из ролика кришнаитов\"",
+   "a \"Слайд 30. Детали ритуала тарпаны: большой палец,\""
+  ],
+  "status": "PASS",
+  "blocked": [
+   "external fonts.googleapis.com/css2",
+   "external www.youtube.com/embed/PlXhBTiZfCw",
+   "external www.youtube.com/embed/PlXhBTiZfCw"
+  ],
+  "pageErrors": []
+ },
+ {
+  "id": "P5",
+  "url": "/lectures/sakralnaia-geografiia-indii-1-040326/",
+  "role": "guest",
+  "width": 390,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "239 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 239 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 239 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 239 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 239 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected a \"Слайд 30. Детали ритуала тарпаны: большой палец,\"; actual a \"Слайд 30. Детали ритуала тарпаны: большой палец,\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button#go-top-btn \"↑↑\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 238 of 238 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [],
+  "stops": [
+   "button#go-top-btn \"В начало текста\"",
+   "button#toc-prev-btn \"Предыдущий раздел\"",
+   "button#toc-next-btn \"Следующий раздел\"",
+   "button#go-end-btn \"В конец текста\"",
+   "button#mode-toggle \"Переключить режим плеера\"",
+   "a \"YT\"",
+   "a \"RT\"",
+   "a \"Вступление и повтор прошлой лекции\"",
+   "a \"0:29\"",
+   "a \"Метафора тела как основа сакральной географии\"",
+   "a \"3:42\"",
+   "a \"Технические неполадки и запуск презентации\"",
+   "a \"5:03\"",
+   "a \"Обзор программной литературы курса\"",
+   "a \"11:05\"",
+   "a \"Книга Ирины Глушковой о паломничестве\"",
+   "a \"12:38\"",
+   "a \"Марк Дычковский: взгляд изнутри традиции\"",
+   "a \"14:49\"",
+   "a \"Диана Эк: сакральная география Индии\"",
+   "a \"28:04\"",
+   "a \"Понятие тиртхи: определение и образ\"",
+   "a \"32:52\"",
+   "a \"Два берега Варанаси как два мира\"",
+   "a \"34:07\"",
+   "a \"Тиртха как брод, алтарь и фокус\"",
+   "a \"36:34\"",
+   "a \"Паломничество и движение в Индии\"",
+   "a \"44:07\"",
+   "a \"Описание паломничества у Альберуни\"",
+   "a \"44:52\"",
+   "a \"Разнообразие тиртх и маршрутов\"",
+   "a \"46:45\"",
+   "a \"Кумбхамела и садху как переносные тиртхи\"",
+   "a \"48:26\"",
+   "a \"Обряды паломника и дхармашастры\"",
+   "a \"56:30\"",
+   "a \"История понятия тиртхи в текстах\"",
+   "a \"1:00:30\"",
+   "a \"От Вед до эпоса: эволюция понятия\"",
+   "a \"1:00:30\"",
+   "a \"Махабхарата: Араньякапарва о тиртхах\"",
+   "a \"1:01:46\"",
+   "a \"Нарада и экономика тиртх\"",
+   "a \"1:12:23\"",
+   "a \"Таблица заслуг от посещения тиртх\"",
+   "a \"1:16:00\"",
+   "a \"Тиртха Пушкара: мифология и описание\"",
+   "a \"1:19:48\"",
+   "a \"Миф о Брахме, Савитри и Гаятри\"",
+   "a \"1:22:20\"",
+   "a \"Храм Брахмы и гхаты Пушкары\"",
+   "a \"1:24:58\"",
+   "a \"Ритуал тарпаны: правила и символика\"",
+   "a \"1:29:33\"",
+   "a \"Интерактивная задача: ошибка на рисунке\"",
+   "a \"1:34:01\"",
+   "a \"Разбор ошибки: положение брахманского шнура\"",
+   "a \"1:36:53\"",
+   "a \"Символика правой и левой стороны в ритуале\"",
+   "a \"1:38:42\"",
+   "a \"Вопросы и обсуждение\"",
+   "a \"1:44:51\"",
+   "a \"Два берега Варанаси: замысел или случайность\"",
+   "a \"1:46:43\"",
+   "a \"Ашрамы жизни: кому они предназначены\"",
+   "a \"1:51:13\"",
+   "a \"Шудры, млечхи и ограничения в ритуалах\"",
+   "a \"1:55:14\"",
+   "a \"Этимология слова «млечха»\"",
+   "a \"1:58:30\"",
+   "a \"Завершение занятия\"",
+   "a \"1:59:57\"",
+   "a \"0:29\"",
+   "a \"0:29\"",
+   "a \"1:24\"",
+   "a \"3:42\"",
+   "a \"3:42\"",
+   "a \"5:03\"",
+   "a \"5:03\"",
+   "a \"5:12\"",
+   "a \"5:32\"",
+   "a \"5:56\"",
+   "a \"6:35\"",
+   "a \"7:51\"",
+   "a \"8:57\"",
+   "a \"9:35\"",
+   "a \"11:05\"",
+   "a \"11:05\"",
+   "a \"12:38\"",
+   "a \"12:38\"",
+   "a \"13:36\"",
+   "a \"14:49\"",
+   "a \"14:49\"",
+   "a \"15:36\"",
+   "a \"17:25\"",
+   "a \"20:04\"",
+   "a \"21:40\"",
+   "a \"22:32\"",
+   "a \"23:24\"",
+   "a \"25:41\"",
+   "a \"27:11\"",
+   "a \"28:04\"",
+   "a \"28:04\"",
+   "a \"28:46\"",
+   "a \"29:17\"",
+   "a \"30:58\"",
+   "a \"31:52\"",
+   "a \"32:52\"",
+   "a \"32:52\"",
+   "a \"34:07\"",
+   "a \"34:07\"",
+   "a \"35:00\"",
+   "a \"36:34\"",
+   "a \"36:34\"",
+   "a \"37:54\"",
+   "a \"39:41\"",
+   "a \"41:03\"",
+   "a \"44:07\"",
+   "a \"44:07\"",
+   "a \"44:52\"",
+   "a \"44:52\"",
+   "a \"45:50\"",
+   "a \"46:45\"",
+   "a \"46:45\"",
+   "a \"48:26\"",
+   "a \"48:26\"",
+   "a \"49:40\"",
+   "a \"50:44\"",
+   "a \"51:43\"",
+   "a \"53:11\"",
+   "a \"56:30\"",
+   "a \"56:30\"",
+   "a \"57:53\"",
+   "a \"59:09\"",
+   "a \"1:00:30\"",
+   "a \"1:00:30\"",
+   "a \"1:00:30\"",
+   "a \"1:01:46\"",
+   "a \"1:01:46\"",
+   "a \"1:03:17\"",
+   "a \"1:05:43\"",
+   "a \"1:06:43\"",
+   "a \"1:08:58\"",
+   "a \"1:12:23\"",
+   "a \"1:12:23\"",
+   "a \"1:13:12\"",
+   "a \"1:13:48\"",
+   "a \"1:14:51\"",
+   "a \"1:16:00\"",
+   "a \"1:16:00\"",
+   "a \"1:17:16\"",
+   "a \"1:18:33\"",
+   "a \"1:19:48\"",
+   "a \"1:19:48\"",
+   "a \"1:20:49\"",
+   "a \"1:22:20\"",
+   "a \"1:22:20\"",
+   "a \"1:24:58\"",
+   "a \"1:24:58\"",
+   "a \"1:26:31\"",
+   "a \"1:27:48\"",
+   "a \"1:29:33\"",
+   "a \"1:29:33\"",
+   "a \"1:31:00\"",
+   "a \"1:32:41\"",
+   "a \"1:34:01\"",
+   "a \"1:34:01\"",
+   "a \"1:34:34\"",
+   "a \"1:35:03\"",
+   "a \"1:35:20\"",
+   "a \"1:35:34\"",
+   "a \"1:35:58\"",
+   "a \"1:36:16\"",
+   "a \"1:36:44\"",
+   "a \"1:36:53\"",
+   "a \"1:36:53\"",
+   "a \"1:37:20\"",
+   "a \"1:37:43\"",
+   "a \"1:38:42\"",
+   "a \"1:38:42\"",
+   "a \"1:39:58\"",
+   "a \"1:40:44\"",
+   "a \"1:41:49\"",
+   "a \"1:43:14\"",
+   "a \"1:44:51\"",
+   "a \"1:44:51\"",
+   "a \"1:46:28\"",
+   "a \"1:46:43\"",
+   "a \"1:46:43\"",
+   "a \"1:46:56\"",
+   "a \"1:48:49\"",
+   "a \"1:50:00\"",
+   "a \"1:51:13\"",
+   "a \"1:51:13\"",
+   "a \"1:53:21\"",
+   "a \"1:55:14\"",
+   "a \"1:55:14\"",
+   "a \"1:56:21\"",
+   "a \"1:56:39\"",
+   "a \"1:58:30\"",
+   "a \"1:58:30\"",
+   "a \"1:58:47\"",
+   "a \"1:59:13\"",
+   "a \"1:59:39\"",
+   "a \"1:59:57\"",
+   "a \"1:59:57\"",
+   "a \"2:00:22\"",
+   "a \"2:00:36\"",
+   "a \"Слайд 1. Вводный слайд: краткое содержание преды\"",
+   "a \"Слайд 2. Метафора тела Индии, онтология тела как\"",
+   "a \"Слайд 3. Тиртха как образ фокусировки на божеств\"",
+   "a \"Слайд 4. Тиртхики — паломники, соединяющие тиртх\"",
+   "a \"Слайд 5. Книга Дианы Эк «Сакральная география Ин\"",
+   "a \"Слайд 6. Книга Марка Дычковского — британский са\"",
+   "a \"Слайд 7. Марк Дычковский: взгляд изнутри традици\"",
+   "a \"Слайд 8. Книга о храмовой культуре Южной Индии (\"",
+   "a \"Слайд 9. Десять глав книги Дианы Эк «Сакральная \"",
+   "a \"Слайд 10. Главы книги Дианы Эк: паломники Индии,\"",
+   "a \"Слайд 11. Варанаси (Каши): два берега реки Ганги\"",
+   "a \"Слайд 12. Тиртха как алтарь: тройственное строен\"",
+   "a \"Слайд 13. Ашрамы жизни: ванапрастха и саньяси — \"",
+   "a \"Слайд 14. Аль-Бируни о индийском паломничестве: \"",
+   "a \"Слайд 15. Многообразие паломничества в Индии: об\"",
+   "a \"Слайд 16. Кумбха Мела: массовое омовение (шахи с\"",
+   "a \"Слайд 17. Храм Каши Вишванатх в Варанаси и палом\"",
+   "a \"Слайд 18. Исторические периоды развития концепци\"",
+   "a \"Слайд 19. Пуранический период (4–11 вв. н.э.) и \"",
+   "a \"Слайд 20. Махабхарата, Арнья Парва: тиртхи и кон\"",
+   "a \"Слайд 21. Нарада — странник трёх миров, проводни\"",
+   "a \"Слайд 22. Нарада о тиртхах: мифологические обита\"",
+   "a \"Слайд 23. Таблица значимости тиртх и заслуг за и\"",
+   "a \"Слайд 24. Пушкара на карте Индии: священное озер\"",
+   "a \"Слайд 25. Миф о Пушкаре: Брахма роняет лотос, из\"",
+   "a \"Слайд 26. Храм Брахмы в Пушкаре: мурти четырёхли\"",
+   "a \"Слайд 27. Тарпана: обряд подношения воды предкам\"",
+   "a \"Слайд 28. Таблица правил проведения тарпаны: вар\"",
+   "a \"Слайд 29. Рисунок с ошибкой из ролика кришнаитов\"",
+   "a \"Слайд 30. Детали ритуала тарпаны: большой палец,\""
+  ],
+  "status": "PASS",
+  "blocked": [
+   "external fonts.googleapis.com/css2",
+   "external www.youtube.com/embed/PlXhBTiZfCw",
+   "external www.youtube.com/embed/PlXhBTiZfCw"
+  ],
+  "pageErrors": []
+ },
+ {
+  "id": "P5",
+  "url": "/lectures/sakralnaia-geografiia-indii-1-040326/",
+  "role": "guest",
+  "width": 390,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"Слайд 1. Вводный слайд: краткое содержание преды\" (#slide-1) after 210 Tab presses → the link target was followed"
+   },
+   "slide-link-modifier": {
+    "status": "PASS",
+    "detail": "Control+Enter on a slide link: click defaultPrevented=false, new page opened=true, current tab URL unchanged=true, new page chrome-error://chromewebdata/"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "P5",
+  "url": "/lectures/sakralnaia-geografiia-indii-1-040326/",
+  "role": "guest",
+  "width": 390,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 0 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 0 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "P5",
+  "url": "/lectures/sakralnaia-geografiia-indii-1-040326/",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "traversal",
+  "checks": {
+   "active-after-load": {
+    "status": "PASS",
+    "detail": "No element takes the focus on load"
+   },
+   "tab-order": {
+    "status": "PASS",
+    "detail": "243 stops, then the focus leaves the document"
+   },
+   "closed-container": {
+    "status": "PASS",
+    "detail": "none of 243 stops"
+   },
+   "offscreen": {
+    "status": "PASS",
+    "detail": "none of 243 stops"
+   },
+   "focus-visible": {
+    "status": "PASS",
+    "detail": "all 243 stops match :focus-visible"
+   },
+   "indicator": {
+    "status": "PASS",
+    "detail": "all 243 stops draw an outline or a shadow"
+   },
+   "indicator-contrast": {
+    "status": "PASS",
+    "detail": "every outline is at least 3:1 against the adjacent background"
+   },
+   "form-border": {
+    "status": "N/A",
+    "detail": "No bordered form field on the route"
+   },
+   "last-element": {
+    "status": "PASS",
+    "detail": "expected a \"1:59:57\"; actual a \"1:59:57\""
+   },
+   "wrap": {
+    "status": "PASS",
+    "detail": "Tab past the last element returns to the first: button#go-top-btn \"↑↑\""
+   },
+   "wrap-shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab from the first element returns to the last"
+   },
+   "shift-tab": {
+    "status": "PASS",
+    "detail": "Shift+Tab through the document: 242 of 242 stops, then the focus leaves the document"
+   }
+  },
+  "failures": [],
+  "stops": [
+   "button#go-top-btn \"В начало текста\"",
+   "button#toc-prev-btn \"Предыдущий раздел\"",
+   "button#toc-next-btn \"Следующий раздел\"",
+   "button#go-end-btn \"В конец текста\"",
+   "button#autoscroll-btn \"Автоскроллинг\"",
+   "button#mode-toggle \"Переключить режим плеера\"",
+   "a \"YT\"",
+   "a \"RT\"",
+   "a \"0:29\"",
+   "a \"0:29\"",
+   "a \"1:24\"",
+   "a \"3:42\"",
+   "a \"3:42\"",
+   "a \"5:03\"",
+   "a \"5:03\"",
+   "a \"5:12\"",
+   "a \"5:32\"",
+   "a \"5:56\"",
+   "a \"6:35\"",
+   "a \"7:51\"",
+   "a \"8:57\"",
+   "a \"9:35\"",
+   "a \"11:05\"",
+   "a \"11:05\"",
+   "a \"12:38\"",
+   "a \"12:38\"",
+   "a \"13:36\"",
+   "a \"14:49\"",
+   "a \"14:49\"",
+   "a \"15:36\"",
+   "a \"17:25\"",
+   "a \"20:04\"",
+   "a \"21:40\"",
+   "a \"22:32\"",
+   "a \"23:24\"",
+   "a \"25:41\"",
+   "a \"27:11\"",
+   "a \"28:04\"",
+   "a \"28:04\"",
+   "a \"28:46\"",
+   "a \"29:17\"",
+   "a \"30:58\"",
+   "a \"31:52\"",
+   "a \"32:52\"",
+   "a \"32:52\"",
+   "a \"34:07\"",
+   "a \"34:07\"",
+   "a \"35:00\"",
+   "a \"36:34\"",
+   "a \"36:34\"",
+   "a \"37:54\"",
+   "a \"39:41\"",
+   "a \"41:03\"",
+   "a \"44:07\"",
+   "a \"44:07\"",
+   "a \"44:52\"",
+   "a \"44:52\"",
+   "a \"45:50\"",
+   "a \"46:45\"",
+   "a \"46:45\"",
+   "a \"48:26\"",
+   "a \"48:26\"",
+   "a \"49:40\"",
+   "a \"50:44\"",
+   "a \"51:43\"",
+   "a \"53:11\"",
+   "a \"56:30\"",
+   "a \"56:30\"",
+   "a \"57:53\"",
+   "a \"59:09\"",
+   "a \"1:00:30\"",
+   "a \"1:00:30\"",
+   "a \"1:00:30\"",
+   "a \"1:01:46\"",
+   "a \"1:01:46\"",
+   "a \"1:03:17\"",
+   "a \"1:05:43\"",
+   "a \"1:06:43\"",
+   "a \"1:08:58\"",
+   "a \"1:12:23\"",
+   "a \"1:12:23\"",
+   "a \"1:13:12\"",
+   "a \"1:13:48\"",
+   "a \"1:14:51\"",
+   "a \"1:16:00\"",
+   "a \"1:16:00\"",
+   "a \"1:17:16\"",
+   "a \"1:18:33\"",
+   "a \"1:19:48\"",
+   "a \"1:19:48\"",
+   "a \"1:20:49\"",
+   "a \"1:22:20\"",
+   "a \"1:22:20\"",
+   "a \"1:24:58\"",
+   "a \"1:24:58\"",
+   "a \"1:26:31\"",
+   "a \"1:27:48\"",
+   "a \"1:29:33\"",
+   "a \"1:29:33\"",
+   "a \"1:31:00\"",
+   "a \"1:32:41\"",
+   "a \"1:34:01\"",
+   "a \"1:34:01\"",
+   "a \"1:34:34\"",
+   "a \"1:35:03\"",
+   "a \"1:35:20\"",
+   "a \"1:35:34\"",
+   "a \"1:35:58\"",
+   "a \"1:36:16\"",
+   "a \"1:36:44\"",
+   "a \"1:36:53\"",
+   "a \"1:36:53\"",
+   "a \"1:37:20\"",
+   "a \"1:37:43\"",
+   "a \"1:38:42\"",
+   "a \"1:38:42\"",
+   "a \"1:39:58\"",
+   "a \"1:40:44\"",
+   "a \"1:41:49\"",
+   "a \"1:43:14\"",
+   "a \"1:44:51\"",
+   "a \"1:44:51\"",
+   "a \"1:46:28\"",
+   "a \"1:46:43\"",
+   "a \"1:46:43\"",
+   "a \"1:46:56\"",
+   "a \"1:48:49\"",
+   "a \"1:50:00\"",
+   "a \"1:51:13\"",
+   "a \"1:51:13\"",
+   "a \"1:53:21\"",
+   "a \"1:55:14\"",
+   "a \"1:55:14\"",
+   "a \"1:56:21\"",
+   "a \"1:56:39\"",
+   "a \"1:58:30\"",
+   "a \"1:58:30\"",
+   "a \"1:58:47\"",
+   "a \"1:59:13\"",
+   "a \"1:59:39\"",
+   "a \"1:59:57\"",
+   "a \"1:59:57\"",
+   "a \"2:00:22\"",
+   "a \"2:00:36\"",
+   "a \"Слайд 1. Вводный слайд: краткое содержание преды\"",
+   "a \"Слайд 2. Метафора тела Индии, онтология тела как\"",
+   "a \"Слайд 3. Тиртха как образ фокусировки на божеств\"",
+   "a \"Слайд 4. Тиртхики — паломники, соединяющие тиртх\"",
+   "a \"Слайд 5. Книга Дианы Эк «Сакральная география Ин\"",
+   "a \"Слайд 6. Книга Марка Дычковского — британский са\"",
+   "a \"Слайд 7. Марк Дычковский: взгляд изнутри традици\"",
+   "a \"Слайд 8. Книга о храмовой культуре Южной Индии (\"",
+   "a \"Слайд 9. Десять глав книги Дианы Эк «Сакральная \"",
+   "a \"Слайд 10. Главы книги Дианы Эк: паломники Индии,\"",
+   "a \"Слайд 11. Варанаси (Каши): два берега реки Ганги\"",
+   "a \"Слайд 12. Тиртха как алтарь: тройственное строен\"",
+   "a \"Слайд 13. Ашрамы жизни: ванапрастха и саньяси — \"",
+   "a \"Слайд 14. Аль-Бируни о индийском паломничестве: \"",
+   "a \"Слайд 15. Многообразие паломничества в Индии: об\"",
+   "a \"Слайд 16. Кумбха Мела: массовое омовение (шахи с\"",
+   "a \"Слайд 17. Храм Каши Вишванатх в Варанаси и палом\"",
+   "a \"Слайд 18. Исторические периоды развития концепци\"",
+   "a \"Слайд 19. Пуранический период (4–11 вв. н.э.) и \"",
+   "a \"Слайд 20. Махабхарата, Арнья Парва: тиртхи и кон\"",
+   "a \"Слайд 21. Нарада — странник трёх миров, проводни\"",
+   "a \"Слайд 22. Нарада о тиртхах: мифологические обита\"",
+   "a \"Слайд 23. Таблица значимости тиртх и заслуг за и\"",
+   "a \"Слайд 24. Пушкара на карте Индии: священное озер\"",
+   "a \"Слайд 25. Миф о Пушкаре: Брахма роняет лотос, из\"",
+   "a \"Слайд 26. Храм Брахмы в Пушкаре: мурти четырёхли\"",
+   "a \"Слайд 27. Тарпана: обряд подношения воды предкам\"",
+   "a \"Слайд 28. Таблица правил проведения тарпаны: вар\"",
+   "a \"Слайд 29. Рисунок с ошибкой из ролика кришнаитов\"",
+   "a \"Слайд 30. Детали ритуала тарпаны: большой палец,\"",
+   "button \"YouTube\"",
+   "button \"Rutube\"",
+   "button \"Audio\"",
+   "a \"Вступление и повтор прошлой лекции\"",
+   "a \"0:29\"",
+   "a \"Метафора тела как основа сакральной географии\"",
+   "a \"3:42\"",
+   "a \"Технические неполадки и запуск презентации\"",
+   "a \"5:03\"",
+   "a \"Обзор программной литературы курса\"",
+   "a \"11:05\"",
+   "a \"Книга Ирины Глушковой о паломничестве\"",
+   "a \"12:38\"",
+   "a \"Марк Дычковский: взгляд изнутри традиции\"",
+   "a \"14:49\"",
+   "a \"Диана Эк: сакральная география Индии\"",
+   "a \"28:04\"",
+   "a \"Понятие тиртхи: определение и образ\"",
+   "a \"32:52\"",
+   "a \"Два берега Варанаси как два мира\"",
+   "a \"34:07\"",
+   "a \"Тиртха как брод, алтарь и фокус\"",
+   "a \"36:34\"",
+   "a \"Паломничество и движение в Индии\"",
+   "a \"44:07\"",
+   "a \"Описание паломничества у Альберуни\"",
+   "a \"44:52\"",
+   "a \"Разнообразие тиртх и маршрутов\"",
+   "a \"46:45\"",
+   "a \"Кумбхамела и садху как переносные тиртхи\"",
+   "a \"48:26\"",
+   "a \"Обряды паломника и дхармашастры\"",
+   "a \"56:30\"",
+   "a \"История понятия тиртхи в текстах\"",
+   "a \"1:00:30\"",
+   "a \"От Вед до эпоса: эволюция понятия\"",
+   "a \"1:00:30\"",
+   "a \"Махабхарата: Араньякапарва о тиртхах\"",
+   "a \"1:01:46\"",
+   "a \"Нарада и экономика тиртх\"",
+   "a \"1:12:23\"",
+   "a \"Таблица заслуг от посещения тиртх\"",
+   "a \"1:16:00\"",
+   "a \"Тиртха Пушкара: мифология и описание\"",
+   "a \"1:19:48\"",
+   "a \"Миф о Брахме, Савитри и Гаятри\"",
+   "a \"1:22:20\"",
+   "a \"Храм Брахмы и гхаты Пушкары\"",
+   "a \"1:24:58\"",
+   "a \"Ритуал тарпаны: правила и символика\"",
+   "a \"1:29:33\"",
+   "a \"Интерактивная задача: ошибка на рисунке\"",
+   "a \"1:34:01\"",
+   "a \"Разбор ошибки: положение брахманского шнура\"",
+   "a \"1:36:53\"",
+   "a \"Символика правой и левой стороны в ритуале\"",
+   "a \"1:38:42\"",
+   "a \"Вопросы и обсуждение\"",
+   "a \"1:44:51\"",
+   "a \"Два берега Варанаси: замысел или случайность\"",
+   "a \"1:46:43\"",
+   "a \"Ашрамы жизни: кому они предназначены\"",
+   "a \"1:51:13\"",
+   "a \"Шудры, млечхи и ограничения в ритуалах\"",
+   "a \"1:55:14\"",
+   "a \"Этимология слова «млечха»\"",
+   "a \"1:58:30\"",
+   "a \"Завершение занятия\"",
+   "a \"1:59:57\""
+  ],
+  "status": "PASS",
+  "blocked": [
+   "external fonts.googleapis.com/css2",
+   "external www.youtube.com/embed/PlXhBTiZfCw"
+  ],
+  "pageErrors": []
+ },
+ {
+  "id": "P5",
+  "url": "/lectures/sakralnaia-geografiia-indii-1-040326/",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "activation",
+  "checks": {
+   "link-enter": {
+    "status": "PASS",
+    "detail": "Enter on a \"Слайд 1. Вводный слайд: краткое содержание преды\" (#slide-1) after 145 Tab presses → the link target was followed"
+   },
+   "slide-link-modifier": {
+    "status": "PASS",
+    "detail": "Control+Enter on a slide link: click defaultPrevented=false, new page opened=true, current tab URL unchanged=true, new page chrome-error://chromewebdata/"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "P5",
+  "url": "/lectures/sakralnaia-geografiia-indii-1-040326/",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "escape",
+  "checks": {
+   "dialog": {
+    "status": "N/A",
+    "detail": "No dialog declared for the route; markup scan finds 0 dialog marker(s)"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "reason": "No dialog declared for the route; markup scan finds 0 dialog marker(s)",
+  "status": "N/A"
+ },
+ {
+  "id": "L1",
+  "url": "/lila/table/masc-i-nominative/",
+  "role": "guest",
+  "width": 390,
+  "scenario": "lila-card-replacement",
+  "checks": {
+   "select-first-card": {
+    "status": "PASS",
+    "detail": "Enter on button \"नृपती\" after 4 Tab presses"
+   },
+   "place-first-card": {
+    "status": "PASS",
+    "detail": "Space on td \"Ячейка 2,2 — नृपती\" after 9 Tab presses"
+   },
+   "first-card-placed": {
+    "status": "PASS",
+    "detail": "The first cell holds card c0"
+   },
+   "select-second-card": {
+    "status": "PASS",
+    "detail": "Enter on button \"सारथिः\" after 14 Tab presses"
+   },
+   "replace-from-placed-card": {
+    "status": "PASS",
+    "detail": "Enter on td \"Ячейка 2,2 — सारथिः\" after 9 Tab presses"
+   },
+   "replacement-keeps-focus": {
+    "status": "PASS",
+    "detail": "Card c1 replaced card c0=true, the first card is back in the pool=true, document.activeElement=td <td class=\"fillable\" aria-label=\"Ячейка 2,2 — सारथिः\" tabindex=\"0\"><button class=\"card placed\" type="
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ },
+ {
+  "id": "L1",
+  "url": "/lila/table/masc-i-nominative/",
+  "role": "guest",
+  "width": 1280,
+  "scenario": "lila-card-replacement",
+  "checks": {
+   "select-first-card": {
+    "status": "PASS",
+    "detail": "Enter on button \"सारथी\" after 4 Tab presses"
+   },
+   "place-first-card": {
+    "status": "PASS",
+    "detail": "Space on td \"Ячейка 2,2 — सारथी\" after 9 Tab presses"
+   },
+   "first-card-placed": {
+    "status": "PASS",
+    "detail": "The first cell holds card c0"
+   },
+   "select-second-card": {
+    "status": "PASS",
+    "detail": "Enter on button \"कपयः\" after 14 Tab presses"
+   },
+   "replace-from-placed-card": {
+    "status": "PASS",
+    "detail": "Enter on td \"Ячейка 2,2 — कपयः\" after 9 Tab presses"
+   },
+   "replacement-keeps-focus": {
+    "status": "PASS",
+    "detail": "Card c1 replaced card c0=true, the first card is back in the pool=true, document.activeElement=td <td class=\"fillable\" aria-label=\"Ячейка 2,2 — कपयः\" tabindex=\"0\"><button class=\"card placed\" type=\"b"
+   }
+  },
+  "failures": [],
+  "stops": [],
+  "status": "PASS"
+ }
+]
