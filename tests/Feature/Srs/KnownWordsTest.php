@@ -285,4 +285,30 @@ class KnownWordsTest extends TestCase
         $this->assertSame(1, $result['skipped']);
         $this->assertSame(2, SrsCard::where('deck_id', $result['deck_id'])->count());
     }
+
+    public function test_create_card_skips_same_front_in_another_deck_of_the_same_type_only_when_enabled(): void
+    {
+        Config::set('srs.known_words.enabled', true);
+        $type = $this->noteType();
+        $deckA = $this->deck($type, 'front-dup-a');
+        $deckB = $this->deck($type, 'front-dup-b');
+        $otherType = SrsNoteType::create([
+            'key' => 'known_words_other_front',
+            'name' => 'Other front type',
+            'language' => 'sa',
+            'fields' => ['front', 'back'],
+        ]);
+        $deckC = $this->deck($otherType, 'front-dup-c');
+        $this->card($deckA, null, '  Dharma ');
+        $guard = app(KnownWords::class);
+        $attributes = ['direction' => 'front_back', 'fields' => ['front' => 'dharma', 'back' => 'duty']];
+
+        $this->assertNull($guard->createCard($deckB, null, $attributes));
+        $this->assertNotNull($guard->createCard($deckC, null, $attributes));
+        $this->assertSame(2, SrsCard::count());
+
+        Config::set('srs.known_words.enabled', false);
+        $this->assertNotNull($guard->createCard($deckB, null, $attributes));
+        $this->assertSame(3, SrsCard::count());
+    }
 }
