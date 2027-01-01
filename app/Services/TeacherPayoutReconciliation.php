@@ -144,6 +144,7 @@ class TeacherPayoutReconciliation
         $paidOut = 0.0;
         $lines = [];
         $pending = [];
+        $mirroredPaymentIds = [];
 
         if ($teacherId) {
             // 1. Выплатной реестр. Только строки, ЯВНО привязанные к курсу семьи:
@@ -159,6 +160,9 @@ class TeacherPayoutReconciliation
                 ->get();
 
             foreach ($payouts as $p) {
+                if ($p->payment_id) {
+                    $mirroredPaymentIds[(int) $p->payment_id] = true;
+                }
                 $amount = $p->type === TeacherPayout::TYPE_ADVANCE
                     ? (float) ($p->settled_amount ?? 0)
                     : (float) $p->amount;
@@ -223,6 +227,10 @@ class TeacherPayoutReconciliation
 
             $paymentId = (int) $e->id;
             if (isset($countedPaymentIds[$paymentId])) {
+                continue;
+            }
+            if (isset($mirroredPaymentIds[$paymentId])) {
+                // The payout register line already carries this money; its finance mirror is not a second expense.
                 continue;
             }
 
