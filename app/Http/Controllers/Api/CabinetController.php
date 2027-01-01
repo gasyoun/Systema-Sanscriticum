@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\StudentController;
 use App\Models\Course;
 use App\Models\LessonAccessGrant;
+use App\Models\User;
 use App\Services\Access\StaffArchiveAccess;
 use App\Services\Membership\BuhlerMembersOnlyLessons;
 use App\Services\Membership\ClubEntitlement;
@@ -28,13 +29,16 @@ class CabinetController extends Controller
 
         $courses = Course::query()
             ->openInCabinet($user)
-            ->with(['lessons:id,course_id'])
             ->get();
 
         $completedIds = $user->completedLessons()->pluck('lessons.id');
+        $membersOnly = app(BuhlerMembersOnlyLessons::class);
 
-        $payload = $courses->map(function (Course $course) use ($completedIds): array {
-            $lessonIds = $course->lessons->pluck('id');
+        $payload = $courses->map(function (Course $course) use ($completedIds, $membersOnly, $user): array {
+            $lessonIds = $membersOnly->filter(
+                $this->visibleLessonsQuery($course, $user)->get(['id', 'title', 'course_id', 'group_id', 'is_published']),
+                $user,
+            )->pluck('id');
             $total = $lessonIds->count();
             $completed = $lessonIds->intersect($completedIds)->count();
 
@@ -71,14 +75,8 @@ class CabinetController extends Controller
                     : $c->whereRaw('1 = 0'))))
             ->firstOrFail();
 
-        $clubCovers = $club->coversCourse($user, $course);
-
-        $lessonsQuery = $course->lessons()->releasedTo($user);
-        if (! $clubCovers) {
-            $lessonsQuery->forUserGroups($user);
-        }
         $lessons = app(BuhlerMembersOnlyLessons::class)->filter(
-            $lessonsQuery->orderBy('sort_order')->orderBy('created_at')->get(),
+            $this->visibleLessonsQuery($course, $user)->orderBy('sort_order')->orderBy('created_at')->get(),
             $user,
         );
 
@@ -122,5 +120,18 @@ class CabinetController extends Controller
             'course' => ['slug' => $course->slug, 'title' => $course->title],
             'lessons' => $payload,
         ]);
+    }
+
+    /**
+     * Lessons the student may see in this course, shared by the lesson list and progress counters.
+     */
+    private function visibleLessonsQuery(Course $course, User $user)
+    {
+        $query = $course->lessons()->releasedTo($user);
+        if (! app(ClubEntitlement::class)->coversCourse($user, $course)) {
+            $query->forUserGroups($user);
+        }
+
+        return $query;
     }
 }
