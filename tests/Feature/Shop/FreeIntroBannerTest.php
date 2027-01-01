@@ -44,8 +44,12 @@ class FreeIntroBannerTest extends TestCase
         $this->assertStringNotContainsString(NextIntroSession::FALLBACK_LABEL, $html);
         $this->assertStringNotContainsString('Ближайшая дата', $html);
         $this->assertStringContainsString('Смотреть курсы', $html);
-        // No invented promotional calendar year in the empty path.
-        $this->assertStringNotContainsString('2027', $html);
+        // No invented promotional calendar year inside the banner itself.
+        $start = strpos($html, 'data-analytics="free-intro-banner"');
+        $cta = strpos($html, 'data-analytics="free-intro-banner-cta"', $start === false ? 0 : $start);
+        $this->assertNotFalse($start);
+        $this->assertNotFalse($cta);
+        $this->assertStringNotContainsString('2027', substr($html, $start, $cta - $start));
     }
 
     /** @test */

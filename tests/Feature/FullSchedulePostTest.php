@@ -129,6 +129,7 @@ class FullSchedulePostTest extends TestCase
     /** @test */
     public function telegram_html_hides_past_lessons_and_shows_status_line(): void
     {
+        $this->travelTo(Carbon::create(2026, 12, 31, 12, 0, 0));
         // Длинная серия (грамматика, 50+ занятий) не влезает в 4096 символов
         // Telegram — прошлое сворачиваем в строку-статус, будущее оставляем списком.
         $group = Group::factory()->create(['name' => 'Грамматика по Кочергиной гр.55']);
