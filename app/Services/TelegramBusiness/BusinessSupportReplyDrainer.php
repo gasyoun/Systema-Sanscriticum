@@ -188,7 +188,9 @@ final class BusinessSupportReplyDrainer
 
         $payload['delivery_window_closed'] = true;
         $payload['delivery_window_closed_at'] = now()->toIso8601String();
-        $payload['delivery_attempts'] = max((int) ($payload['delivery_attempts'] ?? 0), $maxAttempts);
+        $payload['delivery_attempts'] = $fallbackId !== null
+            ? 0
+            : max((int) ($payload['delivery_attempts'] ?? 0), $maxAttempts);
         $payload['delivery_failed_at'] = now()->toIso8601String();
         $payload['delivery_error'] = $fallbackId !== null
             ? 'Окно бизнес-полосы закрыто (студент давно не писал) — ответ передан юзербот-полосе: доставит от имени того же аккаунта в ближайший заход синка.'
