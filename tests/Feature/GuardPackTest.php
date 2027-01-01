@@ -8,6 +8,9 @@ use App\Models\User;
 use App\Support\Roles;
 use App\Support\ServerGuards\SystemInspector;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\Jobs\InspectedJob;
+use Illuminate\Queue\QueueManager;
+use Illuminate\Queue\RedisQueue;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\Support\FakeSystemInspector;
@@ -211,6 +214,45 @@ class GuardPackTest extends TestCase
         ]);
 
         $this->artisan('guards:queue-lag --dry')->assertSuccessful();
+
+        $this->assertDatabaseCount('notifications', 0);
+    }
+
+    private function fakeRedisHorizonJob(int $minutesOld): void
+    {
+        config(['horizon.environments.testing' => [
+            'supervisor-test' => ['connection' => 'redis', 'queue' => ['default']],
+        ]]);
+        $queue = \Mockery::mock(RedisQueue::class);
+        $queue->shouldReceive('pendingSize')->with('default')->andReturn(1);
+        $queue->shouldReceive('delayedSize')->with('default')->andReturn(0);
+        $queue->shouldReceive('reservedSize')->with('default')->andReturn(0);
+        $queue->shouldReceive('pendingJobs')->with('default')->andReturn(collect([
+            new InspectedJob('synthetic-id', 'default', 'SyntheticJob', 0, [], now()->subMinutes($minutesOld)),
+        ]));
+        $manager = \Mockery::mock(QueueManager::class);
+        $manager->shouldReceive('connection')->with('redis')->andReturn($queue);
+        $this->app->instance(QueueManager::class, $manager);
+    }
+
+    /** @test */
+    public function stalled_redis_horizon_queue_job_alerts_admins(): void
+    {
+        $admin = User::factory()->create(['role' => Roles::ADMIN]);
+        $this->fakeRedisHorizonJob(45);
+
+        $this->artisan('guards:queue-lag')->assertSuccessful();
+
+        $this->assertDatabaseHas('notifications', ['notifiable_id' => $admin->id]);
+    }
+
+    /** @test */
+    public function fresh_redis_horizon_queue_job_is_healthy(): void
+    {
+        User::factory()->create(['role' => Roles::ADMIN]);
+        $this->fakeRedisHorizonJob(0);
+
+        $this->artisan('guards:queue-lag')->assertSuccessful();
 
         $this->assertDatabaseCount('notifications', 0);
     }
