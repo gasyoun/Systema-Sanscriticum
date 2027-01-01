@@ -271,9 +271,16 @@ class ImportWaitlistSheet extends Command
         }
 
         foreach (['d.m.Y', 'd.m.y', 'd.m', 'Y-m-d'] as $format) {
-            $carbon = Carbon::createFromFormat($format, $value);
-            if ($carbon !== false) {
-                // «d.m» без года — считаем текущий год.
+            try {
+                $carbon = Carbon::createFromFormat($format, $value);
+            } catch (\Throwable) {
+                continue;
+            }
+            $errors = Carbon::getLastErrors();
+            if ($carbon !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                // «d.m» без года — считаем текущий год. PHP/Carbon могут
+                // нормализовать невозможную дату (31.02 → 03.03) — такие
+                // значения отклоняем, а не записываем в историю коммуникаций.
                 return $carbon->startOfDay();
             }
         }
