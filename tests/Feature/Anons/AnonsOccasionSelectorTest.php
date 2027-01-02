@@ -31,9 +31,19 @@ final class AnonsOccasionSelectorTest extends TestCase
     {
         parent::setUp();
 
+        // Фикстуры ниже — на фиксированные даты 2027 года: без заморозки
+        // «обзорное» занятие 2027-01-02 11:00 МСК выпадает из будущего и
+        // ломает подсчёт ровно после наступления этого времени.
+        $this->travelTo(Carbon::parse('2027-01-01 09:00:00'));
         $this->selector = new AnonsOccasionSelector;
         // Фид кэшируется на 5 минут — между тестами кэш сбрасываем.
         Cache::flush();
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     private function makeCourse(string $title): Course
