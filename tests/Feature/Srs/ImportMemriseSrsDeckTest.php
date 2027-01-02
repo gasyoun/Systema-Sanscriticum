@@ -112,4 +112,23 @@ class ImportMemriseSrsDeckTest extends TestCase
             File::deleteDirectory($directory);
         }
     }
+
+    public function test_blank_csv_rows_are_skipped(): void
+    {
+        $directory = sys_get_temp_dir().DIRECTORY_SEPARATOR.'memrise-blank-'.bin2hex(random_bytes(8));
+        $this->assertTrue(mkdir($directory, 0700));
+        File::copyDirectory($this->fixturePath(), $directory);
+
+        try {
+            file_put_contents($directory.DIRECTORY_SEPARATOR.'level_01.csv', "\n", FILE_APPEND);
+
+            Artisan::call('srs:import-memrise', ['path' => $directory]);
+
+            $this->assertSame(4, DictionaryWord::count());
+            $this->assertSame(5, SrsCard::count());
+            $this->assertDatabaseMissing('dictionary_words', ['cyrillic' => '']);
+        } finally {
+            File::deleteDirectory($directory);
+        }
+    }
 }
