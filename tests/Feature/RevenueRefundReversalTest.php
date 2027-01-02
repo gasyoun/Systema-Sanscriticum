@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\RevenueSchedule;
 use App\Models\User;
 use App\Services\RevenueScheduleService;
+use App\Support\FinanceCockpitReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -68,15 +69,15 @@ class RevenueRefundReversalTest extends TestCase
     }
 
     /** Возврат (Расход), привязанный к исходному платежу, заведён в месяц $month. */
-    private function refund(Payment $original, float $amount, string $month): Payment
+    private function refund(Payment $original, float $amount, string $month, string $status = 'paid'): Payment
     {
-        return Payment::withoutEvents(function () use ($original, $amount, $month) {
+        return Payment::withoutEvents(function () use ($original, $amount, $month, $status) {
             return Payment::create([
                 'course_id' => $original->course_id,
                 'user_id' => $original->user_id,
                 'amount' => $amount,
                 'tariff' => 'Расход',
-                'status' => 'paid',
+                'status' => $status,
                 'is_conditional' => false,
                 'received_account' => Payment::RECEIVED_SCHOOL,
                 'refund_of_payment_id' => $original->id,
@@ -176,6 +177,25 @@ class RevenueRefundReversalTest extends TestCase
         $jan = $this->service->deferredRevenueAsOf('2026-01');
         $this->assertSame(0.0, $jan['refundsReturned']);
         $this->assertSame(6000.0, $jan['deferred']);
+    }
+
+    /** @test */
+    public function pending_or_canceled_refunds_are_not_paid_out_money(): void
+    {
+        config(['revenue.reverse_unrecognized_on_refund' => true]);
+        [, , $payment] = $this->fourBlockCourse();
+        $pending = $this->refund($payment, -4000, '2026-02', 'pending');
+        $this->refund($payment, -3000, '2026-02', 'canceled');
+        $this->service->regenerateFor($payment);
+        $report = app(FinanceCockpitReport::class);
+
+        $this->assertSame(0.0, $report->dds('2026-02')['refundOut']);
+        $this->assertSame(0.0, $this->service->deferredRevenueAsOf('2026-02')['refundsReturned']);
+
+        $pending->forceFill(['status' => 'paid'])->saveQuietly();
+
+        $this->assertSame(4000.0, $report->dds('2026-02')['refundOut']);
+        $this->assertSame(4000.0, $this->service->deferredRevenueAsOf('2026-02')['refundsReturned']);
     }
 
     /** @test */

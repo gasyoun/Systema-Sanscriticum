@@ -175,6 +175,7 @@ class RevenueScheduleService
         $refundsReturned = 0.0;
         if (config('revenue.reverse_unrecognized_on_refund')) {
             $refundsReturned = Money::round((float) Payment::query()
+                ->paid()
                 ->whereNotNull('refund_of_payment_id')
                 ->where('created_at', '<=', $end)
                 ->sum(DB::raw('ABS(amount)')));
