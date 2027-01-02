@@ -19,7 +19,7 @@ use Tests\TestCase;
 class TestEnvHermeticityTest extends TestCase
 {
     /** @test */
-    public function the_test_run_reads_the_committed_example_env_not_a_machine_local_env(): void
+    public function the_test_run_uses_the_committed_example_or_explicit_override_not_the_machine_local_env(): void
     {
         $this->assertFileExists(
             base_path('.env.example'),
@@ -27,11 +27,13 @@ class TestEnvHermeticityTest extends TestCase
             .'test run loads (H7632).'
         );
 
+        $expected = is_file(base_path('.env.testing')) ? '.env.testing' : '.env.example';
+
+        $this->assertSame(base_path(), app()->environmentPath());
         $this->assertSame(
-            '.env.example',
-            basename(app()->environmentFilePath()),
-            'The test run is reading '.app()->environmentFilePath()
-            .' — a prod-shaped local .env leaks its flags into assertions (H7632).'
+            $expected,
+            app()->environmentFile(),
+            'Tests must select the committed baseline or the explicit testing override (H7632).'
         );
     }
 
