@@ -118,8 +118,22 @@ window.VideoResumeAdapters = (function () {
             safe(function () {
                 var player = self._player(iframe);
                 if (player && typeof player.getCurrentTime === 'function') {
-                    player.getCurrentTime().then(function (time) {
-                        onTick({ time: time, duration: null });
+                    // VK's getCurrentTime() returns a number synchronously;
+                    // Promise.resolve also tolerates an SDK that returns a promise.
+                    Promise.resolve(player.getCurrentTime()).then(function (time) {
+                        var duration = null;
+                        if (typeof player.getDuration === 'function') {
+                            try { duration = player.getDuration(); } catch (e) {}
+                        }
+                        if (duration && typeof duration.then === 'function') {
+                            duration.then(function (value) {
+                                onTick({ time: time, duration: value || null });
+                            }, function () {
+                                onTick({ time: time, duration: null });
+                            });
+                        } else {
+                            onTick({ time: time, duration: duration || null });
+                        }
                     }, function () {});
                 }
             });
@@ -131,6 +145,9 @@ window.VideoResumeAdapters = (function () {
                 var player = self._player(iframe);
                 if (player && typeof player.seek === 'function') {
                     player.seek(seconds);
+                    if (typeof player.play === 'function') {
+                        player.play();
+                    }
                 }
             });
         },

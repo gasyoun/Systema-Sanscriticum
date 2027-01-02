@@ -15,6 +15,10 @@
     {{-- Kinescope Player SDK (H1451 W3) — enables W2 video-resume kinescope adapter --}}
     <script src="https://player.kinescope.io/latest/iframe.player.js" defer></script>
 @endif
+@if(($recordingAccess->allowed ?? true) && \App\Http\Controllers\StudentController::parseVideoId($lesson->video_url, 'vk') !== null)
+    {{-- VK Video Player SDK — enables the VK adapter for timecodes and resume --}}
+    <script src="https://vk.ru/js/api/videoplayer.js" defer></script>
+@endif
 {{-- video-resume.js — общий адаптерный слой для currentTime/seekTo (транскрипт-
      синхронизация использовала этот же код инлайново до H1450, вынесено без
      изменения поведения). Грузится ВСЕГДА, независимо от флага video_resume —
@@ -202,6 +206,7 @@
              if (this.player === 'kinescope') return 'kinescope-player';
              if (this.player === 'youtube') return 'youtube-player';
              if (this.player === 'rutube') return 'rutube-player';
+             if (this.player === 'vk') return 'vk-player';
              return null;
          },
 
