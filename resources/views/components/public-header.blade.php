@@ -38,6 +38,7 @@
     $isGames = request()->is('lila') || request()->is('lila/*');
 
     $shopUrl     = \Illuminate\Support\Facades\Route::has('shop.index')      ? route('shop.index')      : '/online';
+    $loginUrl    = \Illuminate\Support\Facades\Route::has('login')           ? route('login')           : '/login';
     $teachersUrl = \Illuminate\Support\Facades\Route::has('teachers.index')  ? route('teachers.index')  : '/prepodavately';
     $articlesUrl = \Illuminate\Support\Facades\Route::has('articles.index')  ? route('articles.index')  : '/s';
     $cabinetUrl  = \Illuminate\Support\Facades\Route::has('student.dashboard') ? route('student.dashboard') : '/dvaram';
@@ -120,7 +121,7 @@
                 </a>
             @else
                 @if($showLogin)
-                    <a href="{{ $shopUrl }}"
+                    <a href="{{ $loginUrl }}"
                        class="hidden sm:inline-flex items-center gap-2 px-4 md:px-5 py-2 rounded-xl text-sm font-bold transition-all {{ $btnPrimary }}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -166,7 +167,7 @@
                         <a href="{{ $cabinetUrl }}" class="px-4 py-2.5 rounded-lg text-sm font-bold {{ $btnGhost }}">Личный кабинет</a>
                     @else
                         @if($showLogin)
-                            <a href="{{ $shopUrl }}" class="px-4 py-2.5 rounded-lg text-sm font-bold {{ $btnPrimary }} text-center">Войти</a>
+                            <a href="{{ $loginUrl }}" class="px-4 py-2.5 rounded-lg text-sm font-bold {{ $btnPrimary }} text-center">Войти</a>
                         @endif
                     @endauth
                 </nav>
