@@ -376,4 +376,36 @@ class SchedulePostSenderTest extends TestCase
         $this->assertNull($row?->start_sent_at);
         $this->assertNull($row?->end_sent_at);
     }
+
+    /**
+     * Время идёт, занятия становятся прошедшими — это не корректировка
+     * расписания и не повод для еженедельного поста.
+     *
+     * @test
+     */
+    public function passing_lessons_alone_do_not_make_the_schedule_look_changed(): void
+    {
+        config(['features.schedule_full_post' => true]);
+        Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-01 09:00'));
+
+        $group = Group::factory()->create(['telegram_chat_id' => '-100704']);
+        foreach ([
+            '2026-03-07', '2026-03-14', '2026-03-21', '2026-03-28',
+            '2026-04-04', '2026-04-11', '2026-04-18', '2026-04-25',
+        ] as $start) {
+            Schedule::create([
+                'title' => 'Курс X',
+                'start' => Carbon::parse($start.' 11:00'),
+                'group_id' => $group->id,
+            ]);
+        }
+
+        $this->assertNotNull(app(SchedulePostSender::class)->sendForGroup($group));
+        Queue::assertPushed(SendZapisiBotMessageJob::class, 1);
+
+        $this->travelTo(Carbon::parse('2026-03-09 09:00'));
+        $this->assertNull(app(SchedulePostSender::class)->sendForGroup($group));
+        Queue::assertPushed(SendZapisiBotMessageJob::class, 1);
+    }
 }
