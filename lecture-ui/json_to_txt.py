@@ -88,11 +88,14 @@ def convert(input_path: str, output: str = None):
     data = json.loads(Path(input_path).read_text(encoding='utf-8'))
     meta = data['meta']
     sections = data['sections']
+    yt_offset = int(meta.get('yt_offset', 0) or 0)
+    rt_offset = int(meta.get('rt_offset', 0) or 0)
+    au_offset = int(meta.get('au_offset', 0) or 0)
 
     out_lines: list[str] = []
 
     # META
-    out_lines.append(build_meta(meta, 0, 0, 0))
+    out_lines.append(build_meta(meta, yt_offset, rt_offset, au_offset))
     out_lines.append('')
 
     # Отслеживаем «текущий» режим и роль, чтобы не дублировать маркеры
@@ -109,9 +112,10 @@ def convert(input_path: str, output: str = None):
         out_lines.append(f'<h{level}>{title}</h{level}>')
         out_lines.append('')
 
-        # Таймкод берём напрямую из yt
-        yt_val = timecodes.get('yt', 0)
-        out_lines.append(f'<time>{yt_val}</time>')
+        # В JSON время секции абсолютное (уже со сдвигом платформы), а
+        # makejson.py ждёт сырое время и сам применит офсет из META.
+        yt_val = timecodes.get('yt', 0) or 0
+        out_lines.append(f'<time>{int(yt_val) - yt_offset}</time>')
         out_lines.append('')
 
         for block in content:
@@ -124,6 +128,21 @@ def convert(input_path: str, output: str = None):
                 out_lines.append(f'<figure><img {n}><figcaption>{caption}</figcaption></figure>')
                 out_lines.append('')
                 # режим не меняется
+
+            # ── speech (текущий формат makejson2) ─────────────────────────
+            elif btype == 'speech':
+                role = block.get('role', '')
+                need_marker = (prev_mode != 'dialog') or (prev_role != role)
+                if need_marker and role:
+                    out_lines.append(role_to_marker(role))
+                    out_lines.append('')
+                prev_mode = 'dialog'
+                prev_role = role
+                for para in block.get('paragraphs', []):
+                    text = para.get('text', '') if isinstance(para, dict) else str(para)
+                    if text:
+                        out_lines.append(text)
+                        out_lines.append('')
 
             # ── text (лекция) ────────────────────────────────────────────
             elif btype == 'text':
