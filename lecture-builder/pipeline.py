@@ -351,8 +351,14 @@ def render(
     # build.enrich() only numbers figures and builds section links; legacy
     # dialog/text/interjection blocks and t_yt-only offsets are normalized by
     # build2. Normalize before enrich so the template sees speech paragraphs.
+    meta = lecture.get('meta', {})
+    yt_offset = int(meta.get('yt_offset', 0) or 0)
+    rt_offset = int(meta.get('rt_offset', 0) or 0)
+    au_offset = int(meta.get('au_offset', 0) or 0)
     for section in lecture.get('sections', []):
-        section['content'] = build2.normalize_blocks(section.get('content', []))
+        section['content'] = build2.normalize_blocks(
+            section.get('content', []), yt_offset, rt_offset, au_offset
+        )
 
     lecture = build_mod.enrich(lecture)
     template = env.get_template(template_name)
