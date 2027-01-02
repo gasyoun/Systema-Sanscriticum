@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Mail;
  *  - текст: диапазон дат + количество занятий + ссылка на календарь кабинета +
  *    предложение ICS-подписки;
  *  - кнопка куратора в Filament (GroupResource) — ручная волна в любой момент;
- *  - явка-алерт куратору при явке <50% на первом занятии после паузы.
+ *  - явка-алерт куратору при ненулевой явке <50% на завершённом первом занятии после паузы.
  *
  * Дедуп — таблица vacation_resume_notices: один ряд на (группа, фаза, занятие),
  * поэтому ежедневный scheduler-запуск безопасно идемпотентен.
@@ -242,7 +242,7 @@ class VacationResumeService
     }
 
     /**
-     * Явка-алерт: первый день после паузы ≥21 дня уже прошёл, явка <50% —
+     * Явка-алерт: первое занятие после паузы ≥21 дня завершилось, ненулевая явка <50% —
      * пинг кураторскому чату и админам. Дедуп — vacation_resume_notices.
      *
      * @param  list<int>|null  $groupIds  null — вся школа; пустой список — фильтр не нашёл групп.
@@ -270,6 +270,15 @@ class VacationResumeService
                 continue;
             }
 
+            // Не подменять незавершённое занятие предыдущей строкой.
+            // Та же граница завершения, что и в ClassAttendanceService.
+            $classEnd = $first->end !== null && $first->end->greaterThan($first->start)
+                ? $first->end
+                : $first->start->copy()->addHours(Schedule::DEFAULT_DURATION_HOURS);
+            if (! $classEnd->lessThan(now())) {
+                continue;
+            }
+
             $pause = $this->pauseDaysBefore($group, $first);
             if ($pause === null || $pause < self::MIN_PAUSE_DAYS) {
                 continue;
@@ -283,22 +292,31 @@ class VacationResumeService
                 continue;
             }
 
-            $summary = app(ClassAttendanceService::class)->forSchedule($first)['summary'];
-            $expected = (int) $summary['expected'];
-            if ($expected === 0) {
+            $summary = app(ClassAttendanceService::class)->forSchedule($first)['summary'] ?? [];
+            $expected = $summary['expected'] ?? null;
+            $present = $summary['present'] ?? null;
+            $clicked = $summary['clicked'] ?? null;
+            if (! is_int($expected) || $expected <= 0
+                || ! is_int($present) || $present < 0
+                || ! is_int($clicked) || $clicked < 0) {
                 continue;
             }
 
-            $came = (int) $summary['present'] + (int) $summary['clicked'];
+            // Нулевой или недостоверный результат не является низкой явкой.
+            $came = $present + $clicked;
+            if ($came === 0 || $came > $expected) {
+                continue;
+            }
+
+            // Сравнение долей без округления: ровно половина не является низкой явкой.
+            if ($came * 100 >= $expected * self::ATTENDANCE_ALERT_THRESHOLD) {
+                continue;
+            }
+
             $percent = (int) round($came / $expected * 100);
-            if ($percent >= self::ATTENDANCE_ALERT_THRESHOLD) {
-                continue;
-            }
-
-            $text = '📉 <b>Низкая явка после каникул</b>'."\n\n"
-                .'Группа «'.e($group->name).'» вернулась '.$first->start->format('d.m.Y').', '
-                .'явка '.$percent.'% ('.$came.' из '.$expected.').'
-                .' Напомните группе о возобновлении и доработайте неявившихся (win-back — гайд куратора, раздел «Каникулы групп»).';
+            $text = '📉 <b>Низкая явка после каникул</b> · «'.e($group->name).'», '
+                .$first->start->format('d.m.Y').': '.$came.'/'.$expected.'.'
+                .' Куратору: уточнить причину неявки.';
 
             if (! $dryRun) {
                 $chatId = (string) (config('services.telegram.curators_chat_id') ?? '');

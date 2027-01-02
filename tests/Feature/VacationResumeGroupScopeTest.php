@@ -28,9 +28,10 @@ class VacationResumeGroupScopeTest extends TestCase
         Http::fake();
         Mail::fake();
         Queue::fake();
-        $selected = $this->group('selected', true);
-        $this->group('neighbour', true);
-        $this->group('empty-roster', false);
+        $selected = $this->group('selected', 4, true);
+        $this->group('neighbour', 4, true);
+        $this->group('empty-roster', 0, false);
+        $this->group('zero-attendance', 4, false);
 
         $options = ['--dry-run' => true];
         if ($selector !== null) {
@@ -58,19 +59,33 @@ class VacationResumeGroupScopeTest extends TestCase
             'id' => ['id', 1],
             'slug' => ['selected', 1],
             'existing group with no audience' => ['empty-roster', 0],
+            'existing group with zero attendance' => ['zero-attendance', 0],
             'unknown slug' => ['does-not-exist', 0],
             'no filter' => [null, 2],
         ];
     }
 
-    private function group(string $slug, bool $hasStudent): Group
+    private function group(string $slug, int $rosterSize, bool $hasAttendance): Group
     {
         $group = Group::create(['name' => $slug, 'slug' => $slug, 'status' => 'active']);
-        foreach ([now()->subDays(30), now()->subDay()] as $start) {
-            Schedule::create(['group_id' => $group->id, 'title' => 'Lesson', 'start' => $start, 'end' => $start->copy()->addHour()]);
-        }
-        if ($hasStudent) {
-            User::factory()->create()->activeGroups()->attach($group->id);
+        $previousStart = now()->subDays(30);
+        $resumeStart = now()->subDay();
+        Schedule::create(['group_id' => $group->id, 'title' => 'Lesson', 'start' => $previousStart, 'end' => $previousStart->copy()->addHour()]);
+        $resume = Schedule::create(['group_id' => $group->id, 'title' => 'Lesson', 'start' => $resumeStart, 'end' => $resumeStart->copy()->addHour()]);
+
+        for ($i = 0; $i < $rosterSize; $i++) {
+            $user = User::factory()->create();
+            $user->activeGroups()->attach($group->id);
+            if ($hasAttendance && $i === 0) {
+                $resume->attendances()->create([
+                    'user_id' => $user->id,
+                    'zoom_participant_uuid' => 'uuid-'.$user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'joined_at' => $resumeStart,
+                    'duration_seconds' => 3600,
+                ]);
+            }
         }
 
         return $group;

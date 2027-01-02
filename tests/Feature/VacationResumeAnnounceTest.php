@@ -12,6 +12,7 @@ use App\Models\Group;
 use App\Models\Schedule;
 use App\Models\User;
 use App\Models\VacationResumeNotice;
+use App\Services\Access\TelegramAdminNotifier;
 use App\Services\ClassAttendanceService;
 use App\Services\Telegram\SlotNoticeService;
 use App\Services\VacationResumeService;
@@ -145,13 +146,151 @@ class VacationResumeAnnounceTest extends TestCase
         }
 
         config(['services.telegram.curators_chat_id' => '-100curators']);
+        $this->mock(TelegramAdminNotifier::class)->shouldReceive('notifyAdmins')->once()->andReturn([]);
         $alerts = app(VacationResumeService::class)->attendanceAlerts();
 
         $this->assertSame(1, $alerts);
-        Queue::assertPushed(SendTelegramChatMessageJob::class, fn ($job): bool => $job->chatId === '-100curators');
+        Queue::assertPushed(SendTelegramChatMessageJob::class, fn ($job): bool => $job->chatId === '-100curators'
+            && str_contains($job->text, '2/5.')
+            && ! str_contains($job->text, '%')
+            && str_contains($job->text, 'Куратору: уточнить причину неявки.')
+            && ! str_contains($job->text, 'win-back'));
+        Queue::assertNotPushed(SendMessengerAlerts::class);
 
         // Дедуп: второй прогон молчит.
         $this->assertSame(0, app(VacationResumeService::class)->attendanceAlerts());
+    }
+
+    public function test_attendance_alert_silent_when_one_of_two_attends(): void
+    {
+        $this->assertSingleAttendeeAlertForRoster(2, 0);
+    }
+
+    public function test_attendance_alert_shows_one_of_four_without_percentage(): void
+    {
+        $this->assertSingleAttendeeAlertForRoster(4, 1);
+    }
+
+    public function test_attendance_alert_shows_one_of_twenty_without_percentage(): void
+    {
+        $this->assertSingleAttendeeAlertForRoster(20, 1);
+    }
+
+    private function assertSingleAttendeeAlertForRoster(int $rosterSize, int $expectedAlerts): void
+    {
+        Carbon::setTestNow('2026-10-17 23:00:00');
+        $group = $this->seedGroup(pauseDays: 120, resumeDay: '2026-10-17', rosterSize: $rosterSize);
+        $todayRow = $group->schedules()->whereDate('start', '2026-10-17')->firstOrFail();
+        $user = $group->users()->firstOrFail();
+        $todayRow->attendances()->create([
+            'user_id' => $user->id,
+            'zoom_participant_uuid' => 'uuid-'.$user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'joined_at' => now(),
+            'duration_seconds' => 3600,
+        ]);
+
+        $summary = app(ClassAttendanceService::class)->forSchedule($todayRow)['summary'];
+        $this->assertSame($rosterSize, $summary['expected']);
+        $this->assertSame(1, $summary['present'] + $summary['clicked']);
+
+        config(['services.telegram.curators_chat_id' => '-100curators']);
+        $this->mock(TelegramAdminNotifier::class)->shouldReceive('notifyAdmins')->times($expectedAlerts)->andReturn([]);
+        $this->assertSame($expectedAlerts, app(VacationResumeService::class)->attendanceAlerts());
+        if ($expectedAlerts === 0) {
+            Queue::assertNotPushed(SendTelegramChatMessageJob::class);
+        } else {
+            Queue::assertPushed(SendTelegramChatMessageJob::class, 1);
+            Queue::assertPushed(SendTelegramChatMessageJob::class, fn ($job): bool => $job->chatId === '-100curators'
+                && str_contains($job->text, '1/'.$rosterSize.'.')
+                && ! str_contains($job->text, '%'));
+        }
+        Queue::assertNotPushed(SendMessengerAlerts::class);
+    }
+
+    public function test_attendance_alert_silent_without_attendees_after_pause(): void
+    {
+        Carbon::setTestNow('2026-10-17 23:00:00');
+        $group = $this->seedGroup(pauseDays: 120, resumeDay: '2026-10-17', rosterSize: 8);
+        $todayRow = $group->schedules()->whereDate('start', '2026-10-17')->firstOrFail();
+        $summary = app(ClassAttendanceService::class)->forSchedule($todayRow)['summary'];
+        $this->assertSame(8, $summary['expected']);
+        $this->assertSame(0, $summary['present'] + $summary['clicked']);
+
+        config(['services.telegram.curators_chat_id' => '-100curators']);
+        $this->mock(TelegramAdminNotifier::class)->shouldNotReceive('notifyAdmins');
+
+        $this->assertSame(0, app(VacationResumeService::class)->attendanceAlerts());
+        Queue::assertNotPushed(SendTelegramChatMessageJob::class);
+        Queue::assertNotPushed(SendMessengerAlerts::class);
+        $this->assertDatabaseMissing('vacation_resume_notices', [
+            'group_id' => $group->id,
+            'phase' => VacationResumeNotice::PHASE_ATTENDANCE,
+            'schedule_id' => $todayRow->id,
+        ]);
+    }
+
+    public function test_attendance_alert_silent_when_attendance_data_missing_or_invalid(): void
+    {
+        Carbon::setTestNow('2026-10-17 23:00:00');
+        $group = $this->seedGroup(pauseDays: 120, resumeDay: '2026-10-17');
+        $todayRow = $group->schedules()->whereDate('start', '2026-10-17')->firstOrFail();
+        $this->mock(ClassAttendanceService::class)
+            ->shouldReceive('forSchedule')->times(3)
+            ->andReturn(
+                ['summary' => ['present' => 1, 'clicked' => 0]],
+                ['summary' => ['expected' => 0, 'present' => 0, 'clicked' => 0]],
+                ['summary' => ['expected' => 5, 'present' => 1]],
+            );
+        config(['services.telegram.curators_chat_id' => '-100curators']);
+        $this->mock(TelegramAdminNotifier::class)->shouldNotReceive('notifyAdmins');
+        $service = app(VacationResumeService::class);
+
+        $this->assertSame(0, $service->attendanceAlerts());
+        $this->assertSame(0, $service->attendanceAlerts());
+        $this->assertSame(0, $service->attendanceAlerts());
+        Queue::assertNotPushed(SendTelegramChatMessageJob::class);
+        Queue::assertNotPushed(SendMessengerAlerts::class);
+        $this->assertDatabaseMissing('vacation_resume_notices', [
+            'group_id' => $group->id,
+            'phase' => VacationResumeNotice::PHASE_ATTENDANCE,
+            'schedule_id' => $todayRow->id,
+        ]);
+    }
+
+    public function test_attendance_alert_waits_for_class_end_even_with_partial_attendance(): void
+    {
+        Carbon::setTestNow('2026-10-17 10:00:00');
+        $group = $this->seedGroup(pauseDays: 120, resumeDay: '2026-10-17');
+        $todayRow = $group->schedules()->whereDate('start', '2026-10-17')->firstOrFail();
+        foreach ($group->users()->get()->take(2) as $user) {
+            $todayRow->attendances()->create([
+                'user_id' => $user->id,
+                'zoom_participant_uuid' => 'uuid-'.$user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'joined_at' => now(),
+                'duration_seconds' => 3600,
+            ]);
+        }
+        config(['services.telegram.curators_chat_id' => '-100curators']);
+        $this->mock(TelegramAdminNotifier::class)->shouldReceive('notifyAdmins')->once()->andReturn([]);
+
+        // Текущее занятие идёт; не переключаемся на предыдущую строку.
+        $service = app(VacationResumeService::class);
+        $this->assertSame(0, $service->attendanceAlerts());
+        Queue::assertNotPushed(SendTelegramChatMessageJob::class);
+        $this->assertDatabaseMissing('vacation_resume_notices', [
+            'group_id' => $group->id,
+            'phase' => VacationResumeNotice::PHASE_ATTENDANCE,
+            'schedule_id' => $todayRow->id,
+        ]);
+
+        Carbon::setTestNow('2026-10-17 11:01:00');
+        $this->assertSame(1, $service->attendanceAlerts());
+        Queue::assertPushed(SendTelegramChatMessageJob::class, 1);
+        Queue::assertNotPushed(SendMessengerAlerts::class);
     }
 
     public function test_attendance_alert_silent_at_50_percent_and_above(): void
@@ -265,9 +404,9 @@ class VacationResumeAnnounceTest extends TestCase
 
     /**
      * Группа с прошедшей строкой за $pauseDays до возобновления и будущими
-     * строками по субботам + ростер из 5 студентов.
+     * строками по субботам + ростер студентов (5 по умолчанию).
      */
-    private function seedGroup(int $pauseDays, string $resumeDay, int $futureRows = 36): Group
+    private function seedGroup(int $pauseDays, string $resumeDay, int $futureRows = 36, int $rosterSize = 5): Group
     {
         $group = Group::create(['name' => 'Грамматика по Кочергиной гр.57', 'telegram_chat_id' => '-10089']);
 
@@ -287,7 +426,7 @@ class VacationResumeAnnounceTest extends TestCase
             ]);
         }
 
-        for ($i = 0; $i < 5; $i++) {
+        for ($i = 0; $i < $rosterSize; $i++) {
             $user = User::create([
                 'name' => 'Студент '.($i + 1),
                 'email' => "student{$i}@example.com",
