@@ -276,7 +276,9 @@ def apply_offsets(t, yt_off, rt_off, au_off):
 def build_sections(tokens, yt_off=0, rt_off=0, au_off=0):
     sections = []
     current_section = None
-    current_role    = None
+    # Пустая роль, а не None: абзацы без маркера [СПИКЕР] должны попасть в
+    # speech-блок без подписи, а не быть отброшены flush_speech().
+    current_role    = ''
     pending_paras   = []   # накопленные абзацы текущей реплики
     content         = []   # content текущей секции
 
