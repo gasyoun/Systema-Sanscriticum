@@ -71,7 +71,7 @@ class RevenueRefundReversalTest extends TestCase
     /** Возврат (Расход), привязанный к исходному платежу, заведён в месяц $month. */
     private function refund(Payment $original, float $amount, string $month, string $status = 'paid'): Payment
     {
-        return Payment::withoutEvents(function () use ($original, $amount, $month) {
+        return Payment::withoutEvents(function () use ($original, $amount, $month, $status) {
             return Payment::create([
                 'course_id' => $original->course_id,
                 'user_id' => $original->user_id,
