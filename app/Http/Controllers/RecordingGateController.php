@@ -193,7 +193,7 @@ class RecordingGateController extends Controller
 
         [$oid, $videoId] = explode('_', $id);
 
-        return 'https://vk.com/video_ext.php?oid='.$oid.'&id='.$videoId.'&hd=2&js=1';
+        return 'https://vk.com/video_ext.php?oid='.$oid.'&id='.$videoId.'&hd=2&js_api=1';
     }
 
     /** Generic fallback (video_url) — только готовые http(s)-embed, наружу наружу. */
