@@ -13,6 +13,8 @@
 # сенсор был мёртв с 28-09 (permission). H6119 re-scoped to research_watch/arXiv only.
 # 26-12-2026: FOREMAN_STAGE_ENABLE=1 enables 2x RED repair-packet staging +
 # accept-rate governor (Uprava#9938, deployed to /home/hermes/bin/foreman_stage.py 25-12).
+# 02-01-2027: p1_edge_watch (Uprava#10649, deployed to /home/hermes/bin/p1_edge_watch.py 02-01).
+# Deterministic 5-min P1 edge-flip watcher (HEARTBEAT_OK on steady state; pages only on flips).
 # 31-12-2026: teachers_radar (H8272, biweekly; odd ISO weeks act, even heartbeat-only).
 # Closes NO-CRON bug caught by lane_deploy_receipt.py check (exit 3 on 2026-12-31T03:23Z).
 37 2 * * * /home/hermes/bin/ops_daily.sh >> /home/hermes/pilots/ops.log 2>&1
@@ -20,3 +22,4 @@
 27 3 * * 4 /home/hermes/bin/research_watch.sh >> /home/hermes/pilots/research.log 2>&1
 27 3 * * 1 /home/hermes/bin/spend_watch.sh >> /home/hermes/pilots/spend.log 2>&1
 55 3 * * * FOREMAN_STAGE_ENABLE=1 /home/hermes/bin/foreman_daily.sh >> /home/hermes/pilots/foreman.log 2>&1
+*/5 * * * * /home/hermes/bin/p1_edge_watch.py >> /home/hermes/pilots/p1_edge.log 2>&1
