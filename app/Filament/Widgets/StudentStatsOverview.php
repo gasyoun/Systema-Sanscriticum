@@ -28,7 +28,9 @@ class StudentStatsOverview extends BaseWidget
         // Считаем все успешные платежи (как у тебя в модели: success или paid).
         // Исключаем выплаты ЗП преподавателям — это отток, а не выручка.
         $totalRevenue = Payment::paid()
-            ->where('tariff', '!=', 'salary_payout')
+            ->real()
+            ->schoolReceived()
+            ->whereNotIn('tariff', ['Расход', 'salary_payout'])
             ->sum('amount');
 
         // Считаем LTV
@@ -52,7 +54,9 @@ class StudentStatsOverview extends BaseWidget
             $monthStart = $currentMonthStart->subMonths($i);
             $monthEnd = $monthStart->endOfMonth();
             $monthlyPayments[] = Payment::paid()
-                ->where('tariff', '!=', 'salary_payout')
+                ->real()
+                ->schoolReceived()
+                ->whereNotIn('tariff', ['Расход', 'salary_payout'])
                 ->whereBetween('created_at', [$monthStart, $monthEnd])
                 ->count();
         }

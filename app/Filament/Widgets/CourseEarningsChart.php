@@ -32,8 +32,10 @@ class CourseEarningsChart extends ChartWidget
         // Группируем успешные платежи по курсам через БД для скорости.
         // Выплаты ЗП преподавателям — бухгалтерский отток, не выручка курса.
         $payments = Payment::paid()
+            ->real()
+            ->schoolReceived()
             ->whereNotNull('course_id')
-            ->where('tariff', '!=', 'salary_payout')
+            ->whereNotIn('tariff', ['Расход', 'salary_payout'])
             ->select('course_id', DB::raw('SUM(amount) as total'))
             ->groupBy('course_id')
             ->with('course') // Подтягиваем названия курсов
