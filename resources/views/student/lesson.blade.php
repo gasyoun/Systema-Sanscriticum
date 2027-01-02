@@ -629,8 +629,12 @@
             <div class="p-2">
                 @foreach($lessons as $idx => $l)
                     @php
-                        // Проверяем доступ к уроку (та же логика, что в контроллере)
-                        $isUnlocked = $hasFull || $unlockedBlocksSet->contains((string)$l->block_number);
+                        // Та же логика доступа, что у селектора следующего урока:
+                        // бесплатные/preview и точечные гранты тоже открыты.
+                        $isUnlocked = $l->is_free
+                            || $l->is_preview
+                            || $l->isUnlockedBy($unlockedTariffs ?? [])
+                            || in_array($l->id, $grantedLessonIds ?? [], true);
                         $isCurrent = $l->id === $lesson->id;
                         $isCompleted = isset($completedLessonIds[$l->id]);
                     @endphp
