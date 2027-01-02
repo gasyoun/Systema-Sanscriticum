@@ -110,7 +110,7 @@ final class SupportDmLinkInvite
 
         // Cooldown держим атомарно: гонку двух сообщений подряд разруливает
         // повторная проверка внутри блокировки строки.
-        $result = DB::transaction(function () use ($contact, $replyToMsgId): array {
+        $result = DB::transaction(function () use ($contact, $replyToMsgId, $account): array {
             /** @var TelegramSupportContact $fresh */
             $fresh = TelegramSupportContact::query()
                 ->whereKey($contact->id)
