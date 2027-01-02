@@ -124,4 +124,24 @@ class LessonCompleteNextTest extends TestCase
             ->assertSee('Пройден')
             ->assertSee(route('student.lesson', [$this->course->slug, $this->lessonTwo->id]));
     }
+
+    /** @test */
+    public function navigation_dropdown_links_free_lessons_without_payments(): void
+    {
+        $this->actingAs($this->user)
+            ->get(route('student.lesson', [$this->course->slug, $this->lessonTwo->id]))
+            ->assertOk()
+            ->assertSee(route('student.lesson', [$this->course->slug, $this->lessonOne->id]), false);
+    }
+
+    /** @test */
+    public function navigation_dropdown_links_preview_lessons_without_payments(): void
+    {
+        $this->lessonOne->update(['is_free' => false, 'is_preview' => true]);
+
+        $this->actingAs($this->user)
+            ->get(route('student.lesson', [$this->course->slug, $this->lessonTwo->id]))
+            ->assertOk()
+            ->assertSee(route('student.lesson', [$this->course->slug, $this->lessonOne->id]), false);
+    }
 }
