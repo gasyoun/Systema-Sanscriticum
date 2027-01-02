@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdminArticleListingProjectionTest extends TestCase
@@ -108,6 +109,36 @@ class AdminArticleListingProjectionTest extends TestCase
             ->assertSee('FIXTURE-EDIT-BODY');
 
         Queue::assertNothingPushed();
+    }
+
+    public function test_bulk_publish_preserves_existing_publication_date(): void
+    {
+        $oldDate = now()->subDays(10)->startOfSecond();
+        $published = Article::create([
+            'slug' => 'fixture-published-date',
+            'title' => 'Уже опубликованная статья',
+            'body' => '<p>Текст</p>',
+            'is_published' => true,
+            'published_at' => $oldDate,
+        ]);
+        $draft = Article::create([
+            'slug' => 'fixture-draft-no-date',
+            'title' => 'Черновик без даты',
+            'body' => '<p>Текст</p>',
+            'is_published' => false,
+            'published_at' => null,
+        ]);
+
+        Livewire::test(ListArticles::class)
+            ->callTableBulkAction('publish', [$published, $draft])
+            ->assertHasNoTableBulkActionErrors();
+
+        $published->refresh();
+        $draft->refresh();
+
+        $this->assertSame($oldDate->format('Y-m-d H:i:s'), $published->published_at?->format('Y-m-d H:i:s'));
+        $this->assertTrue($draft->is_published);
+        $this->assertNotNull($draft->published_at);
     }
 
     private function filters(ArticleCategory $category): array
