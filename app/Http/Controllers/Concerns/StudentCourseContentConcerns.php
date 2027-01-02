@@ -540,9 +540,10 @@ trait StudentCourseContentConcerns
         // обязаны отвечать на этот вопрос одинаково.
         $homeworkOpen = $lesson->homeworkOpenFor($user);
 
-        // Домашняя работа этого студента по уроку (если приём открыт)
+        // Домашняя работа этого студента по уроку: показываем её и после
+        // закрытия приёма — закрыт только ввод, история и проверка остаются.
         $homeworkSubmission = null;
-        if ($homeworkOpen) {
+        if ($lesson->homework_enabled) {
             $homeworkSubmission = $user->homeworkSubmissions()
                 ->where('lesson_id', $lesson->id)
                 ->with(['comments.files', 'comments.author'])

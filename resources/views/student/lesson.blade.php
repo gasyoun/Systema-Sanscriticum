@@ -994,7 +994,7 @@
          колонки — на узких экранах транскрипт/материалы/заметки стоят перед ДЗ,
          на десктопе grid-area "homework" возвращает блок в левую колонку. --}}
     <div class="lesson-homework-col">
-        @if($homeworkOpen ?? $lesson->homework_enabled)
+        @if($lesson->homework_enabled)
             @include('student.partials.homework')
         @else
             {{-- Явное состояние «ДЗ нет», чтобы студент не гадал, задано оно или еще нет. --}}
