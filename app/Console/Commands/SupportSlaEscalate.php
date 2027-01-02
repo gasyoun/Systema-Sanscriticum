@@ -98,7 +98,7 @@ class SupportSlaEscalate extends Command
                 continue;
             }
 
-            if ($this->alreadyPinged($thread, $tier)) {
+            if ($this->alreadyPinged($thread, $incoming, $tier)) {
                 continue;
             }
 
@@ -192,10 +192,11 @@ class SupportSlaEscalate extends Command
         return $out;
     }
 
-    private function alreadyPinged(SupportConversation $thread, int $tier): bool
+    private function alreadyPinged(SupportConversation $thread, TelegramSupportMessage $incoming, int $tier): bool
     {
         return SupportAiReplyEvent::query()
             ->where('event_type', self::EVENT)
+            ->where('telegram_support_message_id', $incoming->id)
             ->where('meta->conversation_id', $thread->id)
             ->where('meta->tier', $tier)
             ->exists();
