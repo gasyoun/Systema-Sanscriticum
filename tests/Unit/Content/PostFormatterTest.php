@@ -85,4 +85,16 @@ class PostFormatterTest extends TestCase
         // эмодзи 🙏 = 2 UTF-16 units; URL ссылки в длину не входит.
         $this->assertSame(7, PostFormatter::telegramLength('<p><strong>ом</strong> <a href="https://samskrte.ru">ok</a>🙏</p>'));
     }
+
+    public function test_plain_text_with_tag_like_angle_brackets_is_not_treated_as_html(): void
+    {
+        $plain = 'до <b и c> после';
+
+        $this->assertSame('до &lt;b и c&gt; после', PostFormatter::toTelegramHtml($plain));
+        $this->assertSame($plain, PostFormatter::toPlain($plain));
+        $this->assertSame('<p>до &lt;b и c&gt; после</p>', PostFormatter::toEditorHtml($plain));
+
+        $this->assertSame('a &lt;test&gt; b', PostFormatter::toTelegramHtml('a <test> b'));
+        $this->assertSame('a <test> b', PostFormatter::toPlain('a <test> b'));
+    }
 }
