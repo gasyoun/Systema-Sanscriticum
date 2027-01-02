@@ -51,6 +51,37 @@ class RemindDstShiftsTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_failed_telegram_falls_back_to_email_and_then_marks_sent(): void
+    {
+        config(['features.dst_shift_alerts' => true]);
+        Mail::fake();
+        Http::fake(['api.telegram.org/*' => Http::response('telegram unavailable', 500)]);
+        Queue::fake();
+        $this->travelTo(Carbon::parse('2026-03-22 10:00', 'Europe/Moscow'));
+        $user = User::factory()->create(['timezone' => 'Europe/Madrid', 'telegram_id' => '123456']);
+        $group = Group::create(['name' => 'Практика']);
+        $user->groups()->attach($group);
+        $course = Course::factory()->create();
+        $course->groups()->attach($group);
+        Schedule::create([
+            'title' => 'Чтение',
+            'start' => Carbon::parse('2026-03-29 04:00', 'Europe/Moscow')->addHours(3),
+            'course_id' => $course->id,
+        ]);
+
+        $this->artisan('tz:remind-dst-shifts')->assertSuccessful();
+
+        $mail = Mail::sent(DstShiftAlertMail::class)->sole();
+        $mail->assertTo($user->email);
+        $mail->assertSeeInText('«Чтение»');
+        $this->assertDatabaseHas('tz_alerts_sent', [
+            'user_id' => $user->id,
+            'transition_date' => '2026-03-29',
+            'stage' => 'd7',
+        ]);
+        Http::assertSent(fn ($request): bool => str_contains((string) $request->url(), 'api.telegram.org/'));
+    }
+
     public function test_evening_alert_starts_at_local_eight_and_is_not_repeated(): void
     {
         Mail::fake();

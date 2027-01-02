@@ -142,6 +142,50 @@ class SupportSlaEscalateTest extends TestCase
         $this->assertSame(1, $this->pings());
     }
 
+    public function test_a_new_question_in_the_same_thread_gets_its_own_sla_ping(): void
+    {
+        Carbon::setTestNow('2026-09-07 11:00:00');
+        $thread = $this->unansweredThread('2026-09-07 10:44:00');
+
+        $this->artisan('support:sla-escalate')->assertExitCode(0);
+        $this->assertSame(1, $this->pings());
+
+        $chat = TelegramSupportChat::query()->sole();
+        $account = TelegramSupportAccount::query()->sole();
+        $base = [
+            'telegram_support_account_id' => $account->id,
+            'telegram_support_chat_id' => $chat->id,
+            'support_conversation_id' => $thread->id,
+            'telegram_chat_id' => 9801,
+            'text' => 'ответ куратора',
+            'sent_at' => '2026-09-07 11:05:00',
+        ];
+        TelegramSupportMessage::create($base + [
+            'telegram_message_id' => 900001,
+            'direction' => 'outgoing',
+        ]);
+
+        $second = TelegramSupportMessage::create($base + [
+            'telegram_message_id' => 900002,
+            'direction' => 'incoming',
+            'text' => 'а второй блок когда откроется?',
+            'sent_at' => '2026-09-07 11:30:00',
+        ]);
+        $thread->update(['last_message_at' => '2026-09-07 11:30:00']);
+
+        Carbon::setTestNow('2026-09-07 11:46:00');
+        $this->artisan('support:sla-escalate')->assertExitCode(0);
+
+        $this->assertSame(2, $this->pings());
+        $this->assertSame(
+            1,
+            SupportAiReplyEvent::query()
+                ->where('event_type', SupportSlaEscalate::EVENT)
+                ->where('telegram_support_message_id', $second->id)
+                ->count(),
+        );
+    }
+
     public function test_the_hour_mark_adds_the_second_curator_without_repeating_the_first(): void
     {
         Carbon::setTestNow('2026-09-07 11:00:00');
