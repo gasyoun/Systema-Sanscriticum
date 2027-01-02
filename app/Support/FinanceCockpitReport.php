@@ -326,7 +326,10 @@ class FinanceCockpitReport
         $expectedCount = (clone $upcoming)->count();
 
         $late = PaymentPromise::query()
-            ->where('status', PaymentPromise::STATUS_ACTIVE)
+            ->whereIn('status', [
+                PaymentPromise::STATUS_ACTIVE,
+                PaymentPromise::STATUS_EXPIRED,
+            ])
             ->whereDate('promised_at', '<', $today);
         $overdue = (float) (clone $late)->sum('amount');
         $overdueCount = (clone $late)->count();
