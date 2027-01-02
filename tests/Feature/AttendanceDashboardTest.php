@@ -8,10 +8,13 @@ use App\Filament\Pages\AttendanceDashboard;
 use App\Models\Course;
 use App\Models\Group;
 use App\Models\KanvaTiming;
+use App\Models\Lesson;
 use App\Models\Schedule;
+use App\Models\Tariff;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Models\WebinarAttendance;
+use App\Services\Schedule\CanvasMoney;
 use App\Support\Roles;
 use DOMDocument;
 use DOMXPath;
@@ -193,5 +196,44 @@ class AttendanceDashboardTest extends TestCase
         Mail::assertNothingSent();
         Notification::assertNothingSent();
         Queue::assertNothingPushed();
+    }
+
+    public function test_canvas_money_counts_a_student_in_two_groups_once(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN]));
+        $course = Course::factory()->create([
+            'title' => 'Кочергина тест',
+            'is_active' => true,
+            'is_visible' => true,
+        ]);
+        $first = Group::factory()->create();
+        $second = Group::factory()->create();
+        $course->groups()->attach([$first->id, $second->id]);
+        $student = User::factory()->create();
+        $first->users()->attach($student->id);
+        $second->users()->attach($student->id);
+        Lesson::factory()->for($course)->create([
+            'title' => 'Кочергина 5 (читка)',
+            'lesson_date' => now()->subDay(),
+            'is_published' => true,
+        ]);
+        foreach (range(1, 5) as $number) {
+            Tariff::factory()->block($number)->create([
+                'course_id' => $course->id,
+                'price' => 1000,
+            ]);
+        }
+
+        $report = (new AttendanceDashboard)->canvasMoney();
+        $row = collect($report['rows'])->firstWhere('course', $course->title);
+
+        $this->assertNotNull($row);
+        $this->assertSame(1, $row['students']);
+        $expected = (float) CanvasMoney::unpaidFor(
+            $student, $course, (int) $row['cursor_block'], (int) $row['blocks_total']
+        )['amount'];
+        $this->assertGreaterThan(0.0, $expected);
+        $this->assertSame(round($expected, 2), $row['unpaid']);
+        $this->assertSame(round($expected, 2), $report['total']);
     }
 }
