@@ -88,10 +88,10 @@ class StudentStatsCompletedMonthBucketsTest extends TestCase
             'received_account' => 'school',
         ];
         DB::table('payments')->insert([
-            $base + ['amount' => 10000, 'tariff' => 'block_1'],
-            $base + ['amount' => 5000, 'tariff' => 'block_1', 'received_account' => 'teacher_personal'],
-            $base + ['amount' => 2000, 'tariff' => 'block_1', 'is_conditional' => true],
-            $base + ['amount' => -1000, 'tariff' => 'Расход'],
+            array_merge($base, ['amount' => 10000, 'tariff' => 'block_1']),
+            array_merge($base, ['amount' => 5000, 'tariff' => 'block_1', 'received_account' => 'teacher_personal']),
+            array_merge($base, ['amount' => 2000, 'tariff' => 'block_1', 'is_conditional' => true]),
+            array_merge($base, ['amount' => -1000, 'tariff' => 'Расход']),
         ]);
 
         $cards = (new Crawler(Livewire::mount(StudentStatsOverview::class, ['lazy' => false])))
