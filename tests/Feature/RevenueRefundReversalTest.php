@@ -179,6 +179,7 @@ class RevenueRefundReversalTest extends TestCase
         $this->assertSame(6000.0, $jan['deferred']);
     }
 
+    /** @test */
     public function pending_or_canceled_refunds_are_not_paid_out_money(): void
     {
         config(['revenue.reverse_unrecognized_on_refund' => true]);
