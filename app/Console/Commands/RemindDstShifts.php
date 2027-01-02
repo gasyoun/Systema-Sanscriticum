@@ -185,11 +185,18 @@ class RemindDstShifts extends Command
         $message = $text();
 
         // TG — главный канал (есть у ~32 активных); email — резерв (реальный у 99%).
+        $sent = false;
         if ($user->telegram_id) {
-            $user->sendTelegramMessage($message);
-        } elseif ($user->email) {
+            $sent = (bool) $user->sendTelegramMessage($message);
+        }
+        if (! $sent && $user->email) {
             $plain = htmlspecialchars_decode(strip_tags($message), ENT_QUOTES);
             \Mail::to($user->email)->send(new DstShiftAlertMail($user, $plain));
+            $sent = true;
+        }
+
+        if (! $sent) {
+            return;
         }
 
         TzAlertSent::create([
