@@ -54,6 +54,7 @@
         </div>
     </div>
 
+    <x-pwa-install-controls />
     @include('student.partials.onboarding-checklist')
 
     {{-- Анкета «Знакомство»: один раз на пользователя, пока не заполнена (рулинг MG 25-08-2026) --}}
