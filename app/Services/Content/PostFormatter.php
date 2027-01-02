@@ -39,6 +39,9 @@ final class PostFormatter
 
     private const ALLOWED_LINK_SCHEMES = ['http', 'https', 'tg', 'mailto'];
 
+    /** Теги, которые реально приходят из редактора/поддерживает рендер ниже. */
+    private const MARKUP_TAGS = 'p|div|br|strong|b|em|i|u|ins|s|del|strike|mark|code|pre|blockquote|ul|ol|li|a|h[1-6]|span|sub|sup|hr|script|style';
+
     public static function toTelegramHtml(?string $html): string
     {
         $html = (string) $html;
@@ -88,7 +91,11 @@ final class PostFormatter
 
     private static function hasMarkup(string $text): bool
     {
-        return preg_match('#</?[a-z][a-z0-9-]*(\s[^<>]*)?/?>#i', $text) === 1;
+        // Не любой <слово ...>: только известный тег с ASCII-атрибутами.
+        // Иначе обычный текст «до <b и c> после» уходил в DOM и терял «и c>».
+        $attributes = '(?:\s+[a-z_:][a-z0-9_.:-]*(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'=<>`]+))?)*';
+
+        return preg_match('#</?(?:'.self::MARKUP_TAGS.')(?='.$attributes.'\s*/?>)#i', $text) === 1;
     }
 
     private static function render(string $html, string $mode): string
