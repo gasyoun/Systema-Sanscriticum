@@ -228,5 +228,8 @@
 
     @include('partials.cookie-consent')
     @include('partials.newsletter-subscribe-popup')
+    @if(config('support_promo_widget.geography_enabled') && auth()->guest() && request()->is('geography'))
+        @include('partials.support-chat-widget', ['supportChatManualOpenOnly' => true])
+    @endif
 </body>
 </html>

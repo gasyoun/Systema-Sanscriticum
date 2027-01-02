@@ -38,7 +38,8 @@
     копирайт — призываем оставить почту, чтобы ответили не вживую.
 --}}
 @php
-    $scwLeadCaptureEnabled = (bool) config('features.support_lead_capture');
+    $scwManualOpenOnly = (bool) ($supportChatManualOpenOnly ?? false);
+    $scwLeadCaptureEnabled = ! $scwManualOpenOnly && (bool) config('features.support_lead_capture');
     $scwIsOnline = \App\Support\SupportAvailability::isOnline();
 @endphp
 <div
@@ -48,7 +49,11 @@
     data-history-url="{{ route('chat.history') }}"
     data-csrf="{{ csrf_token() }}"
     data-authed="{{ auth()->check() ? '1' : '0' }}"
-    data-presence="{{ config('features.support_visitor_presence') ? '1' : '0' }}"
+    @if($scwManualOpenOnly)
+        data-manual-open="1"
+        data-loader-url="{{ \Illuminate\Support\Facades\Vite::asset('resources/js/support-chat-loader.js') }}"
+    @endif
+    data-presence="{{ ! $scwManualOpenOnly && config('features.support_visitor_presence') ? '1' : '0' }}"
     data-presence-url="{{ route('support.presence') }}"
     data-presence-interval="{{ (int) config('support_presence.beacon_interval_seconds', 20) }}"
     data-context-greeting="{{ app(\App\Services\Support\SupportAnswerSuggester::class)->isEnabled() ? '1' : '0' }}"
@@ -239,7 +244,9 @@
     }
 </style>
 
-@vite('resources/js/support-chat-loader.js')
+@if(! $scwManualOpenOnly)
+    @vite('resources/js/support-chat-loader.js')
+@endif
 <script>
 (function () {
     var root = document.getElementById('scw-root');
@@ -254,6 +261,8 @@
     syncVvh();
     if (vv) { vv.addEventListener('resize', syncVvh); }
 
+    var MANUAL_OPEN_ONLY = root.dataset.manualOpen === '1';
+    var loaderRequested = false;
     var POST_URL = root.dataset.postUrl;
     var HISTORY_URL = root.dataset.historyUrl;
     var CSRF = root.dataset.csrf;
@@ -488,11 +497,18 @@
     }
 
     function openPanel() {
+        if (MANUAL_OPEN_ONLY && !loaderRequested && root.dataset.loaderUrl) {
+            loaderRequested = true;
+            // Polling remains available if the optional live transport cannot load.
+            import(root.dataset.loaderUrl).catch(function () {});
+        }
         isOpen = true;
         panel.hidden = false;
         toggle.setAttribute('aria-expanded', 'true');
         renderBadge(false);
-        try { localStorage.setItem(STORE_KEY, '1'); } catch (e) {}
+        if (!MANUAL_OPEN_ONLY) {
+            try { localStorage.setItem(STORE_KEY, '1'); } catch (e) {}
+        }
         if (!loaded) loadHistory();
         else subscribeLive();
         startPolling();
@@ -504,7 +520,9 @@
         panel.hidden = true;
         stopPolling();
         toggle.setAttribute('aria-expanded', 'false');
-        try { localStorage.setItem(STORE_KEY, '0'); } catch (e) {}
+        if (!MANUAL_OPEN_ONLY) {
+            try { localStorage.setItem(STORE_KEY, '0'); } catch (e) {}
+        }
     }
 
     function autoGrow() {
@@ -583,9 +601,11 @@
 
     // Восстанавливаем состояние панели между страницами витрины.
     var wasOpen = false;
-    try { wasOpen = localStorage.getItem(STORE_KEY) === '1'; } catch (e) {}
-    if (wasOpen) openPanel();
-    else subscribeLive();
+    if (!MANUAL_OPEN_ONLY) {
+        try { wasOpen = localStorage.getItem(STORE_KEY) === '1'; } catch (e) {}
+        if (wasOpen) openPanel();
+        else subscribeLive();
+    }
 
     // Presence-beacon стартует с первого захода (не только при открытой панели) —
     // чтобы проактив куратора долетел до молчащего посетителя (H1197, Pillar 2).
