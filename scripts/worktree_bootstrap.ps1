@@ -9,10 +9,10 @@
     vendor/, ни .env. Полный `composer install` занимал ~11 минут wall-clock на
     правку, которая сама по себе стоила сорока. Junction на чужой vendor/ ЗАПРЕЩЁН
     (см. CLAUDE.md: PHP резолвит __DIR__ через NTFS-junction в физическую цель, и
-    worktree начинает молча исполнять КОД ЧУЖОГО ДЕРЕВА — зелёный тест тогда не
-    доказывает ничего). Но ФИЗИЧЕСКАЯ копия этой болезнью не страдает: пути в
-    vendor/composer/autoload_*.php считаются от __DIR__ в момент выполнения, и копия
-    честно указывает на свой worktree. robocopy делает эту копию примерно за минуту.
+    worktree начинает молча исполнять код другого дерева — зелёный тест тогда не
+    доказывает ничего). Физическая копия переносит динамические пути без junction.
+    На случай устаревшей карты проверяем, из какого файла Composer действительно
+    загрузил класс приложения. robocopy делает копию примерно за минуту.
 
     Копия берётся ТОЛЬКО при совпадении composer.lock главного дерева с нашим —
     иначе набор пакетов разъехался бы, и это ровно тот класс тихой лжи, который
@@ -135,16 +135,19 @@ else {
     }
 }
 
-# Автозагрузчик обязан указывать на ЭТОТ worktree, а не на донора.
+# #713: проверяем файл реально загруженного Composer класса, а не текущий каталог.
 Push-Location $here
-# Вывод обрамляем маркерами: автозагрузка тянет пакеты, которые печатают в stdout
-# свои баннеры (MadelineProto — про производительность на Windows), и без маркеров
-# путь приезжает склеенным с чужим текстом, давая ложную тревогу.
-$probe = (& php -r "require 'vendor/autoload.php'; echo '<<<'.realpath('app').'>>>';" 2>$null) -join ''
-Pop-Location
-$appPath = if ($probe -match '<<<(.+?)>>>') { $Matches[1] } else { '' }
-if ($appPath -and ($appPath -notlike "$here*")) {
-    Die "автозагрузчик резолвится в $appPath — это НЕ этот worktree. Так выглядит junction-ловушка; удалите vendor/ и переустановите."
+try {
+    $probe = @(& php (Join-Path $PSScriptRoot 'verify_worktree_autoload.php') 2>&1)
+    $probeExitCode = $LASTEXITCODE
+} catch {
+    Die "Не удалось проверить AppServiceProvider: $($_.Exception.Message)"
+} finally {
+    Pop-Location
+}
+# Одного exit 0 мало: PHP может завершиться до проверки (например, в autoload.php).
+if ($probeExitCode -ne 0 -or $probe -cnotcontains 'WORKTREE_AUTOLOAD_OK') {
+    Die "Не удалось подтвердить, что Composer загружает AppServiceProvider из этого worktree (PHP exit $probeExitCode). $($probe -join ' ')"
 }
 Ok "автозагрузчик указывает на этот worktree"
 
