@@ -144,7 +144,11 @@ def detect_role(speaker_text: str) -> str:
 
 def parse_dialog(dialog_div: Tag) -> dict:
     turns = []
-    for turn in dialog_div.find_all("div", class_="dialog-turn"):
+    turn_nodes = []
+    if "dialog-turn" in dialog_div.get("class", []):
+        turn_nodes.append(dialog_div)
+    turn_nodes.extend(dialog_div.find_all("div", class_="dialog-turn"))
+    for turn in turn_nodes:
         speaker_tag = turn.find("div", class_="dialog-speaker")
         text_tag    = turn.find("div", class_="dialog-text")
         if not speaker_tag or not text_tag:
@@ -185,7 +189,7 @@ def parse_section_content(nodes) -> list:
         tag = node.name
 
         # Диалог
-        if "dialog" in node.get("class", []):
+        if "dialog" in node.get("class", []) or "dialog-turn" in node.get("class", []):
             flush_text()
             content.append(parse_dialog(node))
 
