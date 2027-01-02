@@ -144,8 +144,11 @@ class CampaignSegmentResolver
             return $this->empty("lead_stage={$stage} (no leads with an email)");
         }
 
+        // Тот же гейт согласия, что у остальных сегментов: лид-стадия не
+        // повод слать рекламу тому, кто от неё отказался.
         return User::query()
             ->whereIn('email', $emails)
+            ->where('wants_email_announcements', true)
             ->whereNotNull('email')
             ->get();
     }

@@ -151,6 +151,21 @@ class CampaignResource extends Resource
                     ->label('Получателей')
                     ->counts('recipients'),
 
+                Tables\Columns\TextColumn::make('delivered_count')
+                    ->label('Ушло')
+                    ->tooltip('Письмо принято SMTP-сервером')
+                    ->state(fn (Campaign $record) => $record->deliveredCount()),
+
+                Tables\Columns\TextColumn::make('pending_count')
+                    ->label('В очереди')
+                    ->state(fn (Campaign $record) => $record->pendingCount()),
+
+                Tables\Columns\TextColumn::make('failed_count')
+                    ->label('Не ушло')
+                    ->tooltip('Отписался или подавлен к моменту отправки, либо SMTP-ошибка после повторов')
+                    ->state(fn (Campaign $record) => $record->failedCount())
+                    ->color(fn (Campaign $record) => $record->failedCount() > 0 ? 'danger' : null),
+
                 Tables\Columns\TextColumn::make('opened_count')
                     ->label('Открыто')
                     ->state(fn (Campaign $record) => $record->openedCount()),
@@ -160,7 +175,7 @@ class CampaignResource extends Resource
                     ->state(fn (Campaign $record) => $record->clickedCount()),
 
                 Tables\Columns\TextColumn::make('sent_at')
-                    ->label('Отправлено')
+                    ->label('Завершена')
                     ->dateTime('d.m.Y H:i')
                     ->placeholder('—')
                     ->sortable(),
@@ -172,6 +187,7 @@ class CampaignResource extends Resource
                     ->label('Отправить')
                     ->icon('heroicon-o-paper-airplane')
                     ->requiresConfirmation()
+                    ->modalDescription(fn () => 'Письма уйдут с темпом '.(int) config('mail.campaign_per_minute', 20).' в минуту; прогресс — в колонках «Ушло» / «В очереди».')
                     ->visible(fn (Campaign $record) => $record->status === Campaign::STATUS_DRAFT)
                     ->action(function (Campaign $record): void {
                         app(CampaignSender::class)->send($record);

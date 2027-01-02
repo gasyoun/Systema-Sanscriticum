@@ -16,6 +16,10 @@ use Illuminate\Support\Str;
  * dispatches one queued job per recipient; also builds the "догон"
  * (resend-to-non-openers) campaign. Early-returns entirely when
  * `email_campaigns` is OFF — the prod-inert guarantee.
+ *
+ * Задачи разносятся по минутам (`mail.campaign_per_minute` на минуту), чтобы
+ * очередь не будила сотни задач разом ради двадцати слотов; точный темп всё
+ * равно держит сама задача.
  */
 class CampaignSender
 {
@@ -38,6 +42,9 @@ class CampaignSender
         $isLifecycle = ($campaign->segment['type'] ?? null) === 'lifecycle';
         $recovery = $isLifecycle ? app(RecoveryStateResolver::class) : null;
 
+        $campaign->update(['status' => Campaign::STATUS_SENDING]);
+
+        $created = [];
         foreach ($users as $user) {
             $email = mb_strtolower((string) $user->email);
             if ($email === '' || SuppressedEmail::isSuppressed($email)) {
@@ -56,11 +63,15 @@ class CampaignSender
                 'pixel_token' => (string) Str::uuid(),
             ]);
             $already[] = $email;
-
-            SendCampaignRecipient::dispatch($recipient->id);
+            $created[] = $recipient;
         }
 
-        $campaign->update(['status' => Campaign::STATUS_SENDING]);
+        // Сначала все строки, потом задачи: быстрый воркер не должен увидеть
+        // «очередь пуста» и закрыть кампанию, пока список ещё строится.
+        $this->dispatchAll($created);
+
+        // Пустой сегмент (или все уже получили) — кампания не висит в `sending`.
+        $campaign->markSentIfComplete();
     }
 
     /**
@@ -68,6 +79,10 @@ class CampaignSender
      * source's subject/body, targeting only recipients of the source
      * campaign whose `opened_at` is still null. Each new recipient links
      * back via `resend_of_id`.
+     *
+     * Берём только тех, кому письмо действительно ушло (`sent_at`), и
+     * заново проверяем согласие: отписавшийся после первой волны догона
+     * не получает.
      */
     public function resend(Campaign $source): Campaign
     {
@@ -82,25 +97,51 @@ class CampaignSender
             return $resend;
         }
 
-        $nonOpeners = $source->recipients()->whereNull('opened_at')->get();
+        $nonOpeners = $source->recipients()
+            ->with('user')
+            ->whereNotNull('sent_at')
+            ->whereNull('opened_at')
+            ->whereNull('clicked_at')
+            ->get();
 
+        $resend->update(['status' => Campaign::STATUS_SENDING]);
+
+        $created = [];
         foreach ($nonOpeners as $original) {
             if (SuppressedEmail::isSuppressed($original->email)) {
                 continue;
             }
+            if ($original->user !== null && ! $original->user->wants_email_announcements) {
+                continue;
+            }
 
-            $recipient = $resend->recipients()->create([
+            $created[] = $resend->recipients()->create([
                 'user_id' => $original->user_id,
                 'email' => $original->email,
                 'pixel_token' => (string) Str::uuid(),
                 'resend_of_id' => $original->id,
             ]);
-
-            SendCampaignRecipient::dispatch($recipient->id);
         }
 
-        $resend->update(['status' => Campaign::STATUS_SENDING]);
+        $this->dispatchAll($created);
+
+        $resend->markSentIfComplete();
 
         return $resend;
+    }
+
+    /** @param  list<CampaignRecipient>  $recipients */
+    private function dispatchAll(array $recipients): void
+    {
+        $perMinute = max(1, (int) config('mail.campaign_per_minute', 20));
+
+        foreach ($recipients as $position => $recipient) {
+            $delayMinutes = intdiv($position, $perMinute);
+
+            $pending = SendCampaignRecipient::dispatch($recipient->id);
+            if ($delayMinutes > 0) {
+                $pending->delay(now()->addMinutes($delayMinutes));
+            }
+        }
     }
 }

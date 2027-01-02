@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 class EnforceMailSendingGuards
 {
-    private const THROTTLE_KEY = 'mail-send-throttle';
+    public const THROTTLE_KEY = 'mail-send-throttle';
 
     public function handle(MessageSending $event): bool
     {
