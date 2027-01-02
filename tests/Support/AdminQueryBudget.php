@@ -56,8 +56,11 @@ final class AdminQueryBudget
         self::$fixed = [];
     }
 
-    /** @return array{status:int, queries:int, selects:int, templates:int, max_repeat:int, top_templates:array<string,int>, models:int, model_distinct:int, model_bytes:int, model_bytes_by_class:array<string,array{int,int}>, rows:int} */
-    public static function measure(callable $request): array
+    /**
+     * @param  array|null  $log  optional out-param: the raw query log (query + bindings), for callers that inspect bindings
+     * @return array{status:int, queries:int, selects:int, templates:int, max_repeat:int, top_templates:array<string,int>, models:int, model_distinct:int, model_bytes:int, model_bytes_by_class:array<string,array{int,int}>, rows:int}
+     */
+    public static function measure(callable $request, ?array &$log = null): array
     {
         $bag = ['instances' => 0, 'bytes' => 0, 'distinct' => [], 'by_class' => []];
         $listener = function (string $name, array $payload) use (&$bag): void {
@@ -78,6 +81,7 @@ final class AdminQueryBudget
 
         DB::enableQueryLog();
         DB::flushQueryLog();
+        $log = [];
         try {
             $response = $request();
             $log = DB::getQueryLog();
