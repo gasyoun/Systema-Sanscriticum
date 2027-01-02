@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Course;
+use App\Models\CourseBlock;
 use App\Models\Group;
 use App\Models\Payment;
 use App\Models\Schedule;
@@ -176,5 +178,35 @@ class StudentPulseServiceTest extends TestCase
         $this->assertStringContainsString('≤90 дн: 1', $pulseCard['value']);
         $this->assertCount(9, $snap['pulse_lines']);
         $this->assertStringContainsString('платил ≤120 дн — 1', $snap['pulse_lines'][5]);
+    }
+
+    public function test_covering_reference_block_excludes_deposit_and_trial(): void
+    {
+        $course = Course::factory()->create(['is_active' => true]);
+        CourseBlock::factory()->create([
+            'course_id' => $course->id,
+            'number' => 1,
+            'starts_at' => now()->subDays(5),
+            'ends_at' => now()->addDays(5),
+        ]);
+
+        $deposit = User::factory()->create();
+        $trial = User::factory()->create();
+        $paidBlock = User::factory()->create();
+        $makePayment = fn (User $user, string $tariff, ?int $start, ?int $end): Payment => Payment::withoutEvents(fn (): Payment => Payment::create([
+            'user_id' => $user->id,
+            'course_id' => $course->id,
+            'amount' => 1000,
+            'tariff' => $tariff,
+            'status' => 'paid',
+            'is_conditional' => false,
+            'start_block' => $start,
+            'end_block' => $end,
+        ]));
+        $makePayment($deposit, 'deposit', null, null);
+        $makePayment($trial, 'trial', null, null);
+        $makePayment($paidBlock, 'block_1', 1, 1);
+
+        $this->assertSame(1, $this->svc->snapshot($this->asOf)['covering_ref_block']);
     }
 }
