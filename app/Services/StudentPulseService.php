@@ -76,7 +76,10 @@ class StudentPulseService
             ->whereIn('payments.status', Payment::PAID_STATUSES)
             ->where('payments.is_conditional', false)
             ->where(fn ($x) => $x->whereNull('payments.tariff')
-                ->orWhereNotIn('payments.tariff', self::NON_REVENUE_TARIFFS))
+                ->orWhereNotIn('payments.tariff', array_merge(
+                    self::NON_REVENUE_TARIFFS,
+                    DebtorsReport::NON_BLOCK_TARIFFS,
+                )))
             ->where('payments.amount', '>', 0)
             ->whereRaw('(
                     (payments.start_block IS NULL AND payments.end_block IS NULL)
