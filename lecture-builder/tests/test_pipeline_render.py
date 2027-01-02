@@ -67,6 +67,8 @@ class RenderNormalizationTest(unittest.TestCase):
         html = self.render_payload(payload)
 
         self.assertIn("class=\"para-timecode\"", html)
+        self.assertIn('data-t="17"', html)
+        self.assertIn('title="0:17"', html)
         self.assertIn("Абзац с офсетом", html)
 
 
