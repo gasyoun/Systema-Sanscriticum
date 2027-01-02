@@ -343,9 +343,14 @@ class AttendanceDashboard extends Page
             foreach ($course->groups as $group) {
                 foreach ($group->users as $user) {
                     $students->push($user);
-                    $u = CanvasMoney::unpaidFor($user, $course, $cursorBlock, $blocksTotal);
-                    $unpaid += $u['amount'];
                 }
+            }
+            // Один студент может состоять в двух группах одного курса:
+            // unpaidFor() считается на пару (user, course), поэтому долг
+            // суммируем только по уникальным пользователям.
+            foreach ($students->unique('id') as $user) {
+                $u = CanvasMoney::unpaidFor($user, $course, $cursorBlock, $blocksTotal);
+                $unpaid += $u['amount'];
             }
 
             if ($students->isEmpty()) {
