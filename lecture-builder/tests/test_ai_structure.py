@@ -79,6 +79,43 @@ class ApplyStructureTest(unittest.TestCase):
         self.assertEqual(["P1", "P2", "P3"], self.texts(content[1]))
         self.assertEqual(["speech", "figure", "speech"], [block["type"] for block in content[1]["content"]])
 
+    def test_missing_leading_section_start_does_not_drop_leading_paragraphs(self) -> None:
+        lecture = self.lecture([self.speech("lecturer", ["P0", "P1", "P2", "P3"])])
+        items = [{"t": i} for i in range(4)]
+        proposed = [{"level": 2, "title": "B", "start_para": 2}]
+
+        sections = ai._apply_structure(lecture, items, proposed)["sections"]
+
+        self.assertEqual(["P0", "P1", "P2", "P3"], self.texts(sections[0]))
+
+    def test_restructuring_reads_paragraphs_and_figures_from_all_existing_sections(self) -> None:
+        figure = {"type": "figure", "src": "x.jpg", "alt": "Fig", "caption": "Fig"}
+        lecture = {
+            "meta": {},
+            "sections": [
+                {
+                    "level": 2, "title": "Старая 1", "id": "s1", "timecodes": {},
+                    "content": [self.speech("lecturer", ["P0", "P1"])],
+                },
+                {
+                    "level": 2, "title": "Старая 2", "id": "s2", "timecodes": {},
+                    "content": [self.speech("lecturer", ["P2"]), figure, self.speech("lecturer", ["P3"])],
+                },
+            ],
+        }
+        items = [{"t": i} for i in range(4)]
+        proposed = [
+            {"level": 2, "title": "A", "start_para": 0},
+            {"level": 2, "title": "B", "start_para": 2},
+        ]
+
+        sections = ai._apply_structure(lecture, items, proposed)["sections"]
+
+        self.assertEqual(["P0", "P1", "P2", "P3"], self.texts(sections[0]) + self.texts(sections[1]))
+        self.assertEqual(["P0", "P1"], self.texts(sections[0]))
+        self.assertEqual(["P2", "P3"], self.texts(sections[1]))
+        self.assertEqual(1, sum(1 for block in sections[1]["content"] if block.get("type") == "figure"))
+
 
 if __name__ == "__main__":
     unittest.main()
