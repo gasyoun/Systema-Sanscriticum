@@ -197,21 +197,33 @@ def structure_sections(lecture: dict, user_hint: str = '', model: str = DEFAULT_
 def _apply_structure(lecture: dict, items: list[dict], proposed: list[dict]) -> dict:
     """
     Перестраивает lecture по предложенным разделам.
-    Берём figures и speech блоки из исходной первой секции,
+    Берём figures и speech блоки из всех исходных секций,
     распределяем по новым секциям согласно start_para.
     """
     # Сортируем proposed по start_para
     proposed = sorted(proposed, key=lambda s: int(s.get('start_para', 0)))
 
-    # Все блоки исходной первой секции (speech + figures между ними)
-    first_section = lecture['sections'][0] if lecture.get('sections') else {'content': []}
-    all_blocks = list(first_section.get('content', []))
+    # Все блоки всех исходных секций: _flatten_speech() уже считает абзацы
+    # сквозь весь документ, поэтому резать только первую секцию нельзя.
+    all_blocks = [
+        block
+        for section in lecture.get('sections', [])
+        for block in section.get('content', [])
+    ]
 
     total_paragraphs = len(items)
-    ranges: list[tuple[int, int]] = []
-    for i, sec in enumerate(proposed):
-        next_start = int(proposed[i + 1].get('start_para', total_paragraphs)) if i + 1 < len(proposed) else total_paragraphs
-        ranges.append((int(sec.get('start_para', 0)), next_start))
+    starts = [
+        max(0, min(int(sec.get('start_para', 0)), total_paragraphs))
+        for sec in proposed
+    ]
+    if starts:
+        # Если модель не дала раздел с нуля, ведущие абзацы остаются в первом
+        # предложенном разделе, а не исчезают.
+        starts[0] = 0
+    ranges: list[tuple[int, int]] = [
+        (starts[i], starts[i + 1] if i + 1 < len(starts) else total_paragraphs)
+        for i in range(len(proposed))
+    ]
 
     def section_for(last_para: int) -> int | None:
         for idx, (start, end) in enumerate(ranges):
