@@ -46,7 +46,7 @@ class VkVideoGateTest extends TestCase
 
         // is_free-урок открыт даже гостю (как youtube-ворота).
         $this->get(route('student.recording.gate', [$course->slug, $lesson->id, 'vk']))
-            ->assertRedirect('https://vk.com/video_ext.php?oid=-88831040&id=456239808&hd=2&js=1');
+            ->assertRedirect('https://vk.com/video_ext.php?oid=-88831040&id=456239808&hd=2&js_api=1');
     }
 
     /** @test */
@@ -84,7 +84,22 @@ class VkVideoGateTest extends TestCase
             ->get(route('student.lesson', [$course->slug, $lesson->id]))
             ->assertOk()
             ->assertDontSee('Источник видео')
-            ->assertDontSee('Видео недоступно');
+            ->assertDontSee('Видео недоступно')
+            ->assertDontSee('vk.ru/js/api/videoplayer.js', false);
+    }
+
+    /** @test */
+    public function lesson_page_loads_vk_sdk_and_polls_vk_player(): void
+    {
+        [$user, $course, $lesson] = $this->freeLesson(
+            'https://vkvideo.ru/video-89658969_456240350',
+        );
+
+        $this->actingAs($user)
+            ->get(route('student.lesson', [$course->slug, $lesson->id]))
+            ->assertOk()
+            ->assertSee('vk.ru/js/api/videoplayer.js', false)
+            ->assertSee("if (this.player === 'vk') return 'vk-player';", false);
     }
 
     /**
