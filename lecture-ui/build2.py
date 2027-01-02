@@ -59,7 +59,7 @@ def build_rt_url(base_url: str, t: int) -> str:
     return f"{base_url}{sep}t={t}"
 
 
-def normalize_blocks(content: list) -> list:
+def normalize_blocks(content: list, yt_offset: int = 0, rt_offset: int = 0, au_offset: int = 0) -> list:
     """
     Приводит блоки контента к единому внутреннему формату для шаблона.
 
@@ -81,7 +81,19 @@ def normalize_blocks(content: list) -> list:
             return {"text": p, "t": None}
         if not isinstance(p, dict):
             return {"text": str(p), "t": None}
-        t = p.get("t") if p.get("t") is not None else p.get("t_yt")
+        # Template JS adds the platform offsets to a paragraph's base `t`.
+        # makejson/makejson2 store only t_yt/t_rt/t_au when offsets are nonzero,
+        # so convert one of them back to the base time instead of adding again.
+        if p.get("t") is not None:
+            t = p["t"]
+        elif p.get("t_yt") is not None:
+            t = int(p["t_yt"]) - yt_offset
+        elif p.get("t_rt") is not None:
+            t = int(p["t_rt"]) - rt_offset
+        elif p.get("t_au") is not None:
+            t = int(p["t_au"]) - au_offset
+        else:
+            t = None
         result = {"text": p.get("text", ""), "t": t}
         if "dg_ref" in p:
             result["dg_ref"] = p["dg_ref"]
@@ -171,17 +183,21 @@ def enrich(lecture: dict) -> dict:
         rt_t = tc.get("rt") if tc.get("rt") is not None else t
         au_t = tc.get("au") if tc.get("au") is not None else t
 
+        # Converters already apply the offsets to section timecodes (they are
+        # absolute per platform), so adding meta offsets here would shift them twice.
         if yt_t is not None:
-            section["_yt_url"]  = build_yt_url(yt_base, yt_t + yt_offset)
-            section["_yt_time"] = seconds_to_timestamp(yt_t + yt_offset)
+            section["_yt_url"]  = build_yt_url(yt_base, yt_t)
+            section["_yt_time"] = seconds_to_timestamp(yt_t)
         if rt_t is not None:
-            section["_rt_url"]  = build_rt_url(rt_base, rt_t + rt_offset)
-            section["_rt_time"] = seconds_to_timestamp(rt_t + rt_offset)
+            section["_rt_url"]  = build_rt_url(rt_base, rt_t)
+            section["_rt_time"] = seconds_to_timestamp(rt_t)
         if au_t is not None:
-            section["_au_time"] = seconds_to_timestamp(au_t + au_offset)
+            section["_au_time"] = seconds_to_timestamp(au_t)
 
         # Нормализуем блоки к единому формату
-        section["content"] = normalize_blocks(section.get("content", []))
+        section["content"] = normalize_blocks(
+            section.get("content", []), yt_offset, rt_offset, au_offset
+        )
 
         # Нумеруем слайды после нормализации
         for block in section["content"]:
