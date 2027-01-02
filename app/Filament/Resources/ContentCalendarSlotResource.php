@@ -423,6 +423,7 @@ class ContentCalendarSlotResource extends Resource
                     ->icon('heroicon-o-check')
                     ->color('success')
                     ->requiresConfirmation()
+                    ->visible(fn (ContentCalendarSlot $record): bool => $record->canKeep())
                     ->action(function (ContentCalendarSlot $record): void {
                         $record->markKept();
                         Notification::make()->title('Слот запланирован')->success()->send();
@@ -476,11 +477,23 @@ class ContentCalendarSlotResource extends Resource
                     ->color('success')
                     ->requiresConfirmation()
                     ->action(function (Collection $records): void {
+                        $done = 0;
+                        $skipped = 0;
                         foreach ($records as $record) {
                             /** @var ContentCalendarSlot $record */
+                            if (! $record->canKeep()) {
+                                $skipped++;
+
+                                continue;
+                            }
                             $record->markKept();
+                            $done++;
                         }
-                        Notification::make()->title('Выбранные слоты запланированы')->success()->send();
+                        Notification::make()
+                            ->title("Запланировано слотов: {$done}")
+                            ->body($skipped > 0 ? "Пропущено опубликованных или отменённых: {$skipped}" : null)
+                            ->success()
+                            ->send();
                     }),
                 Tables\Actions\BulkAction::make('destinations')
                     ->label('Куда публиковать')
