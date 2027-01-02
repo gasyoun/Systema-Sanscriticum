@@ -151,6 +151,9 @@ def make_env(tmpl_dir: Path) -> Environment:
     env.filters["yt_id"]        = filter_yt_id
     env.filters["rt_id"]        = filter_rt_id
     env.filters["lesson_audio"] = filter_lesson_audio
+    # Шаблон выводит метки абзацев через этот фильтр; build2.py уже его
+    # регистрирует, но штатный build.py без него падал на TemplateRuntimeError.
+    env.filters["seconds_to_ts"] = seconds_to_timestamp
     return env
 
 
