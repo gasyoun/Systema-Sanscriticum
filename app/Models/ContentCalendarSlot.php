@@ -293,8 +293,17 @@ class ContentCalendarSlot extends Model
     /**
      * Monthly Keep → scheduled. Default publish_at = slot_date 12:00 Europe/Moscow.
      */
+    public function canKeep(): bool
+    {
+        return ! in_array($this->status, [self::STATUS_PUBLISHED, self::STATUS_CANCELED], true);
+    }
+
     public function markKept(?CarbonInterface $publishAt = null): void
     {
+        if (! $this->canKeep()) {
+            return;
+        }
+
         $at = $publishAt ?? Carbon::parse(
             $this->slot_date->format('Y-m-d').' 12:00:00',
             'Europe/Moscow'
