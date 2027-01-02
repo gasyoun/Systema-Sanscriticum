@@ -513,7 +513,6 @@ HTML;
                         ->color('success')
                         ->action(fn ($records) => $records->each->update([
                             'is_published' => true,
-                            'published_at' => now(),
                         ]))
                         ->deselectRecordsAfterCompletion()
                         ->requiresConfirmation(),
