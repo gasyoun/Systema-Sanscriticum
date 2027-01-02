@@ -1,6 +1,6 @@
 @php
     $hwStatus = $homeworkSubmission->status ?? null;
-    $hwEditable = ! $homeworkSubmission || $homeworkSubmission->isEditableByStudent();
+    $hwEditable = $homeworkOpen && (! $homeworkSubmission || $homeworkSubmission->isEditableByStudent());
     // Курс формата «прием есть, проверки нет» (H3081): обещать «На проверке»
     // здесь было бы неправдой — работу никто не разбирает и статус никогда не
     // сменится. Студенту говорим ровно то, что происходит.
@@ -50,11 +50,13 @@
                 <div>
                     <h3 class="text-lg font-extrabold text-gray-900 leading-tight">Домашнее задание</h3>
                     <p class="hidden sm:block text-[13px] text-gray-500">
-                        {{ $awaitingPrompt
-                            ? 'Скоро здесь появится задание'
-                            : ($hwUnreviewed
-                                ? 'Выполните задание и сохраните — на этом курсе его не разбирает преподаватель'
-                                : 'Выполните задание и отправьте на проверку') }}
+                        {{ ! $homeworkOpen
+                            ? 'Приём работ по этому заданию закрыт'
+                            : ($awaitingPrompt
+                                ? 'Скоро здесь появится задание'
+                                : ($hwUnreviewed
+                                    ? 'Выполните задание и сохраните — на этом курсе его не разбирает преподаватель'
+                                    : 'Выполните задание и отправьте на проверку')) }}
                         ·
                         <a href="{{ route('faq.dz') }}" class="text-brand font-semibold hover:underline">как сдавать</a>
                     </p>
@@ -206,7 +208,12 @@
         @endif
 
         {{-- Форма сдачи / статус --}}
-        @if($awaitingPrompt)
+        @if(! $homeworkOpen)
+            <div class="flex items-start gap-3 rounded-xl bg-amber-50 border border-amber-100 px-4 py-3">
+                <i class="fas fa-lock text-amber-500 shrink-0 mt-0.5"></i>
+                <p class="text-[13px] text-amber-800"><span class="font-bold">Приём работ закрыт.</span> Сданная работа и переписка доступны для просмотра; отправить или изменить работу нельзя.</p>
+            </div>
+        @elseif($awaitingPrompt)
             <div class="flex items-center gap-3 rounded-xl bg-amber-50 border border-amber-100 px-4 py-3">
                 <i class="fas fa-hourglass-start text-amber-500 shrink-0"></i>
                 <p class="text-[13px] text-amber-800"><span class="font-bold">Задание еще не задано.</span> Преподаватель скоро выложит условие — загляните позже.</p>
