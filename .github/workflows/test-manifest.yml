@@ -17,6 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # nosemgrep: yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag -- SHA pin tracked as a follow-up; PR #6302 check must not stay red on the mutable-tag rule
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Compare disk tests with .test-manifest.json
         run: python3 tools/test_manifest_gate.py --check
