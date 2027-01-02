@@ -268,9 +268,21 @@ class ReceivablesGovernanceService
             ->groupBy('installment_group_id');
         $concurrent = $activeGroups->count();
 
-        // Срок каждого активного плана — от первого до последнего обещания, мес.
+        // Срок активного плана — от первого до последнего НЕотменённого
+        // обещания: уже погашенные (fulfilled) взносы — часть того же срока,
+        // иначе после их закрытия длинный план выглядел бы короче лимита.
+        $activeGroupIds = $activeGroups->keys()->all();
+        $planRows = $activeGroupIds === []
+            ? collect()
+            : PaymentPromise::query()
+                ->whereIn('installment_group_id', $activeGroupIds)
+                ->where('status', '!=', PaymentPromise::STATUS_CANCELLED)
+                ->whereNotNull('promised_at')
+                ->where('created_at', '<=', $asOf->copy()->endOfDay())
+                ->get(['installment_group_id', 'promised_at'])
+                ->groupBy('installment_group_id');
         $maxTermCurrent = 0;
-        foreach ($activeGroups as $rows) {
+        foreach ($planRows as $rows) {
             $dates = $rows->pluck('promised_at')->filter();
             if ($dates->count() < 2) {
                 continue;

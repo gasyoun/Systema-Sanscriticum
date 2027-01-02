@@ -237,6 +237,27 @@ class ReceivablesGovernanceTest extends TestCase
     }
 
     /** @test */
+    public function term_limit_counts_fulfilled_installments_of_the_same_plan(): void
+    {
+        $this->travelTo(Carbon::parse('2026-04-15 12:00:00'));
+        $u = User::factory()->create();
+        $this->installment($u, [
+            ['amount' => 1000, 'promised_at' => '2026-01-01', 'status' => PaymentPromise::STATUS_FULFILLED, 'fulfilled_at' => '2026-01-01'],
+            ['amount' => 1000, 'promised_at' => '2026-02-01', 'status' => PaymentPromise::STATUS_FULFILLED, 'fulfilled_at' => '2026-02-01'],
+            ['amount' => 1000, 'promised_at' => '2026-03-01'],
+            ['amount' => 1000, 'promised_at' => '2026-04-01'],
+            ['amount' => 1000, 'promised_at' => '2026-05-01'],
+        ]);
+
+        $snap = $this->service()->snapshot();
+        $term = collect($snap['limits'])->firstWhere('key', 'term');
+
+        $this->assertSame(4, $term['current']);
+        $this->assertTrue($term['breached']);
+        $this->assertSame('danger', $snap['level']);
+    }
+
+    /** @test */
     public function page_renders_for_finance_role(): void
     {
         $admin = User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]);
