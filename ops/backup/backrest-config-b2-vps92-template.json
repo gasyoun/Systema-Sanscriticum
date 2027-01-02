@@ -1,5 +1,5 @@
 {
-  "_comment": "H9084 — backrest (vps-samskrte92) half of the B2 Object Lock cutover. SERVER append-only key only: backups here, NO forget/prune/check (a key without deleteFiles cannot remove locks or snapshot files). Placeholders __ENDPOINT__ __BUCKET__ __REGION__ __GUID_SYSTEMA__ __GUID_SAMUDRA__ are filled by ops/backup/b2-cutover.sh apply. Secrets never enter this file: backrest.service carries EnvironmentFile=/root/.restic-b2.env. Confirmed against config.proto v1 json_names: Schedule (disabled/cron/clock CLOCK_UTC), RetentionPolicy (policyKeepAll, policyTimeBucketed), Plan (id/repo/paths/excludes/schedule/retention/hooks), the CONDITION_ANY_ERROR + actionCommand hook shape (live config). NOT yet confirmed — backrest must accept them on first load, fix if it rejects: repo-level checkPolicy/prunePolicy/forgetPolicy, autoInitialize/autoUnlock, CONDITION_SNAPSHOT_START.",
+  "_comment": "H9084 — backrest (vps-samskrte92) half of the B2 Object Lock cutover. SERVER append-only key only: backups here, NO forget/prune/check (a key without deleteFiles cannot remove locks or snapshot files). Placeholders __ENDPOINT__ __BUCKET__ __REGION__ __GUID_SYSTEMA__ __GUID_SAMUDRA__ are filled by ops/backup/b2-cutover.sh apply. Secrets never enter this file: backrest.service carries EnvironmentFile=/root/.restic-b2.env. Confirmed against config.proto v1 json_names: Schedule (disabled/cron/clock CLOCK_UTC), RetentionPolicy (policyKeepAll, policyTimeBucketed), Plan (id/repo/paths/excludes/schedule/retention/hooks), the CONDITION_ANY_ERROR + actionCommand hook shape (live config). NOT yet confirmed — backrest must accept them on first load, fix if it rejects: repo-level checkPolicy/prunePolicy/forgetPolicy, autoInitialize/autoUnlock, CONDITION_SNAPSHOT_START. H9084 pass 9 (28-12-2026) — coverage parity with the deployed wrapper /usr/local/sbin/systema-restic-run.sh: the samudra plan gained /opt/samudra/db (5.5 GB: corpus.db + db/backups — /opt/samudra/corpus alone is 4 KB, so without it the cutover would have left the Samudra DB with NO off-site copy); the systema plan excludes storage/app/backup-temp (6.2 GB rotating app-backup temp, excluded by the wrapper, already in the .92 stage copy since 25-12).",
   "repos": [
     {
       "id": "b2-systema",
@@ -70,6 +70,8 @@
       ],
       "excludes": [
         "storage/app/Laravel/*",
+        "storage/app/backup-temp/*",
+        "storage/app/backup-temp",
         "*.log",
         "*/cache/*"
       ],
@@ -92,6 +94,7 @@
       "id": "samudra-b2",
       "repo": "b2-samudra",
       "paths": [
+        "/opt/samudra/db",
         "/opt/samudra/corpus"
       ],
       "excludes": ["*.log"],
