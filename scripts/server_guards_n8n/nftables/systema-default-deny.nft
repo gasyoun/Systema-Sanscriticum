@@ -87,6 +87,14 @@ table inet filter {
 		#    default-deny целиком (живой случай 18-09-2026: правка файла на .91
 		#    добавила его вслед за правилом 8001; снят 19-09-2026, H5080-F1).
 		ip saddr 172.18.0.0/16 tcp dport 8001 accept
+
+		# 10. Stage-1 (dots) egress-мосты Docker → host privoxy (порт 8118).
+		#     2027-01-02: контейнер dots-stage1-litellm-91 ходит в OpenRouter
+		#     только через privoxy на гейтвее моста (172.19.0.1:8118); без этой
+		#     строки трафик контейнера к хосту упирается в policy drop (input).
+		#     Правило открывает ТОЛЬКО 8118 и только с docker-мостов br-*;
+		#     гейтвейный accept в конец цепочки по-прежнему запрещён (H5080-F1).
+		iifname "br-*" tcp dport 8118 accept
 	}
 
 	chain forward {
