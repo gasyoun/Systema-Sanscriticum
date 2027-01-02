@@ -118,6 +118,9 @@ class ImportMemriseSrsDeck extends Command
             $cardsThisLevel = 0;
 
             foreach ($rows as $row) {
+                if ($this->rowIsEmpty($row)) {
+                    continue;
+                }
                 if ($dryRun) {
                     $wordsThisLevel++;
                     $cardsThisLevel++;
@@ -213,6 +216,15 @@ class ImportMemriseSrsDeck extends Command
         fclose($handle);
 
         return $rows;
+    }
+
+    /** @param array<string,string> $row */
+    private function rowIsEmpty(array $row): bool
+    {
+        return ($row['devanagari'] ?? '') === ''
+            && ($row['iast'] ?? '') === ''
+            && ($row['cyrillic'] ?? '') === ''
+            && ($row['translation'] ?? '') === '';
     }
 
     /** @param array<string,string> $row */
