@@ -276,8 +276,10 @@ class SupportReplyService
         string $text,
         ?int $replyToMsgId = null,
         string $via = 'helpdesk_unified_reply',
+        ?int $viaAccountId = null,
     ): ?TelegramSupportMessage {
-        $accountId = $chat->messages()->max('telegram_support_account_id')
+        $accountId = $viaAccountId
+            ?? $chat->messages()->max('telegram_support_account_id')
             ?? TelegramSupportAccount::query()->min('id');
 
         if (! $accountId) {

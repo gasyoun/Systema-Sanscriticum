@@ -73,7 +73,11 @@ final class SupportDmLinkInvite
             return false;
         }
 
-        return $this->send($contact, (int) $incoming->telegram_message_id)['sent'];
+        return $this->send(
+            $contact,
+            (int) $incoming->telegram_message_id,
+            (int) $incoming->telegram_support_account_id,
+        )['sent'];
     }
 
     /**
@@ -83,9 +87,14 @@ final class SupportDmLinkInvite
      *
      * @return array{sent: bool, reason: string}
      */
-    public function send(TelegramSupportContact $contact, ?int $replyToMsgId = null): array
-    {
-        $account = $this->resolveAccount($contact);
+    public function send(
+        TelegramSupportContact $contact,
+        ?int $replyToMsgId = null,
+        ?int $viaAccountId = null,
+    ): array {
+        $account = $viaAccountId !== null
+            ? TelegramSupportAccount::query()->find($viaAccountId)
+            : $this->resolveAccount($contact);
 
         if (! $this->isEnabled()) {
             return ['sent' => false, 'reason' => 'flag_off'];
@@ -101,7 +110,7 @@ final class SupportDmLinkInvite
 
         // Cooldown держим атомарно: гонку двух сообщений подряд разруливает
         // повторная проверка внутри блокировки строки.
-        $result = DB::transaction(function () use ($contact, $replyToMsgId): array {
+        $result = DB::transaction(function () use ($contact, $replyToMsgId, $account): array {
             /** @var TelegramSupportContact $fresh */
             $fresh = TelegramSupportContact::query()
                 ->whereKey($contact->id)
@@ -124,6 +133,7 @@ final class SupportDmLinkInvite
                 $this->renderText($url),
                 $replyToMsgId,
                 self::VIA,
+                $account->id,
             );
 
             if ($message === null) {

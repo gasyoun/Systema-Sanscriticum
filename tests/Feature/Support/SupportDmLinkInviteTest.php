@@ -74,6 +74,45 @@ class SupportDmLinkInviteTest extends TestCase
         $this->assertSame(1, TelegramSupportMessage::query()->where('direction', 'outgoing')->count());
     }
 
+    public function test_shared_chat_invite_uses_the_account_that_received_the_incoming_message(): void
+    {
+        $support = TelegramSupportAccount::create(['name' => 'support-shared', 'auto_reply_enabled' => true]);
+        $business = TelegramSupportAccount::create(['name' => 'business-shared', 'auto_reply_enabled' => false]);
+        $chat = TelegramSupportChat::create([
+            'telegram_chat_id' => 9302,
+            'type' => 'private',
+            'last_message_at' => now(),
+        ]);
+        $contact = TelegramSupportContact::create([
+            'telegram_user_id' => 53002,
+            'telegram_support_chat_id' => $chat->id,
+            'name' => 'Читатель общего чата',
+        ]);
+        $base = [
+            'telegram_support_chat_id' => $chat->id,
+            'telegram_support_contact_id' => $contact->id,
+            'telegram_chat_id' => $chat->telegram_chat_id,
+            'direction' => 'incoming',
+            'text' => 'сколько стоит курс',
+        ];
+        TelegramSupportMessage::create($base + [
+            'telegram_support_account_id' => $business->id,
+            'telegram_message_id' => 5101,
+            'sent_at' => now()->subMinutes(2),
+        ]);
+        $incoming = TelegramSupportMessage::create($base + [
+            'telegram_support_account_id' => $support->id,
+            'telegram_message_id' => 5102,
+            'sent_at' => now(),
+        ]);
+
+        $this->assertTrue(app(SupportDmLinkInvite::class)->offerForIncoming($incoming));
+
+        $outgoing = TelegramSupportMessage::query()->where('direction', 'outgoing')->sole();
+        $this->assertSame($support->id, (int) $outgoing->telegram_support_account_id);
+        $this->assertSame(SupportDmLinkInvite::VIA, $outgoing->raw_payload['via'] ?? null);
+    }
+
     public function test_flag_off_keeps_today_behavior(): void
     {
         config(['features.support_dm_link_invite' => false]);
