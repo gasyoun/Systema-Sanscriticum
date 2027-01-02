@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Widgets\CourseEarningsChart;
 use App\Filament\Widgets\StudentStatsOverview;
+use App\Models\Course;
 use App\Models\User;
 use App\Support\Roles;
 use Carbon\CarbonImmutable;
@@ -63,6 +65,52 @@ class StudentStatsCompletedMonthBucketsTest extends TestCase
             'values: '.Js::from(range(1, 12))->toHtml(),
             $card->filter('.fi-wi-stats-overview-stat-chart')->attr('x-data'),
         );
+    }
+
+    public function test_revenue_widgets_use_canonical_school_revenue_only(): void
+    {
+        $this->travelTo(Carbon::parse('2025-03-15 10:00:00'));
+        Http::preventStrayRequests();
+        Mail::fake();
+        Queue::fake();
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]));
+        $student = User::factory()->create();
+        $course = Course::factory()->create();
+        $month = '2025-02-10 12:00:00';
+        $base = [
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'status' => 'paid',
+            'created_at' => $month,
+            'updated_at' => $month,
+            'is_conditional' => false,
+            'received_account' => 'school',
+        ];
+        DB::table('payments')->insert([
+            $base + ['amount' => 10000, 'tariff' => 'block_1'],
+            $base + ['amount' => 5000, 'tariff' => 'block_1', 'received_account' => 'teacher_personal'],
+            $base + ['amount' => 2000, 'tariff' => 'block_1', 'is_conditional' => true],
+            $base + ['amount' => -1000, 'tariff' => 'Расход'],
+        ]);
+
+        $cards = (new Crawler(Livewire::mount(StudentStatsOverview::class, ['lazy' => false])))
+            ->filter('.fi-wi-stats-overview-stat');
+        $value = function (string $label) use ($cards): string {
+            $card = $cards->reduce(fn (Crawler $stat): bool => trim($stat->filter('.fi-wi-stats-overview-stat-label')->text()) === $label);
+            $this->assertCount(1, $card);
+
+            return trim($card->filter('.fi-wi-stats-overview-stat-value')->text());
+        };
+        $this->assertSame('10 000 ₽', $value('Общая выручка'));
+        $this->assertSame('10 000 ₽', $value('LTV Студента'));
+        $this->assertSame('0.1', $value('Оплат в месяц (среднее)'));
+
+        $method = new \ReflectionMethod(CourseEarningsChart::class, 'getData');
+        $method->setAccessible(true);
+        $chart = $method->invoke(new CourseEarningsChart);
+        $this->assertSame([10000.0], array_map('floatval', $chart['datasets'][0]['data']));
+        $this->assertSame([$course->title], $chart['labels']);
     }
 
     /** @return array<string, array{string, string}> */
