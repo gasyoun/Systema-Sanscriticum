@@ -248,6 +248,7 @@ class FinanceCockpitReport
         // «Расход»→Expense (H2003) они входят в opexOut — считать их здесь ещё
         // раз значило бы задвоить отток (issue #953).
         $refundOut = abs((float) Payment::query()
+            ->paid()
             ->whereNotNull('refund_of_payment_id')
             ->whereBetween('created_at', [$start, $end])
             ->sum('amount'));
