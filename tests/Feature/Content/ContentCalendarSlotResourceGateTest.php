@@ -302,4 +302,51 @@ class ContentCalendarSlotResourceGateTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
     }
+
+    public function test_keep_does_not_resurrect_published_or_canceled_slots(): void
+    {
+        config(['features.content_calendar' => true]);
+        $this->actingAs(User::factory()->create(['role' => Roles::ADMIN, 'is_admin' => true]));
+
+        $publishedAt = '2026-09-07 12:00:00';
+        $published = ContentCalendarSlot::create([
+            'slot_date' => '2026-09-07', 'slot_type' => ContentCalendarSlot::TYPE_MANUAL,
+            'status' => ContentCalendarSlot::STATUS_PUBLISHED, 'publish_at' => $publishedAt,
+            'body' => 'вышел',
+        ]);
+        $canceled = ContentCalendarSlot::create([
+            'slot_date' => '2026-09-08', 'slot_type' => ContentCalendarSlot::TYPE_MANUAL,
+            'status' => ContentCalendarSlot::STATUS_CANCELED, 'body' => 'отменён',
+        ]);
+        $draft = ContentCalendarSlot::create([
+            'slot_date' => now()->addDays(3)->toDateString(),
+            'slot_type' => ContentCalendarSlot::TYPE_MANUAL,
+            'status' => ContentCalendarSlot::STATUS_DRAFT, 'body' => 'черновик',
+        ]);
+
+        $list = Livewire::test(ContentCalendarSlotResource\Pages\ListContentCalendarSlots::class)
+            ->assertTableActionVisible('keep', $draft)
+            ->assertTableActionHidden('keep', $published)
+            ->assertTableActionHidden('keep', $canceled);
+
+        $list->callTableBulkAction('keep', [$published, $canceled, $draft])
+            ->assertHasNoTableBulkActionErrors();
+
+        $published->refresh();
+        $this->assertSame(ContentCalendarSlot::STATUS_PUBLISHED, $published->status);
+        $this->assertSame($publishedAt, $published->publish_at->format('Y-m-d H:i:s'));
+        $canceled->refresh();
+        $this->assertSame(ContentCalendarSlot::STATUS_CANCELED, $canceled->status);
+        $this->assertNull($canceled->publish_at);
+        $this->assertSame(ContentCalendarSlot::STATUS_SCHEDULED, $draft->refresh()->status);
+        $this->assertNotNull($draft->publish_at);
+
+        // Прямой вызов модели тоже не воскрешает терминальные слоты.
+        $published->markKept();
+        $canceled->markKept();
+
+        $this->assertSame(ContentCalendarSlot::STATUS_PUBLISHED, $published->refresh()->status);
+        $this->assertSame($publishedAt, $published->publish_at->format('Y-m-d H:i:s'));
+        $this->assertSame(ContentCalendarSlot::STATUS_CANCELED, $canceled->refresh()->status);
+    }
 }
